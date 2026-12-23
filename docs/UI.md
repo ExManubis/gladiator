@@ -8,7 +8,7 @@ When a bout ends, a letter is painted beside the names as the ancients wrote it:
 - Colour: `--white` bone; `--rest` for what is not chosen; `--off` for what cannot be. Red (`--red`) only for the painted results and blood.
 - Mark: a stroke 2px high at the left of what has the focus, or an underline among words side by side. One mark on screen, wherever the hand is.
 - Layout: one column of words at `--col` (54.5 % of the width), the thing itself left of it. Verdict and pause keep the same column.
-- Motion: slow push of the camera and a dissolve, never a slide. Words come in .8 s. `.calm` stops it all.
+- Motion: slow push of the camera and a dissolve, never a slide. All of it is in kit.js ("motion", times in `T`); a screen needs nothing of its own. It comes: shade and big word, then the rows 26 ms apart, all there after about .6 s, quicker when he comes back. It goes: a dead copy in `#gone` fades in .1 s, the word that was taken last; the new screen has the hand from the first moment, and the next press hurries what still comes. The mark travels from row to row (.13 s). What is taken or changed lights up at once and cools down. Rows added later come the same way. `calm()` stops it all.
 - Sound: `sound('move' | 'pick' | 'back' | 'open' | 'mark')`.
 - Words: short, plain, no em dash. English; Latin only V, M, P, stantes missi and the names of the four men. "The amphitheatre" in historical text (the name Colosseum is first known centuries later). Say "referee". Nothing on screen that evidence does not carry; guesses are called guesses.
 - Contrast 4.5:1 over the real picture, also with a bright one behind.
@@ -47,6 +47,10 @@ Checks: tools/ui/record_check.mjs, gallery.mjs (pictures of all screens), flow_c
 
 ## The display of the bout
 - The sign shows the way of the blow: broad blade where it starts, through the dot, arrow where it goes. Two points closing in: a thrust (from above: over the rim, from below: under the shield). Filled: it reaches him. Outline only: it does not. Two arcs: covered. Large: the next blow of a chain, while its time runs. A second line: gathered to the full.
+- At rest the sign is small and fades to half after about a second: it stands over the man. A new blow comes up clear.
+- What became of his blow, in the picture in which it happens, .25 s long: solid through the middle, it went in; a thick empty ring with the blade springing back, stopped (thrown aside: parried); a ring with a solid middle, his metal held. `hud.watch()` reads the tallies `stats` of the two Fighters (`hits blocked parried`) and `strength`; if these names change, call `hud.struck('wound' | 'armour' | 'block' | 'parry')`.
+- `hud.hit(k)` without a side finds it from `me.wounds` (names of limbs ending in L or R).
+- The light on the inside of the helmet follows `fight.view.yaw` against the sun.
 - One text at a time: a voice (top) before a prompt before the line for a blow (88 % down). `say(text, { kind, mine })`; the kinds stand in a comment in hud.js.
 - `prepare(kind)` paints the edges in idle moments; `open()` never waits for them.
 - With `calm()` nothing of it moves. When the bout is over nothing of it stays.

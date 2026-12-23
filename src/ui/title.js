@@ -1,6 +1,6 @@
 // The title, the nine places, the pause of the walk with its switches, how sure we are of all this, and the credits. Look: docs/UI.md, CSS block "title". No three.js here.
 // api (from main.js): places [names], enter(i or nothing) into the walk, go(i) to a place, resume() the walk, title() back to the title, toggle(id), on(id).
-import { $, el, button, open, clear, first, top, scene, shown, sound, prefs, game, keys as legend } from './kit.js';
+import { $, el, button, open, clear, first, top, scene, shown, sound, prefs, game, calm, keys as legend } from './kit.js';
 import { PARTS, PART, GRADE_NAME } from '../spec.js';
 
 // What one sees at each place, in the order of PLACES in main.js. Words and doubts: WORDS.md 2, corrected by the historian. Change nothing here without a source.
@@ -36,11 +36,11 @@ function keep(api) {
 
 export function makeTitle(api) {
   const intro = $('intro'), item = (text, run, lookAt, props = {}) => button(text, run, { ...props, data: { look: lookAt } });
-  const fight = item('Fight in the arena', null, 'man', { id: 'fight', hidden: true }), enter = item('Walk the building', () => walk(() => api.enter()), 'way', { id: 'enter' }); // play.js shows #fight and listens to it
+  const fight = item('Fight in the arena', null, 'man', { id: 'fight', hidden: true }), enter = item('Walk the building', () => (goTo.hidden ? placesScreen(api, null, 'Walk the building') : walk(() => api.enter())), 'way', { id: 'enter' }), goTo = item('Go to a place', () => placesScreen(api), 'way'); // play.js shows #fight and listens to it. With a career or a school in the list the places move behind 'Walk the building', so that never more than six lines stand here
   const career = item('Career', () => game()?.career?.open?.(), 'man', { id: 'career', hidden: true }), school = item('The school', () => { const s = game()?.school; if (s?.open) s.open(); else s?.start?.(prefs().kind ?? 'murmillo'); }, 'eyes', { id: 'school', hidden: true }); // there as soon as somebody has put career or school on ctx
-  const list = el('nav', { className: 'menu-list', 'aria-label': 'Main menu' }, career, fight, school, enter, item('Go to a place', () => placesScreen(api), 'way'), item('Settings', settings, 'eyes'), item('How we know', () => knowScreen(api), 'way'));
+  const list = el('nav', { className: 'menu-list', 'aria-label': 'Main menu' }, career, fight, school, enter, goTo, item('Settings', settings, 'eyes'), item('How we know', () => knowScreen(api), 'way'));
   intro.replaceChildren(el('h1', { className: 'huge', textContent: 'Colosseum' }), el('p', { className: 'line', textContent: 'Rome, about AD 95' }), list); keep(api);
-  const mark = () => { const c = game(), there = (b, on) => { if (b.hidden === !!on) b.hidden = !on; }; there(career, c?.career?.open); there(school, c?.school?.open ?? c?.school?.start); const best = [career, fight, enter].find((b) => !b.hidden); for (const b of [career, fight, enter]) { b.classList.toggle('main', b === best); if (b === best) b.dataset.first = ''; else delete b.dataset.first; } }; // the first command is the large one
+  const mark = () => { const c = game(), there = (b, on) => { if (b.hidden === !!on) b.hidden = !on; }; there(career, c?.career?.open); there(school, c?.school?.open ?? c?.school?.start); const many = !career.hidden || !school.hidden; there(goTo, !many); list.classList.toggle('many', many); const best = [career, fight, enter].find((b) => !b.hidden); for (const b of [career, fight, enter]) { b.classList.toggle('main', b === best); if (b === best) b.dataset.first = ''; else delete b.dataset.first; } }; // the first command is the large one
   list.addEventListener('focusin', (e) => { if (top() === intro && e.target.dataset.look) look('title', { look: e.target.dataset.look }); });
   // main.js and play.js show and hide the title and the fight: whenever it appears, the first choice has the mark and the camera comes back.
   let up = false, moved = false; intro.addEventListener('keydown', () => (moved = true)); intro.addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) moved = true; });
@@ -49,17 +49,20 @@ export function makeTitle(api) {
     if (!up) { up = true; moved = false; mark(); if (!intro.contains(document.activeElement)) first(intro); scene('title', { look: document.activeElement?.dataset?.look ?? 'man' }); }
   };
   new MutationObserver(see).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(() => { mark(); if (up && !moved) first(intro); }).observe(fight, { attributes: true, attributeFilter: ['hidden'] }); mark(); see();
+  new MutationObserver(() => { mark(); if (up && !moved) first(intro); }).observe(fight, { attributes: true, attributeFilter: ['hidden'] }); mark(); see(); setTimeout(() => import('./settings.js').catch(() => {}), 3000); // fetched ahead, so that the first press opens it at once
 }
 
 // The nine places, from the title and from the pause of the walk. The digits beside them go there at once. on: Start on the gamepad, when one comes from the walk
-export function placesScreen(api, on) {
+export function placesScreen(api, on, name = 'Go to a place') {
   const line = el('p', { className: 'line', role: 'status' }), to = (i) => { still(); walk(() => api.enter(i)); };
   const list = el('nav', { className: 'menu-list', 'aria-label': 'Places' }, api.places.map((n, i) => { const b = button('', () => to(i), { data: { i } }); b.append(el('span', { className: 'no', textContent: i + 1 }), n); return b; }));
-  const node = leaf('places', 'Go to a place', list, line); follow(list, line, (b) => SEEN[+b.dataset.i]); list.addEventListener('focusin', (e) => look('place', { i: +e.target.dataset.i }));
+  const node = leaf('places', name, list, line); follow(list, line, (b) => SEEN[+b.dataset.i]); list.addEventListener('focusin', (e) => look('place', { i: +e.target.dataset.i }));
   node.addEventListener('ui-digit', (e) => { if (e.detail >= 1 && e.detail <= api.places.length) { sound('pick'); to(e.detail - 1); } });
   return open(node, { start: on, scene: on ? ['pause', {}] : ['title', { look: 'way' }], keys: [['take', 'Go there'], ['back', 'Back']], closed: still });
 }
+
+// The words at the start of the walk, for main.js. held: the pointer is caught, so the mouse alone turns the head.
+export const walkHint = (held) => [['W A S D', 'Walk'], [held ? 'Mouse' : 'Hold and drag', 'Look'], ['Shift', 'Run'], ['E', 'Colours of evidence'], ['Esc', 'Menu']].map(([k, w]) => el('span', {}, el('b', { textContent: k }), ` ${w}`));
 
 // The pause of the walk. The picture is what he was looking at, still alive.
 export function walkMenu(api) {
@@ -67,7 +70,7 @@ export function walkMenu(api) {
   const on = () => walk(api.resume), leave = () => { clear(); api.title(); };
   const list = el('nav', { className: 'menu-list', 'aria-label': 'Paused' }, button('Go on', on, { className: 'main', data: { first: '' } }), button('Go to a place', () => placesScreen(api, on)), button('The building', () => buildingScreen(api, on)), button('Settings', settings), button('Leave to the title', leave));
   const node = el('section', { className: 'leaf walk', 'aria-label': 'Paused' }, el('h2', { className: 'huge', textContent: 'Paused' }), list);
-  return open(node, { back: on, start: on, scene: ['pause', {}], keys: [['take', 'Choose'], ['back', 'Go on']] });
+  sound('open'); return open(node, { back: on, start: on, scene: ['pause', {}], keys: [['take', 'Choose'], ['back', 'Go on']] });
 }
 
 // What one sees and hears in the building. Every switch acts at once on the picture beside it.
@@ -118,10 +121,14 @@ const MORE = { // name: [the line in the list, the first words of the page, what
     'Helmets, greaves and shoulder guards found in the barracks at Pompeii.',
     'The building itself, after the surveys of Trevisan, Beste and Rea, and the plan and section of 1877 and 1888.',
     'Studies by Ville, Carter, Futrell and Junkelmann. Ville and Junkelmann we know only through others.']],
-  'Credits and licences': ['Whose work this game stands on, and on what terms.', 'This game stands on work that others have shared.', null],
+  Credits: ['Whose work this game stands on, and on what terms.', 'This game stands on work that others have shared.', null],
 };
 const CREDITS = [['Movement', 'ACCAD at The Ohio State University. Carnegie Mellon University.'], ['Bodies', 'Digital Reality Lab, MakeHuman, Meta.'], ['Stone, sand, sky', 'Poly Haven.'], ['Sound', 'Recordists of Freesound. Versilian Studios.'], ['Letters', 'Ysabeau by Christian Thalmann.'], ['Programs', 'three.js. three-mesh-bvh by Garrett Johnson.']];
 const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau']]; // tools/pack.js puts them into credits.txt
+const COUNT = Object.fromEntries(Object.keys(MEANS).map((g) => [g, PARTS.filter((p) => p[1] === g).length]));
+// One line as long as all the parts of the building together, in the four colours: how much of it is known, and how well. lit(g): only this one shines.
+function share() { const l = Object.keys(MEANS).map((g) => { const i = el('i', { data: { grade: g } }); i.style.flexGrow = COUNT[g]; return i; }), e = el('div', { className: 'share', 'aria-hidden': 'true' }, l); e.lit = (g) => { for (const i of l) i.classList.toggle('dim', !!g && i.dataset.grade !== g); }; return e; }
+const lead = (t) => { const [, a, b] = t.match(/^(.+?\.) (.+)$/s) ?? [0, t, '']; return el('li', {}, el('b', { textContent: a }), b); }; // the first sentence is the thing, the rest is about it
 const facts = (l) => el('dl', {}, l.map(([n, t]) => el('div', {}, el('dt', { textContent: n }), el('dd', { textContent: t }))));
 // The full texts, read from the files themselves: a link could not open a new window where the game is shown.
 async function terms(into) {
@@ -138,15 +145,20 @@ async function terms(into) {
 }
 function pageScreen(k, on) {
   const grade = MEANS[k], more = MORE[k], name = grade ? GRADE_NAME[k] : k, text = el('article', { tabIndex: 0, 'aria-label': name, data: { scroll: '' } });
-  if (grade) { const n = PARTS.filter((p) => p[1] === k).length; text.append(el('p', { className: 'line', textContent: grade[0] }), facts([['In the fights', grade[1]], ...grade[2].map((p) => [PARTS[PART[p]][0], PARTS[PART[p]][2]])]), el('p', { className: 'small', textContent: `${n} of the ${PARTS.length} things you can point at in the walk are marked like this.` })); }
-  else { text.append(el('p', { className: 'line', textContent: more[1] })); if (more[2]) text.append(el('ul', {}, more[2].map((t) => el('li', { textContent: t })))); else { const full = el('div', { className: 'terms' }); text.append(facts(CREDITS), el('h3', { textContent: 'The full texts' }), full); terms(full); } }
-  const node = leaf('page-of', name, text); if (grade) node.dataset.grade = k; else if (!more[2]) node.classList.add('long');
-  const s = shown.scene === 'pause' ? ['pause', {}] : ['title', { look: 'way' }], keys = [['back', 'Back']]; open(node, { start: on, scene: s, keys }); if (text.scrollHeight > text.clientHeight + 4) { keys.unshift(['Up Down', 'Read on']); legend(); } return node;
+  if (grade) { text.append(el('p', { className: 'line', textContent: grade[0] }), facts([['In the fights', grade[1]], ...grade[2].map((p) => [PARTS[PART[p]][0], PARTS[PART[p]][2]])]), el('p', { className: 'small', textContent: `${COUNT[k]} of the ${PARTS.length} things you can point at in the walk are marked like this.` })); }
+  else { text.append(el('p', { className: 'line', textContent: more[1] })); if (more[2]) text.append(el('ul', {}, more[2].map(lead))); else { const full = el('div', { className: 'terms' }); text.append(facts(CREDITS), el('h3', { textContent: 'The full texts' }), full); terms(full); } }
+  const band = grade ? share() : null, bar = el('div', { className: 'reach', 'aria-hidden': 'true' }), node = leaf('page-of', name, band, text, bar); if (grade) { node.dataset.grade = k; band.lit(k); }
+  // Up and Down go through the kit, Page up, Page down, Home and End through the browser; Enter, Space and A turn a page, the right stick and the wheel move it freely, wherever the pointer is.
+  const turn = (y, soft = true) => text.scrollBy({ top: y, behavior: soft && !calm() ? 'smooth' : 'auto' }), where = () => { const all = text.scrollHeight, h = text.clientHeight, on = all > h + 4; bar.classList.toggle('on', on); if (on) { bar.style.setProperty('--size', h / all); bar.style.setProperty('--at', text.scrollTop / all); } text.classList.toggle('more', text.scrollTop + h < all - 4); };
+  text.addEventListener('scroll', where, { passive: true }); node.addEventListener('ui-any', (e) => { if (e.detail === 'take') { e.preventDefault(); turn(text.clientHeight * 0.85); } });
+  node.addEventListener('wheel', (e) => { if (!text.contains(e.target)) turn(e.deltaY * (e.deltaMode ? 34 : 1), false); }, { passive: true }); node.addEventListener('click', () => text.focus({ preventScroll: true })); // a click beside the text keeps the keys on it
+  let then = 0; const stick = (t) => { if (!node.isConnected) return; requestAnimationFrame(stick); const dt = Math.min(0.05, (t - then) / 1000); then = t; let y = 0; try { y = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected)?.axes[3] ?? 0; } catch { /* not allowed in this frame */ } if (Math.abs(y) > 0.15) turn(y * text.clientHeight * 1.6 * dt, false); };
+  const s = shown.scene === 'pause' ? ['pause', {}] : ['title', { look: 'way' }], keys = [['back', 'Back']]; open(node, { start: on, scene: s, keys }); requestAnimationFrame(stick); const size = new ResizeObserver(where); size.observe(text); for (const c of text.children) size.observe(c); if (text.scrollHeight > text.clientHeight + 4) { keys.unshift(['Up Down', 'Read on']); legend(); } return node;
 }
 export function knowScreen(api, on) {
-  const line = el('p', { className: 'line', role: 'status' }), item = (k, name) => button(name, () => pageScreen(k, on), { data: MEANS[k] ? { k, grade: k } : { k } });
-  const list = el('nav', { className: 'menu-list', 'aria-label': 'How we know' }, Object.keys(MEANS).map((g) => item(g, GRADE_NAME[g])), Object.keys(MORE).map((k, i) => { const b = item(k, k); if (!i) b.classList.add('apart'); return b; })), node = leaf('know', 'How we know', list, line);
-  follow(list, line, ({ dataset: { k } }) => (MEANS[k] ?? MORE[k])[0]);
+  const line = el('p', { className: 'line', role: 'status' }), band = share(), item = (k, name) => { const b = button(name, () => pageScreen(k, on), { data: MEANS[k] ? { k, grade: k } : { k } }); if (MEANS[k]) b.append(el('span', { className: 'count', textContent: COUNT[k], 'aria-label': `, ${COUNT[k]} parts` })); return b; };
+  const list = el('nav', { className: 'menu-list', 'aria-label': 'How we know' }, Object.keys(MEANS).map((g) => item(g, GRADE_NAME[g])), Object.keys(MORE).map((k, i) => { const b = item(k, k); if (!i) b.classList.add('apart'); return b; })), node = leaf('know', 'How we know', band, list, line);
+  follow(list, line, ({ dataset: { k } }) => { band.lit(MEANS[k] && k); return (MEANS[k] ?? MORE[k])[0]; });
   const had = api.on('evidence'); if (!had) api.toggle('evidence'); // the picture answers: while one reads this, the building wears the four colours
   return open(node, { start: on, scene: shown.scene === 'pause' ? ['pause', {}] : ['title', { look: 'way' }], keys: [['take', 'Read'], ['back', 'Back']], closed: () => { if (!had && api.on('evidence')) api.toggle('evidence'); } }); // from the walk the player keeps his view
 }
