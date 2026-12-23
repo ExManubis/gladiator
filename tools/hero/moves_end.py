@@ -190,12 +190,21 @@ def hands_up(m, least=.048):
         J = m.J
         for q, s in (('l', 1), ('r', -1)):
             i = ID[f'hand_{q}']; w = J[:, i]; x = m.R[:, i] @ (X * s); tip = w + x * .17; low = np.maximum(0, least - tip[:, 1]); a = gaussian_filter1d(np.maximum(low, gaussian_filter1d(low, 1.5)), 1.) / .17; ax = np.cross(x, Y); ax /= np.maximum(np.linalg.norm(ax, axis=1, keepdims=True), 1e-6); m.R[:, i] = Rot.from_rotvec(ax * np.minimum(a, 1.)[:, None]).as_matrix() @ m.R[:, i]
+VERBOSE = False
+def flat_feet(m, P, R):
+    """a clip knows no roll of the foot. A foot that lies on its side came out standing on its toes, and shin and thigh hung over the sand with it: the pitch is taken from how high the ankle really lies"""
+    J = SK.fk(P, R)
+    for i, q in enumerate('lr'):
+        up, along = SK.rest[f'foot_{q}'][1] - SK.rest[f'ball_{q}'][1], np.hypot(*(SK.rest[f'ball_{q}'] - SK.rest[f'foot_{q}'])[[0, 2]]); r = np.hypot(up, along); y = np.maximum(m.ball[:, i, 1], BALL); want = np.arcsin(np.clip((J[:, ID[f'foot_{q}'], 1] - y) / r, -.95, .95)) - np.arctan2(up, along)
+        old = m.pitch[:, i].copy(); k = 1 - np.abs(R[:, ID[f'foot_{q}']][:, 1, 1]); k = ramp(k, .25, .7); m.pitch[:, i] = gaussian_filter1d(mix(old, np.clip(want, -30 * D, 80 * D), k), 1.5, mode='nearest')
+        if VERBOSE: print('   foot', q, 'ankle true %.3f ball %.3f pitch %.0f -> %.0f, lies %.2f' % (J[-1, ID[f'foot_{q}'], 1], y[-1], old[-1] / D, m.pitch[-1, i] / D, k[-1]))
 def fallen(name, P, R, m0, F, blend=(.0, .12), **meta):
     """the fall as a clip"""
     R = smooth_rot(R[:F], .7); P = gaussian_filter1d(P[:F], .7, axis=0, mode='nearest'); m = body(Take(P, R, SK)); a = m0; k = ramp(m.t, *blend); n = min(F, a.F)
     for i in (0, 1): m.yaw[:, i] = a.yaw[0, i] + np.unwrap(np.angle(np.exp(1j * (m.yaw[:, i] - a.yaw[0, i])))); m.ball[:, i] = lerp(tile(a.ball[0, i], F), m.ball[:, i], k); m.pitch[:, i] = mix(a.pitch[0, i], m.pitch[:, i], k); m.yaw[:, i] = mix(a.yaw[0, i], m.yaw[:, i], k)
     w = np.stack([np.hypot(m.R[:, ID[f'foot_{q}']][..., 0, 0], m.R[:, ID[f'foot_{q}']][..., 2, 0]) ** 4 + 1e-3 for q in 'lr'], -1)  # a foot that lies on its side has no heading: there it keeps the one before and after
     for i in (0, 1): m.yaw[:, i] = gaussian_filter1d(gaussian_filter1d(w[:, i] * m.yaw[:, i], 3, mode='nearest') / gaussian_filter1d(w[:, i], 3, mode='nearest'), 2.2, mode='nearest'); m.pitch[:, i] = gaussian_filter1d(m.pitch[:, i], 1.5, mode='nearest')
+    flat_feet(m, P, R)
     J = m.J  # the knee stays where the fall has it
     for i, q in enumerate('lr'): h, c, f = J[:, ID[f'thigh_{q}']], J[:, ID[f'calf_{q}']], J[:, ID[f'foot_{q}']]; d = unit(f - h); v = c - h; v = unit(v - d * dot(v, d)); toe = np.stack([np.sin(m.yaw[:, i]), 0 * m.t, np.cos(m.yaw[:, i])], -1); m.knee[:, i] = gaussian_filter1d(v * 3 - .75 * toe - [0, .1, 0], 1, axis=0, mode='nearest')
     m.ball[..., 1] = np.maximum(m.ball[..., 1], BALL); m.air = 95; m.on[:] = False; own = armset(m); above(m, 1); m.legs(); [(above(m, 1, LIMBS), m.legs()) for _ in range(3)]; hands_up(m); standing(m); m.on &= np.linalg.norm(np.gradient(m.ball, axis=0), axis=2) * FPS < .06; m.curl[:] = .40; m.P0, m.R0 = P, R; return m.done(name, raw=1, **meta)

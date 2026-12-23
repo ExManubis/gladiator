@@ -24,7 +24,7 @@ const REST = new WeakMap(); function rest(b, s) {
 }
 const LOW = [0.1, -0.24, 0.31], HIGH = [0.13, 0.4, 0.25], MINE = [0.19, -0.11, 0.47], TILT = [-0.12, 0.84, 0.42]; // S  from the shoulder to the fist: outwards, up, forward. MINE: a player's own, raised so that he has it in his eye
 // S  his own palm: he carries it before his left shoulder, where he sees it, and lifts it over his head for a moment when he comes near the wall: at once, then every few seconds
-const LIFT = { near: 6, long: 1.5, again: 6.5 }; const raised = (r, m, dt) => { r.gone = (r.gone ?? 9) + dt; if (r.gone > LIFT.again && r.w > 0.9 && inside(m.x, m.z) < LIFT.near) r.gone = 0; return r.gone < LIFT.long ? 1 : 0; };
+const LIFT = { near: 8, long: 1.5, again: 6.5 }; const raised = (r, m, dt) => { r.gone = (r.gone ?? 9) + dt; if (r.gone > LIFT.again && r.w > 0.9 && inside(m.x, m.z) < LIFT.near) r.gone = 0; return r.gone < LIFT.long ? 1 : 0; };
 function hold(a, s, grip, w, high, mine) {
   const { b, fists } = a, f = fists[s], o = rest(b, s), m = s === 'l' ? 1 : -1, up = b.B[`upperarm_${s}`], low = b.B[`lowerarm_${s}`], hand = b.B[`hand_${s}`], root = b.root; root.updateMatrixWorld(true); root.getWorldQuaternion(Qr).invert(); N.copy(root.matrixWorld).invert(); S.setFromMatrixPosition(up.matrixWorld).applyMatrix4(N);
   const T = mine ? MINE : LOW, g = (i) => T[i] + (HIGH[i] - T[i]) * high; G.set(m * g(0), g(1), g(2)).add(S);
