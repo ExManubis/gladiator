@@ -15,6 +15,7 @@ import { locate, ARENA } from './plan.js';
 import { layOut, OUTFITS, WHO, FLAG, SEAT, randomiser } from './crowd_seats.js';
 import { PART } from './spec.js';
 import { getFile, freeLater } from './assets.js';
+import { lean } from './lean.js';
 
 export const NEAR = 6.5, FAR = 24, FADE_FAR = 1.2; // metres
 const HOLD = 0.45, SWAP = 0.35;                   // m of play before somebody changes level near by, and seconds that the change takes
@@ -54,8 +55,8 @@ export async function addCrowd(ctx) {
 
   // ---- pictures for the far crowd: the colour sheet, and the direction sheet at half size to save memory
   const sheet = async (name, half) => { const b = await (await getFile(`assets/people/${name}`)).blob(); return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(half ? { resizeWidth: half[0], resizeHeight: half[1], resizeQuality: 'medium' } : {}) }); };
-  const pc = await sheet('far_c.webp'), pn = await sheet('far_n.webp', [pc.width >> 1, pc.height >> 1]), asTexture = (b, srgb) => { const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return freeLater(t); };
-  const base = measure(pc, pn, IMP), tc = asTexture(pc, true), tn = asTexture(pn, false);
+  const pc = await sheet('far_c.webp'), pn = await sheet('far_n.webp', [pc.width >> 1, pc.height >> 1]), asTexture = async (b, srgb) => { if (lean.on && (b.width % 4 || b.height % 4)) { const whole = b; b = await createImageBitmap(whole, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: Math.ceil(b.width / 4) * 4, resizeHeight: Math.ceil(b.height / 4) * 4, resizeQuality: 'high' }); whole.close(); } /* packed in blocks of 4 */ const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return freeLater(t); };
+  const base = measure(pc, pn, IMP), tc = await asTexture(pc, true), tn = await asTexture(pn, false);
 
   // ---- one record of 16 numbers a person, read by the far pictures and the contact shade, and by near() below
   const A = new Float32Array(N * 16), H1 = new Uint16Array(N), H2 = new Uint16Array(N), who = new Uint8Array(N), out = new Uint8Array(N), dye = new Float32Array(N), shade = shades(people), c = new THREE.Color(), own = OUTFITS.map((n) => new THREE.Color(lib.outfits[n].hair));
