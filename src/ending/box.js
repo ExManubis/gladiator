@@ -120,7 +120,7 @@ export function makeBox(ctx) {
   }
   ctx.updates.push((dt) => {
     if (!loading && ctx.crowd) loading = load().catch((e) => console.warn('ending: the emperor stays in the crowd,', e.message)); if (boy && ctx.crowd.visible !== boy.visible) boy.visible = ctx.crowd.visible; if (!on || !man) return;
-    const F = ctx.fight, E = ctx.ending?.E; if (F?.paused) dt = 0; else dt *= F?.slow ?? 1; if (!group.visible) show(); if (!act) go('wait');
+    const F = ctx.fight, E = ctx.ending?.E; if (F?.paused) dt = 0; else dt *= F?.slow ?? 1; if (!group.visible) show(); if (!act || !from) go(act ? name : 'wait'); /* told before he was loaded */
     if (dt > 0) { t += dt; for (const q of queue) q[0] -= dt; if (queue[0]?.[0] <= 0) go(queue.shift()[1]); if (act.then && t > act.keys[act.keys.length - 1][0]) go(act.then); pose(E); man.step(Math.min(dt, 0.2)); court(E, dt); }
     const p = ctx.camera.position, d = Math.hypot(p.x - home.x, p.y - home.y - 1, p.z - home.z); if (d < 2 * NEAR && man.levels.hero === undefined) man.level('hero', ctx, group).catch((e) => console.warn('ending:', e.message)); man.draw(d < NEAR);
     if (!E?.bout && (idle += dt) > REST && name === 'wait') box.rest();

@@ -21,7 +21,7 @@ export function makeEye({ camera, bvh, light, awningOn, ground, balance }) {
   // whether the cloth stands between a point and the sun, or above the visitor
   const shaded = (q, d) => { if (!awningOn.value) return false; let y = ROOF.ringY, at; for (let k = 0; k < 2; k++) { const t = (y - q.y) / d.y; if (t < 1) return false; at = locate(q.x + d.x * t, q.z + d.z * t).d; y = ropeY(Math.max(0, Math.min(ROOF.to, at))); } return at > ROOF.from && at < ROOF.to; }, UP = new Vector3(0, 1, 0);
   function look([x, y], k) {
-    lamps[k] = 0; ray.origin.copy(camera.position); ray.direction.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize(); const h = bvh.raycastFirst(ray, 2, 0, 300);
+    lamps[k] = 0; ray.origin.copy(camera.position); ray.direction.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize(); const leaf = light.gate?.(ray); if (leaf != null) return leaf; /* a shut gate, src/intro/set.js */ const h = bvh.raycastFirst(ray, 2, 0, 300);
     if (!h) return ray.direction.y > 0.05 && shaded(camera.position, ray.direction.y > 0.4 ? ray.direction : UP) ? 0.7 : 0.45 + 1.3 * Math.max(0, ray.direction.dot(sun)) ** 3; // the sky is brighter towards the sun
     n.copy(h.face.normal); if (n.dot(ray.direction) > 0) n.negate(); p.copy(h.point).addScaledVector(n, GRID.off); const inside = Math.abs(p.x) < 102 && Math.abs(p.z) < 86, l = inside ? light.at(p) : { sky: SKY.power / 6, bounce: 0.35, lamp: 0 };
     const day = (l.sky + l.bounce) * Math.PI, fire = l.lamp * LAMP; let e = day + fire; const d = n.dot(sun);
@@ -32,6 +32,7 @@ export function makeEye({ camera, bvh, light, awningOn, ground, balance }) {
     camera.updateMatrixWorld(); const all = !now || dt > 1; for (let k = 0; k < (all ? N : 2); k++) { seen[i] = Math.log(Math.max(0.0005, look(spots[i], i))); i = (i + 1) % N; }
     let s = 0, f = 0; for (let k = 0; k < N; k++) { s += seen[k]; f += lamps[k]; } sorted.set(seen); sorted.sort(); const bright = Math.exp(sorted[Math.floor(N * 0.875)]);
     let want = Math.min(MAX, Math.max(MIN, Math.min(KEY * (0.5 / Math.exp(s / N)) ** STRENGTH, WHITE[+(camera.position.y < 3)] / bright, GLARE / Math.exp(sorted[N - 2]), PEAK / Math.exp(sorted[N - 1]))));
+    const held = light.eye; if (held && Math.abs(camera.position.x) > held[2]) want = Math.min(held[1], Math.max(held[0], want)); // in the passage of the way in, src/intro/set.js
     if (want > SHADE[0] && camera.position.y < 3) { const open = Math.max(0, Math.min(1, (locate(camera.position.x, camera.position.z).d - ARENA + 1) / 3)) * Math.max(0, 1 - (f / N) * 4); want *= (want / SHADE[0]) ** (-SHADE[1] * open); }
     lamp = all ? f / N : lamp + (f / N - lamp) * (1 - Math.exp(-dt * 0.8));
     if (balance) { const g = LAMP_COLOUR.map((c) => (c / lum(LAMP_COLOUR)) ** (-USED_TO * lamp)), t = lum(LAMP_COLOUR.map((c, q) => c * g[q])) / lum(LAMP_COLOUR); balance.value.set(g[0] / t, g[1] / t, g[2] / t); }
