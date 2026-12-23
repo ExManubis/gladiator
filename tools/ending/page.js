@@ -14,7 +14,7 @@ export function makeFilm(g) {
   // the name of the present moment: the new course has one, the old one only states
   S.beat = () => { const b = F.bout; if (!b) return F.mode; if (b.beat) return b.beat; return b.state === 'end' ? (F.me.man.palm ? 'end+palm' : 'end') : b.stage ? `${b.state}/${b.stage}` : b.state; };
   S.begin = (job) => {
-    o = { ...ENDINGS[job.end], ...job }; setSeed(o.seed ?? 5); r = (o.seed ?? 5) * 7919 + 1; if (F.mode !== 'off') F.leave(); if (F.start(o.kind, 1) === false) throw new Error(`no ${o.kind}`);
+    o = { ...ENDINGS[job.end], ...job }; setSeed(o.seed ?? 5); r = (o.seed ?? 5) * 7919 + 1; if (F.mode !== 'off') F.leave(); if (F.start(o.kind, 1, { intro: 'off' }) === false) throw new Error(`no ${o.kind}`);
     document.getElementById('intro').hidden = true; Object.assign(S, { t: 0, over: false, rest: 1.5, glance: null, way: null, told: 0, dizzy: 0 }); rows = []; events = []; last = null; was = null; const b = F.bout; b.opts = { ...(b.opts ?? {}), ...(o.sword ? { day: { ...(b.opts?.day ?? {}), sword: true } } : {}) };
     const share = o.share ?? (o.released ? 0.84 : 0.16); b.judge = () => share; b.decide = function () { this.released = !!o.released; this.with = this.share > 0.5 === this.released; };
     const hear = b.on; b.on = (k, w, d) => { if (S.live) events.push([+S.t.toFixed(2), k, w === F.me ? 'me' : w === F.foe ? 'foe' : '', d?.name ?? d?.what ?? '', d?.say ?? '']); return hear?.(k, w, d); };
@@ -31,7 +31,7 @@ export function makeFilm(g) {
     let go = null; if (o.quick && /answer|mercy|refusal|verdict|palm|end/.test(beat) && S.t > (S.hurry ??= S.t + 1.5)) key('Enter', Math.floor(S.t * 4) % 2 === 0);
     if (tell) { S.told += dt; const want = toward(e.x, e.z), off = Math.abs(wrap(want - F.view.yaw)); if (o.strike) { if (S.told > 1 && off > 0.4) turn(want, -0.35, 1.8); else { const on = S.told > 1.6 && S.told % 1.2 > 0.9; if (on && !S.pressed) { S.pressed = true; events.push([+S.t.toFixed(2), 'PRESS', 'me', '', '']); } key('Left', on); } } }
     else key('Left', false);
-    const holds = m.palm || b.result?.gifts?.includes('palm'), out = b.steers !== false && (/lap|way|gate/.test(beat) || (b.state === 'end' && (o.won || o.draw ? holds || (b.palms && !b.palms.includes(mine)) : true))) && !b.out?.[mine]?.auto;
+    const holds = m.palm || (b.result && !b.result.palm.includes(mine)), out = b.steers !== false && (/lap|way|gate/.test(beat) || (b.state === 'end' && (o.won || o.draw ? holds || (b.palms && !b.palms.includes(mine)) : true))) && !b.out?.[mine]?.auto;
     if (out) { S.walk = (S.walk ?? 0) + dt; const G = GATES[b.gate ?? b.out?.[mine]?.gate ?? (o.draw ? mine : o.won ? 1 - (b.pair.home ?? 0) : b.pair.home ?? 0)];
       if ((o.won || o.draw) && !/way|gate/.test(beat) && S.walk < (o.lap ?? 24) + 1.5) { if (S.walk > 1.5) { const a = Math.atan2(m.z / 17, m.x / 30) + 0.35 * (S.round ??= rnd() < 0.5 ? -1 : 1); go = [Math.cos(a) * 30, Math.sin(a) * 17]; } } else go = Math.hypot(m.x - G.in[0], m.z - G.in[1]) > 2 && !S.inGate ? G.in : ((S.inGate = true), G.out); // along the wall, then out
     } key('KeyW', !!go && (!S.halt || S.t > S.halt)); if (go) { S.glance = null; return turn(toward(...go), -0.03, 1.5); }

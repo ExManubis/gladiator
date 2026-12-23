@@ -4,6 +4,7 @@
 //   bout.hands = { 0: [{ what, hand, since }], 1: [...], carriers: [{ man, what, hand }] }; without it man.palm says who has a palm. bout.bier = { x, z, yaw, h, on, state, cover }: h: height of the bed, on: more than 0 when bout.killed lies on it, cover 0..1: how far the cloth is drawn over him, from the feet (missing: no cloth)
 // S  who holds what: the winner keeps the sword in his right hand and takes the palm in the left, as winners do on the reliefs; so his shield should be put down first. If it is still on his arm, the palm stands between thumb and grip and rises behind its rim.
 import * as THREE from 'three/webgpu';
+import { inside } from '../arena_fight.js';
 import { PALM, BIER, COVER, clock, palmShape, palmMaterial, goodsMaterial, purseShape, dishShape, crownShape, swordShape, bierShape, coverShape } from './things_shape.js';
 
 const ROOM = { palm: 5, money: 2, dish: 1, crown: 1, sword: 1 }, R = { palm: PALM.r, money: 0.0125, dish: 0.004, crown: 0.006, sword: 0.0138 }; // how many at once; half the thickness where the hand is
@@ -21,12 +22,15 @@ const REST = new WeakMap(); function rest(b, s) {
   let all = REST.get(b); if (!all) REST.set(b, (all = {})); if (all[s]) return all[s]; const at = (n) => b.joints[b.bones.indexOf(b.B[`${n}_${s}`])], S0 = at('upperarm'), E0 = at('lowerarm'), W0 = at('hand'), u = E0.clone().sub(S0), l = W0.clone().sub(E0), h = u.clone().cross(l); if (h.length() < 0.004) h.set(0, s === 'l' ? -1 : 1, 0); h.normalize();
   const o = { U: u.length(), L: l.length(), u: turn(u.clone().normalize(), h, qn()).invert(), l: turn(l.clone().normalize(), h, qn()).invert() }; return (all[s] = o);
 }
-const LOW = [0.1, -0.24, 0.31], HIGH = [0.13, 0.4, 0.25], MINE = [0.05, -0.16, 0.45]; // S  from the shoulder to the fist: outwards, up, forward. MINE: a player's own, raised so that he has it in his eye
+const LOW = [0.1, -0.24, 0.31], HIGH = [0.13, 0.4, 0.25], MINE = [0.19, -0.11, 0.47], TILT = [-0.12, 0.84, 0.42]; // S  from the shoulder to the fist: outwards, up, forward. MINE: a player's own, raised so that he has it in his eye
+// S  his own palm: he carries it before his left shoulder, where he sees it, and lifts it over his head for a moment when he comes near the wall: at once, then every few seconds
+const LIFT = { near: 8, long: 1.5, again: 6.5 }; const raised = (r, m, dt) => { r.gone = (r.gone ?? 9) + dt; if (r.gone > LIFT.again && r.w > 0.9 && inside(m.x, m.z) < LIFT.near) r.gone = 0; return r.gone < LIFT.long ? 1 : 0; };
 function hold(a, s, grip, w, high, mine) {
   const { b, fists } = a, f = fists[s], o = rest(b, s), m = s === 'l' ? 1 : -1, up = b.B[`upperarm_${s}`], low = b.B[`lowerarm_${s}`], hand = b.B[`hand_${s}`], root = b.root; root.updateMatrixWorld(true); root.getWorldQuaternion(Qr).invert(); N.copy(root.matrixWorld).invert(); S.setFromMatrixPosition(up.matrixWorld).applyMatrix4(N);
   const T = mine ? MINE : LOW, g = (i) => T[i] + (HIGH[i] - T[i]) * high; G.set(m * g(0), g(1), g(2)).add(S);
   // the way the rod stands, and the knuckles forward and a little inwards
-  Z.set(m * (mine ? 0.24 : 0.2), 0.95, mine ? 0.16 : 0.04 + 0.1 * high).normalize(); H.set(-m * 0.38, 0, 0.92).addScaledVector(Z, -H.dot(Z)).normalize(); const e = grip.elements, z0 = A.set(e[8], e[9], e[10]), y0 = B.set(-e[4], -e[5], -e[6]); Q3.copy(turn(Z, H, Q1)).multiply(turn(z0, y0, Q2).invert()); // the hand, in the frame of the man
+  Z.set(m * 0.2, 0.95, 0.04 + 0.1 * high); if (mine) Z.lerp(H.set(m * TILT[0], TILT[1], TILT[2]), 1 - high); Z.normalize(); // S  his own leans away from him and to the middle, so that the frond stands in the picture and not over it
+   H.set(-m * 0.38, 0, 0.92).addScaledVector(Z, -H.dot(Z)).normalize(); const e = grip.elements, z0 = A.set(e[8], e[9], e[10]), y0 = B.set(-e[4], -e[5], -e[6]); Q3.copy(turn(Z, H, Q1)).multiply(turn(z0, y0, Q2).invert()); // the hand, in the frame of the man
   W.set(e[12], e[13], e[14]).applyQuaternion(Q3); W.subVectors(G, W); A.subVectors(W, S); const far = A.length(), d = clamp(far, 0.12, (o.U + o.L) * 0.985); A.divideScalar(far || 1); W.copy(S).addScaledVector(A, d); const along = (o.U * o.U - o.L * o.L + d * d) / (2 * d), off = Math.sqrt(Math.max(0, o.U * o.U - along * along));
   B.set(m * (0.5 + 0.5 * high), -0.85 + 0.4 * high, -0.35); B.addScaledVector(A, -B.dot(A)).normalize(); E.copy(S).addScaledVector(A, along).addScaledVector(B, off); U.subVectors(E, S).normalize(); L.subVectors(W, E).normalize(); H.crossVectors(U, L).normalize();
   turn(U, H, Q1).multiply(o.u); turn(L, H, Q2).multiply(o.l); const k = w; up.parent.getWorldQuaternion(Q).premultiply(Qr).invert(); up.quaternion.slerp(Q.multiply(Q1), k); low.quaternion.slerp(Q.copy(Q1).invert().multiply(Q2), k); hand.quaternion.slerp(Q.copy(Q2).invert().multiply(Q3), k); void f; up.updateWorldMatrix(false, true);
@@ -67,8 +71,9 @@ export function makePalms(ctx) {
     for (const h of fresh) { const old = [...held.values()].find((o) => !o.on && o.what === h.what && o.mesh); if (old) { h.from = old.mesh.matrix.clone(); h.t = 0; } } for (const [k, h] of held) if (!h.on) held.delete(k);
     for (const l of Object.values(pool)) for (const m of l) if (m !== pool.bier[0] && m !== pool.cover[0]) m.visible = false;
     for (const h of held.values()) { const { a, s, what } = h, m = a.man, near = Math.hypot(m.x - c.x, m.z - c.z) < NEAR; h.mesh = pool[what][(count[what] = (count[what] ?? 0) + 1) - 1]; if (!h.mesh) continue;
-      if (a.b && m.fighter) { const key = `${m.thing}${s}`, r = arms.get(key) ?? { w: 0, high: 0, t: 0 }, knows = /palm|takeThing/i.test(m.now?.name ?? '') && !/^staff/.test(m.now.name), free = s === 'r' ? !armed(a) : m.modeL !== 1; r.t += dt; const me = own === m, to = free && !knows ? 1 : 0, high = me || what !== 'palm' ? 0 : r.t < 6 || /raise/i.test(m.now?.name ?? '') ? 1 : 0, q = 1 - Math.exp(-dt * 5); r.w += (to - r.w) * q; r.high += (high - r.high) * q * 0.7; r.on = true; arms.set(key, r); if (r.w > 0.01 && near) { const f = a.fists[s], g = ((f.seats ??= {})[what] ??= seat(f, R[what], SLANT[what] ?? 0)); hold(a, s, g, smooth(r.w, 0, 1), r.high, me); a.b.twist(); } }
-      place(a, s, what, h, dt, near); if (a.b) a.root.updateMatrixWorld(true); }
+      const second = what !== 'palm' && held.has(`${m.thing}${s}palm`); // S  the purse hangs from the fist that holds the palm: the arm and the fingers belong to the palm
+      if (a.b && m.fighter && !second) { const key = `${m.thing}${s}`, r = arms.get(key) ?? { w: 0, high: 0, t: 0 }, knows = /palm|takeThing/i.test(m.now?.name ?? '') && !/^staff/.test(m.now.name), free = s === 'r' ? !armed(a) : m.modeL !== 1; r.t += dt; const me = own === m, mine = me && what === 'palm', to = free && (!knows || (mine && !/take/i.test(m.now.name))) ? 1 : 0, high = mine ? raised(r, m, dt) : me || what !== 'palm' ? 0 : r.t < 6 || /raise/i.test(m.now?.name ?? '') ? 1 : 0, q = 1 - Math.exp(-dt * 5); r.w += (to - r.w) * q; r.high += (high - r.high) * q * 0.7; r.on = true; arms.set(key, r); if (r.w > 0.01 && near) { const f = a.fists[s], g = ((f.seats ??= {})[what] ??= seat(f, R[what], SLANT[what] ?? 0)); hold(a, s, g, smooth(r.w, 0, 1), r.high, me); a.b.twist(); } }
+      place(a, s, what, h, dt, near && !second); if (a.b) a.root.updateMatrixWorld(true); }
     for (const [k, r] of arms) { if (!r.on) arms.delete(k); r.on = false; } bier(bout?.bier, find, bout, dt);
   }
 

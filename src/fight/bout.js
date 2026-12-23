@@ -38,6 +38,7 @@ export const RULES = {
 };
 const REF = { r: [2.9, 3.3], safe: 1.75, walk: 1.1, run: 2.9 }; // S  where referees stand and how fast they give way
 export const BOX = [0, 9, -30];                         // the emperor's box, north, at the middle of the long side
+export const CRIER = [-5.77, 4.18, -25.67];                 // S  m  the mouth of the crier, on the landing beside the box (R, Suetonius, Domitian 13.1: a crier bids the house be silent, at another contest)
 export const BLOW = { reach: 0.1, near: 0.05, most: 5, sure: 5, press: 1.1 }; // S  the death blow: metres and seconds within which he takes his place; from how far off the player's order is carried out; metres a second. reach: how much nearer he stands than the recorded man
 export const LAND = 1; // seconds of all/takeblow at which the body meets the sand
 const EXTRA = { fall: ['all/lie', 'people/walk', 'all/fall'] }; // clips that no pose of arena_man.js names
@@ -69,7 +70,9 @@ class Referee {
     const saw = this.bout.saw?.m; m.wary = 0.2; face(m, mx, mz); m.watch(say ? say.x : saw ? saw.x : mx, 1.3, say ? say.z : saw ? saw.z : mz); if (say) face(m, say.x, say.z); pose(m, say ? 'point' : near < 2.1 || (saw && !this.n) ? 'signal' : 'watch');
   }
   // to a place, eyes on a man
-  go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5; if (d > 3.2) { m.walks = true; face(m, x, z); const k = clamp(1.1 - Math.abs(wrap(m.wantYaw - m.yaw))); m.wantX = Math.sin(m.yaw) * top * k; m.wantZ = Math.cos(m.yaw) * top * k; pose(m, 'staffwalk'); } else { m.walks = false; step(m, x, z, top); face(m, at.x, at.z); pose(m, d < 1.2 || look === 'stepIn' ? look : 'watch', 0.65); }
+  go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5;
+    const far = look !== 'stepIn' && d > (m.walks ? 0.8 : 1.6); if (!far) top = Math.min(top, look === 'stepIn' ? 1.7 : 1.15); else m.accel = 5; // S  a longer way he walks, turned to where he goes; steps to the side are short and slow, or his head runs ahead of his feet
+    if (far) { m.walks = true; face(m, x, z); const k = clamp(1.1 - Math.abs(wrap(m.wantYaw - m.yaw))); m.wantX = Math.sin(m.yaw) * top * k; m.wantZ = Math.cos(m.yaw) * top * k; pose(m, 'staffwalk'); } else { m.walks = false; step(m, x, z, top); face(m, at.x, at.z); pose(m, d < 1.2 || look === 'stepIn' ? look : 'watch', 0.65); }
     if (this.n || !/bar|stepIn|holdBack|holdArm|resume/.test(look)) for (const { man: f } of this.bout.fighters) { const dx = m.x - f.x, dz = m.z - f.z, l = Math.hypot(dx, dz) || 0.01, v = (1.45 - l) * 5, out = (m.wantX * dx + m.wantZ * dz) / l; if (!f.shown || l > 1.45 || out > v) continue; const s = dx * m.wantZ - dz * m.wantX > 0 ? 1 : -1; m.wantX += (dx / l) * (v - out) - (dz / l) * s * 0.7; m.wantZ += (dz / l) * (v - out) + (dx / l) * s * 0.7; } // round a man, not through him
     m.watch(at.x, 1.4, at.z); }
 }
@@ -216,7 +219,7 @@ export class Bout {
   }
   // struck while the fight is stopped, or at a man who has given in: the staff takes the blow
   wrong(i) {
-    const L = this.log[i], yielded = this.state === 'appeal' || this.state === 'verdict'; L.foul++; this.give(i, yielded ? -22 : -9); this.foul = { i, t: this.t + 1.5 }; this.sound('groan', this.fighters[i].man, 0.8); this.tell('foul', i, yielded ? this.text(i, 'He has given in. The referee holds your arm.', 'The referee holds the arm of @.') : this.text(i, 'The fight is stopped. The house does not like that.', '# strikes while the fight is stopped.'), { yielded });
+    const L = this.log[i], yielded = this.state === 'appeal' || this.state === 'verdict'; L.foul++; this.give(i, yielded ? -22 : -9); this.foul = { i, t: this.t + 1.5 }; this.sound('groan', this.fighters[i].man, 0.8); this.tell('foul', i, yielded ? this.text(i, 'He has given in. The referee holds your arm.', 'The referee holds the arm of @.') : this.text(i, 'The fight is stopped. The crowd does not like that.', '# strikes while the fight is stopped.'), { yielded });
   }
   vain(by, f, h) {
     if (this.state === 'verdict' && this.stage === 'order' && this.fighters.indexOf(by) === this.winner && by.line !== 'bash') return this.blow(h); by.man.struck = false; by.man.cancel?.(0.1); by.end(0.5); this.sound('clash', by.man, 0.4);

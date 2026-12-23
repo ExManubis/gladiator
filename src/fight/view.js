@@ -38,7 +38,7 @@ export class View {
   lean(to, q, dt) { q *= EASY; for (let n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n; n > 0; n--) { this.blowV += (q * q * (to - this.blow) - 2 * q * this.blowV) * h; this.blow += this.blowV * h; } }
   // hides his own head in the picture and leaves it in his shadow
   inside(on) {
-    if (on === this.on) return; this.on = on; if (!on) { this.gear?.off(); this.arm?.off(); this.shield?.undo(); this.look.clear(); } const { hero, ctx } = this, { b, nodes } = hero, p = split(hero); hero.inside(on); b.body.geometry = on ? p.trunk : p.whole; p.head.visible = on; if (p.lid) p.lid.visible = on; if (p.belt) p.belt.m.geometry = on ? p.belt.both : p.belt.plain;
+    if (on === this.on) return; this.on = on; if (!on) { this.gear?.off(); this.arm?.off(); this.shield?.undo(); this.look.clear(); } const { hero, ctx } = this, { b, nodes } = hero; b.detail?.(0); /* his near meshes first: a man who was last seen far off, dead or carried away, still has the coarse ones */ const p = split(hero); hero.inside(on); b.body.geometry = on ? p.trunk : p.whole; p.head.visible = on; if (p.lid) p.lid.visible = on; if (p.belt) p.belt.m.geometry = on ? p.belt.both : p.belt.plain;
     const shade = ctx.sun?.shadow?.shadowNode?.nodes?.[2]?.shadow; if (on) shade?.camera.layers.enable(SHADOW_ONLY);
     const set = (m, layer) => { m.layers.set(layer); if (b.body.layers.isEnabled(CLOSE)) m.layers.enable(CLOSE); }; set(p.head, SHADOW_ONLY); // the sharp shadows before him have a layer of their own: without it the helmet lost the half of its shadow that fell there
     for (const k of ['helmet', 'crest']) if (nodes[k]) { nodes[k].visible = on ? !!shade : true; nodes[k].traverse((m) => set(m, on ? SHADOW_ONLY : MOVING)); }
