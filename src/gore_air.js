@@ -9,16 +9,17 @@ import * as THREE from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, max, min, mix, mrt, normalLocal, positionGeometry, screenSize, smoothstep, step, uniform, varying, vec3, vec4 } from 'three/tsl';
 import { softLight } from './softlight.js';
 
-export const STORE = 400, FALL = 9.81;
+export const STORE = 1600, FALL = 9.81;
 const ROW = 16;                                            // numbers for each drop: place, birth | speed, end | radius, thread | drag, chance, how long the thread lasts, how it bends
 const DRAG = { at: 0.0005, k: 1.8, grow: 1.3, least: 0.3, most: 8 };   // 1 mm drops fall at 4 m/s in the end, 2 mm at 6.5, 4 mm at 8.8 (rain); made linear at 3 m/s
-const SHUTTER = { share: 0.5, most: 1 / 420, gain: 0.5 }; // the picture is open for half its time, but no longer than this: the drops stay dark and do not smear to nothing. gain: below 1 the smear keeps more of its darkness than a camera would give it, as the eye does
-const SIZE = { mid: 0.0036, wide: 0.5, least: 0.001, most: 0.0072 }; // diameters of thrown drops: middle, spread (natural logarithm), limits
-const SLASH = { most: 110, rows: 3, torn: 5, share: [0.14, 0.42], top: 4.6, out: [0.25, 1.1], up: 0.35, thread: [0.004, 0.015], lasts: 0.022 }; // torn: a group is one drop and at most four more; share of the speed of the edge that the blood takes on; top: m/s, no drop is faster along the cut
-const STAB = { most: 9, speed: [0.35, 1.5], late: 0.05 };  // drops that come back along the blade
-const CAST = { most: 14, arm: 0.95, time: 0.05, keep: [0.5, 0.72] };   // arm: shoulder to point; time in which a swing sheds its row; share of the speed of the point the drops keep
-const SPURT = { most: 44, time: 0.16, speed: [0.45, 1.05], reach: 0.4 };   // one beat of a small artery; reach: no beat lands further off than this
-const BLOOD = [0.075, 0.0045, 0.004], SWALLOW = [2300, 14000, 16000], SHEEN = 0.035, THROUGH = 0.1, GLOW = 0.3; // colour in a thick layer (as in src/fight/marks.js); what a metre of it takes from the light; mirror share; how much sunlight comes out on the far side; how much of the soft light and the bright sand behind shows through a thin drop, which keeps it red and not grey
+const SHUTTER = { share: 0.5, most: 1 / 140, gain: 0.4 }; // the picture is open for half its time, but no longer than this: the drops stay dark and do not smear to nothing. gain: below 1 the smear keeps more of its darkness than a camera would give it, as the eye does
+const SIZE = { mid: 0.0034, wide: 0.75, least: 0.001, most: 0.0075 }, SEEN = { size: 1.6, least: 1.6, thread: 0.28 }; // diameters of thrown drops: middle, spread (natural logarithm), limits. thread: see thin below. SEEN: a drop is drawn that much wider than it is, for it wobbles, and with a radius of so many pixels at least, paler for it: one of its true size is a pixel wide at two metres and lost in the finishing steps
+const SLASH = { most: 200, rows: 3, torn: 5, share: [0.14, 0.42], top: 4.6, out: [0.25, 1.1], up: 0.35, thread: [0.012, 0.045], lasts: 0.09 }; // torn: a group is one drop and at most four more; share of the speed of the edge that the blood takes on; top: m/s, no drop is faster along the cut
+const STAB = { most: 80, speed: [0.5, 2.8], late: 0.12 };  // drops that come back along the blade
+const CAST = { most: 26, arm: 0.95, time: 0.05, keep: [0.5, 0.72] };   // arm: shoulder to point; time in which a swing sheds its row; share of the speed of the point the drops keep
+const BURST = { most: 320, up: [0.9, 4.4], out: [0.2, 1.9], side: 1.9, late: 0.07, mid: 0.0036, thread: [0.01, 0.045], lasts: 0.16 }; // what bursts out of a wound at the blow: it rises, so it is seen over the rim of a shield; m/s
+const SPURT = { most: 60, time: 0.18, speed: [0.8, 1.9], reach: 0.9 };   // one beat of a small artery; reach: no beat lands further off than this
+const BLOOD = [0.2, 0.008, 0.006], SWALLOW = [1100, 14000, 16000], SHEEN = 0.012, THROUGH = 0.1, GLOW = 0.45; // colour in a thick layer (lighter than a pool, for it is seen against the sun); what a metre of it takes from the light; mirror share; how much sunlight comes out on the far side; how much of the soft light and the bright sand behind shows through a thin drop, which keeps it red and not grey
 const STEPS = 18, SKIN = 0.004;                            // most steps to find a body in the way; closer than this is a touch
 
 // ---- how a drop flies. Everything that needs it reads it here
@@ -37,7 +38,7 @@ const NONE = {}, shared = new WeakMap();
 
 export function airBlood(ctx, { land = null, hit = null, ground = ctx.arena?.sand ?? 0 } = {}) {
   const had = shared.get(ctx); if (had) { had.users++; return had; }
-  const a = new Float32Array(STORE * ROW), ib = new THREE.InstancedInterleavedBuffer(a, ROW), g = new THREE.InstancedBufferGeometry(), now = uniform(0), open = uniform(SHUTTER.most); ib.setUsage(THREE.DynamicDrawUsage);
+  const a = new Float32Array(STORE * ROW), ib = new THREE.InstancedInterleavedBuffer(a, ROW), g = new THREE.InstancedBufferGeometry(), now = uniform(0), open = uniform(SHUTTER.most); // not DynamicDrawUsage: three then sends the whole store again with every picture, changed or not
   const end = new Float64Array(STORE), blood = new Float64Array(STORE), kind = new Int32Array(STORE).fill(-1);   // kind: -1 free, 0 lands on the sand, 1 and more: meets body number kind - 1
   let clock = 0, next = 0, alive = 0, top = 0, soon = Infinity, bodies = null;
   const mesh = new THREE.Mesh(g, look(ctx, now, open)); mesh.name = 'blood in the air'; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.renderOrder = 5; // before the dust, which hangs in front of it. Always visible, or its shader would not be prepared; with no drops alive nothing is drawn
@@ -62,10 +63,11 @@ export function airBlood(ctx, { land = null, hit = null, ground = ctx.arena?.san
     const i = next, o = i * ROW, r = radius(ml), k = drag(r); if (kind[i] >= 0) finish(i); next = (next + 1) % STORE; if (top < i + 1) top = i + 1; alive++; // the store is full: the oldest lands at once
     const T = fallTime(y - ground, vy, k), t = meet(x, y, z, vx, vy, vz, k, T);
     a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = clock + late; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 8] = r; a[o + 9] = ax; a[o + 10] = ay; a[o + 11] = az; a[o + 12] = k; a[o + 13] = Math.random(); a[o + 14] = lasts; a[o + 15] = bend;
-    end[i] = a[o + 3] + t; a[o + 7] = end[i]; blood[i] = ml; kind[i] = met + 1; if (end[i] < soon) soon = end[i]; ib.needsUpdate = true; g.instanceCount = top;
+    end[i] = a[o + 3] + t; a[o + 7] = end[i]; blood[i] = ml; kind[i] = met + 1; if (end[i] < soon) soon = end[i]; ib.needsUpdate = true; const R = ib.updateRanges, end_ = R[R.length - 1]; if (end_ && end_.start + end_.count === o) end_.count += ROW; else { if (R.length > 40) { R.length = 0; ib.addUpdateRange(0, STORE * ROW); } ib.addUpdateRange(o, ROW); } // only the new drops are sent
+    g.instanceCount = top;
   }
   // ---- sizes: most between 1 and 4 mm, together exactly ml
-  const some = new Float64Array(SLASH.most); let many = 0;
+  const some = new Float64Array(Math.max(SLASH.most, BURST.most)); let many = 0;
   function sizes(ml, most, mid = SIZE.mid) { let sum = 0; many = 0; while (many < most && (sum < ml || !many)) { const d = clamp(mid * Math.exp(bell() * SIZE.wide), SIZE.least, SIZE.most); sum += some[many++] = volume(d); } const f = ml / sum; for (let i = 0; i < many; i++) some[i] *= f; }
   const X = [0, 0, 0], O = [0, 0, 0], S = [0, 0, 0], set = (v, q, k = 1) => { v[0] = q[0] * k; v[1] = q[1] * k; v[2] = q[2] * k; return v; }, unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; return v; }, dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
   const across = (v, n) => { const d = dot(v, n); v[0] -= n[0] * d; v[1] -= n[1] * d; v[2] -= n[2] * d; return v; }, side = () => { S[0] = X[1] * O[2] - X[2] * O[1]; S[1] = X[2] * O[0] - X[0] * O[2]; S[2] = X[0] * O[1] - X[1] * O[0]; };
@@ -95,6 +97,12 @@ export function airBlood(ctx, { land = null, hit = null, ground = ctx.arena?.san
       if (!tip || !dir || !(ml > 0)) return; unit(set(X, dir)); if (axis) across(set(O, axis), X); else { O[0] = -X[2]; O[1] = 0; O[2] = X[0]; } unit(O); side(); sizes(ml, CAST.most, SIZE.mid * 0.95); const R = CAST.arm, turn = speed / R, keep = rand(CAST.keep[0], CAST.keep[1]);
       for (let i = 0; i < many; i++) { const t = ((i + Math.random() * 0.5) / many) * CAST.time, c = Math.cos(turn * t), s = Math.sin(turn * t), f = Math.min(7, speed) * keep * (1 + bell() * 0.05), n = bell() * 0.12, l = rand(0.003, 0.01);
         const x = X[0] * c - O[0] * s, y = X[1] * c - O[1] * s, z = X[2] * c - O[2] * s; put(tip[0] + (O[0] * (c - 1) + X[0] * s) * R, tip[1] + (O[1] * (c - 1) + X[1] * s) * R, tip[2] + (O[2] * (c - 1) + X[2] * s) * R, x * f + S[0] * n, y * f + S[1] * n, z * f + S[2] * n, some[i], t, x * l, y * l, z * l, 0.02); }
+    },
+    // out: the way the wound faces. A fan that rises before him and to both sides, the fastest drops first
+    burst(at, out, ml) {
+      if (!at || !out || !(ml > 0)) return; unit(set(X, [out[0], 0, out[2]])); sizes(ml, BURST.most, BURST.mid); const lean = bell() * 0.5;
+      for (let i = 0; i < many; i++) { const u = i / many, f = 1 - 0.6 * u, w = bell(), h = rand(BURST.up[0], BURST.up[1]) * f * (1 - 0.3 * Math.min(1, Math.abs(w))), o = rand(BURST.out[0], BURST.out[1]) * f, q = (w + lean) * BURST.side * f, x = X[0] * o - X[2] * q, z = X[2] * o + X[0] * q, v = Math.hypot(x, h, z) || 1, l = rand(BURST.thread[0], BURST.thread[1]) / v;
+        put(at[0] + X[0] * 0.02 + rand(-0.02, 0.02), at[1] + rand(-0.02, 0.02), at[2] + X[2] * 0.02 + rand(-0.02, 0.02), x, h, z, some[i], u * BURST.late, x * l, h * l, z * l, BURST.lasts * rand(0.5, 1.4), l); }
     },
     // One beat of an artery: a short thin jet that swells and dies within the beat. Call it once for each pulse. strength 0 to 1 falls as he loses blood.
     spurt(at, dir, ml, strength = 0.6) {
@@ -135,7 +143,7 @@ function look(ctx, now, open) {
     const place = (s) => b0.xyz.add(b1.xyz.add(vec3(0, float(FALL).div(k), 0)).mul(k.mul(s).negate().exp().oneMinus().div(k))).sub(vec3(0, float(FALL).div(k).mul(s), 0));
     const p1 = place(t1).toVar(), p0 = place(t0).toVar(), pull = t.div(b3.z).pow(2).negate().exp(), thread = b2.yzw.sub(vec3(0, t.mul(b3.w).mul(FALL), 0)).mul(pull).toVar(), c = p1.add(p0).mul(0.5).toVar(), to = cameraPosition.sub(c).toVar(), far = to.length().toVar(), w = to.div(far).toVar();
     const flat = (v) => v.sub(w.mul(v.dot(w))), go = flat(p1.sub(p0)).toVar(), th = flat(thread).toVar(), e = go.add(th.mul(step(0, go.dot(th)).mul(2).sub(1))).add(flat(vec3(0, 1e-6, 1e-7))).toVar(), u = e.normalize().toVar(), s = u.cross(w);
-    const r = b2.x, l = thread.length(), thin = r.mul(r.mul(4 / 3).div(l.add(r.mul(4 / 3))).sqrt()).toVar(), px = far.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)).toVar(), wide = max(thin, px.mul(1.05)).toVar(), L = go.length().max(px.mul(0.3)), half = th.length().mul(0.5).toVar(), hx = L.mul(0.5).add(half).add(wide).add(px), hy = wide.add(px.mul(0.5)); // thin: the same blood drawn out to a thread
+    const r = b2.x.mul(SEEN.size), l = thread.length(), thin = r.mul(r.mul(4 / 3).div(l.add(r.mul(4 / 3))).pow(SEEN.thread)).toVar(), px = far.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y)).toVar(), wide = max(thin, px.mul(SEEN.least).min(thin.mul(2.2)).max(px.mul(1.05))).toVar(), L = go.length().max(px.mul(0.3)), half = th.length().mul(0.5).toVar(), hx = L.mul(0.5).add(half).add(wide).add(px), hy = wide.add(px.mul(0.5)); // thin: the same blood drawn out to a thread. By volume the power would be a half, but such a thread is thinner than a pixel at two metres
     const q = positionGeometry.xy; vQ.assign(vec4(q.x.mul(hx), q.y.mul(hy), L, half)); vL.assign(vec4(thin, wide, px, smoothstep(0.1, 0.3, far))); vU.assign(u); vS.assign(s); vW.assign(w); normalLocal.assign(vec3(0, 1, 0));
     return c.add(u.mul(q.x.mul(hx))).add(s.mul(q.y.mul(hy))).mul(live).add(vec3(0, -900, 0).mul(live.oneMinus()));
   })();

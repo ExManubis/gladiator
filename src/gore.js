@@ -54,7 +54,9 @@ export const FORK = { points: 3, apart: 0.05, hole: 0.009 };  // A  points 5 cm 
 const SKIN = 0.004, SKIN_FULL = [0.0002, 0.0025], FAT = 0.004; // S  ml/s for each cm of cut skin on a hot, working man; depth at which skin begins to bleed and is cut through; where flesh begins
 const FLESH = 0.016;                                          // R  ml/s for each square cm of cut muscle: 1 cm of working muscle behind it at 98 ml a minute for each 100 ml
 const GRAZE = 0.0006;                                         // S  ml/s for each cm: beads, no drops
-const DEATH = 1.5, DRAIN = 25;                                // S  ml/s added by a death blow into the trunk; seconds in which the flow ebbs once the heart fails
+const DEATH = 1.5;                                            // S  ml/s added by a death blow into the trunk
+export const DRAIN = 25;                                      // S  seconds in which the flow ebbs once the heart fails
+const GUSH = [1.4, 1.1], PLUG = 0.12;                         // S  a death blow: how much more comes when the blade is drawn, and for how long; what finds its way past the blade before that
 const CLOSE = { graze: 90, skin: [180, 480], flesh: [300, 1800], vessel: 2400 }; // S, near R for skin: a cut 1 mm deep and 10 mm long stops in 5 to 8 minutes at rest
 const FIRST = { flesh: [0.35, 90], vein: [0.45, 150], artery: [0.35, 60] };     // S  what is left of the first flow, and how fast it sinks to that: vessels draw back and narrow, pressure falls
 const QUICK = 0.8, KEEP = 0.6, TORN = [0.5, 0.3], TORN_FOR = 1800;             // S  movement: quickens, keeps open longer, tears a clot above this strain and gives back up to this share, for so long
@@ -78,7 +80,7 @@ export function openWound(hit) {
   // A stab is as long as the blade is wide at that depth, less what the skin draws back (up to 2 mm); a curved or turned blade cuts a longer one
   const blade = WIDTH[h.by?.kind?.name] ?? 0.045, slit = kind === 'fork' ? Math.min(FORK.hole, 0.002 + depth * 0.5) : Math.max(0.003, Math.min(blade, 0.004 + depth * 0.75) - 0.0015); let len = num(h.len, 0) > 0 ? h.len : 0;
   len = kind === 'fork' ? slit : kind === 'thrust' ? (len ? clamp(len, slit * 0.7, slit * 1.6) : slit) : clamp(len || 0.03 + 0.14 * u, 0.004, Q.long); const holes = kind === 'fork' ? FORK.points : 1;
-  const w = { part, kind, depth, len, gape: 0, points: holes, pulse: 0, spray: 0, clots: 0, death: !!h.death, skin: 0, flesh: 0, vein: 0, artery: 0, skinClots: 0, fleshClots: 0, rate: null }; w.rate = (age) => bleedAt(w, age); if (none) return w;
+  const w = { part, kind, depth, len, gape: 0, points: holes, pulse: 0, spray: 0, clots: 0, death: !!h.death, drawn: 0, skin: 0, flesh: 0, vein: 0, artery: 0, skinClots: 0, fleshClots: 0, rate: null }; w.rate = (age) => bleedAt(w, age); if (none) return w;
   const cm = len * 100 * holes, through = ramp(...SKIN_FULL, depth), out = kind === 'slash' || kind === 'graze' ? 1 : Q.out * (kind === 'fork' ? 0.8 : 1); // a slash lies open, a stab closes behind the blade
   w.gape = kind === 'graze' ? 0.0004 : Math.min(GAPE_MOST, len * (GAPE[0] + (GAPE[1] - GAPE[0]) * across(h, Q, kind)) * ramp(0.0005, 0.006, depth) * (kind === 'fork' ? 1.6 : 1) * (part === 'head' ? 0.7 : 1));
   w.skin = kind === 'graze' ? GRAZE * cm * Math.min(Q.skin, 2) : SKIN * cm * Q.skin * through;
@@ -97,14 +99,13 @@ export function meanRate(w, age, strain = 0) {
   const t = num(age, 0), s = clamp(num(strain, 0)); if (!w || t < 0) return 0; const keep = 1 + KEEP * s, left = clamp(1 - t / (w.skinClots * keep || 1)); let q = w.skin * left * Math.sqrt(left);
   if (w.flesh) q += ebb(w.flesh, FIRST.flesh, t, w.fleshClots * keep); if (w.vein) q += ebb(w.vein, FIRST.vein, t, CLOSE.vessel * keep); if (w.artery) q += ebb(w.artery, FIRST.artery, t, CLOSE.vessel * keep);
   if (s > TORN[0] && t < TORN_FOR) q = Math.max(q, (w.skin + w.flesh) * TORN[1] * ((s - TORN[0]) / (1 - TORN[0])) * (1 - t / TORN_FOR)); // a clot tears
-  q *= (1 + QUICK * s) * (1 - Math.exp(-t / (w.kind === 'graze' ? 4 : w.artery || w.vein ? 0.25 : 0.8))); return w.death ? q * Math.exp(-t / DRAIN) : q; // the lips of a cut stay pale for a moment before they fill
+  q *= (1 + QUICK * s) * (1 - Math.exp(-t / (w.kind === 'graze' ? 4 : w.artery || w.vein ? 0.25 : 0.8))); if (!w.death) return q; const out = t - w.drawn; return out < 0 ? q * PLUG : q * (1 + GUSH[0] * Math.exp(-out / GUSH[1])) * Math.exp(-out / DRAIN); // the lips of a cut stay pale for a moment before they fill
 }
+export const lost = (w, age) => { let ml = 0; for (let t = 0.25; t < age; t += 0.5) ml += meanRate(w, t) * 0.5; return ml; }; // ml that a wound gives up to that age, in a man at rest
 export function bleedAt(w, age, o) {
   const q = meanRate(w, age, o?.strain); if (!q || !w.pulse) return q; const a = 2 * Math.PI * HEART * age; return q * (1 + w.pulse * (w.death ? Math.exp(-age / 8) : 1) * (Math.sin(a) + 0.35 * Math.sin(2 * a + 0.6)));
 }
 
 // ---- painting into a picture between two pictures of the game
-// three.js sends a changed buffer to the graphics card once for each drawing, and knows drawings by a number that begins again with every picture of the game (Geometries.updateAttribute). Something
-// painted at the same place in two pictures has the same number, so the second change would be left out and its marks lost. Here every painting gets a number of its own.
-let painting = 0;
-export function paintInto(renderer, scene, camera) { const q = renderer.info.render, was = q.calls; q.calls = 1e6 + (painting = (painting + 1) % 1e6); renderer.render(scene, camera); q.calls = was + 1; }
+// three.js sends a changed buffer once for each call of render() and knows the calls by info.render.calls. That number only ever grows (Info.reset() leaves it alone, r187, both backends), so a painting needs no number of its own.
+export function paintInto(renderer, scene, camera) { renderer.render(scene, camera); }
