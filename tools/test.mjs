@@ -2,7 +2,8 @@
 import { spawn } from 'node:child_process'; import { availableParallelism } from 'node:os'; import { fileURLToPath } from 'node:url';
 // longest first, so that they finish together
 const ALL = { bout: 'tools/fight/bout_check.mjs 1', net: 'tools/hero/net_check.mjs', knee: 'tools/hero/knee_check.mjs', arm: 'tools/hero/arm_check.mjs 30 2', moves: 'tools/hero/moves_check.mjs 1', head: 'tools/hero/head_check.mjs 40 2',
-  feel: 'tools/fight/feel_check.mjs', pack: 'tools/pack.js', school: 'tools/school/lesson_check.mjs', ending: 'tools/ending/course_check.mjs', house: 'tools/ending/house_check.mjs', bleed: 'tools/gore/bleed_check.mjs', air: 'tools/gore/air_check.mjs', record: 'tools/ui/record_check.mjs', pace: 'tools/pace_check.mjs', public: 'tools/public_check.mjs' };
+  feel: 'tools/fight/feel_check.mjs', pack: 'tools/pack.js', school: 'tools/school/lesson_check.mjs', ending: 'tools/ending/course_check.mjs', house: 'tools/ending/house_check.mjs', bleed: 'tools/gore/bleed_check.mjs', air: 'tools/gore/air_check.mjs', record: 'tools/ui/record_check.mjs', pace: 'tools/pace_check.mjs', public: 'tools/public_check.mjs',
+  lives: 'tools/career/lives.mjs 1000', events: 'tools/career/events_check.mjs 1000' };
 const want = process.argv.slice(2), unknown = want.filter((n) => !ALL[n]); if (unknown.length) { console.error(`no check called ${unknown.join(', ')}. There are: ${Object.keys(ALL).join(', ')}`); process.exit(2); }
 const queue = Object.keys(ALL).filter((n) => !want.length || want.includes(n)), root = fileURLToPath(new URL('..', import.meta.url)), failed = [];
 const run = (name) => new Promise((done) => { const t = Date.now(); let out = ''; const p = spawn(process.execPath, ALL[name].split(' '), { cwd: root }); for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; });
