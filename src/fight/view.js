@@ -11,7 +11,7 @@ import { OwnNet } from '../own/net.js';
 const SHADOW_ONLY = 5;                      // layer that only the camera of the moving shadows sees: his own head and helmet
 const EYE = [0, 0.08, 0.075];                // S  from the joint of the head to between the eyes, metres (measured on the bodies; m.head is 0.09 above the joint)
 const SHARE = { flat: 0.7, up: 0.4, slow: 0.45, soft: 0.04 }; // S  share of quick movements of the head that is kept, the seconds over which slow ones follow, the last smoothing in seconds (a spring in the world, so that the speed of the eye never jumps, not even when a blow stops the man)
-const GENTLE = 36; // S  metres a second squared: harder his body never pushes the eye, however hard it starts or stops. The kick of a blow (kick) comes on top
+const GENTLE = 26; // S  metres a second squared: harder his body never pushes the eye, however hard it starts or stops. The kick of a blow (kick) comes on top
 const LEAD = [0.04, 0.08]; // S  seconds by which the eyes run ahead of that smoothing while he moves, or his body would leave them behind in a lunge; seconds over which that comes and goes
 const SPRING = 190, DAMP = 21, SPREAD = 0.03; // of the short kicks; seconds over which a kick arrives: a blow at once would be a jerk of one picture
 const NEAR = 0.045;

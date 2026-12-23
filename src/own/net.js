@@ -14,7 +14,7 @@ const REACH = 0.985, SHRUG = 0.05;          // share of the length of an arm tha
 const THROW = [[0.5, 0.42, 0.02, -0.1], [0.6, 0.4, -0.01, 0.22], [0.67, 0.3, -0.05, 0.44], [0.8, 0.15, -0.17, 0.5], [0.95, 0.06, -0.33, 0.42], [1.15, 0.05, -0.5, 0.1]]; // the right fist in the clip netCast: second, place
 const HAUL = [0.03, 0.2, 0.2];              // how much higher and further forward it takes the cord in netHaul
 const FOLLOW = 0.28;                        // seconds in which the flying net goes over from the hand he sees to its true way
-const GUARD = { clear: 0.265, look: -0.3, edge: 0.03, most: 0.34 }, AWAY = [0.35, -0.75, -0.56]; // the bronze gives way along AWAY (to his left, up, forward) until no point of it is nearer to the eye than clear, and until it is below the picture by edge (radians) while he looks no further down than look
+const GUARD = { clear: 0.265, look: -0.55, edge: 0.07, most: 0.46 }, AWAY = [0.35, -0.75, -0.56]; // the bronze gives way along AWAY (to his left, up, forward) until no point of it is nearer to the eye than clear, and until it is below the picture by edge (radians) while he looks no further down than look
 const STEADY = /\/(guard\d?|bounce|advance|retreat|left|right|dash|threat|press|limp|spent|tired)$/, BLOW = /^(thrust|low)2?$|^(feint|hook)$/, STEP = /^(slip|void)/;
 const { min, max, abs, exp } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, v3 = () => new THREE.Vector3(), q4 = () => new THREE.Quaternion();
 const [G, A, T, R, P, D, S, E, W, U, L, N, C, H, K, TO, TP] = Array.from({ length: 17 }, v3), [Q, QU, QL, QH, QP, QT, TQ] = Array.from({ length: 7 }, q4), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
@@ -78,7 +78,7 @@ export class OwnNet {
   // ---- the bronze gives way, not the eye
   guard() {
     const g = this.hero.b.galerus; if (!g) return; const n = g.node, { view } = this, e = view.camera.position, yaw = view.yaw, sy = Math.sin(yaw), cy = Math.cos(yaw), by = this.man.yaw, X = AWAY[0] * Math.cos(by) + AWAY[2] * Math.sin(by), Y = AWAY[1], Z = AWAY[2] * Math.cos(by) - AWAY[0] * Math.sin(by);
-    const a = clamp(view.pitch, GUARD.look, 0.9) - (view.fov * Math.PI) / 360 - GUARD.edge, ny = Math.cos(a), nf = -Math.sin(a), nx = -sy * nf, nz = -cy * nf, along = -(X * nx + Y * ny + Z * nz); let far = 0; // the plane of the lower edge of the picture
+    const a = clamp(view.camera.rotation.x, GUARD.look, 0.9) - (view.fov * Math.PI) / 360 - GUARD.edge, ny = Math.cos(a), nf = -Math.sin(a), nx = -sy * nf, nz = -cy * nf, along = -(X * nx + Y * ny + Z * nz); let far = 0; // the plane of the lower edge of the picture
     n.updateMatrix(); n.updateWorldMatrix(true, false); for (const q of (this.rim ??= spread(n))) { S.copy(q).applyMatrix4(n.matrixWorld).sub(e); const out = along > 0.2 ? (S.x * nx + S.y * ny + S.z * nz) / along : 0; if (out > far && S.x * -sy - S.z * cy > -0.02 - out) far = out; const h = S.x * X + S.y * Y + S.z * Z, c = GUARD.clear * GUARD.clear - S.lengthSq() + h * h; if (c > 0) far = max(far, Math.sqrt(c) - h); }
     this.far = far = min(far, GUARD.most); if (!far) return; n.parent.getWorldQuaternion(Q).invert(); n.position.add(S.set(X, Y, Z).multiplyScalar(far).applyQuaternion(Q));
   }
@@ -92,6 +92,6 @@ export class OwnNet {
 // points spread over a piece, in its own frame
 function spread(o) {
   const all = [], out = []; o.updateWorldMatrix(true, true); const back = o.matrixWorld.clone().invert(); o.traverse((m) => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) all.push(v3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(back)); });
-  let far = all[0]; const free = all.map(() => 1e9); while (out.length < 60 && far) { out.push(far); let best = 0, next = null; all.forEach((p, i) => { free[i] = min(free[i], p.distanceToSquared(far)); if (free[i] > best) { best = free[i]; next = p; } }); far = next; } return out;
+  let far = all[0]; const free = all.map(() => 1e9); while (out.length < 110 && far) { out.push(far); let best = 0, next = null; all.forEach((p, i) => { free[i] = min(free[i], p.distanceToSquared(far)); if (free[i] > best) { best = free[i]; next = p; } }); far = next; } return out;
 }
 const CORD = { n: 18, sides: 4, from: 48 * 4 * 3 }; // the line to his wrist in the second mesh of netMesh (src/net.js): CORD rings of SIDES points, after the SECTORS rings of the edge
