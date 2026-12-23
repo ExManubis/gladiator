@@ -1,4 +1,4 @@
-# Gladiator
+# Gladiatores
 
 A first-person gladiator game in a full-scale model of the Colosseum as it stood in about AD 95. It runs in the browser, on three.js with WebGPU (WebGL 2 as a fallback). Historical accuracy comes first, and every guess is marked as one.
 
@@ -8,4 +8,5 @@ A first-person gladiator game in a full-scale model of the Colosseum as it stood
 
 - How it is built: NOTES.md, and docs/ for each part
 - How to change it: CONTRIBUTING.md
+- How to take it over, update the page, and what is still wrong: docs/HANDOVER.md
 - Whose work is in it: CREDITS.md. Third-party material keeps its own licence. No licence has been chosen for the project's own code.

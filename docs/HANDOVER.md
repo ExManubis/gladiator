@@ -1,0 +1,46 @@
+# Taking over Gladiatores
+
+For someone who starts here and knows nothing of what came before. Written 2026-12-23.
+
+## In ten minutes
+
+1. `README.md` says what it is, `CONTRIBUTING.md` how a change reaches main and who owns which file, `NOTES.md` how the page is built. Each part has its own file in `docs/`.
+2. `npm ci --ignore-scripts`, then `npm start` and open http://localhost:5173. There is no build step while you work.
+3. `npm test` runs every check that needs no browser. `node tools/test.mjs arm feel` runs only those named. GitHub runs them for each pull request (`check`).
+
+## Updating the page
+
+The page is a folder of plain files, made by `npm run pack` in `dist/`. Any static host will do; the owner has the address of the present one. Only one person or agent should update it, always from main.
+
+1. `git switch main && git pull`, and look that `check` is green for that commit.
+2. `npm run pack`. It prints the number of files (limit 400) and the size.
+3. `ROOT=dist STRICT=1 PORT=5262 node tools/serve.js`. STRICT sends the rules of the host: no inline styles, nothing from other sites.
+4. `node tools/entries.mjs arena career school` in a second shell. **Do not update unless "BLOWS FALL" stands there for arena and career, and "LESSON RUNS" for the school.** The other checks do not see a page in which no fight can start; it has happened.
+5. Send what changed: `node tools/changed.mjs live.json`, given the list of live files with their sha256. Names of the large `.bin` files carry their content, so send them first and `index.html`, `src` and `assets/index.json` last, and take the old ones away.
+6. Write the commit under "What is live" below.
+
+If anything is doubtful, leave the page as it is. To go back, pack an older commit and send that.
+
+## What is live
+
+The commit is written here after each update. Last: main `e1d7a98`, 2026-12-23.
+
+## Known faults
+
+- **Movement.** The gladiators look as if they limp. The cause, how to measure it and the plan are in `docs/GAIT.md`; a first repair is on the branch `claude/project-thread-olksly`, but three checks (duel, school, gatemen) fail with it.
+- **Response.** Arm and shield show a press sooner since #19 and #23. Whether it now feels quick enough only a player can say: `docs/MELEE-STUDY.md`, `docs/FIGHT.md`.
+- **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play.
+- **Phones.** The page reached a fight on a recent phone, then the system closed it, probably for memory. It needs less since #22, not yet tried on a phone: `docs/PHONES.md`.
+- **Picture.** A blade in the sun is pure white (`IRON` in `src/hero_body.js`); feet are too smooth, without clear toes; the referee's shoe is plain; at 86 degrees things at the edge look stretched.
+
+## Never tried here
+
+All work was done without a graphics card, on WebGL 2 in software. Not tried: WebGPU in the full page, the real picture rate, sound by ear, real phones. A person has to look at those.
+
+## Traps
+
+- `tidy()` (`src/tidy.js`) empties the vertex arrays after loading, except those of the men in the arena. Code that reads positions later finds nothing, and one NaN in the eye stops every fight.
+- A test that steps the page by hand must call `ctx.view?.()` after each step, not only before the picture.
+- Do not pack while a test runs from `dist/`, and run one browser at a time.
+- What the player sees of himself (`src/own/`) is placed for his eye only, after the camera. Hits use the real pose. Keep it so.
+- No figure may show the person whose scan its body came from; faces are altered on purpose. Sources are in `CREDITS.md`.
