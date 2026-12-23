@@ -63,7 +63,7 @@ def plea(m, br, tw, sag):
     """upright on one knee, the first finger of the left hand up. sag: the arm grows heavy, 0 to 1"""
     F = m.F; m.P[:] = KN().P[0] + cols(-.005, .125 + .010 * br, .055 - .008 * br); back(m, (0, 7 - 2 * br, 0), (3 - 2 * sag, 2 - 6 * br + 5 * sag + .4 * tw, -3 - 2 * sag), (-2, -21 - 3 * br + 5 * sag + .7 * tw, -2 - 2 * sag)); m.heave = 7 * br; settle_(m)
 def plea_arms(m, br, tw, sag):
-    F = m.F; sh = m.J[:, ID['upperarm_l']]; reach(m, 'l', sh + cols(.42 + .06 * sag + .006 * tw, .74 - .16 * sag, .38 + .10 * sag + .006 * np.roll(tw, 2)) * LA, (1, -.7 - .3 * sag, -.35), (-.10, 1, .12 + .15 * sag), (-.35, .0, 1), .80, own=.25)
+    F = m.F; sh = m.J[:, ID['upperarm_l']]; reach(m, 'l', sh + cols(.55 + .02 * sag + .020 * tw, .785 - .05 * sag + .010 * np.roll(tw, 1), .24 + .05 * sag + .020 * np.roll(tw, 2)) * LA, (1, -.7 - .3 * sag, -.35), (.10, 1, .10 + .10 * sag), (-.35, .0, 1), .95, own=.25)  # S  held clear of crest and brim: the wide brims are 20 cm out from the middle of the head
     kn, hip = m.J[:, ID['calf_r']], m.J[:, ID['thigh_r']]; reach(m, 'r', lerp(kn, hip, .36) + cols(-.045, .02, .125), (-1, -.1, -.6), (.42, -.55, .65), (.30, -.62, -.72), .40, own=.3)
 def sagging(F):
     x = np.arange(F) / F; a = np.where(x < .72, ease(x / .72) ** 1.2, 1 - ease((x - .72) / .17)); return gaussian_filter1d(a, 2.5, mode='wrap')
@@ -95,19 +95,20 @@ def helped():
     # right: across to the raised thigh, just above the knee
     p = lerp(kn, hip, .20) + cols(-.045, .128 + .05 * bump(t, .15, .38, .40, .65), .0); reach(m, 'r', p, (-1, .15, -.2), (.55, -.35, .75), (.15, -.95, -.35), .25, own=.25); R1 = armset(m, 'r'); hung(m, 'r', .12, .16, .92); R2 = armset(m, 'r'); a0 = {i: a.R[:, i] for i in R1}; armmix(m, a0, R1, ramp(t, .12, .52)); R3 = armset(m, 'r'); armmix(m, R3, {i: slerp(R2[i], own[i], np.full(F, .4)) for i in R2}, ramp(t, 2.05, 2.75)); m.curl[:] = .42
     return m.done('all/helped', raw=1, own=1, meet=.35, free=3.2, to='tired')
-# ---- he offers his neck: on both knees, upright, head bowed to his left so that the right side of the neck is bare
+# ---- he offers his neck: on both knees, upright, chin up and turned to his left so that the throat is bare
 BACK_Z = -.274
 def two_knees(m, br, tw, k, lean=None):
     """k: 0 on one knee, 1 on both"""
     k = np.broadcast_to(np.asarray(k, float), (m.F,)); F = m.F; f = fresh(1); foot = np.array([.115, BALL, BACK_Z - .01]); s = np.clip(k * 1.0, 0, 1); m.ball[:, 0] = lerp(tile(f.ball[0, 0], F), tile(foot, F), s) + cols(.05, .075, 0) * np.sin(np.pi * s)[:, None]; m.yaw[:, 0] = mix(f.yaw[0, 0], 4 * D, s); m.pitch[:, 0] = mix(0, 86 * D, ease(np.clip(s * 1.5, 0, 1))); m.knee[:, 0] = lerp(tile(f.knee[0, 0], F), tile((.25, -2.2, 1), F), ramp(s, .3, .95)); m.knee[:, 1] = lerp(tile(f.knee[0, 1], F), tile((-.25, -2.2, 1), F), s)
+THROAT = (22, -34, 6)  # S  degrees: he looks away to his left, chin up, the head a little to that shoulder: the right side of the throat and the pit of the neck lie free (Seneca, letter 30.8: he offers his throat)
 def kneeling2(m, br, tw):
-    m.P[:] = cols(.0, .505 + .006 * br, .150 - .006 * br); back(m, (0, 2 - 2 * br, 0), (1, 9 - 5 * br + .35 * tw, -1), (9, 47 - 4 * br + .8 * tw, -13)); m.heave = 5 * br; settle_(m)
+    m.P[:] = cols(.0, .505 + .006 * br, .150 - .006 * br); back(m, (0, 3 - 2 * br, 0), (-3, -3 - 4 * br + .35 * tw, -1), (*THROAT[:1], THROAT[1] - 3 * br + .8 * tw, THROAT[2])); m.heave = 5 * br; settle_(m)
 def low_arms(m, tw):
-    for q, s in (('l', 1), ('r', -1)): sh = m.J[:, ID[f'upperarm_{q}']]; reach(m, q, sh + cols(s * (.10 + .006 * tw), -.95, -.17 + .008 * tw) * LA, (s * .5, 0, -1), (0, -1, .12), (-s * .35, .0, -1), .32, own=.7)
+    for q, s in (('l', 1), ('r', -1)): sh = m.J[:, ID[f'upperarm_{q}']]; reach(m, q, sh + cols(s * (.13 + .006 * tw), -.95, -.20 + .008 * tw) * LA, (s * .5, 0, -1), (0, -1, .12), (-s * .35, .0, -1), .32, own=.7)
 def offerHold():
     F = 216; m = fresh(F, True); br = gaussian_filter1d(gasp(rounds(F, 5, .07, 4)), 1, mode='wrap') * .9; tw = noise(F, 6, 11); two_knees(m, br, tw, np.ones(F)); kneeling2(m, br, tw); low_arms(m, tw); return m.done('all/offerHold', True, raw=1, own=1)
 def offer():
-    """he gathers his breath, comes up off the heel, draws the front foot back beside the other, lets the arms go and bows his head last"""
+    """he gathers his breath, comes up off the heel, draws the front foot back beside the other, lets the arms go and lifts his chin last"""
     t = secs(2.8); F = len(t); a, b = fresh(F), fresh(F); z = 0 * t; br = .9 * bump(t, .1, .6, .7, 1.4) + .8 * bump(t, 1.8, 2.3, 2.4, 2.8); tw = .7 * noise(F, 6, 12, False); spent_knee(a, br, tw, z + .84); spent_arms(a, br, tw); two_knees(b, br, tw, 1); kneeling2(b, br, tw); low_arms(b, tw)
     m = fresh(F); k = ramp(t, .72, 1.42); two_knees(m, br, tw, k); m.on[:, 0] = (k < .001) | (k > .999); up = ramp(t, .22, .95); over = bump(t, .35, .80, 1.05, 1.6); m.P = lerp(a.P, b.P, up) + cols(-.045 * over, .012 * over - .02 * bump(t, 1.34, 1.46, 1.48, 1.75), .015 * over)
     for i, (x, y) in {0: (.2, 1.0), 1: (.22, 1.1), 2: (.25, 1.25), 3: (.3, 1.4)}.items(): m.R[:, i] = slerp(a.R[:, i], b.R[:, i], ramp(t, x, y))
@@ -118,9 +119,9 @@ def offer():
 
 # ---- death: a body that nobody holds up any more
 MASS = dict(pelvis=(.10, .115), spine_01=(.055, .105), spine_02=(.09, .12), spine_03=(.19, .125), head=(.095, .105), upperarm=(.031, .045), lowerarm=(.024, .036), thigh=(.115, .075), calf=(.044, .052), foot=(.016, .038))  # share of the weight, radius in metres
-def ragdoll(R0, P0, tone, push=(), T1=3.2, kg=82., helmet=0., damp=1., seed=0):
+def ragdoll(R0, P0, tone, push=(), T1=3.2, kg=82., helmet=0., damp=1., seed=0, lay=None):
     """lets a body fall that stands as R0, P0. tone: {part: (k, from, to, rest)}: a muscle holds the first pose with stiffness k (N m a radian) until `from`, and has let go at `to` down to the share rest.
-    push: (part, from, to, force in newtons, point in that bone). Gives back P, R at 30 pictures a second"""
+    push: (part, from, to, force in newtons, point in that bone). lay: (from, full at, gone at, {part: (stiffness, turn against the part above it in degrees about x, y, z, or the bend of elbow and knee)}): what sinews, skin and the weight of loose limbs do to a body that lies: a hip that is folded to its end opens, knees do not stay drawn up. Gives back P, R at 30 pictures a second"""
     import mujoco
     parts = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'head'] + [f'{b}_{q}' for q in 'lr' for b in ('upperarm', 'lowerarm', 'thigh', 'calf', 'foot')]; up = dict(spine_01='pelvis', spine_02='spine_01', spine_03='spine_02', head='spine_03'); up.update({f'{b}_{q}': (f'{a}_{q}' if a in ('upperarm', 'thigh', 'calf') else a) for q in 'lr' for b, a in (('upperarm', 'spine_03'), ('lowerarm', 'upperarm'), ('thigh', 'pelvis'), ('calf', 'thigh'), ('foot', 'calf'))})
     J0 = SK.fk(P0[None], R0[None])[0]; qs = lambda R: ' '.join(f'{v:.6f}' for v in np.roll(Rot.from_matrix(R).as_quat(), 1)); vs = lambda v: ' '.join(f'{x:.5f}' for x in v); loc = lambda b, p: R0[ID[b]].T @ (p - J0[ID[b]])
@@ -144,7 +145,7 @@ def ragdoll(R0, P0, tone, push=(), T1=3.2, kg=82., helmet=0., damp=1., seed=0):
             if n == 'lowerarm': o += f'<joint name="{b}_x" type="hinge" axis="1 0 0" range="-85 85" limited="true" damping=".25" armature=".004"/>'
         else: o += f'<joint name="{b}" type="ball" range="0 {LIM[n]}" limited="true" damping="{dict(spine_01=7, spine_02=6, spine_03=5, head=1.1, upperarm=.8, thigh=2.2, foot=.5)[n] * damp}" armature=".012"/>'
         return o + geoms(b) + ''.join(xml(c) for c in parts if up.get(c) == b) + '</body>'
-    near = {(a, b) for b, a in up.items()} | {('spine_02', 'pelvis'), ('spine_03', 'spine_01'), ('pelvis', 'thigh_l')} | {(f'thigh_{q}', 'spine_01') for q in 'lr'} | {('thigh_l', 'thigh_r')} | {(f'upperarm_{q}', 'spine_02') for q in 'lr'} | {(f'upperarm_{q}', 'head') for q in 'lr'} | {(f'foot_{q}', f'thigh_{q}') for q in 'lr'}
+    near = {(a, b) for b, a in up.items()} | {('spine_02', 'pelvis'), ('spine_03', 'spine_01'), ('pelvis', 'thigh_l')} | {(f'thigh_{q}', 'spine_01') for q in 'lr'} | {(f'upperarm_{q}', 'spine_02') for q in 'lr'} | {(f'upperarm_{q}', 'head') for q in 'lr'} | {(f'foot_{q}', f'thigh_{q}') for q in 'lr'}
     doc = f'<mujoco><compiler angle="degree"/><option timestep=".001" gravity="0 -9.81 0" integrator="implicitfast" cone="elliptic" impratio="4"/><default><geom friction=".85 .02 .004" solref=".018 1.1" solimp=".88 .97 .008" condim="4"/><joint solreflimit=".03 1.2"/></default><worldbody><geom type="plane" size="9 9 .1" euler="-90 0 0" friction=".95 .03 .01"/>{xml("pelvis")}</worldbody><contact>' + ''.join(f'<exclude body1="{a}" body2="{b}"/>' for a, b in near) + '</contact></mujoco>'
     M = mujoco.MjModel.from_xml_string(doc); D_ = mujoco.MjData(M); jn = {b: mujoco.mj_name2id(M, mujoco.mjtObj.mjOBJ_JOINT, b) for b in parts if b != 'pelvis'}; bi = {b: mujoco.mj_name2id(M, mujoco.mjtObj.mjOBJ_BODY, b) for b in parts}; goal = {}
     for b in parts[1:]:
@@ -170,26 +171,45 @@ def ragdoll(R0, P0, tone, push=(), T1=3.2, kg=82., helmet=0., damp=1., seed=0):
             K, a, e, rest = q; f = K * (rest + (1 - rest) * lim(s, a, e)); j = M.jnt_dofadr[jn[b]]; p = M.jnt_qposadr[jn[b]]
             if b in HINGE: D_.qfrc_applied[j] = f * (goal[b] - D_.qpos[p]) - .06 * f * D_.qvel[j]
             else: cur = Rot.from_quat(np.roll(D_.qpos[p:p + 4], -1)); D_.qfrc_applied[j:j + 3] = f * (cur.inv() * goal[b]).as_rotvec() - .06 * f * D_.qvel[j:j + 3]
+        if lay:
+            w = float(ramp_(s, lay[0], lay[1]) * (1 - .9 * ramp_(s, lay[2] - .7, lay[2])))
+            D_.qfrc_applied[6:] -= 5. * float(ramp_(s, lay[2] - .2, lay[2] + .7)) * D_.qvel[6:]  # and then he lies still
+            for b, (K, to) in lay[3].items():
+                f = K * w; j = M.jnt_dofadr[jn[b]]; p = M.jnt_qposadr[jn[b]]
+                if b in HINGE: D_.qfrc_applied[j] += f * (to * D - D_.qpos[p]) - .12 * f * D_.qvel[j]
+                else: cur = Rot.from_quat(np.roll(D_.qpos[p:p + 4], -1)); D_.qfrc_applied[j:j + 3] += f * (cur.inv() * Rot.from_euler('xyz', to, degrees=True)).as_rotvec() - .12 * f * D_.qvel[j:j + 3]
         for b, a, e, F_, at in push:
             if a <= s < e: Rb = D_.xmat[bi[b]].reshape(3, 3); fv = np.array(F_, float) * np.sin(np.pi * (s - a) / (e - a)); D_.xfrc_applied[bi[b], :3] = fv; D_.xfrc_applied[bi[b], 3:] = np.cross(Rb @ np.array(at) + D_.xpos[bi[b]] - D_.xipos[bi[b]], fv)
         mujoco.mj_step(M, D_)
     return P, Rr
+def ramp_(s, a, b): return ease(np.clip((s - a) / max(b - a, 1e-3), 0, 1))
+LIMBS = [(b + q, r) for q in ('_l', '_r') for b, r in (('thigh', .08), ('calf', .058), ('lowerarm', .045), ('hand', .036))]
+def hands_up(m, least=.048):
+    """the wrist gives until the finger tips lie on the sand and not in it"""
+    for _ in range(3):
+        J = m.J
+        for q, s in (('l', 1), ('r', -1)):
+            i = ID[f'hand_{q}']; w = J[:, i]; x = m.R[:, i] @ (X * s); tip = w + x * .17; low = np.maximum(0, least - tip[:, 1]); a = gaussian_filter1d(np.maximum(low, gaussian_filter1d(low, 1.5)), 1.) / .17; ax = np.cross(x, Y); ax /= np.maximum(np.linalg.norm(ax, axis=1, keepdims=True), 1e-6); m.R[:, i] = Rot.from_rotvec(ax * np.minimum(a, 1.)[:, None]).as_matrix() @ m.R[:, i]
 def fallen(name, P, R, m0, F, blend=(.0, .12), **meta):
     """the fall as a clip"""
     R = smooth_rot(R[:F], .7); P = gaussian_filter1d(P[:F], .7, axis=0, mode='nearest'); m = body(Take(P, R, SK)); a = m0; k = ramp(m.t, *blend); n = min(F, a.F)
     for i in (0, 1): m.yaw[:, i] = a.yaw[0, i] + np.unwrap(np.angle(np.exp(1j * (m.yaw[:, i] - a.yaw[0, i])))); m.ball[:, i] = lerp(tile(a.ball[0, i], F), m.ball[:, i], k); m.pitch[:, i] = mix(a.pitch[0, i], m.pitch[:, i], k); m.yaw[:, i] = mix(a.yaw[0, i], m.yaw[:, i], k)
+    w = np.stack([np.hypot(m.R[:, ID[f'foot_{q}']][..., 0, 0], m.R[:, ID[f'foot_{q}']][..., 2, 0]) ** 4 + 1e-3 for q in 'lr'], -1)  # a foot that lies on its side has no heading: there it keeps the one before and after
+    for i in (0, 1): m.yaw[:, i] = gaussian_filter1d(gaussian_filter1d(w[:, i] * m.yaw[:, i], 3, mode='nearest') / gaussian_filter1d(w[:, i], 3, mode='nearest'), 2.2, mode='nearest'); m.pitch[:, i] = gaussian_filter1d(m.pitch[:, i], 1.5, mode='nearest')
     J = m.J  # the knee stays where the fall has it
     for i, q in enumerate('lr'): h, c, f = J[:, ID[f'thigh_{q}']], J[:, ID[f'calf_{q}']], J[:, ID[f'foot_{q}']]; d = unit(f - h); v = c - h; v = unit(v - d * dot(v, d)); toe = np.stack([np.sin(m.yaw[:, i]), 0 * m.t, np.cos(m.yaw[:, i])], -1); m.knee[:, i] = gaussian_filter1d(v * 3 - .75 * toe - [0, .1, 0], 1, axis=0, mode='nearest')
-    m.ball[..., 1] = np.maximum(m.ball[..., 1], BALL); m.air = 95; m.on[:] = False; own = armset(m); above(m, 1); m.legs(); standing(m); m.curl[:] = .40; m.P0, m.R0 = P, R; return m.done(name, raw=1, **meta)
+    m.ball[..., 1] = np.maximum(m.ball[..., 1], BALL); m.air = 95; m.on[:] = False; own = armset(m); above(m, 1); m.legs(); [(above(m, 1, LIMBS), m.legs()) for _ in range(3)]; hands_up(m); standing(m); m.on &= np.linalg.norm(np.gradient(m.ball, axis=0), axis=2) * FPS < .06; m.curl[:] = .40; m.P0, m.R0 = P, R; return m.done(name, raw=1, **meta)
 def falls():
     """three ways down from offerHold. A push stands for the point that goes in and for the way in which the weight happens to tip"""
     a = offerHold(); R0, P0 = a.R[0], a.P[0].copy(); O = (0, 0, 0); C = (0, .12, 0); out = []; blade = lambda z: ('spine_03', 0, .12, (0, -240, z), (0, .18, .05))
     soft = dict(thigh=(260, .20, .55, .01), calf=(120, .05, .30, .01), foot=(20, .2, .6, .1), spine_01=(420, .25, .85, .02), spine_02=(380, .25, .80, .02), spine_03=(320, .25, .75, .02), head=(38, .34, .80, .02), upperarm=(16, .10, .40, .03), lowerarm=(8, .10, .40, .05)); late = {**soft, 'thigh': (260, .5, 1.0, .02), 'spine_01': (420, .5, 1.1, .03), 'spine_02': (380, .5, 1.1, .03), 'spine_03': (320, .5, 1.1, .03), 'head': (38, .15, .5, .02)}
+    legs = lambda l, r_, kl, kr, K=90: {'thigh_l': (K, l), 'thigh_r': (K, r_), 'calf_l': (K * .6, kl), 'calf_r': (K * .6, kr)}; arms_ = lambda l, r_, el, er: {'upperarm_l': (7, l), 'upperarm_r': (7, r_), 'lowerarm_l': (2.5, el), 'lowerarm_r': (2.5, er)}  # S
+    LAY = dict(collapse=(.9, 1.6, 2.6, {**legs((-38, 0, 4), (-14, 0, -8), 62, 28), **arms_((0, 20, 5), (0, 0, 20), 30, 40)}), collapse2=(.75, 1.7, 2.9, {**legs((-10, 0, 12), (-24, 0, -14), 14, 46, 130), **arms_((0, 0, -42), (0, 0, 18), 30, 62)}), collapse3=(.8, 1.6, 2.6, {**legs((-34, 0, 6), (-12, 0, -8), 55, 22), **arms_((0, 0, -20), (0, 0, 40), 45, 60)}))
     for n, to_, T1, tone, push in (
-        ('collapse', 'lieside', 3.0, soft, [blade(0), ('pelvis', .04, .50, (0, -60, -230), O), ('spine_03', .55, .95, (-90, 0, 10), C)]),  # he sinks into himself: breast over the knees, head on the sand, then the hips roll off to the side
-        ('collapse2', 'lieback', 3.6, late, [blade(-60), ('pelvis', .04, .55, (30, -60, -260), O), ('spine_03', .15, .70, (50, 0, -160), C)]),  # he sits down on his heels and goes over backwards; the knees stand for a moment and tip to his left
-        ('collapse3', 'lieleft', 3.0, late, [blade(-60), ('pelvis', .04, .45, (110, -80, -160), O), ('spine_03', .20, .80, (70, 0, -130), C)])):  # he tips over to his left like a felled tree
-        P, R = ragdoll(R0, P0, tone, push, T1, helmet=.02); m = fallen(f'all/{n}', P, R, a, len(P), meet=.0, to=to_, limp=[.12, .45]); m.meta['land'] = [round(float(m.t[np.argmax(m.J[:, ID['spine_03'], 1] < .24)]), 2)]; out.append(m)
+        ('collapse', 'lieside', 3.8, soft, [blade(0), ('pelvis', .04, .50, (-70, -60, -230), O), ('spine_03', .30, .90, (-95, 0, -45), C)]),  # he sinks into himself and goes over to his right, away from the board that lies before him
+        ('collapse2', 'lieback', 4.1, late, [blade(-60), ('pelvis', .04, .55, (30, -60, -260), O), ('spine_03', .15, .70, (50, 0, -160), C)]),  # he sits down on his heels and goes over backwards; the knees stand for a moment and tip to his left
+        ('collapse3', 'lieleft', 3.8, late, [blade(-60), ('pelvis', .04, .45, (110, -80, -160), O), ('spine_03', .20, .80, (70, 0, -130), C)])):  # he tips over to his left like a felled tree
+        P, R = ragdoll(R0, P0, tone, push, T1, helmet=.035, lay=LAY[n]); m = fallen(f'all/{n}', P, R, a, len(P), meet=.0, to=to_, limp=[.12, .45]); m.meta['land'] = [round(float(m.t[np.argmax(m.J[:, ID['spine_03'], 1] < .24)]), 2)]; out.append(m)
         e = Move(Take(np.repeat(m.P[-1:], 4, 0), np.repeat(m.R[-1:], 4, 0), SK)); e.ball[:], e.yaw[:], e.pitch[:], e.knee[:], e.on[:] = m.ball[-1:], m.yaw[-1:], m.pitch[-1:], m.knee[-1:], True; e.curl[:] = .40; out.append(e.done(f'all/{to_}', raw=1, dead=1))
     return out
 
@@ -206,7 +226,7 @@ def triumph(m, br, x, tired=1., run=0.):
     twist(m, 0, -5 - 2.4 * br * tired + 5 * run, 0, hips=.1); m.heave = 5 * br * tired
 def palm_arm(m, x, sway=1., low=0.):
     """x: 0 to 1 through the loop. The arm is up and heavy: the hand drifts, sinks and is pushed up again"""
-    s = m.J[:, ID['upperarm_l']]; Q = axis(Y, yaw_of(m.R[:, 3]) * .6); sink = .5 - .5 * np.cos(2 * np.pi * x + .8); w = np.sin(2 * np.pi * 2 * x + .4) * sway; stalk(m, s + app(Q, cols(.26 + .05 * w + .05 * sink, .72 - .08 * sink - low, .44 + .03 * np.sin(2 * np.pi * x))) * LA, cols(.20 + .15 * w, 1, -.10 + .08 * np.sin(2 * np.pi * 2 * x + 1.4) * sway))
+    s = m.J[:, ID['upperarm_l']]; Q = axis(Y, yaw_of(m.R[:, 3]) * .6); sink = .5 - .5 * np.cos(2 * np.pi * x + .8); w = np.sin(2 * np.pi * 2 * x + .4) * sway; stalk(m, s + app(Q, cols(.57 + .02 * w + .01 * sink, .755 - .03 * sink - low, .26 + .03 * np.sin(2 * np.pi * x))) * LA, cols(.16 + .12 * w, 1, -.10 + .08 * np.sin(2 * np.pi * 2 * x + 1.4) * sway))
 def palms():
     o = []
     for k in ('all', 'hoplomachus', 'retiarius'):
@@ -230,8 +250,8 @@ def takes():
         if n == 'takeThing':
             w = keys(t, (0, h0), (.36, (.10, -.62, .52)), (.70, (-.12, -.34, .90)), (.86, (-.12, -.36, .90)), (1.35, (.02, -.62, .52)), (e, (.02, -.64, .50))); k = ramp(t, .15, .6); reach(m, 'l', s + w * LA, (1, -.6, -.5), lerp(f_((0, -1, .2)), f_((-.12, .10, 1)), k), lerp(f_((-1, 0, 0)), f_((-.35, .93, 0)), k), .35, own=.4); m.curl[:, 0] = keys(t, (0, .4), (.35, .12), (.68, .12), (.82, .72), (e, .72))
         else:
-            w = keys(t, (0, h0), (.36, (.10, -.60, .55)), (.70, (-.10, -.24, .92)), (.86, (-.10, -.24, .92)), (1.45, (.16, -.02, .72)), (2.15, (.27, .68, .46)), (e, (.29, .70, .44))); k = ramp(t, .12, .55); stalk(m, s + w * LA, lerp(f_((.1, -.2, 1)), f_((.20, 1, -.06)), k), (1, -.6, -.4)); m.curl[:, 0] = keys(t, (0, .4), (.35, .12), (.68, .12), (.82, 1), (e, 1)); m.meta['stalk'] = 'left'
-        j = int(.78 * FPS); H = m.J[j, ID['hand_l']] + m.R[j, ID['hand_l']] @ np.array([.085, -.026, 0]); o.append(m.done(m.name, meet=.78, free=e - .25, mark=[round(float(v), 2) for v in H], to='palmHigh' if n == 'takePalm' else None))
+            w = keys(t, (0, h0), (.36, (.10, -.60, .55)), (.70, (-.10, -.24, .92)), (.86, (-.10, -.24, .92)), (1.45, (.16, -.02, .72)), (2.15, (.56, .72, .29)), (e, (.57, .745, .27))); k = ramp(t, .12, .55); stalk(m, s + w * LA, lerp(f_((.1, -.2, 1)), f_((.20, 1, -.06)), k), (1, -.6, -.4)); m.curl[:, 0] = keys(t, (0, .4), (.35, .12), (.68, .12), (.82, 1), (e, 1)); m.meta['stalk'] = 'left'
+        j = int(.78 * FPS); H = m.J[j, ID['hand_l']] + m.R[j, ID['hand_l']] @ np.array([.085, -.026, 0]); o.append(m.done(m.name, half=.15, meet=.78, free=e - .25, mark=[round(float(v), 2) for v in H], to='palmHigh' if n == 'takePalm' else None))
     m = o[0]; q = Move(Take(m.P, m.R, SK).mirror()); q.ball, q.yaw, q.pitch, q.knee, q.on = m.ball[:, ::-1] * [-1, 1, 1], -m.yaw[:, ::-1], m.pitch[:, ::-1], m.knee[:, ::-1] * [-1, 1, 1], m.on[:, ::-1]; q.curl = m.curl[:, ::-1]; f = upright('x', q.F, False); d = f.ball[:1] - q.ball[:1]  # the right hand: the same man in the glass, on the feet of the others
     q.ball[:], q.yaw[:] = f.ball[:1], f.yaw[:1]; q.P += cols(*(d.mean((0, 1)) * [1, 0, 1])); q.legs(); hung(q, 'l'); o.append(q.done('all/takeThingR', **{**m.meta, 'mark': [-m.meta['mark'][0], *m.meta['mark'][1:]]})); return o
 def salute():
@@ -252,6 +272,20 @@ def offering():
         for q, s in (('l', 1), ('r', -1)): reach(m, q, cols(s * .135, OFFER_AT[1] - .035 + y, OFFER_AT[2] - .13), (s, -.7, -.3), (-s * .12, .05, 1), (-s * .42, 1, 0), .18, own=.3)
         o.append(m.done(m.name, True, mark=list(OFFER_AT)))
     return o
+BESIDE = .66  # S  metres from the helper to the man he lifts, who stands or kneels at his right hand and looks the same way. attend.js puts him there
+def helpers():
+    """the man who helps: his left hand under the other's left elbow, the right flat on his back. helpUp runs together with all/helped and both hands stay on him"""
+    o = []; h = helped(); T = h.F
+    def grip(m, el, ba, lean_):  # el: his elbow, ba: his back, both in the frame of the helper
+        reach(m, 'l', el + cols(.105, -.045, .045), (.8, -1, -.35), (-1, .25, .18), (-.25, 1, .1), .55, own=.25); reach(m, 'r', ba + cols(.10, -.01, -.035), (.2, -.7, -1), (-1, .22, .10), (-.05, .05, 1), .16, own=.25)
+    def pts(k): J, R = h.J[k], h.R[k]; at = np.array([-BESIDE, 0, 0]); return J[:, ID['lowerarm_l']] + at, J[:, ID['spine_03']] + (R[:, 3] @ np.array([.03, .05, -.135])) + at
+    def stooped(m, d, br=0.):  # d: 1 bent down to a kneeling man, 0 upright
+        d = np.broadcast_to(np.asarray(d, float), (m.F,)); m.P += cols(0 * d, -.03 - .17 * d, -.05 * d); twist(m, -16 - 8 * d, 5 + 30 * d + 1.2 * br, 7 * d, hips=.45); m.R[:, 5] = ypr(-42 + 0 * d, 20 + 14 * d, 0 * d); m.R[:, 4] = slerp(m.R[:, 3], m.R[:, 5], .5); m.legs()
+    feet = (.15, .13, 6, -.13, -.14, -20); d0 = 1 - ramp(np.arange(T) / FPS, .9, 3.0)
+    F = 120; m = upright('staff/helpLow', F, True, feet); x = np.arange(F) / F; stooped(m, 1., np.sin(4 * np.pi * x)); z = np.full(F, 12); grip(m, *pts(z), 1); o.append(m.done(m.name, True))
+    m = upright('staff/helpUp', T, False, feet); stooped(m, d0); grip(m, *pts(np.maximum(np.arange(T), 12)), d0); o.append(m.done(m.name, meet=.35, to='helpArm'))
+    F = 180; m = upright('staff/helpArm', F, True, feet); x = np.arange(F) / F; stooped(m, 0., np.sin(4 * np.pi * x)); grip(m, *pts(np.full(F, T - 1)), 0); o.append(m.done(m.name, True))
+    m = walk('staff/helpWalk', 'Male2_B3_Walk', 53, 85); twist(m, -9, 5, 0, hips=.1); m.R[:, 5] = ypr(-14 + 0 * m.t, 8 + 0 * m.t, 0 * m.t); m.R[:, 4] = slerp(m.R[:, 3], m.R[:, 5], .5); m.legs(); grip(m, *pts(np.full(m.F, T - 1)), 0); o.append(m.done(m.name, True)); return o
 POLE = (.27, .765, .02)  # S  where the fists close round the poles of the bier, both men alike: half the distance between the poles, height, forward
 def bier():
     """two men carry, arms straight, shoulders drawn down by the weight, short steps. The hands stay where the poles are; the bodies move above them"""
@@ -304,7 +338,7 @@ def emperor():
     # refused: the hand, half raised, is drawn back to the breast and closes; he has turned away before it gets there
     t = secs(2.8); F = len(t); g = bump(t, .10, .70, .95, 1.55); tn = ramp(t, .85, 2.1); m = man(F, False, 1, 1 + 4 * g - 2 * tn, 6 * g + 30 * tn, (44 * ramp(t, .75, 1.7), 11 + 3 * tn, -2 * tn), side=.02 * tn); fold(m, 0); s = m.J[:, ID['upperarm_r']]; Qy = axis(Y, yaw_of(m.R[:, 3])); w = keys(t, (0, STAND), (.72, (-.02, -.26, .74)), (.92, (-.02, -.25, .74)), (1.50, (.24, -.38, .44)), (2.8, (.22, -.44, .42))); v = lambda a: app(Qy, tile(a, F)); reach(m, 'r', s + app(Qy, w) * LA, v((-1, -.8, -.2)), lerp(lerp(v((0, -1, .15)), v((.1, .25, 1)), ramp(t, .1, .7)), v((1, .15, .15)), ramp(t, .95, 1.5)), lerp(lerp(v((1, 0, .1)), v((.3, -1, .2)), ramp(t, .1, .7)), v((.1, -.1, -1)), ramp(t, .95, 1.5)), .3 + .35 * ramp(t, 1.0, 1.6), own=.4); o.append(m.done('box/refuse', raw=1, meet=1.2)); return o
 
-FIRST = [breathe, pleaHigh, relief, helped, offer, offerHold, falls, palms, takes, salute, referee, offering, bier, blows2, emperor]
+FIRST = [breathe, pleaHigh, relief, helped, offer, offerHold, falls, palms, takes, salute, referee, offering, helpers, bier, blows2, emperor]
 def build(names=None): return [m for f in FIRST for m in (lambda r: r if isinstance(r, list) else [r])(f())]
 def store(C):
     import tempfile

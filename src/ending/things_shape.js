@@ -23,7 +23,7 @@ class Shape {
 }
 
 // ---- the palm: a frond of the date palm, cut short, leaflets stripped where the hand is. S  1.05 m long; leaflets folded to a gutter along their middle, stiff, narrow, in ranks that do not lie in one plane
-export const PALM = { from: -0.14, to: 0.93, r: 0.0088 };
+export const PALM = { from: -0.14, to: 0.93, r: 0.0072 };
 export function palmShape() {
   const s = new Shape(), R = dice(4711), L = PALM.to - PALM.from, line = (t) => { const z = PALM.from + L * t, w = max(0, z) / PALM.to; return [0.035 * w * w * w, 0.05 * w * w, z]; }, thick = (t) => PALM.r * (t < 0.3 ? 1.08 - 0.08 * sm(0, 0.06, t) * 1 : mixn(1, 0.16, ((t - 0.3) / 0.7) ** 0.8));
   s.bar(line, (t, w) => thick(t) * (1 + 0.16 * cos(w * 2 + 1.57) - 0.12 * max(0, sin(w)) ** 6), 30, (u, v) => [0, v, 0, 1], [0, 0, 0, 0], 12, 0.8); s.net(12, 2, (u, v) => { const r = thick(0) * v; return [r * cos(-u * TAU), r * sin(-u * TAU) * 0.8, PALM.from]; }, [0.4, 0, 0, 2], [0, 0, 0, 0]); // the cut end

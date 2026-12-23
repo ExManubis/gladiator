@@ -16,7 +16,7 @@ const FREE = { lap: 40, stand: 12, still: 9, walk: 14, gate: 1.4, press: 0.4, mo
 const SLOW = { hurt: 0.55, spent: 0.8, lap: 1.35 };         // S  share of his pace: a wounded man, a beaten one, a winner with his palm
 const CARDS = { first: -4, win: 0.4, most: 6 };             // S  points with the house for a man in his first fight; for each fight won; the most of it
 const CROWN = 88;                                           // S  favour from which a wreath comes with the palm: rare
-const FALLS = ['takeblow', 'collapse', 'collapse2', 'collapse3'];
+const FALLS = ['collapse', 'collapse2', 'collapse3'];
 
 class Ending {
   // ---- what the others may ask
@@ -152,6 +152,7 @@ class Ending {
   after(dt) {
     const men = this.fighters.map((f) => f.man), i = this.loser, killed = !!this.killed; if (killed) { this.lies(); if (this.t > this.died + DEAD.palm && this.staff.mode === 'come') this.staff.mode = 'go'; }
     men.forEach((m, k) => { if (!m.shown) return; if (k === i && !this.draw) { if (killed) this.body(k, dt), halt(m); else this.goes(dt, m, k); } else this.wins(dt, m, k); }); this.lead(dt, men); this.ends();
+    if (this.player !== null && men[this.player].modeL === 1) men[this.player].lean.fill(0, 21, 27); // he carries his board as the clip has it. What the guard of a fight adds to that drew it off his forearm
     if (!this.gone && (men.every((m, k) => !m.shown || (k === i && killed)) && (!killed || this.bier?.state === 'gone') || this.s > 170)) { this.gone = true; this.last(); this.tell('gone', null, null, { result: this.result }); }
   }
   // is it time for the last picture?
