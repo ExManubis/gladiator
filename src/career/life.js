@@ -40,6 +40,9 @@ export const NAMES = ['Pugnax', 'Celadus', 'Hilarus', 'Pardus', 'Cycnus', 'Auctu
 const CITIZEN = ['Valerius', 'Sextius', 'Servilius']; // family names: only a free man brings one
 export const mayBear = (origin) => NAMES.filter((n) => n !== 'Sequanus' /* a man from the Seine */ && (origin === 'volunteer' || !CITIZEN.includes(n)));
 
+// Names often borne by slaves and freed women in the inscriptions of Rome from the first century (CIL VI; H. Solin, Die stadtrömischen Sklavennamen). The names are A, that one of them mends tunics here is S
+const WOMEN = ['Iucunda', 'Hilara', 'Prima', 'Felicula', 'Chreste', 'Fausta', 'Restituta'];
+
 // How a man fights beyond his type. set: what it changes in STYLES of src/fight/mind.js, so that what you learn about him is true.
 export const HABITS = {
   rush: { set: { fire: 2, combo: 0.9, calm: [0.1, 0.3, 0.8], rest: 0 }, tell: 'He gives himself no rest, and he is soon out of breath. Outlast him.' },
@@ -70,7 +73,7 @@ export function other(S, kind, fights) {
 }
 export function born({ origin, kind, name, seed = Math.floor(Math.random() * 4e9), last = load().past.at(-1) }) { // last: the man before him
   const S = { seed: seed >>> 0, origin, kind, name, from: '', age: 0, t: BEGIN, next: 0, third: 0, trained: 0.5, money: ORIGINS[origin].money, fame: 8, comrades: 1, partner: null, club: false, fights: [], wounds: [], scars: [], men: [], foe: null, promise: false, stake: 0, event: null, seen: [], sword: 0, last: false, end: null, news: [], before: last?.name ?? null, teacher: null };
-  if (teaches(last)) { S.teacher = last.name; S.trained += last.kind === kind ? 0.05 : 0.03; }
+  S.woman = pick(S, WOMEN); if (teaches(last)) { S.teacher = last.name; S.trained += last.kind === kind ? 0.05 : 0.03; }
   S.from = pick(S, ORIGINS[origin].from); S.age = 19 + Math.floor(roll(S) * 5); for (const k of ['murmillo', 'thraex', 'hoplomachus', 'secutor', 'retiarius']) for (const n of KINDS[kind].includes(k) ? [0, 0, 1, 3, 6, 9, 14] : [1, 6]) other(S, k, n); /* few of the kinds he never meets, or the names run out and the dead come back */ 
   const r = other(S, KINDS[kind][0], 0); Object.assign(r, { ours: true, rival: true, gift: 0.05 + roll(S) * 0.06 }); S.rival = r.id;
   draw(S); return S;
