@@ -282,3 +282,8 @@ addPart('emperor', 'The emperor Domitian', 'S', 'He came to the games. This box,
 addPart('court', 'Guest of the emperor', 'S', 'The guests in the box are invented.');
 addPart('visitor', 'Visitor from abroad', 'R', 'Martial names people from many countries at the opening games. This one is invented.');
 addPart('panel', 'Coloured marble panel', 'S', 'Marble in several colours is attested in the building, but not which kinds or where. These stones and their pattern are guesses.');
+addPart('schoolYard', 'Yard of the gladiator school', 'R', 'The Ludus Magnus, built by Domitian beside the amphitheatre. Its walk with plain travertine columns is known from the ruin, which is mostly later. Sizes, colours and the low west side are guesses. The practice arena with seats, known from the later ruin, is not shown.');
+addPart('schoolCell', 'Room off the yard', 'R', 'Rows of small rooms opened on the walk. They are often called the cells of the gladiators, but they may have served other uses. Doors and windows are guesses.');
+addPart('schoolRoof', 'Tiled roof of the school', 'S', 'Flat and round clay tiles were usual in Rome. The shape of this roof is a guess.');
+addPart('schoolPost', 'Training post', 'R', 'Gladiators trained at a wooden post: Juvenal mentions it about AD 115. The height of six feet comes from Vegetius, who wrote some 300 years after this date.');
+addPart('schoolArms', 'Wooden swords and wicker shields', 'R', 'Suetonius has a man from the school practise with a wooden sword. Wicker shields of double weight are known from Vegetius, for soldiers. That the school had them is likely. Shapes and rack are guesses.');

@@ -18,7 +18,7 @@ export const DAY = 864e5, date = (d) => Date.UTC(...((y, m, t) => [y + 2000, m -
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const when = (t) => MONTHS[new Date(t).getUTCMonth()];
 const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth'];
-// Nobody in Rome counted from the birth of Christ. Years are those of the emperor: Domitian from 14 September 81, Nerva from 18 September 96
+// Nobody in Rome counted from the birth of Christ. The years there were named by the consuls; we count those of the emperor, because the player can follow them: Domitian from 14 September 81, Nerva from 18 September 96
 export function reign(t) { const nerva = t >= date([96, 9, 18]), d = new Date(t), y = d.getUTCFullYear() - 2000, late = d.getUTCMonth() > 8 || (d.getUTCMonth() === 8 && d.getUTCDate() >= 14); return [nerva ? y - 95 : y - 81 + (late ? 1 : 0), nerva ? 'Nerva' : 'Domitian']; }
 export const yearOf = (t) => { const [n, who] = reign(t); return `the ${NTH[n]} year of ${who}`; };
 
@@ -32,7 +32,7 @@ const BEGIN = date([93, 8, 20]);
 export const ORIGINS = {
   captive: { title: 'Prisoner of war', text: 'Taken on the Danube last year, and sold south with the others. You belong to the emperor.', share: 0.2, money: 0, from: ['Sarmatian', 'Suebian'], free: false }, // the wars of 89 and 92 are A, that their prisoners came to this school is S
   condemned: { title: 'Condemned', text: 'A judge sent you to the school instead of the beasts. Three years on the sand, if you last.', share: 0.2, money: 0, from: ['Italian', 'Greek', 'Syrian'], free: false },
-  volunteer: { title: 'Volunteer', text: 'You sold yourself to pay your debts, and swore to be burned, bound, beaten and killed by iron. You are free, and despised for it.', share: 0.25, money: 400, from: ['Roman', 'Campanian', 'Spaniard'], free: true }, // the oath: Seneca, Letter 37. A
+  volunteer: { title: 'Volunteer', text: 'You sold yourself to pay your debts, and swore to be burned, bound, beaten and killed by iron. You are free, and despised for it.', share: 0.25, money: 400, from: ['Roman', 'Campanian', 'Spaniard'], free: true }, // the oath: Petronius 117; shorter in Seneca, Letter 37. A
 };
 export const KINDS = { murmillo: ['thraex', 'hoplomachus'], thraex: ['murmillo'], secutor: ['retiarius'], retiarius: ['secutor'] };
 // Stage names borrowed from walls, lists and Martial, all from before AD 95. Lent to other men: never the numbers that stand beside them there.
@@ -63,7 +63,8 @@ const pick = (S, l) => l[Math.floor(roll(S) * l.length)], weighed = (S, l) => { 
 
 // ---- the store. A death stays: the men before him are kept as `past`.
 const empty = () => ({ v: 1, man: null, past: [] });
-export function load() { try { const s = JSON.parse(localStorage.getItem(KEEP) ?? 'null'); if (s?.v === 1 && Array.isArray(s.past)) return s; } catch { /* no memory in this frame */ } return empty(); }
+export function load() { try { const s = JSON.parse(localStorage.getItem(KEEP) ?? 'null'); if (s?.v === 1 && Array.isArray(s.past)) { s.past = s.past.filter((e) => e?.name && Array.isArray(e.marks)); if (!sound(s.man)) s.man = null; return s; } } catch { /* no memory in this frame */ } return empty(); }
+const sound = (S) => !!S && ['fights', 'wounds', 'scars', 'men', 'seen'].every((k) => Array.isArray(S[k])) && !!ORIGINS[S.origin] && !!KINDS[S.kind] && Number.isFinite(S.t) && !!GAMES[S.next] && !!man(S) && (!S.end || !!S.epitaph); // a damaged life must not lock the door for the next one
 export function save(all) { try { localStorage.setItem(KEEP, JSON.stringify(all)); return true; } catch { return false; } }
 
 // ---- a new life
@@ -115,11 +116,13 @@ function unbet(S) { S.money += S.stake; S.stake = 0; } // no bout, no bet
 export function spend(S, what, score = 1) {
   const n = weeks(S) / (3 - S.third), { rate, gain, tears } = WORK[what], had = S.wounds.length, body = strength(S) / 100, raw = tears ? S.wounds.filter((w) => w.left > OPEN) : [];
   S.trained = clamp(S.trained + gain(score) * (tears ? body * body : 1) * (1.4 - S.trained) - FADE * (S.trained - 0.5), 0.4, 0.95); const well = mend(S, n * rate); for (const w of raw) w.left = Math.min(w.weeks, w.left + n * tears);
-  S.t += n * 7 * DAY; S.third++; const m = man(S); if (what === 'watch') m.known = true;
+  S.after = ''; S.t += n * 7 * DAY; S.third++; const m = man(S); if (what === 'watch') m.known = true;
   const cured = well.length ? (well.length === had ? 'Your wounds have closed.' : `The ${partName(well[0].part)} has healed.`) : '';
   const line = what === 'watch' ? HABITS[m.habit].tell : what === 'heal' && !had ? 'You rest. There was nothing to heal.' : said(S, what, S.teacher ?? 'The trainer'), torn = raw.length ? `The ${partName(raw[0].part)} has opened again.` : '';
   return [line, torn || cured].filter(Boolean).join(' ');
 }
+// He has given in and then the bout was left, or the page closed: the crowd decides without him. S.down is set while he kneels
+export function settle(S) { if (!S.down) return null; S.down = false; const r = roll(S), dead = !S.promise && r < 0.25; return fought(S, { winner: 'foe', how: 'left', killed: dead ? 'me' : null, favour: 45, time: 0, wounds: {} }); } // S  one loser in four, as in the bout
 export const canHeal = (S) => S.wounds.length > 0;
 export const canWatch = (S) => S.third > 0 && !man(S).known;
 
@@ -131,7 +134,7 @@ export function answer(S, yes) { const e = EVENTS[S.event]; if (!e) return ''; c
 
 // ---- the murder: the games fall away
 export function murdered(S) { const g = games(S); return !!g?.murder && S.t < date(g.at); }
-export function mourn(S) { const g = games(S), t = date(g.murder) + 5 * 7 * DAY; mend(S, (t - S.t) / DAY / 7); unbet(S); S.t = t; S.next++; S.third = 0; S.event = null; draw(S); if (S.flags?.stayed) man(S).known = true; }
+export function mourn(S) { S.after = ''; const g = games(S), t = date(g.murder) + 5 * 7 * DAY; mend(S, (t - S.t) / DAY / 7); unbet(S); S.t = t; S.next++; S.third = 0; S.event = null; draw(S); if (S.flags?.stayed) man(S).known = true; }
 
 // ---- held back by the doctor, only for a man who is badly hurt. The games go by without him
 const BEDS = 1; // S  so often in a life the school feeds a man who does not fight. With two the best life was to train hurt and never go in
@@ -147,7 +150,7 @@ export function bout(S) {
 
 // ---- out of the bout. Gives back what the end screen says, two short lines at most
 export function fought(S, r) {
-  const m = man(S), g = games(S), mark = r.winner === 'me' ? 'V' : r.winner === null ? 'S' : r.killed === 'me' ? 'P' : 'M', his = r.winner === 'me' ? (r.killed === 'foe' ? 'P' : 'M') : r.winner === null ? 'S' : 'V', old = bout(S).wounds, due = worthy(S), lines = []; S.t = date(g.at);
+  const m = man(S), g = games(S); S.down = false; const mark = r.winner === 'me' ? 'V' : r.winner === null ? 'S' : r.killed === 'me' ? 'P' : 'M', his = r.winner === 'me' ? (r.killed === 'foe' ? 'P' : 'M') : r.winner === null ? 'S' : 'V', old = bout(S).wounds, due = worthy(S), lines = []; S.t = date(g.at);
   const met = { at: S.t, foe: m.id, name: m.name, kind: m.kind, mark, his, games: g.name, time: Math.round(r.time ?? 0) }; S.fights.push(met); m.met.push({ mark, his }); m.fights++; if (his === 'V') m.wins++; if (his === 'P') m.alive = false;
   for (const p in r.wounds ?? {}) { const v = clamp((r.wounds[p] ?? 0) - (old[p] ?? 0)); if (v < 0.12 || !PARTS[p]) continue; const n = Math.max(2, Math.round(PARTS[p][1] * v * SLOW)), was = S.wounds.find((w) => w.part === p); if (was) { was.value = clamp(was.value + v); was.left = was.weeks = was.left + n; } else S.wounds.push({ part: p, value: v, weeks: n, left: n }); }
   const liked = (r.favour ?? 50) - 50, up = m.fights - 1 > S.fights.length + 3; S.fame = clamp(S.fame + liked * 0.2 + { V: 6, S: 5, M: -3, P: 0 }[mark] + (mark === 'V' && up ? 8 : 0), 0, 100); S.trained = clamp(S.trained + 0.02, 0.4, 0.95);
@@ -173,6 +176,7 @@ function afterwards(S, m, mark, his) {
   if (n === 1) return { V: 'The others make room for you at the table.', M: 'Nobody speaks to you until you have eaten. Then the oldest says: you came back.', S: 'You both walked out. Nobody here has a word for it.' }[mark];
   if (mark === 'M' && lost > 1) return `${big(COUNT[lost])} times now ${m.name} has beaten you. You know how he breathes.`;
   if (mark === 'V' && won === 1 && lost) return `You have beaten the man who beat you. It is quieter than you had thought.`;
+  if (mark === 'M') return [`${m.name} stood over you and looked up at the rows. You remember his feet.`, 'They let you go. On the way in somebody pats you on the shoulder, and does not say what for.', 'The doctor asks where it hurts. You point at the wrong arm first.', `They let you go. All evening you go through the one step that ${m.name} saw before you did.`][n % 4];
   if (mark === 'S') return 'You are both alive, and nobody won. The trainer looks at you a little longer than usual.';
   return '';
 }

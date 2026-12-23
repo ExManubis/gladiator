@@ -10,4 +10,5 @@ export const FEATURES = [
   ['Reading the lists', './career/screens.js', 'addCareer'],
   ['Tuning the horns', './sound.js', 'addSound'],
   ['Letting the people in', './crowd.js', 'addCrowd'],
+  ['Raking the yard of the school', './school/school.js', 'addSchool'],
 ];
