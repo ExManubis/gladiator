@@ -89,6 +89,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:3px;height:2.4rem;
 :is(#intro,.leaf) .huge{font-size:calc(18.4*var(--u))}
 body:has(#shell:not([hidden])) #intro{visibility:hidden} /* nothing of the title behind another screen */
 #intro>*,.leaf>*{position:absolute;left:var(--col)}
+h1.cast canvas{display:block;width:auto;height:calc(24.8*min(100vw/192,100vh/108))}
 #intro h1{left:calc(8*var(--u) - 4.65*var(--u));top:calc(8.6*var(--u) - 4.65*var(--u));line-height:0}
 #intro .line{left:calc(8.6*var(--u));top:calc(27.6*var(--u));font:500 2.4rem/1.2 var(--say);letter-spacing:.34em;text-transform:uppercase;color:#cdc3b2;text-shadow:0 .1rem .6rem #000}
 #intro nav{left:calc(8*var(--u));top:calc((39 - 9*(var(--text) - 1))*var(--u));gap:.4rem;width:58rem}
@@ -172,7 +173,7 @@ body:not(.walking) :is(#info,#cross,#hint),body:not(.walking.evidence) #legend,.
 .pick .men label:hover .cut img{filter:saturate(.7) brightness(.85)}.pick .men input:checked~.cut img{filter:none}.pick .men input:checked~.cut{box-shadow:0 0 0 1px #000,0 0 0 3px #d99a55,0 0 2.6rem rgb(240 150 70/.55)}.pick .men input:checked+.cut+span{color:#ffdca6}
 .pick .words input:focus+span.cut{border:0}.pick .men input:focus~.cut{box-shadow:0 0 0 1px #000,0 0 0 4px #ffd394,0 0 3.4rem rgb(255 160 70/.85)}
 /* his name */
-.pick header{margin-top:.6rem}.pick .title{align-items:center;gap:0 2rem;flex-wrap:nowrap;justify-content:space-between}.pick h1.cast{line-height:0;margin:calc(-1*var(--pad)) 0 calc(-.8*var(--pad)) calc(-1*var(--pad))}.pick .marks canvas{height:3.8rem!important}
+.pick header{margin-top:.6rem}.pick .title{align-items:center;gap:0 2rem;flex-wrap:nowrap;justify-content:space-between}.pick h1.cast canvas{height:11.84rem}.pick h1.cast{line-height:0;margin:calc(-1*var(--pad)) 0 calc(-.8*var(--pad)) calc(-1*var(--pad))}.pick .marks canvas{height:3.8rem!important}
 .pick .like{font:500 2.6rem/1.3 var(--say);letter-spacing:.012em;margin-top:.8rem;color:#efe4cf}.pick .mine{font:500 2.3rem/1.3 var(--say);color:var(--sand);margin-top:.3rem;min-height:0}
 /* what he carries, how he compares */
 .pick .kit{display:grid;grid-template-columns:42rem 1fr;gap:3.4rem;align-items:end}.pick .arms{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;list-style:none}.pick .arms .cut{height:12.6rem;background:radial-gradient(70% 60% at 50% 45%,#2f2720,#100c0a);box-shadow:inset 0 0 0 1px rgb(190 146 94/.42),inset 0 .2rem .8rem #000,0 1px rgb(255 226 180/.12)}.pick .arms .cut img{height:auto;mix-blend-mode:screen}

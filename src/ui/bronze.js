@@ -1,6 +1,6 @@
 // Letters of bronze, as they were set on buildings: cast, let into the stone and held by pins. The dedication of this building was written in such letters; only the holes of the pins are left. No three.js here.
 // The forms are drawn here, stroke by stroke. As on many Roman stones, a small O may stand inside the letter before it: write it 'o'.
-// bronze(text, { height, worn, seed, pins }) gives a canvas; height: of a capital, in css pixels. Its margin round the letters is PAD of that height.
+// bronze(text, { height, worn, seed, pins }) gives a canvas; height: of a capital, in css pixels, as it is drawn; the style sheet says how large it stands (1 + 2 * PAD of that height with the margin). Its margin round the letters is PAD of that height.
 const TAU = 2 * Math.PI, H = 100; // units of the drawing: a capital is 100 high, y goes up
 export const PAD = 0.3;
 const stem = (x, w, { a = 0, b = H, s = 7, t = 4.2, l = 1, r = 1, top = 1, foot = 1 } = {}) => (p) => { // upright, slightly drawn in at the waist, with wedges at both ends
@@ -64,7 +64,7 @@ export function bronze(text, { height = 200, worn = 1, seed = 4, pins = true, sh
     R += (0.1 * (0.5 + nz * 0.5) - R * 0.5) * green; Gn += (0.19 * (0.5 + nz * 0.5) - Gn * 0.32) * green; B += (0.165 * (0.5 + nz * 0.5) - B * 0.3) * green; const f = (v) => 255 * Math.min(1, (v * (1 + v * 0.18)) / (1 + v * 0.34)) ** 0.62; o[i * 4] = f(R * 1.28); o[i * 4 + 1] = f(Gn * 1.28); o[i * 4 + 2] = f(B * 1.28); o[i * 4 + 3] = a; }
   // the thickness of the metal below the face, and its shade on the wall behind
   g.clearRect(0, 0, W, T); const body = document.createElement('canvas'); body.width = W; body.height = T; const b = body.getContext('2d'), side = document.createElement('canvas'); side.width = W; side.height = T; const q = side.getContext('2d'); b.putImageData(out, 0, 0); q.drawImage(body, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(20 13 9)'; q.fillRect(0, 0, W, T);
-  g.shadowColor = 'rgb(0 0 0/.85)'; g.shadowBlur = 9 * k; g.shadowOffsetY = 5 * k; g.drawImage(side, 0, 0); g.shadowColor = 'transparent'; const deep = Math.max(2, Math.round(3.4 * k)); for (let i = deep; i > 0; i--) { g.globalAlpha = 1; g.drawImage(side, -i * 0.25, i); } g.drawImage(body, 0, 0); c.style.height = `${T / sharp}px`; c.style.width = `${W / sharp}px`; c.setAttribute('aria-hidden', 'true'); return c;
+  g.shadowColor = 'rgb(0 0 0/.85)'; g.shadowBlur = 9 * k; g.shadowOffsetY = 5 * k; g.drawImage(side, 0, 0); g.shadowColor = 'transparent'; const deep = Math.max(2, Math.round(3.4 * k)); for (let i = deep; i > 0; i--) { g.globalAlpha = 1; g.drawImage(side, -i * 0.25, i); } g.drawImage(body, 0, 0); c.setAttribute('aria-hidden', 'true'); return c;
 }
 
 // The name of the game: the small O stands inside the letter before it, V is the U of the stones. For the title and for the loading before it.
