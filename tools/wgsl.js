@@ -1,0 +1,15 @@
+// Checks that the materials compile as WebGPU shaders, also where WebGPU cannot draw. node tools/wgsl.js   (server running on PORT)
+// SIZES=1 also prints the length of each fragment shader in characters, by the name of its material: count them before and after a change.
+// PAGE='tools/city_test.html?still&low' checks the streets and the finishing steps in the same way.
+import { chromium } from 'playwright-core';
+import { mkdirSync, rmdirSync } from 'node:fs';
+let slot; for (let i = 0; i < 100 && !slot; i++) for (const n of [1, 2]) { try { mkdirSync(`/tmp/shot-slot-${n}`); slot = `/tmp/shot-slot-${n}`; break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+if (!slot) { console.log('no free slot'); process.exit(1); } process.on('exit', () => rmdirSync(slot));
+const base = `http://localhost:${process.env.PORT ?? 5173}/`, open = async () => { const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); return [b, await b.newPage()]; };
+const [a, p] = await open(), codes = new Set(), sizes = {}; await p.exposeFunction('keep', (c, l) => { codes.add(c); if (/@fragment/.test(c)) (sizes[l || '?'] ??= []).push(c.length); });
+await p.addInitScript(() => { const o = GPUDevice.prototype.createShaderModule; GPUDevice.prototype.createShaderModule = function (d) { window.keep(d.code, d.label); return o.call(this, d); }; });
+await p.goto(`${base}${process.env.PAGE ?? 'tools/surfaces.html'}`); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 100000 }).catch(() => {});
+await p.evaluate(async () => { const g = window.colosseum; if (g.X) g.look([39, 40, 60], [39, 1, 0], 90); await g.renderer.render(g.scene, g.camera); }).catch((e) => console.log('draw:', e.message.slice(0, 90))); await p.waitForTimeout(1500); await a.close();
+const [b, q] = await open(); await q.goto(`${base}src/sun.js`);
+const r = await q.evaluate(async (list) => { const d = await (await navigator.gpu.requestAdapter()).requestDevice(), out = [], test = async (code) => (await d.createShaderModule({ code }).getCompilationInfo()).messages.map((m) => `${m.type} ${m.message.slice(0, 300)}`); for (const c of list) out.push(await test(c)); return { out, control: await test('@fragment fn main(@location(0) x:f32)->@location(0) vec4f{ if(x>0.5){return vec4f(dpdx(x));} return vec4f(0);}') }; }, [...codes]);
+if (process.env.SIZES) for (const [k, v] of Object.entries(sizes).sort()) console.log(String(Math.max(...v)).padStart(7), k); const bad = r.out.flat(); console.log(codes.size, 'shaders,', [...codes].filter((c) => /textureSampleGrad/.test(c)).length, 'with laid blocks,', bad.length, 'messages', bad.slice(0, 6), '| a wrong shader gives', r.control.length); await b.close(); process.exit(bad.some((m) => m.startsWith('error')) ? 1 : 0);

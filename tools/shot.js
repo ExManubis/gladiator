@@ -1,0 +1,15 @@
+// Screenshots for checking. node tools/shot.js out-dir name=js ...   Needs Chrome and playwright-core.
+import { chromium } from 'playwright-core';
+import { mkdirSync, rmdirSync, statSync, utimesSync } from 'node:fs';
+// Only two of these run at once on one machine; the others wait their turn.
+let slot; const sleep = (t) => new Promise((r) => setTimeout(r, t));
+for (;;) { for (const n of [1, 2]) { const p = `/tmp/shot-slot-${n}`; try { mkdirSync(p); slot = p; break; } catch { try { if (Date.now() - statSync(p).mtimeMs > 60000) rmdirSync(p); } catch { /* just freed */ } } } if (slot) break; await sleep(500); }
+const beat = setInterval(() => utimesSync(slot, new Date(), new Date()), 5000); process.on('exit', () => { try { rmdirSync(slot); } catch { /* gone */ } }); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(1));
+const [dir, ...jobs] = process.argv.slice(2), br = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', ...(process.env.GPU ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const pg = await br.newPage({ viewport: { width: +(process.env.W ?? 1100), height: +(process.env.H ?? 620) } }); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels/.test(m.text()) || m.text().startsWith('interior')) console.log(m.type(), m.text().slice(0, 3000)); }); pg.on('pageerror', (e) => console.log('PAGEERROR', e.message, e.stack?.slice(0, 500)));
+// ONLY=interior,statue loads just those optional parts, which is faster; BARE hides the buttons
+if (process.env.ONLY) await pg.route('**/src/features.js', async (r) => { const b = await (await r.fetch()).text(), l = process.env.ONLY.split(','); r.fulfill({ contentType: 'text/javascript', body: b.split('\n').filter((q) => !/^  \[/.test(q) || l.some((n) => q.includes(n))).join('\n') }); });
+const t = Date.now(); await pg.goto(`http://localhost:${process.env.PORT ?? 5173}/${process.env.PAGE ?? ''}?${process.env.GPU ? '' : 'webgl&'}still&low${process.env.Q ? '&' + process.env.Q : ''}`); await pg.waitForFunction(() => document.body.classList.contains('ready') || /could not start/.test(document.getElementById('step').textContent), null, { timeout: 280000 }); console.log('ready', Date.now() - t, await pg.textContent('#step'));
+if (process.env.ONLY) await pg.addStyleTag({ content: '#toggles{display:none!important}' });
+for (const j of jobs) { const i = j.indexOf('='), n = j.slice(0, i); await pg.evaluate(async (s) => { const g = window.colosseum; document.getElementById('intro').hidden = true; await new Function('g', s)(g); g.settle(); g.adapt(9); g.render(0); g.adapt(9); g.adapt(9); await g.render(0); }, j.slice(i + 1)); await pg.waitForTimeout(300); await pg.evaluate(() => window.colosseum.render(0)); await pg.screenshot({ path: `${dir}/${n}.png`, timeout: 120000 }); console.log(n, Date.now() - t); }
+await br.close(); clearInterval(beat); process.exit(0);

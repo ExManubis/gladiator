@@ -1,0 +1,22 @@
+<!DOCTYPE html><meta charset="utf-8"><title>City test</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.webgpu.js","three/webgpu":"../vendor/three.webgpu.js","three/tsl":"../vendor/three.tsl.js","three/addons/tsl/display/GTAONode.js":"../vendor/addons/GTAONode.js","three/addons/tsl/display/BloomNode.js":"../vendor/addons/BloomNode.js","three-mesh-bvh":"../vendor/three-mesh-bvh.js"}}</script>
+<base href="../"><style>body{margin:0;overflow:hidden}</style><i id="step"></i><i id="intro"></i>
+<script type="module">
+// Shows the city with a plain shell in place of the amphitheatre. Much faster than the whole game. See tools/shot.js for use.
+import * as THREE from 'three/webgpu';
+import { Builder } from '../src/geom.js'; import { geometry, collision } from '../src/mesh.js'; import { makeMaterials, lightGrid, evidence, awningOn } from '../src/materials.js'; import { addLight } from '../src/light.js'; import { loadLight } from '../src/lightgrid.js'; import { makeEye } from '../src/exposure.js';
+import { surroundings, addCity } from '../src/city.js'; import { start, TAU } from '../src/common.js'; import { CENTRE, point } from '../src/plan.js';
+const T = performance.now(), params = new URLSearchParams(location.search), renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: params.has('webgl') }); renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.08, 2500); camera.rotation.order = 'YXZ';
+try {
+  const b = new Builder(); surroundings(b); b.sweep('travertine', 1, [[0, 0], [0, 48], [6, 48]], start, start + TAU, 120, -1); await renderer.init();
+  const light = lightGrid(await loadLight('assets/light.bin')), L = new THREE.TextureLoader(), load = (n, s) => { const t = L.load(`assets/${n}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (s) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const mats = makeMaterials(load, light), ctx = { THREE, scene, camera, renderer, mats, load, light, evidence, awningOn, params, updates: [], picks: [] };
+  for (const [k, g] of Object.entries(b.groups)) { const m = new THREE.Mesh(geometry(g), mats[k]); m.name = k; m.castShadow = k !== 'cityBlock'; m.receiveShadow = true; scene.add(m); }
+  const c = collision(b); ctx.bvh = c.bvh; ctx.ground = c; await addLight(ctx); const eye = makeEye({ ...ctx, awning: null }), t0 = performance.now(); await addCity(ctx); console.warn('city built in', Math.round(performance.now() - t0), 'ms');
+  let p = [0, 1.62, 0], y = 0, q = 0, ex = 0, clock = 20; const face = (a, c, tx, tz) => Math.atan2(-(tx - a), -(tz - c));
+  const out = (k, d, h, lift = 0) => { const s = point(CENTRE[k], d, h), e = point(CENTRE[k], d - 5); p = s; y = face(s[0], s[2], e[0], e[2]); q = lift; }, set = () => { camera.position.set(...p); camera.rotation.set(q, y, 0); camera.updateMatrixWorld(); };
+  window.colosseum = { ctx, scene, renderer, camera, evidence, out, look: (a, b) => { y = a; q = b; }, place: (a, x, z, h = 0) => { p = [a[0], a[1] + 1.62, a[2]]; y = face(a[0], a[2], x, z); q = h; }, fov: (f) => { camera.fov = f; camera.updateProjectionMatrix(); }, settle() {}, adapt() { set(); ex = eye(9, 0); renderer.toneMappingExposure = ex; }, render() { clock += 0.4; for (const u of ctx.updates) u(0.4, clock); set(); return ctx.draw(); } };
+  window.colosseum.adapt(); await window.colosseum.render(); const i = renderer.info.render; console.warn('draws', i.drawCalls, 'triangles', i.triangles); document.body.classList.add('ready'); document.getElementById('step').textContent = 'Ready';
+} catch (e) { console.error(e.stack); document.getElementById('step').textContent = 'could not start'; }
+</script>

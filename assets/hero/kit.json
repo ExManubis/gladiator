@@ -1,0 +1,1005 @@
+{
+ "files": {
+  "kit_murmillo": {
+   "materials": {
+    "helmet": {
+     "map": "murmillo_helmet"
+    },
+    "worn": {
+     "map": "murmillo_worn"
+    },
+    "arms": {
+     "map": "murmillo_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 37111,
+    "helmet": 47349,
+    "greave_l": 8112,
+    "shield": 18528,
+    "sword": 3911
+   }
+  },
+  "kit_murmillo_lod": {
+   "materials": {
+    "helmet": {
+     "map": "murmillo_helmet"
+    },
+    "worn": {
+     "map": "murmillo_worn"
+    },
+    "arms": {
+     "map": "murmillo_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 10600,
+    "helmet": 15436,
+    "greave_l": 2531,
+    "shield": 5455,
+    "sword": 1112
+   }
+  },
+  "kit_retiarius": {
+   "materials": {
+    "worn": {
+     "map": "retiarius_worn"
+    },
+    "arms": {
+     "map": "retiarius_arms"
+    },
+    "net": {
+     "map": "kit_net",
+     "alpha": true,
+     "repeat": [
+      10,
+      3.4
+     ]
+    }
+   },
+   "triangles": {
+    "soft": 33993,
+    "galerus": 9795,
+    "trident": 8920,
+    "net": 19502,
+    "dagger": 2330
+   }
+  },
+  "kit_retiarius_lod": {
+   "materials": {
+    "worn": {
+     "map": "retiarius_worn"
+    },
+    "arms": {
+     "map": "retiarius_arms"
+    },
+    "net": {
+     "map": "kit_net",
+     "alpha": true,
+     "repeat": [
+      10,
+      3.4
+     ]
+    }
+   },
+   "triangles": {
+    "soft": 9440,
+    "galerus": 2739,
+    "trident": 3534,
+    "net": 5318,
+    "dagger": 694
+   }
+  },
+  "kit_secutor": {
+   "materials": {
+    "helmet": {
+     "map": "secutor_helmet"
+    },
+    "worn": {
+     "map": "secutor_worn"
+    },
+    "arms": {
+     "map": "secutor_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    }
+   },
+   "triangles": {
+    "soft": 39235,
+    "helmet": 29148,
+    "greave_l": 8551,
+    "shield": 20494,
+    "sword": 4084
+   }
+  },
+  "kit_secutor_lod": {
+   "materials": {
+    "helmet": {
+     "map": "secutor_helmet"
+    },
+    "worn": {
+     "map": "secutor_worn"
+    },
+    "arms": {
+     "map": "secutor_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    }
+   },
+   "triangles": {
+    "soft": 10863,
+    "helmet": 8016,
+    "greave_l": 2609,
+    "shield": 5679,
+    "sword": 1212
+   }
+  },
+  "kit_thraex": {
+   "materials": {
+    "helmet": {
+     "map": "thraex_helmet"
+    },
+    "worn": {
+     "map": "thraex_worn"
+    },
+    "arms": {
+     "map": "thraex_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 36571,
+    "helmet": 44910,
+    "greave_l": 11411,
+    "greave_r": 11447,
+    "shield": 11594,
+    "sword": 2793
+   }
+  },
+  "kit_thraex_lod": {
+   "materials": {
+    "helmet": {
+     "map": "thraex_helmet"
+    },
+    "worn": {
+     "map": "thraex_worn"
+    },
+    "arms": {
+     "map": "thraex_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 10016,
+    "helmet": 13649,
+    "greave_l": 3390,
+    "greave_r": 3389,
+    "shield": 3413,
+    "sword": 956
+   }
+  },
+  "kit_referee": {
+   "materials": {
+    "worn": {
+     "map": "referee_worn"
+    },
+    "arms": {
+     "map": "referee_arms"
+    }
+   },
+   "triangles": {
+    "soft": 64428,
+    "staff": 896,
+    "shoe_l": 7952,
+    "shoe_r": 7964
+   }
+  },
+  "kit_referee_lod": {
+   "materials": {
+    "worn": {
+     "map": "referee_worn"
+    },
+    "arms": {
+     "map": "referee_arms"
+    }
+   },
+   "triangles": {
+    "soft": 15563,
+    "staff": 324,
+    "shoe_l": 2128,
+    "shoe_r": 2126
+   }
+  },
+  "kit_attendant": {
+   "materials": {
+    "worn": {
+     "map": "attendant_worn"
+    },
+    "arms": {
+     "map": "attendant_arms"
+    }
+   },
+   "triangles": {
+    "soft": 62986,
+    "shoe_l": 7904,
+    "shoe_r": 7922
+   }
+  },
+  "kit_attendant_lod": {
+   "materials": {
+    "worn": {
+     "map": "attendant_worn"
+    },
+    "arms": {
+     "map": "attendant_arms"
+    }
+   },
+   "triangles": {
+    "soft": 15326,
+    "shoe_l": 2109,
+    "shoe_r": 2122
+   }
+  },
+  "kit_musician": {
+   "materials": {
+    "arms": {
+     "map": "musician_arms"
+    }
+   },
+   "triangles": {
+    "tuba": 7848,
+    "cornu": 9508
+   }
+  },
+  "kit_musician_lod": {
+   "materials": {
+    "arms": {
+     "map": "musician_arms"
+    }
+   },
+   "triangles": {
+    "tuba": 2652,
+    "cornu": 3138
+   }
+  },
+  "kit_hoplomachus": {
+   "materials": {
+    "helmet": {
+     "map": "hoplomachus_helmet"
+    },
+    "worn": {
+     "map": "hoplomachus_worn"
+    },
+    "arms": {
+     "map": "hoplomachus_arms"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 38401,
+    "helmet": 38719,
+    "greave_l": 11895,
+    "greave_r": 11940,
+    "shield": 11016,
+    "spear": 4490,
+    "dagger": 1934
+   }
+  },
+  "kit_hoplomachus_lod": {
+   "materials": {
+    "helmet": {
+     "map": "hoplomachus_helmet"
+    },
+    "worn": {
+     "map": "hoplomachus_worn"
+    },
+    "arms": {
+     "map": "hoplomachus_arms"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 10469,
+    "helmet": 12967,
+    "greave_l": 3499,
+    "greave_r": 3514,
+    "shield": 2791,
+    "spear": 1672,
+    "dagger": 594
+   }
+  },
+  "kit_provocator": {
+   "materials": {
+    "helmet": {
+     "map": "provocator_helmet"
+    },
+    "worn": {
+     "map": "provocator_worn"
+    },
+    "arms": {
+     "map": "provocator_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 43910,
+    "helmet": 31873,
+    "greave_l": 13128,
+    "breast": 5671,
+    "shield": 16439,
+    "sword": 3911
+   }
+  },
+  "kit_provocator_lod": {
+   "materials": {
+    "helmet": {
+     "map": "provocator_helmet"
+    },
+    "worn": {
+     "map": "provocator_worn"
+    },
+    "arms": {
+     "map": "provocator_arms"
+    },
+    "board": {
+     "map": "shield_back"
+    },
+    "hair": {
+     "map": "kit_hair",
+     "alpha": true
+    }
+   },
+   "triangles": {
+    "soft": 12614,
+    "helmet": 11273,
+    "greave_l": 3939,
+    "breast": 1584,
+    "shield": 4933,
+    "sword": 1112
+   }
+  }
+ },
+ "types": {
+  "murmillo": {
+   "file": "kit_murmillo",
+   "lod": "kit_murmillo_lod",
+   "cover": [
+    [
+     "arm",
+     "r",
+     0.05,
+     0.5448,
+     0.058,
+     0.7418,
+     -0.6706,
+     0.0096
+    ],
+    [
+     "flap",
+     "r",
+     0.5448,
+     0.6071,
+     -0.783,
+     0.615,
+     -0.0928
+    ],
+    [
+     "leg",
+     "l",
+     0.4169,
+     0.7869
+    ],
+    [
+     "leg",
+     "r",
+     0.5249,
+     0.7399
+    ],
+    [
+     "hips",
+     "",
+     0.8,
+     0.967
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "helmet": {
+     "bone": "head",
+     "soft": false
+    },
+    "greave_l": {
+     "bone": "calf_l",
+     "soft": false
+    },
+    "shield": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "shield"
+    },
+    "sword": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "sword"
+    }
+   }
+  },
+  "retiarius": {
+   "file": "kit_retiarius",
+   "lod": "kit_retiarius_lod",
+   "cover": [
+    [
+     "arm",
+     "l",
+     0.05,
+     0.5609,
+     0.058,
+     -0.7418,
+     -0.6706,
+     0.0096
+    ],
+    [
+     "flap",
+     "l",
+     0.5609,
+     0.625,
+     0.783,
+     0.615,
+     -0.0928
+    ],
+    [
+     "leg",
+     "l",
+     0.6066,
+     0.7516
+    ],
+    [
+     "leg",
+     "r",
+     0.6066,
+     0.7516
+    ],
+    [
+     "hips",
+     "",
+     0.826,
+     0.993
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "galerus": {
+     "bone": "upperarm_l",
+     "soft": false
+    },
+    "trident": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "trident"
+    },
+    "grip_l": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "trident"
+    },
+    "net": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l_net": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "net"
+    },
+    "dagger": {
+     "bone": "pelvis",
+     "soft": false
+    },
+    "grip_r_dagger": {
+     "bone": "pelvis",
+     "soft": false,
+     "parent": "dagger"
+    }
+   }
+  },
+  "secutor": {
+   "file": "kit_secutor",
+   "lod": "kit_secutor_lod",
+   "cover": [
+    [
+     "arm",
+     "r",
+     0.05,
+     0.5542,
+     0.058,
+     0.7418,
+     -0.6705,
+     0.0115
+    ],
+    [
+     "flap",
+     "r",
+     0.5542,
+     0.6176,
+     -0.783,
+     0.615,
+     -0.0928
+    ],
+    [
+     "leg",
+     "l",
+     0.4238,
+     0.7938
+    ],
+    [
+     "leg",
+     "r",
+     0.5318,
+     0.7468
+    ],
+    [
+     "hips",
+     "",
+     0.816,
+     0.983
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "helmet": {
+     "bone": "head",
+     "soft": false
+    },
+    "greave_l": {
+     "bone": "calf_l",
+     "soft": false
+    },
+    "shield": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "shield"
+    },
+    "sword": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "sword"
+    }
+   }
+  },
+  "thraex": {
+   "file": "kit_thraex",
+   "lod": "kit_thraex_lod",
+   "cover": [
+    [
+     "arm",
+     "r",
+     0.05,
+     0.5278,
+     0.058,
+     0.7418,
+     -0.6705,
+     0.01
+    ],
+    [
+     "flap",
+     "r",
+     0.5278,
+     0.5881,
+     -0.783,
+     0.615,
+     -0.0928
+    ],
+    [
+     "leg",
+     "l",
+     0.1776,
+     0.7746
+    ],
+    [
+     "leg",
+     "r",
+     0.1776,
+     0.7746
+    ],
+    [
+     "hips",
+     "",
+     0.772,
+     0.939
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "helmet": {
+     "bone": "head",
+     "soft": false
+    },
+    "greave_l": {
+     "bone": "calf_l",
+     "soft": false
+    },
+    "greave_r": {
+     "bone": "calf_r",
+     "soft": false
+    },
+    "shield": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "shield"
+    },
+    "sword": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "sword"
+    }
+   }
+  },
+  "referee": {
+   "file": "kit_referee",
+   "lod": "kit_referee_lod",
+   "cover": [
+    [
+     "sleeve",
+     "l",
+     0.012,
+     0.3004
+    ],
+    [
+     "sleeve",
+     "r",
+     0.012,
+     0.2466
+    ],
+    [
+     "hips",
+     "",
+     0.679,
+     1.15
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "staff": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "staff"
+    },
+    "shoe_l": {
+     "bone": "foot_l",
+     "soft": false
+    },
+    "shoe_r": {
+     "bone": "foot_r",
+     "soft": false
+    }
+   }
+  },
+  "attendant": {
+   "file": "kit_attendant",
+   "lod": "kit_attendant_lod",
+   "cover": [
+    [
+     "sleeve",
+     "l",
+     0.012,
+     0.249
+    ],
+    [
+     "sleeve",
+     "r",
+     0.012,
+     0.2561
+    ],
+    [
+     "hips",
+     "",
+     0.661,
+     1.127
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "shoe_l": {
+     "bone": "foot_l",
+     "soft": false
+    },
+    "shoe_r": {
+     "bone": "foot_r",
+     "soft": false
+    }
+   }
+  },
+  "musician": {
+   "file": "kit_musician",
+   "lod": "kit_musician_lod",
+   "cover": [],
+   "nodes": {
+    "tuba": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "tuba"
+    },
+    "mouth_tuba": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "tuba"
+    },
+    "cornu": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "cornu"
+    },
+    "mouth_cornu": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "cornu"
+    }
+   }
+  },
+  "hoplomachus": {
+   "file": "kit_hoplomachus",
+   "lod": "kit_hoplomachus_lod",
+   "cover": [
+    [
+     "arm",
+     "r",
+     0.05,
+     0.5278,
+     0.058,
+     0.7418,
+     -0.6705,
+     0.01
+    ],
+    [
+     "flap",
+     "r",
+     0.5278,
+     0.5881,
+     -0.783,
+     0.615,
+     -0.0928
+    ],
+    [
+     "leg",
+     "l",
+     0.1776,
+     0.7746
+    ],
+    [
+     "leg",
+     "r",
+     0.1776,
+     0.7746
+    ],
+    [
+     "hips",
+     "",
+     0.772,
+     0.939
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "helmet": {
+     "bone": "head",
+     "soft": false
+    },
+    "greave_l": {
+     "bone": "calf_l",
+     "soft": false
+    },
+    "greave_r": {
+     "bone": "calf_r",
+     "soft": false
+    },
+    "shield": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "shield"
+    },
+    "spear": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "spear"
+    },
+    "dagger": {
+     "bone": "pelvis",
+     "soft": false
+    },
+    "grip_r_dagger": {
+     "bone": "pelvis",
+     "soft": false,
+     "parent": "dagger"
+    }
+   }
+  },
+  "provocator": {
+   "file": "kit_provocator",
+   "lod": "kit_provocator_lod",
+   "cover": [
+    [
+     "arm",
+     "r",
+     0.05,
+     0.5542,
+     0.058,
+     0.7418,
+     -0.6705,
+     0.0115
+    ],
+    [
+     "flap",
+     "r",
+     0.5542,
+     0.6176,
+     -0.783,
+     0.615,
+     -0.0928
+    ],
+    [
+     "leg",
+     "l",
+     0.1968,
+     0.7938
+    ],
+    [
+     "leg",
+     "r",
+     0.5318,
+     0.7468
+    ],
+    [
+     "hips",
+     "",
+     0.816,
+     0.983
+    ]
+   ],
+   "nodes": {
+    "soft": {
+     "bone": null,
+     "soft": true
+    },
+    "helmet": {
+     "bone": "head",
+     "soft": false
+    },
+    "greave_l": {
+     "bone": "calf_l",
+     "soft": false
+    },
+    "breast": {
+     "bone": "spine_03",
+     "soft": false
+    },
+    "shield": {
+     "bone": "hand_l",
+     "soft": false
+    },
+    "grip_l": {
+     "bone": "hand_l",
+     "soft": false,
+     "parent": "shield"
+    },
+    "sword": {
+     "bone": "hand_r",
+     "soft": false
+    },
+    "grip_r": {
+     "bone": "hand_r",
+     "soft": false,
+     "parent": "sword"
+    }
+   }
+  }
+ }
+}

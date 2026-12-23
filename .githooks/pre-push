@@ -1,0 +1,8 @@
+#!/bin/sh
+# Looks at what is about to become public. Turn on once per clone: git config core.hooksPath .githooks
+while read -r _ new _ _; do
+  case "$new" in *[!0]*)
+    if git rev-parse -q --verify origin/main >/dev/null; then range="origin/main..$new"; else range=; fi  # without main there is nothing to compare with: only the files are read
+    node tools/public_check.mjs $range || { echo 'Not pushed. See CONTRIBUTING.md.'; exit 1; } ;;
+  esac
+done

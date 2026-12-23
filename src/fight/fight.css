@@ -1,0 +1,30 @@
+/* the display during the bout. Rules of the look: docs/UI.md. 1rem = 10px at 1920 x 1080 */
+.fighting :is(#toggles,#info,#cross,#hint){display:none!important}
+.fighting #view canvas{cursor:none}.fighting.free #view canvas{cursor:crosshair}
+#fight-hud{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none;contain:strict}
+/* edges: every one is a picture drawn once; only opacity, scale and translate change */
+:is(.fight-veil,.fight-wound,.fight-rim){position:absolute;inset:0;will-change:opacity,transform}:is(.fight-veil,.fight-wound) canvas{width:100%;height:100%;display:block}
+.fight-veil,.fight-wound{opacity:0}.fight-wound{right:auto;width:24%}.fight-wound.right{left:auto;right:0;transform:scaleX(-1)}
+.holes .fight-wound{width:86%}.fight-rim{--grow:1}.fight-drops{opacity:0}.fight-rim canvas{position:absolute;inset:-3%;width:106%;height:106%;transform:scale(var(--grow))}
+/* the mark at the aim: bone white with a dark edge, so that it stands on sand, on a red shield and on gold. Shapes: sign.js */
+.fight-dot{position:absolute;left:50%;top:50%;width:23rem;height:23rem;margin:-11.5rem;transition:opacity .25s}.fight-dot svg{display:block;width:100%;height:100%;overflow:visible;fill:var(--white);stroke:rgb(14 9 5/.94);stroke-width:4.4;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 .3rem rgb(14 9 5/.6))}
+.fight-dot .sign,.fight-dot .ring,.fight-dot .guard{opacity:0}.fight-dot .sign{transition:scale .12s}
+.fight-dot .way{transition:opacity .12s}.fight-dot .sign:not(.cuts) .way{display:none}
+.fight-dot .spare{fill:rgb(14 9 5/.5);stroke:var(--white);stroke-width:1.5;paint-order:normal}
+.fight-dot .far .edge,.fight-dot .far .way{fill:rgb(14 9 5/.55);stroke:var(--white);stroke-width:1.8;paint-order:normal}.fight-dot .far .spare{display:none}
+.fight-dot .ring{fill:none;stroke:var(--white);stroke-width:1.8;filter:drop-shadow(0 0 1px rgb(14 9 5))}.fight-dot .guard{fill:none;stroke:var(--white);stroke-width:4.4;stroke-linecap:round;filter:drop-shadow(0 0 1px rgb(14 9 5)) drop-shadow(0 0 1px rgb(14 9 5))}
+.fight-dot .second{fill:none;stroke:var(--white);stroke-width:3;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 1px rgb(14 9 5)) drop-shadow(0 0 1px rgb(14 9 5))}.fight-dot .full.cuts .second{opacity:1}
+.fight-dot .full .edge{animation:full .26s ease-out}@keyframes full{35%{transform:scale(1.2)}}
+.fight-dot .go{opacity:1!important}.fight-dot .go .edge{animation:fly .2s ease-in both}.fight-dot .go .way{opacity:0}@keyframes fly{70%{opacity:1}to{transform:translate(-96px,32px);opacity:0}}.fight-dot .go:not(.cuts) .edge{animation-name:in}@keyframes in{70%{opacity:1}to{transform:scale(.4);opacity:0}}
+.fight-dot.gone,.menu .fight-dot,.menu .fight-words,.menu .fight-tip{opacity:0!important}
+/* words: one text at a time, high for voices, low for the rest, never over the other man. No box, a soft dark behind them */
+:is(.fight-line,.fight-note,.fight-tip){position:absolute;left:50%;translate:-50%;margin:0;width:max-content;max-width:min(112rem,88vw);text-align:center;text-wrap:balance;opacity:0;transition:opacity .4s;text-shadow:0 0 .3rem rgb(10 6 3/.95),0 .1rem .8rem rgb(10 6 3/.85),0 0 2.6rem rgb(10 6 3/.7)}
+:is(.fight-line,.fight-note,.fight-tip)::before{content:"";position:absolute;z-index:-1;inset:-6rem -17rem;background:radial-gradient(closest-side,rgb(10 6 3/.62),rgb(10 6 3/.55) 30%,rgb(10 6 3/.28) 58%,rgb(10 6 3/.06) 82%,transparent)}.fight-line::before{inset:-8rem -22rem}
+:is(.fight-line,.fight-note,.fight-tip).on{opacity:1;transition-duration:.14s}
+.fight-line{top:8.5vh;font-size:3.4rem;line-height:1.25;font-weight:430;z-index:1}.fight-line small{display:block;font-size:2.4rem;font-weight:520;color:#d8cdb9}.fight-line.word{font-size:8.6rem;line-height:1.1;font-weight:var(--big);letter-spacing:-.01em}
+:is(.fight-note,.fight-tip){top:88vh;translate:-50% -50%;font-size:2.8rem;line-height:1.2;font-weight:460}.fight-tip b{font-weight:680}
+#fight-hud::after{content:"";position:absolute;inset:0;background:#070504;opacity:0}#fight-hud.dark::after{opacity:.94;transition:opacity 1.6s .15s}
+/* the end: nothing of the display stays in the picture of the verdict */
+.fight-over #fight-hud,#fight-hud.over{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+/* calm: nothing here moves; what comes and goes only fades */
+#fight-hud.still .edge{animation:none!important}#fight-hud.still .go{opacity:0!important}#fight-hud.still .sign{transition:none}

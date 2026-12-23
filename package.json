@@ -1,0 +1,16 @@
+{
+  "name": "gladiator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node tools/test.mjs",
+    "pack": "node tools/pack.js",
+    "check": "node tools/check.js",
+    "bake": "node tools/bake.js",
+    "moves": "tools/hero/build_moves.sh"
+  },
+  "dependencies": { "three": "0.187.0", "three-mesh-bvh": "0.10.1" },
+  "devDependencies": { "playwright-core": "*", "rolldown": "1.5.1" }
+}

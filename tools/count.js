@@ -1,0 +1,26 @@
+// Draw calls and triangles at the nine places, for each pass, and the time the page's own code takes. node tools/count.js [places, e.g. 0,2,6]
+// PORT, Q (more address flags), LIST=1 (the largest meshes at each place), TIME=1 (seconds of play for the processor time)
+import { chromium } from 'playwright-core';
+import { mkdirSync, rmdirSync, statSync, utimesSync } from 'node:fs';
+let slot; for (; !slot;) { for (const n of [1, 2]) { const p = `/tmp/shot-slot-${n}`; try { mkdirSync(p); slot = p; break; } catch { try { if (Date.now() - statSync(p).mtimeMs > 60000) rmdirSync(p); } catch { /* just freed */ } } } if (!slot) await new Promise((r) => setTimeout(r, 500)); }
+const beat = setInterval(() => utimesSync(slot, new Date(), new Date()), 5000); process.on('exit', () => { try { rmdirSync(slot); } catch { /* gone */ } }); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(1));
+const br = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] }), pg = await br.newPage({ viewport: { width: 320, height: 200 } });
+pg.on('console', (m) => { if (['error', 'warning'].includes(m.type())) !/ReadPixels/.test(m.text()) && console.log(m.type(), m.text().slice(0, 400)); }); pg.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+const t0 = Date.now(); await pg.goto(`http://localhost:${process.env.PORT ?? 5173}/${process.env.PAGE ?? ''}?webgl&still&high&${process.env.Q ?? ''}`); await pg.waitForFunction(() => document.body.classList.contains('ready') || /could not/.test(document.getElementById('step').textContent), null, { timeout: 280000 }); console.log('ready', Date.now() - t0, 'ms');
+await pg.evaluate(() => {
+  const g = window.colosseum, r = g.renderer, b = r.backend, draw = b.draw; const seen = (window.seen = { on: false, pass: {}, mesh: {} });
+  b.draw = function (o, info) { if (seen.on) { const p = o.getDrawParameters(), c = o.camera, name = c === g.camera ? 'main' : c.isOrthographicCamera ? (c.right > 100 ? 'shadow whole' : c.right < 21 && c.right > 20 ? 'shadow near' : c.right === 45 || c.right === 24 ? 'shadow moving' : `shadow or finish`) : 'other'; if (p) { const t = (p.vertexCount / 3) * Math.max(1, p.instanceCount), q = (seen.pass[name] ??= { draws: 0, tris: 0 }); q.draws++; q.tris += t; const k = `${name}: ${o.object.name || o.object.type}`; const m = (seen.mesh[k] ??= [0, 0]); m[0]++; m[1] += t; } } return draw.call(this, o, info); };
+});
+const places = (process.argv[2] ?? '0,1,2,3,4,5,6,7,8').split(',').map(Number), M = (n) => (n / 1e6).toFixed(2), rows = [];
+for (const i of places) {
+  const r = await pg.evaluate(async (i) => { const g = window.colosseum, s = window.seen, next = () => new Promise((k) => requestAnimationFrame(() => setTimeout(k, 30))); g.go(i); g.settle(); g.adapt(9); s.on = false; g.render(0); await new Promise((k) => setTimeout(k, 500)); await next(); g.render(100); await next(); g.render(200); await next(); s.pass = {}; s.mesh = {}; s.on = true; g.render(300); const still = s.pass, mesh = s.mesh; s.pass = {}; s.mesh = {}; g.ctx.redrawShadows(); await next(); g.render(400); s.on = false; return { still, all: s.pass, mesh }; }, i);
+  rows.push(r); const f = (p) => Object.entries(p).map(([k, v]) => `${k} ${v.draws} / ${M(v.tris)}`).join(', '); console.log(i + 1, '| each frame:', f(r.still), '| with the still maps:', f(r.all));
+  if (process.env.LIST) for (const [k, v] of Object.entries(r.mesh).sort((a, b) => b[1][1] - a[1][1]).slice(0, +process.env.LIST || 12)) console.log('     ', M(v[1]), v[0], k);
+}
+console.log(await pg.evaluate(() => { const g = window.colosseum, i = g.renderer.info.memory; return JSON.stringify({ ...i, heapMB: Math.round(performance.memory.usedJSHeapSize / 1e6) }); }));
+if (process.env.TIME) console.log(await pg.evaluate(async (secs) => { // the page's own work each frame, without drawing
+  const g = window.colosseum, U = g.ctx.updates, cost = U.map(() => 0), out = []; let t = 5; const cam = g.camera;
+  for (const place of [2, 6, 0]) { g.go(place); g.settle(); cost.fill(0); let worst = 0; const N = secs * 60; for (let i = 0; i < 120; i++) { t += 1 / 60; for (const u of U) u(1 / 60, t); } globalThis.gc?.(); const h0 = performance.memory.usedJSHeapSize; let total = 0; for (let n = 0; n < N; n++) { t += 1 / 60; const yaw = n * 0.01; cam.position.set(g.p.pos.x, g.p.eye + 1.7, g.p.pos.z); cam.rotation.set(0, yaw, 0); cam.updateMatrixWorld(); let sum = 0; U.forEach((u, k) => { const a = performance.now(); u(1 / 60, t); const d = performance.now() - a; cost[k] += d; sum += d; }); total += sum; worst = Math.max(worst, sum); } const used = performance.memory.usedJSHeapSize - h0; globalThis.gc?.(); const left = performance.memory.usedJSHeapSize - h0; out.push(`place ${place + 1}: ${(total / N).toFixed(2)} ms a frame, worst ${worst.toFixed(1)}; each ${cost.map((c) => (c / N).toFixed(2)).join(' ')}; made ${(used / N / 1024).toFixed(1)} KB a frame, ${(left / 1e6).toFixed(1)} MB kept`); }
+  return out.join('\n');
+}, +process.env.TIME));
+await br.close(); clearInterval(beat); process.exit(0);

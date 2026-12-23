@@ -1,0 +1,37 @@
+name: check
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Built movement files stay out of pull requests
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE...$HEAD" | grep -E '^assets/hero/moves\.(bin|json)$'; then
+            echo '::error::assets/hero/moves.bin and moves.json are rebuilt on main by themselves. Leave them out: git checkout origin/main -- assets/hero/moves.bin assets/hero/moves.json'
+            exit 1
+          fi
+          node tools/public_check.mjs "$BASE..$HEAD"
+          git diff --quiet "$BASE...$HEAD" -- tools/hero/moves.py tools/hero/moves_react.py tools/hero/mocap.py tools/hero/skeleton.json tools/hero/recordings || echo 'MOVES=1' >> "$GITHUB_ENV"
+      - name: Build the movement of this change
+        if: env.MOVES == '1'
+        run: tools/hero/build_moves.sh
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test

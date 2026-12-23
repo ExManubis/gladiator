@@ -1,0 +1,190 @@
+// What is on screen during the bout. Almost nothing: a point to aim by with the sign of the coming blow, voices, now and then a short line, and the edges of the sight: helmet, breath, wounds.
+// The panels (menu, pause, end) are screens of src/ui; this file only hands them on. Look and rules: docs/UI.md. No three.js here.
+// update() runs in every picture: it writes to the page only when a value has changed, reads no layout and makes no strings before that.
+import { el, adopt, clear, calm, game } from '../ui/kit.js';
+import '../ui/fonts.js'; // the typeface, also where only this file is loaded (tools/fight/stage.html)
+export { SETTINGS } from '../ui/kit.js';
+import { CONTROLS } from './controls.js';
+import { sign, WAY } from './sign.js';
+export { sign, signPicture } from './sign.js'; // take them from sign.js in src/ui: this file imports those screens
+import { pauseScreen, overScreen } from '../ui/verdict.js';
+import { MEN, LEVELS, chooseScreen } from '../ui/choose.js';
+export { MEN, LEVELS };
+
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+
+// ---- small noise for the edges and the metal, 0..1
+const GRID = (() => { const g = new Float32Array(4096); let r = 7; for (let i = 0; i < 4096; i++) g[i] = (r = (r * 16807) % 2147483647) / 2147483647; return g; })();
+const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), at = (p, q) => GRID[((q & 63) << 6) | (p & 63)]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; };
+const cloud = (x, y) => noise(x, y) * 0.52 + noise(x * 2.1 + 9, y * 2.1 + 4) * 0.27 + noise(x * 4.3 + 21, y * 4.3 + 17) * 0.14 + noise(x * 9.1 + 33, y * 9.1 + 5) * 0.07;
+// A picture is a generator that rests after each row, so that it can be painted between two pictures of the game.
+function* paint(w, h, f) { const c = el('canvas', { width: w, height: h }), g = c.getContext('2d'), I = g.createImageData(w, h), D = I.data, P = [0, 0, 0, 0]; for (let j = 0, o = 0; j < h; j++) { for (let i = 0; i < w; i++, o += 4) { P[3] = 0; f(((i + 0.5) / w) * 2 - 1, 1 - ((j + 0.5) / h) * 2, P); if (P[3] <= 0) continue; const n = (GRID[(i * 31 + j * 57) & 4095] - 0.5) / 255; D[o] = P[0]; D[o + 1] = P[1]; D[o + 2] = P[2]; D[o + 3] = (P[3] + n) * 255; } yield; } g.putImageData(I, 0, 0); return c; }
+const EDGE = {
+  veil: () => paint(320, 180, (x, y, P) => { const r = Math.hypot(x * 0.98, y * 1.04) + (cloud(x * 2.2 + 5, y * 1.6 + 5) - 0.5) * 0.5; P[0] = 7; P[1] = 5; P[2] = 4; P[3] = 0.97 * smooth(0.5, 1.22, r); }), // the dark that comes in with want of breath
+  wound: () => paint(200, 450, (x, y, P) => { // from his left; mirrored for the right. x: -1 at the edge of the view. The picture is 24 % of the view wide, the blood stays in the outer half of it
+    const u = (x + 1) / 2, deep = 0.4 + 0.2 * y * y + (noise(3.3, y * 2.1 + 20) - 0.5) * 0.16 + (noise(x * 1.5 + 9, y * 13 + 3) - 0.5) * 0.045, a = smooth(deep, deep * 0.08, u); P[0] = 76 - 42 * a; P[1] = 8 - 4 * a; P[2] = 6 - 3 * a; P[3] = 0.95 * a ** 1.15; }), // nearly black at the edge; no blots
+};
+
+// ---- the edge of the helmet, seen from inside: bronze, out of focus because it is so near. Shapes S, as in src/fight/view.js, worked out from the finds and not measured.
+// The sand throws its light up: the metal over his eyes takes it, the cheeks take less. Order from the hole outwards: the worn lip, the thickness of the sheet, the hammered inside that falls off into the dark.
+const metal = (kind) => (/murmillo|thraex|provocator|hoplomachus/.test(kind) ? 'grille' : kind === 'secutor' ? 'holes' : null);
+function sheet(kind, wide) { // the metal at a place of the view: writes colour and cover into P
+  const grille = metal(kind) === 'grille', join = (a, b, k) => { const t = clamp(0.5 + (0.5 * (a - b)) / k); return b + (a - b) * t + k * t * (1 - t); };
+  return (X, y, P) => {
+    const x = X * wide, ax = Math.abs(x), wave = (noise(x * 1.7 + 11, y * 1.7 + 3) - 0.5) * 0.024 + (noise(x * 5.3 + 2, y * 5.3 + 44) - 0.5) * 0.009; let d, up; // x to the right, y up, half the height is 1. d: how far inside the metal. up: how much it faces the sand
+    if (grille) { const brim = 0.88 - 0.075 * X * X - (kind === 'thraex' ? 0.02 : 0), cheek = wide * (0.965 - 0.05 * smooth(0.1, -1, y)); d = join(y - brim, ax - cheek, 0.22) + wave; up = smooth(-0.12, 0.14, y - brim); }
+    else { d = Math.hypot(Math.max(0, ax - 0.42), y + 0.03) - 0.93 + wave * 1.6; up = clamp(0.5 + 0.6 * y); } // his two holes: each eye has its own, together they make one lying oval
+    const s = grille ? 1 : 1.7, a = smooth(-0.02 * s, 0.014 * s, d), v = grille ? 0.12 * smooth(-0.3, 0, d) + 0.05 * Math.exp(-((x / 0.05) ** 2)) : 0.55 * smooth(-0.3, 0.03, d) ** 1.5, all = a + (1 - a) * v; if (all <= 0) return; const k = a / all; // v: the bar between the eyes, seen by neither, and the shade beside the edge
+    const dent = cloud(x * 5 + 7, y * 5 + 31), worn = smooth(0.36, 0.66, noise(x * 1.25 + 50, y * 1.25 + 12) * 0.65 + noise(x * 5.2 + 8, y * 5.2 + 61) * 0.35), sun = 0.62 + 0.38 * smooth(1.2, -1.2, x + noise(x * 0.9, 7) * 0.8); // worn: the lip takes the light in a few places only; sun: more of it on one side
+    const lip = Math.exp(-(((d - 0.008 * s) / ((0.0045 + 0.0055 * worn) * s)) ** 2)) * (0.13 + 0.87 * worn), sheet = Math.exp(-(((d - 0.034 * s) / (0.014 * s)) ** 2)), inside = Math.exp(-Math.max(0, d) / 0.16) * (0.3 + 1.1 * dent) * (0.55 + 0.45 * worn);
+    const l = (lip * (0.14 + 0.54 * up) * (grille ? 1 : 0.7) + inside * (0.06 + 0.3 * up) * (1 - 0.72 * sheet)) * sun, hot = l * l; P[0] = (9 + 160 * l + 70 * hot) * k; P[1] = (7 + 114 * l + 68 * hot) * k; P[2] = (5 + 62 * l + 58 * hot) * k; P[3] = all;
+  };
+}
+const helmet = (kind, w = 960, h = 540) => paint(w, h, sheet(kind, w / h));
+// Blood on the metal itself: wet along the lip in a few places, with thin runs that end in a small bead. As much out of focus as the metal. Shown with his wounds
+function* drops(kind, w = 960, h = 540) {
+  const c = el('canvas', { width: w, height: h }), g = c.getContext('2d'), f = sheet(kind, w / h), P = [0, 0, 0, 0], cover = (x, y) => { P[3] = 0; f((x / w) * 2 - 1, 1 - (y / h) * 2, P); return P[3]; }; let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, dab = (x, y, a, b, k) => { g.fillStyle = `rgb(${48 + rnd() * 12 | 0} 6 4/${k})`; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
+  const lip = []; for (let x = 4; x < w - 4; x += 2) { let y = 0; while (y < h / 2 && cover(x, y) > 0.8) y++; lip.push(y > 2 && y < h / 2 ? y : 0); if (!(x % 32)) yield; } const at = (x) => lip[clamp(Math.round((x - 4) / 2), 0, lip.length - 1)];
+  for (const [from, to, much] of [[0.03, 0.17, 1], [0.25, 0.33, 0.6], [0.66, 0.72, 0.5], [0.83, 0.98, 0.9]]) { // where it has gathered
+    for (let x = from * w; x < to * w; x += 0.7) { const y = at(x), u = (x / w - from) / (to - from), k = much * Math.sin(Math.PI * u) ** 0.5 * smooth(0.25, 0.7, noise(x * 0.06, 3) * 0.6 + noise(x * 0.21, 9) * 0.4); if (y && k > 0.02) dab(x, y - 1 - 3 * k * rnd(), 1.1, 0.8 + 3.2 * k, 0.5 * k); } yield;
+    for (let n = Math.round(much * 4); n > 0; n--) { const x = w * (from + (to - from) * (0.1 + 0.8 * rnd())), y = at(x), R = 0.75 + 0.95 * rnd() ** 2, up = Math.min(y, 6 + 22 * rnd()); if (!y) continue; for (let q = 0; q < up; q += 0.6) dab(x + Math.sin(q * 0.2 + n) * 0.5, y - q, 0.55, 0.7, 0.5 * (1 - q / up)); dab(x, y + R * 0.6, R, R * 1.35, 0.95); } yield;
+  } return c;
+}
+
+// ---- painted before the bout: in the idle moments of the choosing, a few rows at a time. Kept for the whole visit.
+const DONE = {}, WAIT = []; let hurry = false, going = false;
+const WORK = { veil: EDGE.veil, wound: EDGE.wound }; for (const k of ['murmillo', 'thraex', 'secutor', 'provocator', 'hoplomachus']) { WORK[`rim ${k}`] = () => helmet(k); WORK[`drops ${k}`] = () => drops(k); }
+const rest = () => { if (!hurry && window.requestIdleCallback) requestIdleCallback(work, { timeout: 150 }); else setTimeout(work, 0); };
+function work(idle) { const end = performance.now() + (hurry ? 5 : clamp(idle?.timeRemaining?.() ?? 4, 3, 8)); while (WAIT.length && performance.now() < end) { const j = WAIT[0], r = (j.run ??= WORK[j.name]()).next(); if (r.done) { WAIT.splice(WAIT.indexOf(j), 1); DONE[j.name] = r.value; j.tell(r.value); } } if (WAIT.length) rest(); else going = hurry = false; }
+const need = (name) => { if (DONE[name]) return DONE[name]; let j = WAIT.find((x) => x.name === name); if (!j) { j = { name }; j.ready = new Promise((t) => { j.tell = t; }); WAIT.push(j); } return j.ready; };
+// Paints and keeps the pictures of the edges for this man. Costs at most 8 ms at a time; the promise is kept when all are there. The menu calls it for all four; call it again for the man just chosen and he comes first
+export function prepare(kind) {
+  const l = ['wound', 'veil', ...(metal(kind) ? [`rim ${kind}`, `drops ${kind}`] : [])], all = Promise.all(l.map(need)); WAIT.sort((a, b) => l.includes(b.name) - l.includes(a.name)); if (WAIT.length && !going) { going = true; rest(); } return all;
+}
+
+// ---- the mark at the aim. Drawn for a blow from the right, 100 units are 10rem; the others are the same thing turned.
+const STEPS = 12, REST = 4, S = (tag, a = {}, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
+const SIGN = Object.fromEntries(['cutR', 'cutL', 'cutD', 'cutU', 'thrust', 'over', 'low'].map((l) => [l, { ...sign(l), blades: Array.from({ length: STEPS + 1 }, (_, i) => sign(l, i / STEPS).blade) }])); SIGN.cut = SIGN.cutR; // made once: no strings in the bout. Every other line (shove, net) has only the point
+
+// ---- teaching. do: the action in controls.js, tell(hud): the words before and after the key. Shown until he has done it twice. now: may push away another prompt
+const TAUGHT = 'colosseum taught', ENOUGH = 2, SHOW = 6, AGAIN = 14; // times; seconds a prompt stays; seconds before the same one may come back
+const wayOf = (h) => (h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
+const TEACH = {
+  net: { do: () => 'dash', now: true, tell: () => ['', 'throws the net off'] },
+  haul: { do: () => 'net', now: true, tell: () => ['', 'draws the net back'] },
+  cover: { do: (h) => (h.net ? 'ward' : 'cover'), now: true, tell: (h) => ['Hold', h.net ? 'and your shaft turns his blade' : 'to keep your shield up'] },
+  back: { do: () => 'dash', tell: () => ['You are out of breath.', 'takes you a quick step back'] },
+  high: { do: () => 'thrust', tell: () => ['', 'thrusts. Look high to go over his shield, low to go under it'] },
+  gather: { do: () => 'gather', tell: () => ['Hold', 'longer, then let go, for a heavier blow'] },
+  strike: { do: () => 'cut', tell: (h) => (!h.ways ? ['Hold', ', then let go to strike'] : ['', `strikes. ${h.net ? 'The prongs go' : 'The blade goes'} ${wayOf(h)}`]) },
+  cast: { do: () => 'net', tell: () => ['Hold', ', then let go to throw the net'] },
+  move: { do: () => 'move', tell: (h) => ['', h.net ? 'to walk. Stay far off, your trident is longer' : 'to walk. Step in to strike, out to make him miss'] },
+};
+const MOUSE = { Left: 'Left button', Right: 'Right button', Middle: 'Wheel button', Side: 'Side button', WheelUp: 'Wheel up', WheelDown: 'Wheel down' }, KEY = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc' };
+export function keyName(action, hand) { const c = CONTROLS.find((x) => x.action === action); if (!c) return ''; if (hand === 'pad') return c.pad[0].toUpperCase() + c.pad.slice(1); if (action === 'move') return 'W A S D'; const k = (hand === 'keys' && c.keys.find((x) => !MOUSE[x])) || c.keys[0] || ''; return MOUSE[k] ?? KEY[k] ?? k.replace(/^Key|^Digit/, ''); }
+
+// ---- the kinds of a line: say(text, { kind, mine }). They are the names of the events of bout.js, so play.js can hand its own `kind` on. mine: it happened to the player himself.
+//   voices, large, at the top:  enter word ready begin resume warn stop foul appeal hush clamour box verdict order blow spared end palm; any name not listed here is a voice too
+//     of these the referee's own words, marked with his name:  ready begin resume warn stop
+//   what a blow did, low, only when he wants a line for every blow:  wound armour block parry shove miss feint hook
+//   low, always:  netted astray untangled home (the net), breath (out of breath; only when the edges do not show it), yield (he holds the key to give in)
+//   begin also starts the teaching; netted with mine, astray with mine and untangled without mine ask for the prompt that helps
+// Without a kind the words themselves are looked at, as before.
+const HIS = /^(ready|begin|resume|warn|stop)$/, BLOW = /^(wound|armour|block|parry|shove|miss|feint|hook)$/, LOW = /^(netted|astray|untangled|home|breath|yield)$/, TOLD = /referee|staff|^(He|You|Both|The) /i; // TOLD: about him, not by him
+const guess = (t, quiet, small) => (/^Begin/.test(t) ? 'begin' : /^(Go on|Fight on)/.test(t) ? 'resume' : /^Stand\. /.test(t) ? 'ready' : /^Away from the wall/.test(t) ? 'stop' : /^Hold to give in/.test(t) ? 'yield' : /^Out of breath/.test(t) ? 'breath' : /^You are in the net/.test(t) ? 'netted' : /draws it back$/.test(t) ? 'astray' : small || /^You (are )?hit\b/.test(t) ? 'wound' : quiet ? 'home' : 'word');
+const KEYS_IN_TEXT = /(\.) (Space|F) [^.]*$/;
+
+export class Hud {
+  constructor(settings, act) { // act: { begin(kind, level), resume, leave, again, next, change(settings) }
+    this.set = settings; this.act = act; const box = (c, ...k) => el('div', { className: c }, ...k);
+    this.veil = box('fight-veil'); this.woundL = box('fight-wound'); this.woundR = box('fight-wound right'); this.metal = box('fight-metal'); this.drops = box('fight-drops'); this.rim = box('fight-rim', this.metal, this.drops);
+    this.edge = S('path', { class: 'edge', d: SIGN.cutR.blades[0] }); this.spare = S('path', { class: 'spare', d: SIGN.cutR.blades[STEPS] }); this.way = S('path', { class: 'way', d: WAY }); this.second = S('path', { class: 'second', d: 'M92 -38C74 -57 38 -44 12 -17' }); this.turned = S('g', {}, this.way, this.spare, this.edge, this.second); this.sign = S('g', { class: 'sign' }, this.turned); this.ring = S('circle', { class: 'ring', r: 8.5 }); this.guard = S('path', { class: 'guard', d: 'M-24 -22Q-36 0 -24 22M24 -22Q36 0 24 22' }); this.point = S('circle', { class: 'point', r: 3.4 });
+    this.svg = S('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, this.sign, this.guard, this.ring, this.point); this.dot = box('fight-dot', this.svg);
+    let gone = false; Object.defineProperty(this.dot, 'hidden', { get: () => gone, set: (v) => { if (gone === !!v) return; gone = !!v; this.dot.classList.toggle('gone', gone); } }); // set in every picture: must cost nothing, and must not wake the watcher of `hidden` in kit.js
+    const pair = (c, tag) => [0, 1].map(() => el(tag, { className: c })); this.voices = pair('fight-line', 'p'); this.notes = pair('fight-note', 'p'); this.line = this.voices[0]; this.note = this.notes[0]; this.tip = el('p', { className: 'fight-tip', role: 'status', 'aria-atomic': 'true' });
+    this.root = el('div', { id: 'fight-hud', hidden: true }, this.veil, this.woundL, this.woundR, this.rim, this.dot, el('div', { className: 'fight-words', role: 'status' }, ...this.voices, ...this.notes), this.tip); document.body.append(this.root);
+    this.left = this.noteLeft = this.helpLeft = 0; this.shown = {}; this.flash = [0, 0]; this.share = [0, 0]; this.hand = 'mouse'; this.net = false; this.ways = false; this.reset();
+    try { this.taught = JSON.parse(localStorage.getItem(TAUGHT) ?? '{}') ?? {}; } catch { this.taught = {}; } addEventListener('ui-pref', () => this.apply()); adopt(settings, act.change);
+  }
+  reset() { this.flash[0] = this.flash[1] = this.share[0] = this.share[1] = 0; this.was = 'free'; this.fading = 0; this.time = 0; this.due = null; this.dueLeft = 0; this.prompt = null; this.next = {}; this.held = {}; this.begun = false; this.near = 0; this.full = false; this.quick = this.hides = this.gathered = 0; }
+
+  // ---- during the bout
+  open(kind) { // the pictures of the edges come from prepare(). If somebody opens without it they are painted now, in slices, and appear a moment later: this never blocks
+    clearTimeout(this.away); this.done = false; this.root.classList.remove('over', 'dark'); if (this.kind !== kind) { this.kind = kind; this.metal.replaceChildren(); this.drops.replaceChildren(); } if (!this.dress()) { prepare(kind).then(() => this.dress()); hurry = true; }
+    this.root.classList.toggle('holes', kind === 'secutor'); this.root.hidden = false; this.say(''); this.reset(); this.apply(); this.sign.classList.remove('go', 'full'); this.mark(0, null);
+  }
+  dress() { // hangs up what is painted; true when nothing is missing
+    const k = this.kind, put = (box, c) => { if (c && box.firstChild !== c) box.replaceChildren(c); return !!c; }, W = DONE.wound; if (W && !this.other) { this.other = el('canvas', { width: W.width, height: W.height }); this.other.getContext('2d').drawImage(W, 0, 0); }
+    const edges = [put(this.veil, DONE.veil), put(this.woundL, W), put(this.woundR, this.other)]; return edges.every(Boolean) && (!metal(k) || [put(this.metal, DONE[`rim ${k}`]), put(this.drops, DONE[`drops ${k}`])].every(Boolean));
+  }
+  close() { clearTimeout(this.away); this.root.hidden = true; clear(); }
+  apply() { const h = this.set.helmet; this.still = calm(); this.root.classList.toggle('still', this.still); this.rim.style.opacity = Math.min(1, h / 0.6); this.rim.style.setProperty('--grow', 1.3 - 0.3 * Math.min(1, h / 0.7)); }
+  // One text at a time. A voice pushes everything else away; a prompt waits for it; the line for a blow gives way to both. kind, mine: see the list above. quiet, small: the old way to say it is only about a blow. who: the speaker, when he is not to be guessed
+  say(text, { kind = null, mine = false, hold = 1.8, quiet = false, small = false, who = null } = {}) {
+    if (!text) { this.hush(); return; } const given = !!kind; kind ??= guess(text, quiet, small); const low = quiet || LOW.test(kind) || BLOW.test(kind);
+    if (kind === 'begin') this.begun = true; else if (kind === 'netted') { if ((given ? mine : true) && this.ask('net', 3)) return; } else if (this.net && (kind === 'astray' ? !given || mine : kind === 'untangled' && given && !mine) && this.ask('haul', 5)) return; // the prompt says it better, and one text at a time
+    if (low) {
+      if (BLOW.test(kind) && !this.set.words) return; if (kind === 'breath' && this.set.signs && !this.set.words) return; if (this.noteLeft > 0 && this.note.said === text) { this.noteLeft = hold; return; }
+      if (kind !== 'yield' && (this.left > 0 || this.prompt)) return; if (kind === 'yield') { this.hush(); this.unprompt(); } text = text.replace(KEYS_IN_TEXT, '$1').replace(/\.$/, '');
+    } else { if (this.left > 0 && this.line.said === text) { this.left = hold; return; } if (this.noteLeft > 0) { this.note.classList.remove('on'); this.noteLeft = 0; } if (this.prompt) { const p = this.prompt; this.unprompt(); this.next[p] = this.time; if (TEACH[p].now) this.ask(p, 3); } if (!who && HIS.test(kind) && !TOLD.test(text)) who = 'Referee'; }
+    const now = low ? this.note : this.line, list = low ? this.notes : this.voices, p = list[now === list[0] ? 1 : 0]; now.classList.remove('on'); p.said = text; p.replaceChildren(...(who ? [el('small', { textContent: who }), ' '] : []), text); p.classList.toggle('word', !low && text.length < 9); p.classList.add('on'); if (low) { this.note = p; this.noteLeft = hold; } else { this.line = p; this.left = hold; }
+  }
+  hush() { if (this.left > 0) this.line.classList.remove('on'); if (this.noteLeft > 0) this.note.classList.remove('on'); this.left = this.noteLeft = 0; }
+  // play.js: at the start of a bout, and when the browser does or does not hand over the mouse; null: no more teaching in this bout
+  help(locked, net = this.net) { this.net = net; if (locked === null) { this.begun = false; this.due = null; this.asking = false; this.unprompt(); return; } const T = this.taught; this.asking = Object.keys(TEACH).some((k) => (net || (k !== 'cast' && k !== 'haul')) && (T[k] ?? 0) < ENOUGH); if (!locked && this.hand === 'mouse' && locked !== undefined) this.unlocked = true; }
+  dark(on) { this.root.classList.toggle('dark', on); }
+  // side: 'left' 'right' as he sees it, or a number from -1 (left) to 1; nothing when it is not known or came from the front
+  hit(k, side = 0) { const s = side === 'left' ? -1 : side === 'right' ? 1 : +side || 0; for (let i = 0; i < 2; i++) { const w = clamp(i ? 0.6 + s * 0.6 : 0.6 - s * 0.6, 0.08, 1); this.flash[i] = Math.min(1, this.flash[i] + k * w); this.share[i] += k * w; } if (this.was !== 'cover') this.ask('cover', 3); }
+
+  put(e, k, v) { v = Math.round(v * 100) / 100; if (this.shown[k] === v) return; this.shown[k] = v; e.style.opacity = v; }
+  attr(e, k, name, v) { if (this.shown[k] === v) return; this.shown[k] = v; e.setAttribute(name, v); }
+  on(e, k, name, v) { if (this.shown[k] === v) return; this.shown[k] = v; e.classList.toggle(name, v); }
+
+  update(dt, { breath, strength, beat, sway, dim = 0, charge = -1, aim = null }) { // breath, strength 0..1; beat: -1..1 with each breath; sway: [x, y] the rim moves a little against the head; dim: 0..1, the dark moment of a blow (feel.js); charge: 0..1 how far a drawn blow is gathered, below 0 when none is; aim: docs of play.js, `hands`
+    if (this.done) return; this.time += dt; if (this.left > 0 && (this.left -= dt) <= 0) this.line.classList.remove('on'); if (this.noteLeft > 0 && (this.noteLeft -= dt) <= 0) this.note.classList.remove('on');
+    const signs = this.set.signs, still = this.still, off = Math.exp(-dt * 2.6), f = this.flash, q = this.share; f[0] *= off; f[1] *= off;
+    const tired = signs ? smooth(0, 1, (0.45 - breath) / 0.45) : 0, wave = still ? 0.5 : 0.5 + 0.5 * beat; this.put(this.veil, 'veil', Math.max(tired * (0.55 + 0.45 * wave), signs ? dim : 0));
+    const grow = still ? 1.1 : Math.round((1.42 - tired * (0.26 + 0.16 * wave)) * 400) / 400; if (grow !== this.shown.grow) { this.shown.grow = grow; this.veil.style.scale = grow; } // the dark comes in with each breath
+    const low = signs ? clamp((0.8 - strength) / 0.8) : 0, sum = q[0] + q[1], base = low * 0.85; for (let i = 0; i < 2; i++) this.put(i ? this.woundR : this.woundL, i ? 'wr' : 'wl', signs ? Math.min(1, base * (sum > 0 ? 0.35 + 0.65 * Math.min(1, (q[i] / sum) * 1.6) : 0.7) + f[i] * 0.9) : 0);
+    this.put(this.drops, 'drops', signs && this.set.blood !== 'off' ? clamp((0.9 - strength) * 1.7 + (f[0] + f[1]) * 0.5) : 0); const x = still ? 0 : Math.round(sway[0] * 4) / 4, y = still ? 0 : Math.round(sway[1] * 4) / 4; if (x !== this.sx || y !== this.sy) { this.sx = x; this.sy = y; this.rim.style.translate = `${x}px ${y}px`; }
+    this.mark(dt, aim, charge); this.teach(dt, breath, aim, charge);
+    const now = game()?.fight?.bout?.beat, on = now === 'way' || now === 'lap'; if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : 'Enter' }), ' ', 'Go on'); } this.tip.classList.toggle('on', on); } // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
+  }
+
+  // ---- the mark
+  mark(dt, a, charge = -1) {
+    const state = a ? a.state : charge >= 0 ? 'hold' : 'free', was = this.was, drawn = state === 'draw' || state === 'hold', c = drawn ? clamp(a ? a.charge : charge) : 0; this.was = state; if ((was === 'draw' || was === 'hold') && (state === 'free' || state === 'cover')) this.fading = 0.22; else if (drawn || state === 'drive') this.fading = 0; if (this.fading > 0) this.fading -= dt; // a feint: the sign of the blow goes out instead of flying off
+    const open = !!a && a.window > 0 && a.flow > 0 && !drawn && state !== 'drive', reach = a ? a.reach : true;
+    const line = drawn || state === 'drive' || this.fading > 0 ? (a ? (this.fading > 0 && !drawn ? this.last : a.line ?? a.next?.line) : 'thrust') : a?.next?.line ?? null; if (drawn) this.last = line; const sign = SIGN[line] ?? null, step = drawn || state === 'drive' ? Math.round(c * STEPS) : REST, full = drawn && c > 0.985;
+    if (sign) { if (state !== 'drive') this.attr(this.edge, 'd', 'd', sign.blades[step]); this.attr(this.spare, 'spare', 'd', sign.blades[STEPS]); this.attr(this.turned, 'turn', 'transform', sign.turn); }
+    this.on(this.sign, 'go', 'go', state === 'drive'); this.on(this.sign, 'full', 'full', full); this.on(this.sign, 'cuts', 'cuts', !!sign && sign.cut); this.on(this.sign, 'far', 'far', !reach); // far: only the outline, this blow would not reach him
+    this.put(this.sign, 'sign', !sign || state === 'cover' ? 0 : drawn ? 1 : this.fading > 0 ? (this.fading / 0.22) * 0.7 : state === 'drive' ? 0 : open ? 1 : state === 'free' && reach && a ? 0.88 : 0); this.put(this.spare, 'sp', drawn && !full ? 0.55 : 0);
+    const size = drawn || state === 'drive' ? 1 : open ? (this.still ? 1.2 : 1 + Math.round(a.window * 8) / 32) : 0.82; if (size !== this.shown.size) { this.shown.size = size; this.sign.style.scale = size; } // the next blow of a chain comes up large and shrinks while its time runs out
+    this.put(this.ring, 'ring', !a || state === 'cover' ? 0 : reach ? 1 : 0); this.put(this.guard, 'guard', state === 'cover' ? 1 : 0); this.put(this.point, 'point', drawn || reach || state === 'cover' ? 1 : 0.82);
+  }
+
+  // ---- teaching: one short line at the moment it is needed
+  get teaching() { return this.lessons !== false; } set teaching(v) { this.lessons = !!v; if (!v) { this.unprompt(); this.due = null; } } // false: no prompts of ours, somebody else teaches (src/school)
+  ask(what, time) { if (this.lessons === false) return false; this.due = what; this.dueLeft = time; return this.asking && (this.taught[what] ?? 0) < ENOUGH && !(this.next[what] > this.time); } // true: it will be shown
+  did(what) { const n = this.taught[what] ?? 0; if (this.prompt === what) this.helpLeft = Math.min(this.helpLeft, 0.5); if (this.due === what) this.due = null; if (n >= ENOUGH) return; this.taught[what] = n + 1; try { localStorage.setItem(TAUGHT, JSON.stringify(this.taught)); } catch { /* no memory in this frame */ } }
+  rose(k, now) { const e = now && !this.held[k]; this.held[k] = now; return e; }
+  unprompt() { this.helpLeft = 0; if (!this.prompt) return; this.prompt = null; this.tip.classList.remove('on'); }
+  teach(dt, breath, a, charge) {
+    const busy = this.left > 0 || this.noteLeft > 0; if (this.prompt && (this.helpLeft -= dt) <= 0) this.unprompt(); if (this.due && !busy && (this.dueLeft -= dt) <= 0) this.due = null; if (!this.asking || this.lessons === false) return;
+    const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught; let step = false, dash = false, left = false, cover = a?.state === 'cover';
+    if (K) { for (const k of K) { if (k === 'KeyW' || k === 'KeyA' || k === 'KeyS' || k === 'KeyD') step = true; else if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'PadA') dash = true; else if (k === 'KeyF' || k === 'KeyL' || k === 'Middle' || k === 'PadX') left = true; else if (k === 'Right' || k === 'KeyK' || k === 'PadLT') cover = true; if (k.startsWith('Pad')) this.hand = 'pad'; else if (k === 'Left' || k === 'Right') this.hand = 'mouse'; else if (k === 'KeyJ' || k === 'KeyK' || k === 'KeyL') this.hand = 'keys'; } const p = input.pad; if (p && (p.x || p.y || p.rx || p.ry)) { this.hand = 'pad'; if (p.x || p.y) step = true; } }
+    if (this.rose('move', step)) this.did('move'); if (a && (a.state === 'draw' || a.state === 'hold')) this.gathered = a.charge;
+    if (this.rose('strike', a ? a.state === 'drive' : charge >= 0)) { const l = this.last; this.did('strike'); if (l === 'over' || l === 'low') this.did('high'); if (a && this.gathered > 0.6) this.did('gather'); else if (a && ++this.quick >= 2 && this.due === null) { this.quick = 0; this.ask('gather', 4); } this.gathered = 0; }
+    const e = F?.foe; this.hides = e && e.cover > 0.7 && e.man?.modeL === 1 && a?.reach ? this.hides + dt : 0; if (this.hides > 0.9 && this.due === null && a.lines?.includes('over')) { this.hides = 0; this.ask('high', 4); } // he only hides behind his shield
+    if (this.rose('cover', cover)) this.did('cover'); if (this.rose('dash', dash)) { if (this.due === 'net' || this.prompt === 'net') this.did('net'); else if (breath < 0.35 || this.prompt === 'back') this.did('back'); } if (this.rose('left', left) && this.net) this.did(this.due === 'haul' || this.prompt === 'haul' ? 'haul' : 'cast');
+    if (a && !this.ways && a.lines?.some((l) => /^cut/.test(l))) this.ways = true; this.near = a?.reach || (!a && this.begun) ? this.near + dt : 0;
+    let w = null; const may = (k) => (T[k] ?? 0) < ENOUGH && !(this.next[k] > this.time); if (this.due && may(this.due)) w = this.due; else if (this.begun && breath < 0.22 && may('back')) w = 'back'; else if (this.begun && breath > 0.35 && this.near > 0.5 && may('strike')) w = 'strike'; else if (this.begun && this.net && (T.strike ?? 0) >= 1 && may('cast')) w = 'cast'; else if (!this.begun && this.time > 1.5 && may('move')) w = 'move';
+    if (!w || busy || w === this.prompt || (this.prompt && !(w === this.due && TEACH[w].now))) return; // one at a time; only what happens to him now may push another away
+    this.prompt = w; this.helpLeft = SHOW; this.next[w] = this.time + SHOW + AGAIN; const t = TEACH[w], [before, after] = t.tell(this); this.tip.replaceChildren(...(before ? [before, ' '] : []), el('b', { textContent: keyName(t.do(this), this.hand === 'mouse' && this.unlocked && w !== 'move' ? 'keys' : this.hand) }), after[0] === ',' ? '' : ' ', after); this.tip.classList.add('on'); // real spaces: a screen reader reads this as one sentence
+  }
+  // ---- panels: screens of src/ui
+  hide() { clear(); }
+  menu(kind, level, off) { prepare(kind); for (const k in MEN) prepare(k); prepare(kind); chooseScreen({ kind, level, off }, this.act); }
+  pause() { pauseScreen(this.act); }
+  over(o) { this.unprompt(); this.asking = false; this.hush(); this.done = true; this.root.classList.add('over'); clearTimeout(this.away); this.away = setTimeout(() => { this.root.hidden = true; }, 500); overScreen(o, this.act); }
+}

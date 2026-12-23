@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bvh -text linguist-vendored
+*.bin binary
+*.z binary
+vendor/** linguist-vendored
+assets/hero/moves.json linguist-generated

@@ -1,0 +1,66 @@
+"""The last work on the pictures of the skin, on the hands alone. python nails.py name assets_dir body.bin.z [m1|...]   men.sh runs it after finish.py, once: run twice it draws twice.
+1. Back and palm of a hand lie apart in the layout, and the scan gave them two different colours: the join ran as a hard pale line along thumb and forefinger, like the seam of a mitten. Both sides now go over into one another.
+2. Nails: the scan holds a pale smudge. A plate with its folds, half moon, worn edge and dirt under it is drawn as heights, colour and gloss.
+3. Skin folds: across the joints on both sides of each finger, and in the web between thumb and forefinger, where a closed fist gathers the skin."""
+import sys, json, zlib, struct, numpy as np, cv2
+from scipy.spatial import cKDTree
+from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
+name, O, bz = sys.argv[1:4]; rd = lambda k: cv2.imread(f'{O}/skin_{name}_{k}.webp').astype(np.float32) / 255; c, n, m = rd('c'), rd('n'), rd('m'); S, NS = len(c), len(n)
+r = zlib.decompress(open(bz, 'rb').read()); k = struct.unpack('<I', r[:4])[0]; H = json.loads(r[4:4 + k]); D = r[4 + k:]
+def get(q): a = H['arrays'][q]; x = np.frombuffer(D, a['t'], a['n'] * a['c'], a['at']).reshape(a['c'], -1); return (np.cumsum(x.astype(np.int64), 1).astype(a['t']) if a['d'] else x).T
+P, uv, F, N = get('pos') * H['scale'] / 32.767, get('uv') / 65535, get('index').reshape(-1, 3).astype(np.int32), get('nor') / 127.; B = H['bones']; J = np.array(H['joint']) * 1000 # millimetres
+unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9); st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1)); blur = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
+W = np.zeros((len(P), len(B)), np.float32); np.add.at(W, (np.arange(len(P))[:, None], get('bone').astype(int)), get('share') / 255.); own = [i for i, b in enumerate(B) if b.split('_')[0] in ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')]; near = W[:, own].sum(1) > .3; F = F[near[F].all(1)]
+# islands of the layout, and where they meet in space
+import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc
+e = np.r_[F[:, :2], F[:, 1:]]; isl = cc(sp.coo_matrix((np.ones(len(e)), e.T), (len(P),) * 2), directed=False)[1]; used = np.unique(F); one = np.unique(np.round(P * 50).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+# every texel of the hands: its place, normal and island
+u0, v0 = np.floor(uv[used].min(0) * S).astype(int) - 2; u1, v1 = np.ceil(uv[used].max(0) * S).astype(int) + 3; xs, ys = np.meshgrid(np.arange(u0, u1), np.arange(v0, v1)); w_, h_ = xs.shape[1], xs.shape[0]
+sc = rs.EmbreeScene(); TriangleMesh(sc, np.c_[uv, 0 * uv[:, :1]].astype('f4'), F); q = sc.run(np.stack([(xs + .5) / S, (ys + .5) / S, 0 * xs + 1], -1).reshape(-1, 3).astype('f4'), np.tile(np.array([[0, 0, -1.]], 'f4'), (w_ * h_, 1)), output=1); t = q['primID'].astype(int); ok = t >= 0; f = F[t[ok]]; b = np.stack([1 - q['u'] - q['v'], q['u'], q['v']], 1)[ok]; lay = lambda A: (A[f] * b[..., None]).sum(1)
+X, Nn, I = lay(P), unit(lay(N)), isl[f[:, 0]]; Ws = lay(W); yy, xx = ys.ravel()[ok], xs.ravel()[ok]; print(name, 'texels', ok.sum(), 'islands', len(np.unique(I)))
+full = lambda v, d=0.: (lambda a: (a.__setitem__(ok, v), a.reshape(h_, w_, *v.shape[1:]))[1])(np.full((w_ * h_,) + v.shape[1:], d, np.float32)); okm = full(np.ones(ok.sum(), np.float32)); lin = c[ys, xs] ** 2.2
+# ---- 1. the seam
+col = np.log(np.maximum(lin.reshape(-1, 3)[ok], 1e-4)); half = lambda im: cv2.resize(im, (S, S), interpolation=cv2.INTER_LINEAR); M = half(m)[ys, xs].reshape(-1, 3)[ok]
+o_ = {}; [o_.setdefault(one[i], []).append(i) for i in used]; seam = [(x, y) for l in o_.values() for x in l for y in l if np.linalg.norm(uv[x] - uv[y]) * S > 12]; print('seam points', len(seam)) # one point in space, two places in the layout
+U = np.stack([(xx + .5), (yy + .5)], 1); sub = np.arange(0, len(X), 5); val = np.c_[col, M]; tree = cKDTree(U[sub]); PX = np.sqrt(len(X) / (.5 * np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1).sum())); print('texels a millimetre', PX.round(2))
+def mean(i, R=4.5): # what the skin shows beside a point on this side of the cut, without the outermost millimetre, where the scan had bled
+    g_ = sub[tree.query_ball_point(uv[i] * S, R * PX)]; g_ = g_[np.linalg.norm(U[g_] - uv[i] * S, axis=1) > 1.2 * PX]; return np.median(val[g_], 0) if len(g_) > 8 else None
+side_ = {i: mean(i) for i in {a for p in seam for a in p}}; L = [(uv[x] * S, (side_[y] - side_[x]) / 2, (side_[y] + side_[x]) / 2) for x, y in seam if side_[x] is not None and side_[y] is not None]
+Pp, d, a = [np.array(z) for z in zip(*L)]; dist, j = cKDTree(Pp).query(U, k=12); dist = dist / PX; w = np.exp(-(dist - dist[:, :1]) / 3.); w /= w.sum(1, keepdims=True); mixed = lambda A: sum(A[j[:, k_]] * w[:, k_:k_ + 1] for k_ in range(12)); add = mixed(d) * st(16., 0., dist[:, 0])[:, None]; goal = mixed(a); rim = st(1.7, .5, dist[:, 0]); pts = {0: L}
+print('step at the seam (log colour)', np.abs(np.concatenate([[q_[1] for q_ in L] for L in pts.values()])).mean(0).round(3)); val = val + add; val = val + (goal - val) * (rim * .8)[:, None]; col, M = val[:, :3], np.clip(val[:, 3:], 0, 1)
+# ---- 2, 3. heights in millimetres, and what goes with them
+h = np.zeros(len(X), np.float32); smooth = np.zeros(len(X), np.float32); dark = np.zeros(len(X), np.float32); rng = np.random.default_rng(7); BEND = np.array([0, 32.4, -10.3]) # the thumb bends about this line (THUMB in src/hero_moves.js)
+NAIL = dict(thumb=(14.5, 13.5), index=(11.4, 11.), middle=(12., 11.6), ring=(11.2, 11.), pinky=(8.8, 8.8)) # width and length of the plates, mm
+wav = lambda s, seed: (lambda g: np.interp(s, np.arange(-60, 61) * 1.6, g))(np.random.default_rng(seed).normal(size=121))
+for si, s in enumerate('lr'):
+    j = lambda b_: J[B.index(f'{b_}_{s}')]; hd = j('hand'); al = unit(j('middle_01') - hd); ac = j('index_01') - j('pinky_01'); ac = unit(ac - al * (ac @ al)); out = np.cross(ac, al); dr = j('middle_03') - j('middle_01'); out = out if out @ (dr - al * (dr @ al)) < 0 else -out; side = 1 if s == 'l' else -1
+    for fi, g in enumerate(('thumb', 'index', 'middle', 'ring', 'pinky')):
+        q = [j(f'{g}_0{i}') for i in (1, 2, 3)]; wt = Ws[:, [B.index(f'{g}_0{i}_{s}') for i in (1, 2, 3)]]; on = wt.sum(1) > .5; d3 = unit(q[2] - q[1]); v = P[used][W[used][:, B.index(f'{g}_03_{s}')] > .7]; tip = ((v - q[2]) @ d3).max()
+        def frame(d): z = unit(-np.cross(unit(BEND * side), d)) if g == 'thumb' else unit(out - d * (out @ d)); return z, np.cross(d, z)
+        # the plate lies where the back of the finger end faces: its middle line is found on the mesh, a scan's finger is turned a little against its bones, and the nail of the thumb looks 60 degrees past the line on which the game bends it
+        z, y = frame(d3); z, y = (unit(z * .5 + y * .866 * (-side)), unit(y * .5 - z * .866 * (-side))) if g == 'thumb' else (z, y); e_ = v[(v - q[2]) @ d3 > tip - 13]; mid = np.median(e_, 0); wd, ln = NAIL[g]; wd *= np.clip((np.ptp((e_ - mid) @ y) / wd / 1.33), .85, 1.12); a = (X - q[2]) @ d3; x = (X - mid) @ y; up = Nn @ z; a = a - (tip - 1.2 - ln / 2) # a: along, from the middle of the plate; x: across
+        zone = on & (np.abs(a) < ln) & (up > -.15); xa = np.abs(x) / (wd / 2); ang = np.arccos(np.clip(up, -1, 1)); xa = np.maximum(xa * .55 + .45 * ang / 1.15, 0); root = a < 0; form = np.where(root, (xa ** 2.6 + (np.abs(a) / (ln / 2)) ** 2.6) ** (1 / 2.6), np.maximum(xa, 0) ** 1.); edge = ln / 2 - 1.1 * xa ** 2; rr = np.where(root, (form - 1) * wd / 2, np.maximum((xa - 1) * wd / 2, a - edge)); rr = np.where(zone, rr, 9.) # rr: millimetres from the rim of the plate, inside less than 0
+        inside = st(.15, -.35, rr); fold = np.where(a < edge - .4, 1., 0.); free = st(-1.6, -1., a - edge) * inside
+        h += (inside * .10 + .16 * inside * np.clip(1 - xa ** 2, 0, 1) - .34 * np.exp(-((rr - .15) / .38) ** 2) * fold + .30 * np.exp(-((rr - 1.25) / .8) ** 2) * fold - .40 * np.exp(-((a - edge - .35) / .4) ** 2) * (xa < 1.05) * zone + .012 * inside * wav(x * 2.2, 100 + fi)).astype(np.float32); smooth = np.maximum(smooth, inside)
+        moon = np.exp(-((a + ln / 2 + .3) / 2.3) ** 2 - (xa / .55) ** 2) * inside; base = np.median(col[on & (up > .3) & (a < -ln)], 0) if (on & (up > .3) & (a < -ln)).sum() > 50 else np.median(col[on], 0); plate = base + np.array([.15, .10, .13]); plate = plate + (moon * .13)[:, None] + (free * np.array([.26, .22, .10])[:, None]).T + .05 * wav(x * 1.4, 50 + fi)[:, None]; col = col + (plate - col) * (inside * .78)[:, None]
+        dark += (.95 * np.exp(-((rr - .1) / .34) ** 2) * fold * .55 + .8 * np.exp(-((a - edge - .25) / .42) ** 2) * (xa < .98) * zone).astype(np.float32); M[:, 1] += (np.array(.36) - M[:, 1]) * inside * .85
+        # folds across the joints. On the back: an oval of loose skin, five to seven uneven lines. Inside: two clear lines over the middle joint, one over the last, two at the root
+        for ji, (o, d, back_, front, ex) in enumerate(((q[0], unit(q[1] - q[0]), 0, 2, 13.), (q[1], unit(q[1] - q[0]), 7, 2, 0.), (q[2], d3, 5, 1, 0.))):
+            if g == 'thumb' and ji == 0: continue
+            z, y = frame(unit(d + d3 if ji == 1 else d)); s_ = (X - o) @ unit(d + d3 if ji == 1 else d) - ex; x = (X - o) @ y; up = Nn @ z; bk = st(.25, .75, up) * on; pm = st(.0, -.5, up) * on
+            for i in range(back_): p0 = (i - (back_ - 1) / 2) * 1.75 + rng.normal() * .3; line = p0 * (1 - .035 * np.abs(x)) + .35 * wav(x * .55, 200 + fi * 40 + ji * 9 + i) + .10 * np.sign(p0) * x ** 2 * .12; dp = (.13 + .10 * rng.random()) * np.exp(-(p0 / 5.5) ** 2); l_ = np.exp(-((s_ - line) / .42) ** 2) * st(7.5, 3.5, np.abs(x - rng.normal())) * bk; h -= (dp * l_).astype(np.float32); dark += (l_ * dp * 1.35).astype(np.float32)
+            for i in range(front): p0 = (i - (front - 1) / 2) * 2.6; line = p0 + .5 * wav(x * .4, 400 + fi * 40 + ji * 9 + i) - .012 * x ** 2; l_ = np.exp(-((s_ - line) / .5) ** 2) * pm; h -= (.26 * l_).astype(np.float32); dark += (.34 * l_).astype(np.float32)
+    # the web: folds that run out from the corner between the first bones of thumb and forefinger
+    a0, a1 = j('thumb_02'), j('index_01'); o = (a0 + a1) / 2 * .62 + j('thumb_01') * .38; d = unit((a0 + a1) / 2 - j('thumb_01')); y = unit(a1 - a0 - d * ((a1 - a0) @ d)); p = X - o; s_ = p @ d; x = p @ y; hand = Ws[:, B.index(f'hand_{s}')] + Ws[:, B.index(f'thumb_01_{s}')] + Ws[:, B.index(f'thumb_02_{s}')] + Ws[:, B.index(f'index_01_{s}')]; w = np.exp(-(np.linalg.norm(p, axis=1) / 19.) ** 4) * hand
+    for i in range(9): x0 = (i - 4) * 3.4 + rng.normal() * .6; line = x0 * (1 + .012 * s_) + .7 * wav(s_ * .3, 700 + i + 20 * si); l_ = np.exp(-((x - line) / .62) ** 2) * w * (.55 + .45 * np.tanh(wav(s_ * .22, 800 + i))); h -= (.15 * l_).astype(np.float32); dark += (.17 * l_).astype(np.float32)
+# ---- write
+tone = np.array([1.25, 1.05, .75], np.float32); col = col - (np.clip(dark, 0, 1.1)[:, None] * tone); lin2 = full(np.exp(col).astype(np.float32)); lin = np.where(okm[..., None] > 0, lin2, lin)
+def bleed(a, k_=9): # over the rim of the islands
+    g = (blur(a * (okm[..., None] if a.ndim == 3 else okm), 2.) / np.maximum(blur(okm, 2.), 1e-3)[..., None] if a.ndim == 3 else blur(a * okm, 2.) / np.maximum(blur(okm, 2.), 1e-3)); near_ = cv2.dilate(okm, np.ones((k_, k_), np.uint8)); return g, near_
+g, nr = bleed(lin); lin = np.where((okm[..., None] == 0) & (nr[..., None] > 0), g, lin); c[ys, xs] = np.clip(lin, 0, 1) ** (1 / 2.2)
+hm = full(h); g, _ = bleed(hm); hm = np.where(okm > 0, hm, g); sm = full(smooth); Xm = full(X.astype(np.float32)); dx = np.linalg.norm(cv2.Sobel(Xm, cv2.CV_32F, 1, 0, ksize=3) / 8, axis=2); dy = np.linalg.norm(cv2.Sobel(Xm, cv2.CV_32F, 0, 1, ksize=3) / 8, axis=2); ins = cv2.erode(okm, np.ones((5, 5), np.uint8)) # texels are not square everywhere
+gx = np.where(ins > 0, cv2.Sobel(hm, cv2.CV_32F, 1, 0, ksize=3) / 8 / np.clip(dx, .05, 1.), 0); gy = np.where(ins > 0, cv2.Sobel(hm, cv2.CV_32F, 0, 1, ksize=3) / 8 / np.clip(dy, .05, 1.), 0); big = lambda a: (lambda z: (z.__setitem__((ys, xs), a), cv2.resize(z, (NS, NS), interpolation=cv2.INTER_AREA))[1])(np.zeros((S, S), np.float32)); gx, gy, sm = big(gx), big(gy), big(sm)
+v = n[..., ::-1] * 2 - 1; v[..., :2] *= 1 - .85 * sm[..., None]; v[..., 0] -= gx * 1.15 * v[..., 2]; v[..., 1] += gy * 1.15 * v[..., 2]; v /= np.linalg.norm(v, axis=2, keepdims=True); hit = (np.abs(gx) + np.abs(gy) + sm)[..., None] > 1e-4; n = np.where(hit, v[..., ::-1] * .5 + .5, n)
+mm = np.zeros((S, S, 3), np.float32); M[:, 0] = M[:, 0] # occlusion: folds keep some light out
+M[:, 2] = M[:, 2] * (1 - .35 * np.clip(dark, 0, 1)); mm[ys, xs] = full(M.astype(np.float32)); wm = np.zeros((S, S), np.float32); wm[ys, xs] = okm; k2 = len(m); a = cv2.resize(mm, (k2, k2), interpolation=cv2.INTER_AREA); w = cv2.resize(wm, (k2, k2), interpolation=cv2.INTER_AREA)[..., None]; m = np.where(w > .5, a / np.maximum(w, 1e-3), m)
+wr = lambda k_, x_, q_: cv2.imwrite(f'{O}/skin_{name}_{k_}.webp', np.clip(x_ * 255 + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q_]); wr('c', c, 91); wr('n', n, 92); wr('m', m, 86)
