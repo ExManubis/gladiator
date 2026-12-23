@@ -157,7 +157,7 @@ class Ending {
   strikes(dt, j, A, B, t) {
     const D = A.kit.moves.thrust, f = this.fighters[j], N = this.neck ??= [0, 0, 0]; partAt(B, 'neck', N); this.body(j, dt); this.aside(A); if (t < 0) { halt(A); face(A, N[0], N[2]); return; }
     if (!D) { halt(A); if (t > 1) this.blow({ what: 'neck', at: [...N], u: 0, v: 0 }); return; }
-    if (A.act !== D) { // he goes round to the open side of the kneeling man, at arm's length and never over his knees or his board
+    if (A.act !== D || this.phase === undefined) { // a thrust of his own that was still under way is no last blow. He goes round to the open side of the kneeling man, at arm's length and never over his knees or his board
       const R = Math.max(LAST.eye, f.ends('thrust')[2] - LAST.short), now = Math.atan2(A.x - N[0], A.z - N[2]), l = Math.hypot(A.x - N[0], A.z - N[2]), d = wrap(this.stand(B, N, R) - now), u = now + clamp(d, -0.5, 0.5), q = Math.abs(d) > 0.5 ? Math.max(R, Math.min(l, R + 0.35)) : R, x = N[0] + Math.sin(u) * q, z = N[2] + Math.cos(u) * q, off = Math.abs(d) > 0.5 ? 9 : Math.hypot(x - A.x, z - A.z);
       f.end(0); face(A, N[0], N[2]); A.watch(...N); step(A, x, z, BLOW.press, 3); this.set2 = (this.set2 ?? 0) + (off < 0.16 ? dt : 0); if (((off < 0.06 || this.set2 > 0.8) && Math.abs(wrap(A.wantYaw - A.yaw)) < 0.08) || t > BLOW.most) { halt(A); A.stop = null; A.guard(0.3); A.play('thrust', LAST.slow); this.lets(A, B); this.arm = [0, 0, 0, 0, 0]; this.phase = 0; this.phaseT = 0; } return;
     }
