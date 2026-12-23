@@ -67,7 +67,8 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 0 1.4rem .2rem rgb(255 240 
 .settings .tabs{top:calc(33.4*var(--u) - 4rem)}.settings .tabs .words{flex-wrap:nowrap;justify-content:space-between;max-width:76rem;font-size:3.4rem;font-weight:360;line-height:1.3;white-space:nowrap}
 .settings .words label:hover span{color:var(--rest)}.settings .words input:checked+span{color:var(--white)}
 .settings .page{top:calc(37*var(--u));height:33rem;margin-left:-4rem;padding-left:4rem;max-width:86rem;overflow-y:auto;scrollbar-width:none}.settings .page.new{animation:come .35s ease both}
-.settings .row{grid-template-columns:35rem 1fr;padding:.3rem 0}.settings[data-tab=picture] .page .row{grid-template-columns:calc(35rem - (var(--text) - 1)*45rem) 1fr}.settings[data-tab=picture] .page .words{gap:.2rem 2rem}.settings .row output{color:var(--white)}.settings .words{gap:.2rem 2.4rem}
+.settings .row{grid-template-columns:35rem 1fr;padding:.3rem 0}.settings[data-tab=sound] .page .row{min-height:4.5rem;padding:0} /* seven rows in the room of five */
+.settings[data-tab=picture] .page .row{grid-template-columns:calc(35rem - (var(--text) - 1)*45rem) 1fr}.settings[data-tab=picture] .page .words{gap:.2rem 2rem}.settings .row output{color:var(--white)}.settings .words{gap:.2rem 2.4rem}
 .settings .page .words span::after{display:none} /* the stroke before the row is the one mark */
 .settings input[type=range]{color:var(--rest)}.settings input[type=range]:focus{color:var(--white)}
 .settings input[type=range]::-webkit-slider-runnable-track{height:4px}.settings input[type=range]::-moz-range-track{height:4px}

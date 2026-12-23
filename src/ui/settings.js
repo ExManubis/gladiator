@@ -26,9 +26,12 @@ const PAGES = {
   sound: ['Sound', [
     ['volume', 'Everything', 'All sound together, the menus too.', level], ['crowd', 'The crowd', 'The people in the seats.', level], ['fight', 'The fight', 'Iron, wood, feet and breath.', level],
     ['music', 'Music', 'Trumpet, horn and organ. Mosaics show them beside the fights. The tunes are ours.', level], ['ambience', 'The building', 'Wind, ropes, birds and distant voices.', level],
+    ['voice', 'Voices', 'What the men say aloud, where a line is spoken.', level],
+    ['subtitles', 'Subtitles', { both: 'Spoken words in English, the Latin small below.', en: 'Spoken words in English only.', off: 'Spoken words are not written out.' }, [['both', 'Both'], ['en', 'English'], ['off', 'Off']]],
   ]],
   picture: ['Picture', [
     ['quality', 'Quality', { auto: 'Looks for a steady picture on this machine.', high: 'Everything, whatever it costs. For a strong machine.', medium: 'Fewer pixels and softer shadows.', low: 'Half the pixels. For a machine that struggles.' }, [['auto', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]],
+    ['cap', 'Limit to 60 pictures a second', { true: 'Calm and even. The machine stays cooler and quieter.', false: 'As many as the screen can show. The machine works harder.' }, ON],
     ['text', 'Size of words', 'Every word on the screen, also in the bout.', [[1, 'Normal'], [1.15, 'Larger'], [1.3, 'Largest']]],
     ['calm', 'Less movement', 'The camera behind the menus stands still, and words do not fade.', ON],
   ]],

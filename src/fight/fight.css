@@ -29,6 +29,9 @@
 .fight-line{top:8.5vh;font-size:3.4rem;line-height:1.25;font-weight:430;z-index:1}.fight-line small{display:block;font-size:2.4rem;font-weight:520;color:#d8cdb9}.fight-line.word{font-size:8.6rem;line-height:1.1;font-weight:var(--big);letter-spacing:-.01em}
 :is(.fight-note,.fight-tip){top:88vh;translate:-50% -50%;font-size:2.8rem;line-height:1.2;font-weight:460}.fight-tip b{font-weight:680}
 #fight-hud::after{content:"";position:absolute;inset:0;background:#070504;opacity:0}#fight-hud.dark::after{opacity:.94;transition:opacity 1.6s .15s}
+/* subtitles: one line at the foot; what else stands low moves up while it is there */
+.fight-spoken{position:absolute;left:50%;bottom:3vh;translate:-50%;margin:0;width:max-content;max-width:min(120rem,88vw);text-align:center;text-wrap:balance;font-size:2.8rem;line-height:1.25;font-weight:460;opacity:0;transition:opacity .25s;text-shadow:0 0 .3rem rgb(10 6 3/.95),0 .1rem .8rem rgb(10 6 3/.85),0 0 2.6rem rgb(10 6 3/.7)}
+.fight-spoken.on{opacity:1}.fight-spoken small{display:block;font-size:2.3rem;font-style:italic;color:#d8cdb9}.subtitled :is(.fight-note,.fight-tip){top:78vh}
 /* the end: nothing of the display stays in the picture of the verdict */
 .fight-over #fight-hud,#fight-hud.over{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 /* calm: nothing here moves; what comes and goes only fades */

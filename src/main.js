@@ -52,7 +52,7 @@ async function start() {
   const add = async (b, parent) => { for (const [k, g] of Object.entries(b.groups)) { if (k.startsWith('solid:')) continue; for (const q of pieces(geometry(g))) { const m = new THREE.Mesh(q, mats[k]); m.name = k; m.castShadow = !['numeral', 'water', 'earth', 'flame'].includes(k); m.receiveShadow = true; m.matrixAutoUpdate = false; parent.add(m); } await rest(); } };
   await add(world.main, scene); awning = new THREE.Group(); await add(world.awning, awning); scene.add(awning);
   const ctx = { THREE, scene, camera, renderer, mats, load, world, bytes, light, evidence, awningOn, awning, params, LAMPS, updates: [], picks: [], toggles: {} }; start.ctx = ctx;
-  ctx.setCap = (v) => { pace.most = v; }; // most pictures a second, 0 for no limit
+  ctx.setCap = (v) => { if (!params.has('fps')) pace.most = v; }; // most pictures a second, 0 for no limit; the address (?fps=) goes before the settings
   ctx.setFov = (v) => { const w = v - 6; ctx.fov = w; if (ctx.view) return; /* in a fight view.js sets it */ camera.fov = w; camera.updateProjectionMatrix(); }; // the one setting for both, degrees from top to bottom; buildings bend at the edges sooner than men do, so the walk is a little narrower
   await say('Checking where you can walk', 0.27);
   const c = collision(world.main); bvh = c.bvh; bvhPart = c.part; player = new Player(bvh); world.main = null; // the plain lists are large and no longer needed

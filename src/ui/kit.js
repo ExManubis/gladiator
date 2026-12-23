@@ -5,7 +5,8 @@ export const SETTINGS = {
   mouse: 1, invert: false, cutBy: 'mouse',            // cutBy 'mouse' or 'step'; hand: speed of the mouse 0.25..2.5; look up and down reversed; direction of a cut from the mouse or from the step keys
   fov: 86, helmet: 0.7, assist: true,                 // sight: vertical degrees 65..100; rim of the helmet 0..1; help to keep him in view
   signs: true, words: false, blood: 'full',           // bout: breath and wounds at the edge of the view; a line for what every blow did; blood full, less, off
-  volume: 1, crowd: 1, fight: 1, music: 1, ambience: 1,            // sound: 0..1, 1 is the mix as it is meant
+  volume: 1, crowd: 1, fight: 1, music: 1, ambience: 1, voice: 1, subtitles: 'both',            // sound: 0..1, 1 is the mix as it is meant
+  cap: true,                                          // at most 60 pictures a second (src/pace.js)
   quality: 'auto', text: 1, calm: false,              // picture: auto high medium low; size of all words 1, 1.15, 1.3; no slow camera and no movement of the screens
 };
 
@@ -19,6 +20,9 @@ export function sound(name) {
   if (due) { if (WEIGHT.indexOf(name) > WEIGHT.indexOf(due)) due = name; return; } due = name;
   queueMicrotask(() => { const n = due, t = performance.now(), gap = t - step; due = null; if (n === 'move') { if (gap < 75) return; step = t; } try { game()?.sound?.event?.(`ui_${n}`, null, { gain: n === 'move' && gap < 200 ? 0.6 : 1 }); } catch { /* as above */ } });
 }
+// The mouse: a click takes, a slider that is dragged and a word that is chosen step.
+addEventListener('click', (e) => { if (e.isTrusted && top() && performance.now() >= deaf && e.target.closest?.('button,a[href],summary')) sound('pick'); }, true);
+for (const n of ['input', 'change']) addEventListener(n, (e) => { if (e.isTrusted && top() && e.target.type === (n === 'input' ? 'range' : 'radio')) sound('move'); }, true);
 // While a pause is open, whatever lies over it, the world is far off and dull; at the end of a bout it steps back, so that the brush is heard. This hears of every screen by the event and by the class of the page.
 let far = null; const distance = () => { const p = pile.some((q) => q.o.scene?.[0] === 'pause') ? 'pause' : pile.some((q) => q.node.id === 'verdict') ? 'end' : null; if (p === far) return; far = p; try { game()?.sound?.duck?.(...({ pause: [0.15, 0.3, 900], end: [0.35, 1, 3500] }[p] ?? [])); } catch { /* as above */ } };
 if (typeof MutationObserver !== 'undefined') { addEventListener('ui-scene', distance); new MutationObserver(distance).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
@@ -26,13 +30,16 @@ if (typeof MutationObserver !== 'undefined') { addEventListener('ui-scene', dist
 // ---- the player's settings. One object: that of play.js once the fight exists, before that our own.
 const KEEP = 'colosseum fight'; let store = { ...SETTINGS }, keeper = null;
 try { const s = JSON.parse(localStorage.getItem(KEEP) ?? '{}'); if (!(s.look >= 2)) delete s.fov; /* kept from before the view was made wider, as in play.js */ for (const k in store) if (typeof s[k] === typeof store[k]) store[k] = s[k]; } catch { /* no memory in this frame */ }
+const LIMIT = { text: [1, 1.3], fov: [65, 100], mouse: [0.25, 2.5], helmet: [0, 1], volume: [0, 1], crowd: [0, 1], fight: [0, 1], music: [0, 1], ambience: [0, 1], voice: [0, 1] }, sane = (s) => { for (const k in LIMIT) s[k] = Math.min(LIMIT[k][1], Math.max(LIMIT[k][0], s[k])); return s; }; sane(store); // numbers outside their range make the page unusable
 export const prefs = () => store;
-export function adopt(settings, change) { store = settings; keeper = change; applyPrefs(); } // called by the Hud
+export function adopt(settings, change) { store = sane(settings); keeper = change; applyPrefs(); } // called by the Hud
 export function setPref(k, v) { if (store[k] === v) return; store[k] = v; if (keeper) keeper(store); else try { localStorage.setItem(KEEP, JSON.stringify({ ...store, look: 2 })); } catch { /* as above */ } applyPrefs(k); }
+const VOLUMES = ['volume', 'crowd', 'fight', 'music', 'ambience', 'voice'];
 export function applyPrefs(k = null) { // null: all of them
   const c = game(), s = store, is = (...l) => !k || l.includes(k), root = document.documentElement;
   if (is('text')) root.style.setProperty('--text', s.text); if (is('calm')) root.classList.toggle('calm', !!s.calm);
-  if (is('fov')) c?.setFov?.(s.fov); if (is('volume', 'crowd', 'fight', 'music', 'ambience')) c?.sound?.setVolumes?.({ master: s.volume, crowd: s.crowd, fight: s.fight, music: s.music, ambience: s.ambience }); if (['volume', 'crowd', 'fight', 'music', 'ambience'].includes(k) && document.activeElement?.type === 'range') c?.sound?.trial?.(k); // hear what is being set
+  if (is('fov')) c?.setFov?.(s.fov); if (is(...VOLUMES)) c?.sound?.setVolumes?.({ master: s.volume, crowd: s.crowd, fight: s.fight, music: s.music, ambience: s.ambience, voice: s.voice }); if (VOLUMES.includes(k) && document.activeElement?.type === 'range') c?.sound?.trial?.(k); // hear what is being set
+  if (is('cap')) c?.setCap?.(s.cap ? 60 : 0);
   if (is('quality') && c?.quality) { if (c.quality.fix) c.quality.fix(s.quality === 'auto' ? null : { high: 0, medium: 2, low: 4 }[s.quality]); }
   dispatchEvent(new CustomEvent('ui-pref', { detail: { key: k } }));
 }
@@ -127,7 +134,7 @@ const by = (h) => { if (hand === h) return; hand = h; document.documentElement.d
 addEventListener('keydown', (e) => { // in the menus the keys of the walk and of the fight hear nothing
   if (!top() || e.metaKey || e.ctrlKey || e.altKey) return; by('keys'); const k = MAP[e.code]; if (e.code === 'Tab' || e.code === 'KeyM' || e.code === 'KeyP') return; e.stopImmediatePropagation(); if (performance.now() < deaf) { e.preventDefault(); return; } if (!e.repeat && any(k)) { e.preventDefault(); return; } if (!k) { if (/^Digit/.test(e.code)) top().dispatchEvent(new CustomEvent('ui-digit', { detail: +e.code[5] })); return; } e.preventDefault(); if (e.repeat && (k === 'take' || k === 'back')) return; press(k);
 }, true);
-addEventListener('pointermove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 2 || !top()) return; by('mouse'); const b = e.target.closest?.('button,.row,label'); if (!b || !top().contains(b) || b.disabled) return; const f = b.matches('.row') ? b.querySelector('input:checked,input[type=range],button') : b.matches('label') ? b.closest('.row')?.querySelector('input:checked,input[type=range]') : b; if (f && f !== document.activeElement) f.focus({ preventScroll: true }); }, { passive: true }); // the pointer moves the focus, so that there is only ever one mark
+addEventListener('pointermove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 2 || !top()) return; by('mouse'); const b = e.target.closest?.('button,.row,label'); if (!b || !top().contains(b) || b.disabled) return; const f = b.matches('.row') ? b.querySelector('input:checked,input[type=range],button') : b.matches('label') ? b.closest('.row')?.querySelector('input:checked,input[type=range]') : b; if (f && f !== document.activeElement) { f.focus({ preventScroll: true }); sound('move'); } }, { passive: true }); // the pointer moves the focus, so that there is only ever one mark
 // The gamepad, only while a menu is open: play.js reads it during the bout.
 let was = [], again = 0, begun = null; function poll() {
   requestAnimationFrame(poll); let g = null; try { g = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected); } catch { return; } if (!g) return; const now = g.buttons.map((b) => b.pressed), x = g.axes[0] ?? 0, y = g.axes[1] ?? 0; now[12] ||= y < -0.6; now[13] ||= y > 0.6; now[14] ||= x < -0.6; now[15] ||= x > 0.6;
