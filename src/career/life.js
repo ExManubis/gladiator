@@ -9,6 +9,7 @@
 
 import { EVENTS } from './events.js';
 export { EVENTS };
+export { nights, night } from './evening.js';
 
 const KEEP = 'colosseum career', clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const DAY = 864e5, date = (d) => Date.UTC(...((y, m, t) => [y + 2000, m - 1, t])(...d)); // two thousand years on, because Date reads 95 as 1995
@@ -89,6 +90,7 @@ function meets(S) { const r = rival(S), at = DUE[r?.met.length]; return !!r?.ali
 // ---- who stands against him at the next games: a man of about as many fights, at times one of many more; a man he has met comes back
 const DUE = [0, 3, 7]; // S  after so many fights he is written against him for the first, the second and the third time
 function draw(S) {
+  S.night = S.tonight = null;
   if (meets(S)) { S.foe = S.rival; S.promise = S.last = S.sword = false; return; }
   const mine = S.fights.length, kinds = KINDS[S.kind], up = S.refused || roll(S) < 1 / 6 ? 7 : 0 /* who fights on for pay gets the best */, last = S.fights.at(-1)?.foe, kind = kinds.length > 1 && roll(S) < 0.35 ? kinds[1] : kinds[0];
   let l = S.men.filter((m) => m.alive && m.kind === kind && m.id !== last && !m.rival); if (!l.length) l = [other(S, kind, mine)];
@@ -131,8 +133,8 @@ export function stay(S) { const g = games(S); if (!mayStay(S)) return; tell(S, o
 // ---- into the bout: what src/fight/play.js gets (docs/CAREER.md)
 export const worthy = (S) => (S.fights.length >= 6 && S.fame >= 78 && !(S.next < S.refused)) || !!games(S).last; // S  the emperor thinks of the wooden sword only then
 export function bout(S) {
-  const m = man(S), g = games(S), w = {}; for (const x of S.wounds) w[x.part] = Math.round(100 * x.value * 0.6 * (x.left / x.weeks)) / 100;
-  return { foe: m.kind, skill: clamp(chance(m) + (S.last ? 0.04 : 0) - (S.promise ? 0.03 : 0) - (m.owes ? 0.03 : 0)), trained: S.trained, style: HABITS[m.habit].set, names: { me: S.name, foe: m.name }, cards: { me: [S.fights.length, wins(S)], foe: [m.fights, m.wins] }, day: { title: g.name, last: S.last || !!g.last, sword: worthy(S) }, promise: S.promise, wounds: w, strength: strength(S) };
+  const m = man(S), g = games(S), w = {}, tonight = S.tonight ?? {} /* evening.js */; for (const x of S.wounds) w[x.part] = Math.round(100 * x.value * 0.6 * (x.left / x.weeks)) / 100;
+  return { foe: m.kind, skill: clamp(chance(m) + (S.last ? 0.04 : 0) - (S.promise ? 0.03 : 0) - (m.owes ? 0.03 : 0) + (tonight.skill ?? 0)), trained: clamp(S.trained + (tonight.trained ?? 0), 0.4, 0.95), style: HABITS[m.habit].set, names: { me: S.name, foe: m.name }, cards: { me: [S.fights.length, wins(S)], foe: [m.fights, m.wins] }, day: { title: g.name, last: S.last || !!g.last, sword: worthy(S) }, promise: S.promise, wounds: w, strength: clamp(strength(S) + (tonight.strength ?? 0), 55, 100) };
 }
 
 // ---- out of the bout. Gives back what the end screen says, two short lines at most
