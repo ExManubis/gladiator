@@ -42,6 +42,8 @@ cuirass. Say in the notes what is attested, reconstructed, disputed or a guess, 
 - `src/hero_body.js`: `SWAY` and `Lag` move cloth, net and crests with speed and turns in the vertex shader. Hair is eight thin shells, drawn near only and hidden under helmets. `tile()` adds fine skin and metal grain.
 - The two horn players are attendants with `extra: ['musician', 'cornu']`.
 - `tools/hero/arena_close.mjs` takes close pictures in the arena and prints the memory in use.
+- **Light on the men.** `manShade` in `src/softlight.js` (`MEN`, `HIGH`) gives the light of sky, sand and stands on their shaded sides. `OUTLINE` in `src/hero_body.js` is the pale edge of skin and cloth under the open sky, and the full mirror of metal at a grazing look. A bluer sky there turns tanned skin mauve. The crowd has its own light and takes none of this.
+- **Metal.** `WORN` rubs edges bright and leaves hollows dull, by how much the surface bends from pixel to pixel; no picture is read for it. What it mirrors is painted in `src/hero_env.js`: sunny and shaded seats with an edge between them, dark walls between the ranks, a man's own shade on the sand.
 
 ## Four builds, muscle, sweat and dust
 - All fighters stay heavy, with fat over the muscle: Galen says that they ate beans daily and were fleshy, not dense (A). Bones from Ephesus show a diet of mainly wheat or barley, perhaps with many beans, but the other people buried there ate much the same (research notes, `combat-notes/skeletons.md`; 2nd and 3rd century). Pliny's nickname "barley men" is from memory, not opened. How each type was built is a guess (S), made so that they can be told apart.
