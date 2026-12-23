@@ -78,3 +78,5 @@ Plain modules, no build step, no new dependency. Comments and words on screen: s
 
 ## Seeing past his own arm
 In a thrust the padded sleeve covered the opponent. While the arm goes forward the eye moves 9 cm left and 8 cm up, softly at both ends (`CLEAR` and `lean()` in view.js, called in play.js), numbers S; not with the trident, which hides little. The aim is worked out from the moved eye. Judged on film only, nobody has played it.
+
+The right arm of murmillo, thraex and secutor is moved for the player's eye alone (`src/own/arm.js`, after the camera has its place): at rest the fist is held at the lower right (`REST`), in a blow the point goes over to its true line of sight before it can hit (`BLOW`), and the fist stays inside `BOX`. Hand and weapon move as one piece, so the grip stays closed; the man of the fight is only read. Any clip with `hit` works. The point is drawn no nearer than `BLOW.tip`, so in very close blows it stands up to 19 cm deeper than the point that hits, on the same place of the picture. Measure: `node tools/own/arm_check.mjs [seconds] [kinds] [widths]`, `OFF=1` for the arm as the fight has it.
