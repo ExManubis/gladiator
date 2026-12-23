@@ -38,7 +38,7 @@ export const ORIGINS = {
 };
 export const KINDS = { murmillo: ['thraex', 'hoplomachus'], thraex: ['murmillo'], secutor: ['retiarius'], retiarius: ['secutor'] };
 // Stage names borrowed from walls, lists and Martial, all from before AD 95. Lent to other men: never the numbers that stand beside them there.
-export const NAMES = ['Pugnax', 'Celadus', 'Hilarus', 'Pardus', 'Cycnus', 'Auctus', 'Princeps', 'Nobilior', 'Astus', 'Columbus', 'Murranus', 'Atticus', 'Herma', 'Creunus', 'Scylax', 'Crescens', 'Pinna', 'Severus', 'Albanus', 'Viriotas', 'Amon', 'Sequanus', 'Sedulatus', 'Helius', 'Advolans', 'Donatus', 'Hilario', 'Aquila', 'Quartio', 'Amicus', 'Eleuther', 'Anteros', 'Atlans', 'Phaeder', 'Inclutus', 'Dorus', 'Mycter', 'Strabo', 'Oceanus', 'Diadumenus', 'Pyladio', 'Samus', 'Valerius', 'Sextius', 'Servilius'];
+export const NAMES = ['Pugnax', 'Celadus', 'Hilarus', 'Pardus', 'Cycnus', 'Auctus', 'Nobilior', 'Astus', 'Columbus', 'Murranus', 'Atticus', 'Herma', 'Creunus', 'Scylax', 'Crescens', 'Pinna', 'Severus', 'Albanus', 'Viriotas', 'Amon', 'Sequanus', 'Sedulatus', 'Helius', 'Advolans', 'Donatus', 'Hilario', 'Aquila', 'Quartio', 'Amicus', 'Eleuther', 'Anteros', 'Atlans', 'Phaeder', 'Inclutus', 'Dorus', 'Mycter', 'Strabo', 'Oceanus', 'Diadumenus', 'Pyladio', 'Samus', 'Valerius', 'Sextius', 'Servilius']; // not Princeps, though men bore it: "Princeps vicit", shouted before the emperor, says that he has won
 const CITIZEN = ['Valerius', 'Sextius', 'Servilius']; // family names: only a free man brings one
 export const mayBear = (origin) => NAMES.filter((n) => n !== 'Sequanus' /* a man from the Seine */ && (origin === 'volunteer' || !CITIZEN.includes(n)));
 
