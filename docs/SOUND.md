@@ -14,10 +14,11 @@ Grades: A attested, R reconstructed, D disputed, S assumed. No ancient recording
 |---|---|
 | The fight, at a place | clash, shield, helmet, bash, body, fall, whoosh, effort, pain, breath, armour, tread |
 | Cuts and wounds, at a place | swing, swing_big (a blade or trident through the air), slice (an edge opens skin), stab, pull (the blade comes out), hack (an edge bites into a wooden shield), scrape, drops, spurt, collapse_gear (gear dropped on the sand) |
+| The ending of a bout, at a place | coins, exhale, heart, drag (a lame foot through the sand) |
 | Menus, no place and no echo | ui_move, ui_pick (also ui_take), ui_back, ui_open, ui_mark; also `ctx.sound.ui('move')` |
 | Other things at a place | roar, neigh, snort, hoof, gate, lift, chain, creak, flap, rope, drip, call |
 | The whole audience | cheer, groan, gasp, applause, habet, mitte, iugula |
-| A few people in one part of the seating (chosen at random) | c_cheer, c_whoop, c_ooh, c_gasp, c_boo, c_clap, c_rhythm, c_laugh |
+| A few people in one part of the seating (chosen at random) | c_cheer, c_whoop, c_ooh, c_gasp, c_boo, c_clap, c_rhythm, c_laugh, c_yes and c_no (two parties: let him go, and against him), c_lone (one voice), c_cough |
 | Musicians (a default spot is used if no place is given) | signal (tuba), cornua, band, organ |
 
 - **Audience.** Three beds (murmur, excited, applause) come from eight parts of the seating. Each bed is one ring of 38 to 52 s, played four times at four speeds from a random start, so the whole does not come round again. A fourth bed is the people beside you when you stand in the seats. On top come 22 answers of the whole house, and 44 of small groups which come from random places, more often as `excitement` rises.
@@ -29,6 +30,26 @@ Grades: A attested, R reconstructed, D disputed, S assumed. No ancient recording
 - **Close sounds.** Direct sound is held at one level within 6 m, so within 6 m the echo goes down with the distance instead. (Before, a blow at arm's length and your own steps echoed as if 6 m away.)
 - **Master.** A gentle compressor (4 to 1), then a soft ceiling at 0.97. Menu sounds go past places and echoes.
 - `LOUD`, `LEAK`, `GAIN` and `BAND` at the top of the file hold the mix. All are assumed.
+
+### The ending of a bout
+
+`src/ending/voices.js` plays it: the last blow and 0.8 s of dullness, two parties that answer each other, the hush for the box, the answer, and then either the release of it or hardly anything. `ctx.sound.scene({ ... }, seconds)` sets how the world is heard on top of the volumes of the player (`MOOD` in `src/sound.js`); `scene(null)` takes it back. `still(seconds)` ends whatever the audience is shouting at that moment; without it the tails of the roars, up to 9 s long, fill every silence. With `hold` on, only events marked `own` move the audience, so the ending is not answered twice.
+New recordings lie behind the old ones in `fx.mp3` and `local.mp3`: `end.py` makes them, `append.py` joins the frames, and `make.sh end` does both without the other sources. The old part stays the same to the last bit.
+No Latin was recorded. `c_yes` and `c_no` keep only how many beats a call has and where the weight lies: MIT-te (two), iu-GU-la (three). That the house shouted for and against is A, the words R, the sound S.
+
+`PORT=n node tools/ending/sound_check.mjs [all | won refused killed letgo] [folder]` renders four endings through the real mixer and building with a made-up course, and checks the loudness against the plan, clipping, clicks, and that no shout comes twice within 5 s. LUFS, a typical run:
+
+| | Won, he is let go | Won, refused | Killed |
+|---|---|---|---|
+| The roar after the last blow | -12 | -12 | -12 |
+| On his knee: the murmur | -25 | -25 | -26 |
+| The house shouts, first and last second | -26, -15 | -26, -14 | -26, -15 |
+| Hush for the box | -34 | -40 | -35 |
+| The answer | -12 | -18 | -19 |
+| Before the blow |  | -38 | -41 |
+| Two to four seconds after it |  | -51 to -31, the audience alone -56 | nothing |
+| Lap | -16 |  |  |
+| Gate | -30, the audience alone -40 |  |  |
 
 ### Voices and other sounds that move
 
@@ -77,6 +98,9 @@ Fight sounds had fists on concrete and a banged door in a room beneath them. Dry
 | Cuts, wounds, blood | S | Knives in melon and tomato, wet cloth, spilled water; swings are bamboo poles and sticks, slowed. |
 | Menu sounds | S | Taps on wood, copper, leather, cloth, a brush on canvas. |
 | Footsteps | S | The floor under you decides: sand (dirt and dust), stone, marble (tiled or hard floor), wood. |
+| Coins | S | Modern coins poured into a bowl, a cloth and a hand, slowed and made duller, because gold is soft. |
+| Heart | S | A thud on cloth, slowed. |
+| Calls for and against | A that there were two parties, R the words, S the sound | See The ending of a bout. The calls for him are partly 500 Hungarians who call an artist back with a word of two beats. |
 | Lion | S use here | Two recordings of real lions. They call and grunt; it is not a film roar. |
 | Horse, sparrows, swifts, pigeon | S | Real animals. |
 | Lifts, capstan, chains, gates | R lifts, S sound | An old hand crank slowed down, a creaking chair slowed down, doors, a dragged chain. |
@@ -101,6 +125,7 @@ Fight sounds had fists on concrete and a banged door in a room beneath them. Dry
 
 - Whether the arena now sounds like open air. The numbers say so; no ear has.
 - Whether cuts and blood sound serious, and whether taking out echo left watery traces.
+- Whether the Hungarian word in the calls for him can be made out, and whether two and three beats are heard as two parties.
 - Whether single English or other modern words can still be made out in the beds, above all among the people beside you.
 - Whether the layered blows sound like one blow, and whether the slowed blades keep their bite.
 - Whether the fighters' cries sound serious rather than comic.
@@ -126,9 +151,9 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 35213 | slashkut.wav | Abyssmal | cut |
 | 35214 | throatslashadd.wav | Abyssmal | cut |
 | 37812 | rallyclap.mp3 | mw_1984 | applause2, c_clap |
-| 45603 | pandora huuto1.wav | jukkis111 | c_whoop, far call |
-| 45604 | pandora huuto2.wav | jukkis111 | c_whoop, far call |
-| 45605 | pandora huuto3.wav | jukkis111 | far call |
+| 45603 | pandora huuto1.wav | jukkis111 | c_whoop, far call, c_lone |
+| 45604 | pandora huuto2.wav | jukkis111 | c_whoop, far call, c_lone |
+| 45605 | pandora huuto3.wav | jukkis111 | far call, c_lone |
 | 50924 | Vocal Man Hit 'Ohhh'.aif | RutgerMuller | pain |
 | 57587 | applause.wav | cognito perceptu | applause1, applause2, c_clap, crowd_clap |
 | 59990 | swosh-03.flac | qubodup | swing |
@@ -154,6 +179,7 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 75544 | swish Bamboo pole w insect net 12.wav | ra_gun | swing |
 | 78966 | Bike Flag.wav | RoofDog | awning, awning cloth |
 | 95005 | keys.mp3 | j1987 | armour |
+| 98676 | distant cough.mp3 | TheWah | c_cough |
 | 101797 | trikitriki.wav | helenacm | street |
 | 102101 | 072510_crowd_applause_02.wav | sagetyrtle | applause2, crowd_clap |
 | 102104 | 072510_crowd_applause_05.wav | sagetyrtle | applause1, c_clap, crowd_clap |
@@ -172,6 +198,7 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 144947 | Knock_3.wav | Adam_N | menu |
 | 148972 | Squelch_4.wav | Adam_N | cut |
 | 149024 | Horse_Whinny.wav | foxen10 | horse |
+| 154434 | Cough 1.wav | ecfike | c_cough |
 | 156969 | fountain | martats | fountain |
 | 159498 | sfx-horse-steps-1.wav | davilca | horse |
 | 159645 | CHAIR,_WOODEN_SQUEAKS2.wav | rightpurdy | capstan, creak, hack |
@@ -204,6 +231,7 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 182713 | Keychain Movement.flac | qubodup | armour |
 | 186747 | Splash-eau-goudron2.wav | rombart | spurt |
 | 187136 | BodyFall.wav | 000600 | fall |
+| 187148 | coins out of wooden box in hand counting.wav | jankisjes | coins |
 | 188192 | Cutting tomato.wav | SpliceSound | cut |
 | 189822 | Foul! | blaukreuz | crowd_murmur, gasp1 |
 | 193784 | Water fountain | jhumbucker | fountain |
@@ -226,30 +254,36 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 223978 | Lion lament | roman_cgr | lion |
 | 232263 | Gasp! | ZerOcarina | gasp1, gasp2, habet1, habet2 |
 | 233582 | Plane Edge540 Hannes Arch.wav | burkay | applause1, applause2, crowd_clap |
+| 235268 | coins2.wav | Godowan | coins |
 | 242861 | Festival Cheering | HarryPeeks | cheer3, cheer4, crowd_excited, habet2, iugula, mitte |
 | 244947 | People  02.wav | VKProduktion | crowd_murmur, crowd_near, street |
 | 244976 | Wing Flap (Flag Flapping) 4a | ani_music | awning |
 | 244977 | Wing Flap (Flag Flapping) 3a | ani_music | awning |
 | 244979 | Wing Flap (Flag Flapping) 1a | ani_music | awning |
 | 245462 | mechanism.mp3 | Rhulk | chain |
+| 249807 | Battlecry.wav | spookymodem | c_lone, c_no |
 | 256603 | Male Grunts | Kodack | pain |
 | 261617 | small_applause.wav | Sclolex | applause1, crowd_clap |
 | 263595 | swoosh.wav | PorkMuncher | whoosh |
+| 264377 | small crowd cheering | HowardV | c_yes |
 | 264653 | Bundeswehr Bag, Light, Heavy Movement, PROCESSED, 24bit96kHz_003.wav | Michael Klier | armour |
 | 269483 | Chop Hard and Withdraw | editor_adp | pull, cut |
 | 269484 | Chopping | editor_adp | blow to the body |
 | 273466 | Big door creak.wav | jemburyturner | creak |
+| 274510 | 3 Men Cheering | jbeetle | c_yes |
 | 274516 | Stadium Crowd | stomachache | crowd_murmur, gasp1, gasp2 |
 | 275388 | Horse Breathing.wav | metaepitome | horse |
 | 280205 | flapping cloth.wav | memuse | awning, awning cloth |
-| 316640 | angry mob loop.aiff | benjaminharveydesign | c_boo, groan3, iugula |
+| 316640 | angry mob loop.aiff | benjaminharveydesign | c_boo, groan3, iugula, c_no |
 | 317477 | Breathless Panting_1 | Drkvixn91 | breath |
 | 317478 | Breathless Panting_2 | Drkvixn91 | breath |
+| 319363 | facet kaszle - guy coughs 01.wav | monosfera | c_cough |
 | 319418 | Small Water Spill | Braleven | spurt |
 | 319532 | metal-knife-scrape-02.wav | Vehicle | scrape |
 | 324890 | Crowd Oooh.wav | Adam_N | c_ooh, groan1, groan2, groan3, habet1, habet2 |
 | 324894 | Crowd laugh.wav | Adam_N | c_laugh |
 | 324895 | Crowd gasp.wav | Adam_N | c_gasp, gasp1, gasp2, habet1, habet2 |
+| 325569 | Coughs | ActiveObjectX | c_cough |
 | 326782 | Sword_Clash (12).wav | JohnBuhr | blade |
 | 326795 | Sword_Clash (46).wav | JohnBuhr | blade |
 | 326800 | Sword_Clash (50).wav | JohnBuhr | blade |
@@ -261,8 +295,8 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 326954 | Various Slaps.wav | BuddyGuyTrask | blow to the body |
 | 328816 | blood and guts 2.wav | SAMAMM101 | cut |
 | 331965 | Copper Teaspoons.wav | dmunk | menu |
-| 333391 | Boo 1 very angry.wav | jayfrosting | c_boo, groan3, iugula |
-| 333393 | Boo 5 only a couple people.wav | jayfrosting | c_boo, groan3, iugula |
+| 333391 | Boo 1 very angry.wav | jayfrosting | c_boo, groan3, iugula, c_no |
+| 333393 | Boo 5 only a couple people.wav | jayfrosting | c_boo, groan3, iugula, c_no |
 | 333396 | Gasp 4.wav | jayfrosting | c_gasp, gasp1, gasp2, habet2 |
 | 333398 | Gasp 2 with wonder.wav | jayfrosting | c_ooh, groan1, groan2, groan3, habet1, habet2 |
 | 333399 | Gasp 3 with worry.wav | jayfrosting | groan1, groan2, groan3, habet1 |
@@ -285,6 +319,10 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 336417 | Water_On_Paper_07.wav | moai15 | drops |
 | 336419 | Water_On_Paper_05.wav | moai15 | drops |
 | 336420 | Water_On_Paper_04.wav | moai15 | drops |
+| 336571 | coins 05.wav | Anthousai | coins |
+| 336572 | coins - in cloth 04.wav | Anthousai | coins |
+| 336573 | coins - in cloth 03.wav | Anthousai | coins |
+| 336575 | coins - in cloth 01.wav | Anthousai | coins |
 | 336586 | knife sharpen 01.wav | Anthousai | scrape |
 | 336590 | knife sharpen 05.wav | Anthousai | scrape |
 | 336592 | knife sharpen 03.wav | Anthousai | scrape |
@@ -293,6 +331,8 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 340967 | Crowd noise at parade | SoundsAreGr8 | crowd_near |
 | 340969 | Crowd noise at parade | SoundsAreGr8 | crowd_murmur, crowd_near |
 | 340971 | Crowd noise at parade | SoundsAreGr8 | crowd_murmur, crowd_near, gasp2 |
+| 340984 | Exhale | SoundsAreGr8 | exhale |
+| 343955 | RAAAAAAAAAW!!!.wav | Reitanna | c_lone, c_no |
 | 346684 | Crowd applause.wav | Adam_N | applause1, c_cheer, cheer1, cheer2, cheer3, cheer5, cheer6, crowd_clap, crowd_excited, habet1, mitte |
 | 346685 | Crowd Cheer.wav | Adam_N | applause1, applause2, c_cheer, cheer1, cheer2, cheer3, cheer4, cheer5, cheer6, crowd_clap, crowd_excited, habet2, mitte |
 | 346689 | Crowd cheer 2.wav | Adam_N | applause1, applause2, c_cheer, c_whoop, cheer2, cheer3, cheer4, cheer5, cheer6, crowd_clap, crowd_excited, habet1, habet2, mitte |
@@ -315,12 +355,14 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 349272 | Clatter wood_09.wav | Adam_N | shield |
 | 349692 | gasp shock group.wav | DrMaysta | gasp1, gasp2, habet1, habet2 |
 | 350578 | Calm Wind | Equality_X12 | wind |
-| 353799 | Footsteps_6_Dirt_shoe.wav | monte32 | sand |
+| 353799 | Footsteps_6_Dirt_shoe.wav | monte32 | sand, drag |
 | 354038 | Applause 3.mp3 | nc3studios08 | applause2, c_cheer, cheer1, cheer4, cheer5, habet1, habet2 |
 | 354057 | Crowd5.wav | eeease | crowd_murmur, gasp1, gasp2 |
 | 354058 | Crowd4.wav | eeease | crowd_murmur, gasp2 |
 | 360620 | Crowd Cheering and Applause | Ev-Dawg | applause1, applause2, c_cheer, cheer1, cheer2, cheer3, cheer4, cheer5, crowd_clap, crowd_excited, mitte |
+| 363629 | sonidos para el final_stems_Exhalar.wav | nitsuga94 | exhale |
 | 365132 | Crowd Cheering | SoundsExciting | applause2, c_cheer, cheer2, cheer3, cheer4, crowd_clap, crowd_excited, habet1, habet2, mitte |
+| 367273 | Counting coins into a bowl.wav | tec studios | coins |
 | 369419 | Maraca_05.aif | _vk | cheer4, cheer6, crowd_excited, groan1, groan2, habet1, iugula |
 | 369546 | Birds chirping | cafity | sparrow |
 | 380398 | rally.wav | Avantdebris | applause1, c_cheer, cheer1, cheer2, cheer3, cheer5, cheer6, crowd_clap, crowd_excited, groan2, habet1, habet2, iugula, mitte |
@@ -343,10 +385,12 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 389630 | Thump 2 | _stubb | gear |
 | 389665 | Thump; close.wav | TylerAM | fall |
 | 389798 | Heavy Knock on Door.wav | krnash | shield |
-| 389999 | thump- cloth | morganveilleux | body |
+| 389999 | thump- cloth | morganveilleux | body, heart |
+| 390361 | Tosido.wav | Josethehedgehog | c_cough |
 | 391326 | Light Applause | ojosdedurazno | c_clap |
 | 391362 | Cry of fear - Man.wav | guamorims | pain |
 | 392483 | Footsteps boots.wav | gpag1 | wood |
+| 393402 | Group_Yay_Cheer.wav | Stevedrums | c_yes |
 | 395041 | Turn crank_Squeak_Old_Metal_Machine_Loop.wav | AslakHostaker | capstan |
 | 395042 | Turn crank_Old_Metal_Machine_Loop.wav | AslakHostaker | capstan, lift |
 | 395264 | Sword Movement Single 3 | deleted_user_6479820 | swing |
@@ -356,6 +400,8 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 397434 | Crowd Cheer | FoolBoyMedia | cheer1, cheer2, cheer3, cheer4, cheer5, cheer6, crowd_excited, groan1, habet1, habet2, iugula, mitte |
 | 398396 | Knife scrape | Caitlin_100 | scrape |
 | 399626 | Male grunt.MP3 | SoundsForHim | pain |
+| 399642 | Sigh #1.MP3 | SoundsForHim | exhale |
+| 400589 | Crowd shouting vissza | misjoc | c_yes |
 | 400702 | HORSE BLOWS FARM AMBIANCE.wav | ohmypro | horse |
 | 402464 | Door Open Close Heavy Wooden Medium Creak Seal Theatre | LampEight | gate |
 | 402465 | Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre | LampEight | gate |
@@ -369,6 +415,7 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 406277 | hit - wooden 05.wav | Anthousai | shield |
 | 407097 | bus station parking lot busy crowd and vans idling shouting voices and nice horn honk close short Kampala, Uganda, Africa 2016.wav | kyles | street |
 | 409608 | Pincel en lienzo | Pipe98x | menu |
+| 409853 | Exhalacion cansada | Pipe98x | exhale |
 | 410866 | crowd_warmup.wav | djnicke | crowd_excited |
 | 410868 | crowd_cheering_and_clapping.wav | djnicke | applause2, c_cheer, cheer2, cheer3, cheer4, cheer5, cheer6, crowd_clap, crowd_excited, habet1, habet2 |
 | 411743 | Knife Stab.wav | neilsher | pull, stab, cut |
@@ -383,4 +430,5 @@ Instruments, CC0, by Versilian Studios on GitHub: sgossner/VSCO-2-CE (trumpet, F
 | 427823 | Whoosh #1 | Kinoton | whoosh |
 | 427972 | male grunt.wav | lipalearning | effort |
 | 430046 | Crowd cheer.wav | BeeProductive | c_cheer |
-| 431893 | Walking on dust.wav | JanIsAGuy | sand |
+| 431893 | Walking on dust.wav | JanIsAGuy | sand, drag |
+| 432380 | Dry cough.wav | Fedor_Ogon | c_cough |
