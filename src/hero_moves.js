@@ -125,6 +125,7 @@ const ease3 = (p) => p * p * p * (p * (p * 6 - 15) + 10);
 const STRIDE = 0.74; // S  metres that a foot of the referee or an attendant goes in one step outside a walk
 const OPEN = 0.5; // S  seconds that a board stays open whose rim was pulled
 const SPARE = 0.055; // metres that the leg behind must have left before the front foot may go home over it
+const LANDS = 0.055; // S  seconds before the hit at which the front foot is down
 const REAR = 0.6; // metres from the ball of the rear foot to the hips that a lunge can stretch to
 let LEAD = 0.8; export const setLead = (v) => { LEAD = v; }; // share of half a stride by which a walking foot lands ahead
 const FROM = new Map(Object.entries(POSES).map(([n, v]) => [v, n.replace(/Fork$/, '')])), FIGHTERS = ['murmillo', 'secutor', 'provocator', 'thraex', 'hoplomachus', 'retiarius'], SIZE = 45, SPRUNG = 36, CODE = 43; // the last two numbers of a pose name a clip and a moment
@@ -268,12 +269,13 @@ export class HeroMan extends Man {
     if (both) for (let i = 0; i < 2; i++) if ((F2[i].slip > 0.025 && F2[i].since > 0.03) || (!A && F2[i].room < 0.024 && F2[i].since > 0.1)) { this.next = -1; this.lift2(i, 0.2, 0.04); return; } // a foot that is pulled along steps up, or better a moment before the leg is at its end
     const thigh = (i) => hypot(F2[i].x - this.hw[0], F2[i].z - this.hw[2]), l = A?.clip.lead ?? 0, o = 1 - l, set = A?.clip.ready !== undefined ? A.clip.hit - A.clip.ready + 0.04 : 0.34; // l: the foot that goes with the blow, the right one when he passes
     if (blow && !l && !this.lunged && !this.drawn && !F2[1].on && F2[1].plan && F2[1].t < 0.6 * F2[1].T) { this.drawn = true; F2[1].add = this.gather(A.clip, (F2[1].tx - this.x) * sin(this.yaw) + (F2[1].tz - this.z) * cos(this.yaw)); } // that step is on its way already: it goes further
+    if (blow && this.lunged === 1 && !F2[l].on && F2[l].plan && F2[l].blow === A) { const q = F2[l], T = q.t + max(0.02, rush - LANDS); if (T < q.T) q.T = max(T, q.T - dt * 8); } // it was lifted while the arm still went back, and the blow comes sooner than it looked then
     if (!both && blow && !l && this.lunged === 1 && F2[1].on && F2[1].room < 0.035 && v > 0.8 && F2[0].t > 0.5 * F2[0].T) { this.lift2(1, 0.2, 0.03); return; } // a long lunge: the rear foot has pushed him off and comes after him
     if (!both) { const a = F2[0].on ? 1 : 0, s = 1 - a; if (F2[s].on && !blow && thigh(s) > 0.52 && F2[a].t > 0.8 * F2[a].T && v > 1) this.lift2(s, 0.2); return; }
     if (blow && !l && !this.lunged && !this.drawn && rush > 0.26) { // the rear foot closes up first, as far as this blow will carry him past the reach of that leg
       const far = this.gather(A.clip, (F2[1].x - this.x) * sin(this.yaw) + (F2[1].z - this.z) * cos(this.yaw)); if (far > 0.03 || thigh(1) > 0.46) { this.drawn = true; this.lift2(1, clamp(rush - set, 0.12, 0.17), 0.02); F2[1].add = far; return; } }
-    if (blow) { // the front foot belongs to the blow; the rear one may follow when the body has gone far
-      if (rush > 0.08 && !this.lunged && (rush < set || (w > 0.5 && rush < set + 0.16) || thigh(l) > 0.45)) { this.lift2(l, rush - (l ? 0 : 0.015), 0); return; } if (this.lunged && (thigh(o) > 0.63 || F2[o].room < 0.02) && F2[l].since > 0.01) this.lift2(o, 0.22, 0.05); return; }
+    if (blow) { // the front foot belongs to the blow; the rear one may follow when the body has gone far. It stands LANDS seconds before the blade arrives: the weight goes onto it, then comes the turn, then the hand
+      if (rush > 0.08 && !this.lunged && (rush < set || (w > 0.5 && rush < set + 0.16) || (thigh(l) > 0.45 && this.ct > A.ready - 0.03))) { this.lift2(l, max(0.1, rush - LANDS), 0); F2[l].blow = A; return; } if (this.lunged && (thigh(o) > 0.63 || F2[o].room < 0.02) && F2[l].since > 0.01) this.lift2(o, 0.22, 0.05); return; }
     if (A?.hit && this.lunged === 1 && this.t > A.hit) { const q = F2[l], k = (q.x - this.x) * sin(this.yaw) + (q.z - this.z) * cos(this.yaw), home = l ? -this.kit.guard[39] : this.stance[1]; if (this.t > A.hit + 0.1 + 0.1 * this.speed && k > home + 0.05) { this.lunged = 2; this.lift2(l, l ? 0.34 : 0.24, 0.02); return; } if (this.t < A.hit + 0.35) { if (thigh(o) > 0.63) this.lift2(o, 0.22, 0.03); return; } } // back out of the lunge: the foot that went forward pushes off first
     const T = clamp(0.33 - 0.1 * vs, 0.18, 0.33), ds = clamp(0.1 - 0.05 * vs, 0.025, 0.1), since = min(F2[0].since, F2[1].since); if (since < ds) return;
     const go = w > 0.15 || v > 0.2, e = [0, 0], f = [0, 0], S = this.stance; let i = -1;

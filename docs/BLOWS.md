@@ -26,7 +26,7 @@ Who: murmillo, secutor, provocator (short straight sword, 0.45 m blade: compact 
 4. **Cuts move boards.** A cut on the board pushes it the way the blade went (cutD drives the rim down, cutU lifts it, cutR and cutL turn and carry it), for about 0.25 to 0.45 s, more when gathered, less when he braces (`cover`) or the board is heavy. A second blow from the fitting side goes in. Cutting the same side again meets a board that is already there.
 5. **Flow.** In the recovery of a blow a new press flows on if the blade already lies on that side: cutR and cutL into each other, cutD and cutU into each other, any cut into a thrust (a little slower). Draw takes about 55 % of the time, each further blow costs more breath, three at most. `fighter.flow` 0..3, `fighter.window` 0..1. Spamming must lose against a calm shield: a parry breaks the flow and leaves him open.
 6. **Trade.** Cut: longer way (about 0.26 s back, 0.20 s through), wide, moves the board, more bleeding, his own shield further aside while it lasts. Thrust: shorter, deeper, less open. Thrust from behind the raised shield (`cover` held when strike is pressed): stays covered until the arm goes out, a little weaker. Gathered: harder, slower, readable.
-7. **Feint**: `cover` while the arm is back. **Change**: another `order.line` while the arm is back turns the blow into it, for breath and about 0.12 s.
+7. **Feint**: `cover` while the arm is back, or in the first third of its way forward. **Change**: another `order.line` while the arm is back turns the blow into it, for breath and about 0.12 s.
 8. **Turned aside** (shield raised at the last moment, on the right side) opens the striker, as today. Bonus: a riposte within 0.6 s draws in 60 % of the time.
 9. Same rules for player and opponent. A seed repeats a fight.
 
@@ -46,6 +46,12 @@ A riposte, or a second blow while his board is still carried off or he reels, wo
 A board holds the weapon 0.06 s; a cut then springs back along its own way for 0.12 s, a thrust at once, and both go over to the guard. Metal throws it off after 0.03 s. In flesh an edge goes at 45 % of its speed. `Blade.depth` keeps the weapon before the board meanwhile.
 A wound under 6 or a tap on metal is a `knock`: he flinches and goes on. Above 24 he is driven a step back. New fields: `knock crack might pays` on `wound` and `armour`, `rim` on `block`, `why` on `miss` ('far' 'aside' 'breath' 'gone').
 The shudder moves the picture (`feel.jar`, play.js), not the eye.
+
+## How soon he answers (all S; measured by `node tools/fight/delay_check.mjs`)
+The arm moves within two pictures of the press. A tap lands after about 270 ms (thrust) or 330 ms (cut). The arm goes back by the way of its weapon and not by the seconds of the clip (`wind9()` in fighter.js): quick off the mark, a small settle. Held, it waits and can be read; the first 0.13 s of holding add no force (`calm`).
+Shield and step break off a blow while the arm goes back, in the first third of its way forward, and after the first third of the recovery (`loose`, `quit()`). After 70 % of the recovery another blow may begin.
+A press waits while the body cannot answer (blow, wound, dash) and then up to 0.3 s more, 0.9 s in all; the latest one wins (hands.js). Without breath the blow and the step still come, slow and weak, and `lost.why` says 'breath'.
+The opponent keeps his arm back at least `READ` seconds (mind.js), so his blows take as long to read as before.
 
 ## The opponent (mind.js)
 Uses all of it by type and skill: raw men swing the same side again and again and overreach; good ones cut to move the board and thrust into the gap, feint high and go low, punish flow with a late shield, change rhythm. He reads the player's side from the shoulder and arm, with a delay by skill, and moves the board there: so choosing the side matters, and habits get punished. Fair telegraphs: each line looks different from the first 0.1 s.
