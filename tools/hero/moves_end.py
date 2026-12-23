@@ -190,14 +190,13 @@ def hands_up(m, least=.048):
         J = m.J
         for q, s in (('l', 1), ('r', -1)):
             i = ID[f'hand_{q}']; w = J[:, i]; x = m.R[:, i] @ (X * s); tip = w + x * .17; low = np.maximum(0, least - tip[:, 1]); a = gaussian_filter1d(np.maximum(low, gaussian_filter1d(low, 1.5)), 1.) / .17; ax = np.cross(x, Y); ax /= np.maximum(np.linalg.norm(ax, axis=1, keepdims=True), 1e-6); m.R[:, i] = Rot.from_rotvec(ax * np.minimum(a, 1.)[:, None]).as_matrix() @ m.R[:, i]
-VERBOSE = False
 def flat_feet(m, P, R):
     """a clip knows no roll of the foot. A foot that lies on its side came out standing on its toes, and shin and thigh hung over the sand with it: the pitch is taken from how high the ankle really lies"""
     J = SK.fk(P, R)
     for i, q in enumerate('lr'):
         up, along = SK.rest[f'foot_{q}'][1] - SK.rest[f'ball_{q}'][1], np.hypot(*(SK.rest[f'ball_{q}'] - SK.rest[f'foot_{q}'])[[0, 2]]); r = np.hypot(up, along); y = np.maximum(m.ball[:, i, 1], BALL); want = np.arcsin(np.clip((J[:, ID[f'foot_{q}'], 1] - y) / r, -.95, .95)) - np.arctan2(up, along)
-        old = m.pitch[:, i].copy(); k = 1 - np.abs(R[:, ID[f'foot_{q}']][:, 1, 1]); k = ramp(k, .25, .7); m.pitch[:, i] = gaussian_filter1d(mix(old, np.clip(want, -30 * D, 80 * D), k), 1.5, mode='nearest')
-        if VERBOSE: print('   foot', q, 'ankle true %.3f ball %.3f pitch %.0f -> %.0f, lies %.2f' % (J[-1, ID[f'foot_{q}'], 1], y[-1], old[-1] / D, m.pitch[-1, i] / D, k[-1]))
+        old = m.pitch[:, i].copy(); k = 1 - np.abs(R[:, ID[f'foot_{q}']][:, 1, 1]); k = gaussian_filter1d(ramp(k, .25, .7), 3, mode='nearest'); m.pitch[:, i] = gaussian_filter1d(mix(old, np.clip(want, -30 * D, 80 * D), k), 3.5, mode='nearest')
+        p = m.pitch[:, i]; reach = along * np.cos(p) - up * np.sin(p); toe = np.stack([np.sin(m.yaw[:, i]), np.cos(m.yaw[:, i])], -1); m.ball[:, i][:, [0, 2]] = mix(m.ball[:, i][:, [0, 2]], J[:, ID[f'foot_{q}']][:, [0, 2]] + toe * reach[:, None], k[:, None])  # and the ankle over its true place, or the leg is too short for it
 def fallen(name, P, R, m0, F, blend=(.0, .12), **meta):
     """the fall as a clip"""
     R = smooth_rot(R[:F], .7); P = gaussian_filter1d(P[:F], .7, axis=0, mode='nearest'); m = body(Take(P, R, SK)); a = m0; k = ramp(m.t, *blend); n = min(F, a.F)
