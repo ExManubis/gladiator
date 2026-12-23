@@ -24,7 +24,9 @@ Goal: the level of the best and most expensive games, and historically exact. Ab
 | palm | | palm and money are handed over; helmet stays on. The men with them set out during `house`, so nobody waits |
 | lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). At most 40 s |
 | way, gate | | out through the gate into the dark passage, noise falls behind; `curtain` |
-The beaten player who is let go: helped up, walks to the other gate, some clap, some do not look. The killed player: sees the sand, the feet, the shadow of the blade; it goes dark; `curtain` 3 s later. A draw: both raise the hand, two palms, both go.
+The beaten player who is let go: helped up, walks to the other gate, some clap, some do not look. The killed player: sees the sand, the feet, then the man, his hand and the point; at the blow a jolt and no more sound, his head sinks for about 1.4 s, about two seconds of sand and feet, one slow fade (3.6 to 5.2 s), `curtain` 6.2 s after the blow. A draw: both raise the hand, two palms, both go.
+
+The last blow (S): the winner goes round to the sword side of the kneeling man, about 40 degrees beside his breast, his board hangs along his left side. The beaten man turns his face away and lifts his chin (Seneca, letters 30.8: he offers his throat and guides the blade). The point waits 28 cm before the throat, goes in on a straight line, stays 0.4 s, is drawn out in 0.8 s. Numbers: `LAST` in src/fight/ending.js.
 
 ## Parts
 | file | what | runs in node |
