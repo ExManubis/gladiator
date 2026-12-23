@@ -1,5 +1,5 @@
 """Builds assets/hero/moves.bin and moves.json from recorded movement. See mocap.py for reading, docs/MOVES.md for the format.
-   tools/hero/build_moves.sh
+   tools/hero/build_moves.sh   (main builds the files again after a merge: CONTRIBUTING.md)
 What is recorded: hips, back, head, legs, timing and speed of the blows, walking, kneeling, falling, raking, standing about.
 What is laid on top: the arms of men who carry a shield or a weapon, their deeper stance, and the lunge of the front foot."""
 import sys, os, json
