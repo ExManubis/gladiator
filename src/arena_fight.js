@@ -16,7 +16,7 @@ const gate = (g, d) => { const p = point(CENTRE[ENTER[g]], ARENA + d); return [p
 export const GATES = [0, 1].map((g) => ({ out: gate(g, -5), door: gate(g, 1), in: gate(g, 5) }));
 
 // ---- a place to walk to, round whatever stands in the way
-function walk(w, m, x, z, speed = 1.25, near = 0.12) {
+export function walk(w, m, x, z, speed = 1.25, near = 0.12) {
   let dx = x - m.x, dz = z - m.z; const far = Math.hypot(dx, dz); if (far < near) { m.wantX = m.wantZ = 0; m.still = (m.still ?? 0) + 1; return true; } m.still = 0; dx /= far; dz /= far; let ox = 0, oz = 0;
   // big things: aim past the side that is nearer to the straight way, and keep to that side
   const wide = (cx, cz, r, id) => { const ax = cx - m.x, az = cz - m.z, on = ax * dx + az * dz, d = Math.hypot(ax, az), off = az * dx - ax * dz; if (on < -0.2 || on > far + r * 0.4 || Math.abs(off) > r + 0.35 || Math.hypot(x - cx, z - cz) < r || d > r + 6) { if (m.passing === id) m.passing = null; return; } if (m.passing !== id) { m.passing = id; m.side = off > 0 ? -1 : 1; } const a = Math.asin(clamp((r + 0.5) / Math.max(d, r + 0.5))), b = Math.atan2(az, ax) + m.side * (d < r + 0.5 ? a + 0.25 : a); dx = Math.cos(b); dz = Math.sin(b); };
@@ -443,7 +443,7 @@ export class Games {
   }
   update(dt, x, z, on) {
     this.now += dt; this.eye.on = on; this.eye.x = x; this.eye.z = z; this.lying(); for (const p of this.pairs) { p.update(dt); if (!p.men && this.now > (p.again ?? (p.again = this.now + 6))) { p.again = undefined; const r = this.rosters[p.i], [a, b] = r[this.next[p.i]++ % r.length]; if (a.shown || b.shown || a.carried || b.carried) p.again = this.now + 2; else { p.start(a, b, false); this.say('enter', 0, 0, 0); } } }
-    this.rake(dt); this.carry(dt); this.crown(dt); this.after(dt); for (const m of this.men) { if (!m.shown && !m.carried) continue; if (m.shown) { this.keep(m, dt); m.y = this.ground(m.x, m.z, m.y); m.update(dt); } else { m.outside(dt); } }
+    this.rake(dt); this.carry(dt); this.crown(dt); this.after(dt); for (const m of this.men) { if (!m.shown && !m.carried) continue; if (m.shown) { this.keep(m, dt); m.y = this.ground(m.x, m.z, m.y) + (m.aloft ?? 0); /* aloft: carried on a bier, metres */ m.update(dt); } else { m.outside(dt); } }
     for (const p of this.pairs) if (p.men && (p.state === 'spar' || p.state === 'down' || p.state === 'ready')) { const [a, b] = p.men; if (p.bare) p.rim(dt); const hooks = (m) => m.kind === 'thraex' && m.act?.name === 'hook' && m.t > 0.2 && m.t < 0.66; for (let k = 0; k < 5; k++) { const q = hooks(a) ? 0 : a.yield(b), r = hooks(b) ? 0 : b.yield(a); if (q < 0.004 && r < 0.004) break; if (k > 2) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, u = Math.min(0.012, q) / d, v = Math.min(0.012, r) / d; a.x -= dx * u; a.z -= dz * u; b.x += dx * v; b.z += dz * v; } if (q >= 0.004) a.solve(0); if (r >= 0.004) b.solve(0); } if (p.bare) p.rim(dt); if (p.brush) p.aside(dt); p.touch(dt); }
     this.staves(dt);
   }

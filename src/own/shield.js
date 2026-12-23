@@ -1,0 +1,80 @@
+// What a man with a shield sees of it past his own helmet: for his eye only. The fight holds the board so close to his breast that its rim passes beside his cheek, half behind the edge of the picture.
+// Here, after the figure has been posed and before the picture is taken, board, fist and arm are brought to a place where he sees them well. Hit tests, balance and the other man know nothing of it (docs/HERO.md).
+// The place is given in the frame of his eye: x to his left, y up, z along his look on the level. Of the true movement of the board a share is kept, so that a blow against it is felt.
+import * as THREE from 'three/webgpu';
+import { clamp, wrap } from '../arena_man.js';
+
+const { max, min, sin, cos, tan, PI } = Math, D = PI / 180;
+// S  middle of the upper rim in metres, then turned to his left, head of the board leant forward, left side raised, degrees. rest: in guard. cover: while he covers himself. side: how far the board goes to where he looks, metres
+const HOLD = {
+  big: { rest: [0.37, 0, 0.44, 10, 7, -2], cover: [0.17, -0.14, 0.44, 0, 5, 0], side: 0.1 },
+  small: { rest: [0.34, 0, 0.45, 12, 9, -3], cover: [0.16, -0.125, 0.45, 2, 5, 0], side: 0.16 },
+};
+const RIM = [0.11, 0.56];                 // S  tangent of the angle below his look at which the rim stands in guard: a fixed part and a share of half the view. So it is a like piece of the picture at every width of view
+const STRIKE = [0.07, -0.05, -0.05, 6, 3, -3]; // S  what a blow adds: the board sinks and goes a little to his left
+const SHOVE = [-0.12, 0.07, 0.16, -6, 2, 0]; // S  and a shove with the board
+const LOOK = { down: [0.1, 0.11], up: [0.8, 0.85] }; // S  for each radian that he looks down: metres to his left and down, so that he sees what he strikes at; up: share by which the board follows a look upwards, in guard and while he covers himself
+const QUICK = { up: 17, down: 10, on: 7 }; // S  how quickly the board comes and goes, and how quickly this whole correction does when the fight begins or ends
+const LIVE = { share: 0.35, most: 0.045, turn: 0.4, tip: 0.1, slow: 0.14 }; // S  share of the true movement that is kept, metres at most; of the turning, radians at most; seconds after which a change is no movement any more
+const TIGHT = [0.85, 0.34];               // S  breast to breast: share of what the arm gives way in the fight, metres before the eye at least
+const YIELD = [0.12, 30, 9];                // S  metres by which the board goes back before the other man's point, which in the fight meets it nearer to his breast; how quickly it goes and comes again
+const SHOULDER = 0.24;                     // S  metres by which the shoulder, which he does not see, may follow an arm that is too short: in a thrust his left shoulder goes far back
+const LEGS = [['thigh', 0.6, 0.095], ['thigh', 1, 0.095], ['calf', 0.35, 0.09], ['calf', 0.75, 0.08]], SOFT = 0.03; // S  places on both legs, share of the bone and half thickness with greave, metres. Where one would stand in the board, its foot swings out about the rim, which stays where he sees it
+const N = 6, V = Array.from({ length: 9 }, () => new THREE.Vector3()), Q = Array.from({ length: 7 }, () => new THREE.Quaternion()), M = Array.from({ length: 5 }, () => new THREE.Matrix4()), E = new THREE.Euler(0, 0, 0, 'YXZ'), BOSS = 0.055, ONE = new THREE.Vector3(1, 1, 1), HELD = { l: true, r: true };
+
+export class OwnShield {
+  constructor(hero) {
+    const h = hero.hold.shield, b = hero.b.B; Object.assign(this, { hero, piece: h.o, local: h.local, back: h.local.clone().invert(), top: h.box.max.y, front: h.box.max.z, how: h.box.max.y > 0.4 ? HOLD.big : HOLD.small, on: 0, onV: 0, ready: false, at: new Float64Array(N), v: new Float64Array(N), goal: new Float64Array(N), slow: new Float64Array(5), live: new Float64Array(5), gone: 0, goneV: 0 }); this.tip = [0, 0, 0];
+    this.legs = ['l', 'r'].flatMap((q) => LEGS.map(([n, k, r]) => ({ a: b[`${n}_${q}`], b: b[n === 'thigh' ? `calf_${q}` : `foot_${q}`], k, r }))); this.plate = hero.man.body.plate; this.arm = [b.upperarm_l, b.lowerarm_l, b.hand_l]; this.kept = { m: new THREE.Matrix4(), put: new THREE.Matrix4(), q: this.arm.map(() => new THREE.Quaternion()), p: new THREE.Vector3(), set: false };
+  }
+  // where he would like to see it now
+  want(view, me) {
+    const g = this.goal, net = me.caught ? 1 : 0, { rest, cover, side } = this.how, c = me.cover, half = tan(clamp(view.fov, 50, 110) * D * 0.5), pitch = view.pitch, dip = clamp(-pitch, 0, 0.9), bash = me.line === 'bash' && me.state === 'drive', blow = me.line !== 'bash' && me.attacking ? 1 : me.state === 'back' ? 0.8 : 0;
+    for (let i = 0; i < N; i++) g[i] = rest[i]; g[1] = -g[2] * (RIM[0] + RIM[1] * half); g[1] -= LOOK.down[1] * dip; g[0] += LOOK.down[0] * dip; g[1] -= 0.04 * me.sag + 0.05 * net; g[0] += 0.04 * net;
+    for (let i = 0; i < N; i++) g[i] += (cover[i] - g[i]) * c; const s = clamp(me.order.side, -1, 1); g[0] += s * side * (0.3 + 0.7 * c); g[3] += s * 9 * c; if (pitch < 0) g[1] -= 0.3 * min(-pitch, 0.5) * c; // a low cover for a low look
+    for (let i = 0; i < N; i++) g[i] += blow * STRIKE[i] * (i === 1 ? half : 1) + (bash ? SHOVE[i] : 0);
+    const give = view.ctx.fight?.given?.[0] ?? 0; if (give > 0) g[2] = max(min(g[2], TIGHT[1]), g[2] - TIGHT[0] * give); return g;
+  }
+  // when the correction holds: from the moment he takes his guard until the bout is over for him
+  holds(me, bout) { const m = me.man; return !me.gaveUp && m.modeL === 1 && (m.base === m.kit.guard || !!me.caught || !!me.bad || !!me.move) && !(/appeal|verdict|end|over/.test(bout?.state ?? '') && bout.stage !== 'order'); }
+  undo() { const k = this.kept; if (!k.set) return; k.set = false; if (!this.piece.matrix.equals(k.put)) return; /* he has been posed anew since */ this.piece.matrix.copy(k.m); this.arm.forEach((b, i) => b.quaternion.copy(k.q[i])); this.arm[0].position.copy(k.p); }
+  update(view, dt) {
+    this.undo(); const { hero, piece } = this, me = view.ctx.fight?.me; if (!view.on || !me || me.man !== hero.man || hero.man.modeL !== 1) { this.on = this.onV = 0; this.ready = false; return; }
+    const root = hero.root, cam = view.camera.position, R = M[0]; root.updateWorldMatrix(true, true);
+    // the board as the fight has it, in the frame of his eye
+    const eye = M[1].makeRotationY(view.yaw + PI).setPosition(cam), inv = M[2].copy(eye).invert(); R.multiplyMatrices(root.matrixWorld, piece.matrix).multiply(this.back); const was = V[0], wasQ = Q[0]; R.premultiply(inv).decompose(was, wasQ, V[1]);
+    const n = V[1].set(0, 0, 1).applyQuaternion(wasQ), L = this.live, S = this.slow, now = [was.x, was.y, was.z, n.x, n.y]; for (let i = 0; i < 5; i++) { if (!this.ready) S[i] = now[i]; else S[i] += (now[i] - S[i]) * (1 - Math.exp(-dt / LIVE.slow)); L[i] = now[i] - S[i]; }
+    const g = this.want(view, me), { at, v } = this; if (!this.ready) { this.ready = true; at.set(g); v.fill(0); this.on = this.holds(me, view.ctx.fight.bout) ? 1 : 0; this.onV = 0; }
+    const to = this.holds(me, view.ctx.fight.bout) ? 1 : 0, w = g[1] > at[1] + 0.01 ? QUICK.up : QUICK.down; for (let k = max(1, Math.ceil(dt / 0.01)), h = dt / k; k > 0; k--) { for (let i = 0; i < N; i++) { v[i] += (w * w * (g[i] - at[i]) - 2 * w * v[i]) * h; at[i] += v[i] * h; } const q = QUICK.on; this.onV += (q * q * (to - this.on) - 2 * q * this.onV) * h; this.on += this.onV * h; }
+    const on = clamp(this.on); if (on < 1e-3) return;
+    const soft = (x, share, most) => most * Math.tanh((x * share) / most), lag = clamp(wrap(hero.man.yaw - view.yaw - PI) * 0.25, -0.1, 0.1); // the body comes after the look by a little
+    E.set(at[4] * D - soft(L[4], LIVE.turn, LIVE.tip), at[3] * D + soft(L[3], LIVE.turn, LIVE.tip), at[5] * D); const q = Q[1].setFromEuler(E), p = V[2].set(0, -this.top, -this.front).applyQuaternion(q); p.x += at[0] + soft(L[0], LIVE.share, LIVE.most); p.y += at[1] + clamp(view.pitch, 0, 0.6) * at[2] * (LOOK.up[0] + (LOOK.up[1] - LOOK.up[0]) * me.cover) + soft(L[1], LIVE.share, LIVE.most); p.z += at[2] + soft(L[2], LIVE.share, LIVE.most);
+    { const c = cos(lag), s = sin(lag), x = p.x * c + p.z * s; p.z = p.z * c - p.x * s; p.x = x; q.premultiply(Q[2].setFromAxisAngle(V[3].set(0, 1, 0), lag)); }
+    { const w = this.point(me.foe?.man, p, q, inv) * (1 - 0.65 * me.cover), k = w > this.gone ? YIELD[1] : YIELD[2]; for (let n = max(1, Math.ceil(dt / 0.01)), h = dt / n; n > 0; n--) { this.goneV += (k * k * (w - this.gone) - 2 * k * this.goneV) * h; this.gone += this.goneV * h; } const z = at[2], gone = min(this.gone, max(0, z - TIGHT[1])), y = V[4].set(0, this.top, this.front).applyQuaternion(q).y + p.y; p.z -= gone; p.y -= y * (gone / z); } // nearer, but its rim stays where he sees it
+    this.clear(p, q, inv); p.lerp(was, 1 - on); q.slerp(wasQ, 1 - on); this.put(M[3].compose(p, q, ONE).premultiply(eye), R.premultiply(eye));
+  }
+  // how far the weapon of the other man stands behind the face of the board
+  point(foe, p, q, inv) {
+    if (!foe?.modeR || !foe.gear?.weapon) return 0; const { front, sag, hw, hh } = this.plate, iq = Q[3].copy(q).invert(), d = foe.toDir(foe.axisNow(this.tip), this.tip); let deep = 0;
+    for (let i = 0; i < 6; i++) { const x = V[4].set(foe.tip[0] - d[0] * i * 0.08, foe.tip[1] - d[1] * i * 0.08, foe.tip[2] - d[2] * i * 0.08).applyMatrix4(inv).sub(p).applyQuaternion(iq), u = x.x / hw, w = clamp((1.05 - Math.abs(u)) / 0.15) * clamp((hh + 0.02 - Math.abs(x.y - (this.top - hh))) / 0.06), e = front + BOSS - sag * u * u - x.z; deep = max(deep, w * clamp(e + 0.02, 0, YIELD[0]) * clamp((0.45 - e) / 0.1)); } return deep;
+  }
+  // the foot of the board swings out before his knees. All of it is a smooth function of the pose, so nothing jumps
+  clear(p, q, inv) {
+    const { front, back, sag, hw } = this.plate, iq = Q[3].copy(q).invert(); let turn = 0; for (const { a, b, k, r } of this.legs) {
+      const x = V[4].setFromMatrixPosition(a.matrixWorld).lerp(V[5].setFromMatrixPosition(b.matrixWorld), k).applyMatrix4(inv).sub(p).applyQuaternion(iq), u = x.x / hw, side = clamp((1.15 - Math.abs(u)) / 0.15) * clamp((x.y + this.top + 0.08) / 0.06), e = x.z - BOSS - front + back + sag * min(1, u * u) + r; if (side > 0 && e > -SOFT) turn = max(turn, (side * (e < SOFT ? (e + SOFT) ** 2 / (4 * SOFT) : e)) / max(0.3, this.top - x.y)); }
+    if (turn < 1e-4) return; turn = 0.45 * Math.tanh(turn / 0.45); const rim = V[4].set(0, this.top, this.front).applyQuaternion(q).add(p); q.multiply(Q[3].setFromAxisAngle(V[5].set(1, 0, 0), -turn)); p.set(0, -this.top, -this.front).applyQuaternion(q).add(rim);
+  }
+  // board to its new place in the world, the hand with it, and the arm after the hand
+  put(to, from) {
+    const { piece, arm, kept, hero } = this, [up, low, hand] = arm; kept.m.copy(piece.matrix); arm.forEach((b, i) => kept.q[i].copy(b.quaternion)); kept.p.copy(up.position);
+    const go = M[4].copy(from).invert().premultiply(to), root = hero.root, S = V[3].setFromMatrixPosition(up.matrixWorld), J = V[4].setFromMatrixPosition(low.matrixWorld), W = V[5].setFromMatrixPosition(hand.matrixWorld), G = V[6].copy(W).applyMatrix4(go), a = S.distanceTo(J), b = J.distanceTo(W), hq = hand.getWorldQuaternion(Q[2]).premultiply(Q[3].setFromRotationMatrix(go)), uq = up.getWorldQuaternion(Q[4]), lq = low.getWorldQuaternion(Q[5]), pq = up.parent.getWorldQuaternion(Q[6]);
+    const d = V[7].subVectors(G, S), l = d.length(), far = l - 0.985 * (a + b); if (far > 0) { const k = min(far, SHOULDER) / l; V[8].copy(d).multiplyScalar(k); S.add(V[8]); up.position.add(V[8].applyQuaternion(Q[3].copy(pq).invert())); d.subVectors(G, S); }
+    { const gone = d.length() - 0.998 * (a + b); if (gone > 0) { V[8].copy(d).setLength(gone); G.sub(V[8]); d.sub(V[8]); to.elements[12] -= V[8].x; to.elements[13] -= V[8].y; to.elements[14] -= V[8].z; } } // and what is still missing the board comes nearer: it never leaves his fist
+    piece.matrix.copy(M[2].copy(root.matrixWorld).invert()).multiply(to).multiply(this.local); piece.matrixWorldNeedsUpdate = true;
+    // the elbow stays on the side where it was
+    const r = min(d.length(), 0.998 * (a + b)); d.normalize(); const x = (a * a - b * b + r * r) / (2 * r), h = Math.sqrt(max(0, a * a - x * x)), pole = V[8].subVectors(J, V[0].setFromMatrixPosition(up.matrixWorld)).add(V[0].set(0, -0.12, 0)); pole.addScaledVector(d, -pole.dot(d)).normalize(); const K = V[0].copy(S).addScaledVector(d, x).addScaledVector(pole, h);
+    const ua = V[1].setFromMatrixPosition(up.matrixWorld).sub(J).negate().normalize(), la = V[2].subVectors(W, J).normalize(); uq.premultiply(Q[3].setFromUnitVectors(ua, V[7].subVectors(K, S).normalize())); lq.premultiply(Q[3].setFromUnitVectors(la, V[7].subVectors(G, K).normalize()));
+    up.quaternion.copy(pq.invert()).multiply(uq); low.quaternion.copy(uq.invert()).multiply(lq); hand.quaternion.copy(lq.invert()).multiply(hq); hero.b.twist(HELD); kept.put.copy(piece.matrix); kept.set = true;
+  }
+}
+export const ownShield = (hero) => (hero.hold.shield && /murmillo|thraex|secutor/.test(hero.kind) ? new OwnShield(hero) : null);
