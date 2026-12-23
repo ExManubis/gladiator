@@ -5,12 +5,13 @@
 import { clamp, wrap, rnd, ease } from '../arena_man.js';
 import { GATES, inside, walk } from '../arena_fight.js';
 import { partAt } from './contact.js';
-import { RULES, BOX, BLOW, LAND, turn, gap, halt, face, step, pose } from './bout.js';
+import { RULES, BOX, CRIER, BLOW, LAND, turn, gap, halt, face, step, pose } from './bout.js';
 import { Attendants, act, has, clearOf } from './attend.js';
 
 // S  seconds from the blow: the referee is there, the house shouts, all look to the box, the answer. draw: the same when nobody is beaten
-const T = { appeal: 1.3, house: 5, box: 9.5, answer: 13 }, DRAW = { house: 2.6, box: 5.8, answer: 9 };
-const AFTER = { turn: 1.3, offer: 2.1, order: 4.4 };        // S  seconds after the answer: it is carried out, he offers his neck, the winner is told
+const T = { appeal: 1.3, house: 5, box: 9.5, answer: 13.3 }, DRAW = { house: 2.6, box: 5.8, answer: 9.6 };
+const WORDS = 1;                                            // S  seconds from the emperor's gesture to the words about it: the body speaks first
+const AFTER = { turn: 2.8, offer: 3.5, order: 5.8 };        // S  seconds after the answer: it is carried out, he offers his neck, the winner is told
 const DEAD = { done: 3.2, dark: 6.2, palm: 4.6 };             // S  seconds after the last blow: the result stands, the last picture of the man who died, the palm sets out
 // S  the last blow. side: radians from his breast to the place of the winner, on the side of his sword arm, which has no board; eye: metres from the root of the winner to the neck at least; short: metres by which a long weapon is held nearer than its blow reaches
 // back: metres the point waits before the throat; set: share of the recorded drive at which it waits; aim: seconds it waits there; drive: seconds of the thrust; hit: metres from the neck that count as reached; hold: seconds the blade stays; draw: seconds in which it is drawn out, by away2 metres; out: share of the pace of his body meanwhile; away: metres he steps back to; free: seconds after which the player moves himself again; slow: share of the pace at which he takes aim; lean: degrees by which his back goes with it
@@ -52,7 +53,7 @@ class Ending {
     if (s > 2.5) this.mind(s, T.house - 0.4, T.box); if (this.cue('men', 2.8)) this.sets();
     if (this.cue('shout', T.house)) { const yes = this.goal > 0.5; this.sound(yes ? 'mitte' : 'against', B, 0.5 + Math.abs(this.goal - 0.5)); this.tell('clamour', i, this.shout(i), { share: this.goal, release: yes }); }
     if (this.cue('other', T.house + 1.9) && Math.abs(this.goal - 0.5) < 0.42) this.sound(this.goal > 0.5 ? 'against' : 'mitte', B, 0.55 - Math.abs(this.goal - 0.5)); // the smaller party shouts against the greater
-    if (this.cue('box', T.box)) { this.tell('box', i, 'All look to the box of the emperor.'); this.sound('hush', B, 0.8); } if (s > T.answer) { this.share = this.shown = this.goal; this.decide(i); if (!this.released) this.staff.free(); this.go('verdict'); this.to('answer'); this.announce(); }
+    if (this.cue('box', T.box)) { this.tell('box', i, 'All look to the box of the emperor.'); this.tell('crier', null, null, { at: CRIER }); this.sound('hush', B, 0.8); } if (s > T.answer) { this.share = this.shown = this.goal; this.decide(i); if (!this.released) this.staff.free(); this.go('verdict'); this.to('answer'); this.announce(); }
   }
   // the men with the palm and the money set out while the house still shouts, and one who will help the beaten man up
   sets() { const day = this.opts?.day, sword = !!day?.sword && !this.draw && (this.player === null || this.winner === this.player); this.wood = sword; this.due = (this.draw ? [this.star, 1 - this.star] : [this.winner]).map((i) => [i, ['palm', sword ? 'sword' : 'money', ...(this.favour[i] > CROWN ? ['crown'] : [])]]); this.staff.plan(this.due); this.staff.out = true; }
@@ -62,9 +63,12 @@ class Ending {
     if (w) return w === 'early' ? `The house has seen no fight. It shouts against ${him}.` : 'The house shouts against a man who would not fight.'; return n < 0.2 ? `The house shouts against ${him}.` : `The house is divided. More shout against ${him}.`;
   }
   decide(i) { const yes = this.share > 0.5, follows = rnd() < RULES.house + 0.1 * Math.abs(this.share - 0.5), own = RULES.mercy - (this.fighters[i].man.kind === 'thraex' ? 0.12 : 0); this.released = follows ? yes : rnd() < own; this.with = this.released === yes; } // Domitian cared little for a thraex (Suetonius, Domitian 10): S as a number
-  announce() {
-    const i = this.loser, r = this.released; if (r) { this.sound('release', this.fighters[i].man); this.tell('verdict', i, this.with ? this.text(i, 'The emperor opens his hand. You are released.', 'The emperor opens his hand. # is released.') : this.text(i, 'The emperor lets you go, against the house.', 'The emperor lets @ go, against the house.'), { released: true }); }
-    else { this.sound('hush', this.fighters[i].man, 1); this.tell('verdict', i, this.with ? this.text(i, 'The emperor refuses. You will not be released.', 'The emperor refuses. # will not be released.') : 'The house asks for release. The emperor refuses.', { released: false }); }
+  // the gesture first, the words WORDS later (says)
+  announce() { const i = this.loser, r = this.released; this.sound(r ? 'release' : 'hush', this.fighters[i].man, 1); this.tell('verdict', i, null, { released: r }); }
+  says() {
+    if (this.stage || !this.cue('words', WORDS)) return; const i = this.loser, r = this.released, say = (s) => this.tell('word', i ?? null, s, { answer: true, released: r }); if (this.draw) return say('Both are released standing. Neither is beaten.');
+    if (r) say(this.with ? this.text(i, 'The emperor opens his hand. You are released.', 'The emperor opens his hand. # is released.') : this.text(i, 'The emperor lets you go, against the crowd.', 'The emperor lets @ go, against the crowd.'));
+    else say(this.with ? this.text(i, 'The emperor refuses. You will not be released.', 'The emperor refuses. # will not be released.') : 'The crowd asks for release. The emperor refuses.');
   }
   // from the knee he is on into another pose of a kneeling man, without getting up in between
   settle(m, name) { pose(m, name); if (!m.meaning) return; m.was = m.base; m.was2 = m.meaning(); m.intro = null; m.idle(0.3); }
@@ -95,15 +99,16 @@ class Ending {
   standing(dt) {
     const s = this.s; this.to(s < DRAW.house ? 'appeal' : s < DRAW.box ? 'house' : 'box'); if (this.cue('men', 1)) this.sets(); this.mind(s, 1.2, DRAW.box);
     this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i, []); else { const m = this.body(i, dt), o = this.fighters[1 - i].man, d = gap(m, o); halt(m); if (d < 2.7) { m.wantX = ((m.x - o.x) / d) * 0.6; m.wantZ = ((m.z - o.z) / d) * 0.6; } if (s < 2.5) { face(m, o.x, o.z); m.watch(o.head[0], o.head[1], o.head[2]); } else { m.wantYaw = Math.PI + (i ? 0.35 : -0.35) + 0.2 * Math.sin(s * 0.8 + i); m.watch(...BOX); } } f.gaveUp = false; }); this.part(RULES.near, 1); const men = this.fighters.map((f) => f.man);
-    if (this.cue('low', 0.8)) men.forEach((m, i) => { if (!this.you(i)) pose(m, 'lower', 0.35); }); if (this.cue('call', DRAW.house)) { this.sound('mitte'); this.tell('clamour', null, 'The house calls for both to be released.', { share: 1, release: true, draw: true }); } if (this.cue('box', DRAW.box)) { this.tell('box', null, 'All look to the box of the emperor.'); this.sound('hush', null, 0.7); } this.between(0, 1, s < 5 ? 'bar' : 'watch', s < 5 ? 0.4 : 1.6); if (s < DRAW.answer) return;
+    if (this.cue('low', 0.8)) men.forEach((m, i) => { if (!this.you(i)) pose(m, 'lower', 0.35); }); if (this.cue('call', DRAW.house)) { this.sound('mitte'); this.tell('clamour', null, 'The house calls for both to be released.', { share: 1, release: true, draw: true }); } if (this.cue('box', DRAW.box)) { this.tell('box', null, 'All look to the box of the emperor.'); this.tell('crier', null, null, { at: CRIER }); this.sound('hush', null, 0.7); } this.between(0, 1, s < 5 ? 'bar' : 'watch', s < 5 ? 0.4 : 1.6); if (s < DRAW.answer) return;
     if (this.how === 'house' && !this.asked && rnd() < 0.4) { this.asked = this.fought + rnd(25, 45); this.draw = false; this.shut(); this.go('pause'); this.why = 'refused'; this.long = 3.2; for (const m of men) m.guard(0.6); return this.tell('verdict', null, 'The emperor holds to the rule: until one raises a finger. Fight on.', { released: null, draw: true }); }
-    this.released = true; this.share = this.shown = this.goal; this.go('verdict'); this.to('answer'); this.sound('release'); this.tell('verdict', null, 'Both are released standing. Neither is beaten.', { released: true, draw: true });
+    this.released = true; this.share = this.shown = this.goal; this.go('verdict'); this.to('answer'); this.sound('release'); this.tell('verdict', null, null, { released: true, draw: true });
   }
   shut() { this.staff?.end(); this.staff = undefined; this.hands = undefined; this.goal = this.shown = undefined; this.curtain = undefined; this.world.rake = () => { const k = this.world.raker; k.left(2); k.setBase('rakewalk', 0.4); this.world.home(k, 0); }; this.to(''); } // the fight goes on: as if nothing had begun
 
   // ---- the answer, and what follows from it
   verdict(dt) {
-    if (this.draw) { this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i); else { const m = this.body(i, dt); halt(m); m.watch(...BOX); if (this.cue(`raise${i}`, 0.6 + 0.4 * i)) pose(m, 'raise', 0.35); } }); this.between(0, 1, 'show', 1.7); if (this.s > 1.8) this.finish('draw'); return; }
+    this.says();
+    if (this.draw) { this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i); else { const m = this.body(i, dt); halt(m); m.watch(...BOX); if (this.cue(`raise${i}`, 0.6 + 0.4 * i)) pose(m, 'raise', 0.35); } }); this.between(0, 1, 'show', 1.7); if (this.s > AFTER.turn) this.finish('draw'); return; }
     if (!this.released || this.stage) return this.refused(dt); this.kneel(dt); this.waits(dt, 3); this.officials(99); if (this.s > AFTER.turn) this.finish(this.how);
   }
   // Release is refused. Short and without show: he kneels, offers his neck, one thrust. The winner may stand still instead.

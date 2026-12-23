@@ -17,10 +17,10 @@ Goal: the level of the best and most expensive games, and historically exact. Ab
 | fall | 0 | the blow that ends it, time slows for a moment, he goes to his knee; the house roars |
 | appeal | 1.3 | the referee comes between and takes the winner's arm; shield down, finger up |
 | house | 5 | it shouts: cloths wave, by share; two parties shout against each other when it is divided |
-| box | 9.5 | hush runs round the bowl; all look to the box; the emperor waits, looks round the house, leans, stands |
-| answer | 13 | his hand: open and forward = let go; drawn back, he turns away and sits = refused (S) |
-| mercy | 14.5 | referee lifts the staff, the beaten man breathes out, gets up, is helped, goes |
-| refusal, offer, order, blow, dead | 14.5 | hush; he offers his neck; the winner is told; one thrust, or he stands still; the body; it stays quiet, then a low sound; carried off on a bier |
+| box | 9.5 | a crier beside the box calls for silence (event `crier` {at}); hush runs round the bowl; all look to the box; the emperor leans, stands up, comes forward on his step before the dark cloth and stands there before the answer |
+| answer | 13.3 | his whole body says it, the words come 1 s later: right arm straight out to the side with an open hand = let go; he turns his back, goes and sits = refused (S). Lasts 2.8 |
+| mercy | 16 | referee lifts the staff, the beaten man breathes out, gets up, is helped, goes |
+| refusal, offer, order, blow, dead | 16 | hush; he offers his neck; the winner is told; one thrust, or he stands still; the body; it stays quiet, then a low sound; carried off on a bier |
 | palm | | palm and money are handed over; helmet stays on. The men with them set out during `house`, so nobody waits |
 | lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). At most 40 s |
 | way, gate | | out through the gate into the dark passage, noise falls behind; `curtain` |

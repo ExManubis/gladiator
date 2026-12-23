@@ -38,6 +38,7 @@ export const RULES = {
 };
 const REF = { r: [2.9, 3.3], safe: 1.75, walk: 1.1, run: 2.9 }; // S  where referees stand and how fast they give way
 export const BOX = [0, 9, -30];                         // the emperor's box, north, at the middle of the long side
+export const CRIER = [-5.77, 4.18, -25.67];                 // S  m  the mouth of the crier, on the landing beside the box (R, Suetonius, Domitian 13.1: a crier bids the house be silent, at another contest)
 export const BLOW = { reach: 0.1, near: 0.05, most: 5, sure: 5, press: 1.1 }; // S  the death blow: metres and seconds within which he takes his place; from how far off the player's order is carried out; metres a second. reach: how much nearer he stands than the recorded man
 export const LAND = 1; // seconds of all/takeblow at which the body meets the sand
 const EXTRA = { fall: ['all/lie', 'people/walk', 'all/fall'] }; // clips that no pose of arena_man.js names
