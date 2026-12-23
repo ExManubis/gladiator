@@ -19,3 +19,6 @@ export const CONTROLS = [
   { action: 'yield', keys: ['KeyY'], pad: 'back', men: null, hold: true, title: 'Give in', text: 'Hold. You raise a finger, and the house decides.' },
   { action: 'pause', keys: ['Escape'], pad: 'start', men: null, title: 'Pause', text: '' },
 ];
+// The same with fingers (src/touch): what the screens say when document.documentElement.dataset.hand is 'touch'.
+const TOUCH = { look: 'Drag', move: 'Left thumb', cut: 'Cut, and swipe', gather: 'Hold Cut', thrust: 'Thrust', cover: 'Shield', ward: 'Ward', behind: 'Shield + Thrust', feint: 'Shield', shove: 'Shove', hook: 'Hook', net: 'Net', dash: 'Step', yield: 'Give in', pause: 'Pause' };
+for (const c of CONTROLS) c.touch = TOUCH[c.action] ?? '';

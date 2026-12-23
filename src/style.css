@@ -151,3 +151,24 @@ body:not(.walking) :is(#info,#cross,#hint),body:not(.walking.evidence) #legend,.
 .brief.large :is(.against,.how br){display:none}.large .teach svg{width:6.2rem;height:5.4rem}.large .teach svg:not([viewBox^="-100"]){height:3.8rem}.large .teach .signs.signs{gap:.6rem} /* the largest words: only what must be known */
 .choose .learn{font-size:2.8rem;font-weight:380;color:var(--rest);margin-left:4rem;align-self:center;outline:0;border-bottom:2px solid transparent;transition:color .3s}.choose .learn:is(:hover,:focus){color:var(--white)}.choose .learn:focus{border-color:var(--white)}.choose .learn.done:not(:hover,:focus){color:var(--off)}
 /* === end choose === */
+/* === career === */
+.career::before{background:linear-gradient(90deg,transparent 32%,rgb(8 7 6/.6) 45%,rgb(8 7 6/.84) 53%,rgb(8 7 6/.88))} /* small words stand before daylight here */
+.career .column{gap:calc(3.6rem/var(--text));top:calc((var(--head) - 7.6rem)/var(--text) - (var(--text) - 1)*26rem);bottom:8rem}.career .column>*{flex:none}.career .column.tight{gap:1.6rem}
+.career .title{gap:0 2.4rem}.career .head{font-size:calc(8.6rem/var(--text));text-wrap:balance}.career .beside{font-size:2.8rem;font-weight:360;color:var(--rest)}.career .title .marks{flex:0 0 100%;margin-top:1.4rem}
+.career .told{display:grid;gap:2rem}.career .tight .told{gap:1.2rem}.career .told:empty{display:none}.career .foe{font-size:2.8rem;font-weight:360;line-height:1.3}.career .foe b{font-size:calc(5.2rem - (var(--text) - 1)*6rem);font-weight:var(--big);line-height:1.15;margin-right:.6rem}.career .told .line,.career .about{text-wrap:pretty}.school .tight{gap:1.2rem}.school .tight .told{gap:.8rem}.school .tight .menu-list{position:absolute;bottom:-3.9rem} /* on the line of the keys */.school.career .told>.months{margin:-1.6rem 0 .6rem}.career .knows{color:var(--white);margin-top:.4rem}
+.career .months{display:flex;flex-wrap:wrap;gap:0 2.8rem;font-size:2.4rem;color:var(--rest)}.career .months .now{color:var(--white);font-weight:560}.career .months .gone{color:var(--off)}
+.career nav{display:grid;gap:1.2rem;justify-items:start}.career nav .words{font-size:3.4rem;font-weight:360;gap:.2rem 4rem}.career nav .menu-list{gap:.5rem}.career .menu-list .main{margin-bottom:.4rem}.career .words+.about+.menu-list button,.career .words+.menu-list button{font-size:2.8rem}.career .menu-list .apart{margin-top:1rem;font-size:2.8rem}.career .ask{margin-bottom:-.6rem}
+.career .list{list-style:none;display:grid;align-content:start;gap:.8rem 2rem;max-height:calc(40rem/var(--text));margin-left:-4rem;padding-left:4rem;overflow:auto;scrollbar-width:none;outline:0;position:relative;font-size:2.6rem;color:var(--rest)}.career .list:focus{color:var(--white)}.career .list li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center}.career .list b{font-weight:400;color:var(--white)}.career .list small{font-size:2.4rem}.career .list canvas{height:3rem!important}
+.career .list.more{mask-image:linear-gradient(#000 calc(100% - 5rem),rgb(0 0 0/.12))}
+.career .fights{grid-template-columns:auto auto auto auto 1fr auto}.career .men{grid-template-columns:auto 1fr auto;font-size:2.6rem;gap:.4rem 2rem}.career .men .marks{grid-column:1/-1;margin-bottom:1.4rem}.career .facts li{text-wrap:pretty;margin-bottom:.8rem}
+.career .plot{position:absolute;left:6vw;width:38vw;top:9vh;bottom:9vh;display:grid;place-items:center}.grave.career:not(.bare)::before{background:linear-gradient(90deg,rgb(8 7 6/.68) 40%,rgb(8 7 6/.86) 53%)}
+.career .plot .stone{display:block;width:38vw!important;height:82vh!important;object-fit:contain}
+.career .list:focus{background:linear-gradient(var(--white),var(--white)) .4rem 1.7rem/2.4rem 2px no-repeat} /* the same stroke as before a command; it stands still while the list moves */
+.career.next::before{animation:none} /* the shade stays from one screen to the next, only the words change */
+.career .menu-list .quiet{font-size:2.6rem;font-weight:360;color:var(--off)}.career .menu-list .quiet:is(:hover,:focus){color:var(--white)}.career .menu-list .plain{font-size:3.4rem}
+.even nav .menu-list{gap:1rem}.career.even .menu-list button{font-size:calc(4rem - (var(--text) - 1)*2.6rem);font-weight:var(--big);line-height:1.25;color:var(--white)}
+.career .title .over{flex:0 0 100%;margin-bottom:.8rem}
+.career.eve .column{top:calc((var(--head) - 11.6rem)/var(--text) - (var(--text) - 1)*26rem)}
+/* line by line: --at is set in src/career/screens.js */
+.career.slow>.column{animation:none}.career.slow :is(.plot,header,.told>*,nav){animation:come 1.4s var(--at,0s) ease both}.career.slow:not(.now) nav{pointer-events:none}.slow:is(.grave,.gift) :is(.plot,header,.told>*,nav){animation-duration:2.2s}
+/* === end career === */

@@ -19,6 +19,7 @@ import { arenaEnv } from './hero_env.js';
 import { loadMoves, useMoves } from './hero_moves.js';
 import { sunDirection } from './sun.js';
 import { sunRim } from './softlight.js';
+import { makePalms } from './ending/things.js';
 
 const HERO = 20;                          // metres within which the fine figure is drawn
 const BAND_BAY = 40, BAND_D = 1.75;       // S  the musicians stand at the foot of the wall under the emperor's box, on the side away from the sun
@@ -64,7 +65,7 @@ export async function addArena(ctx) {
   function basis(m) { const lx = Math.cos(m.yaw), lz = -Math.sin(m.yaw), k = lx * Z[0] + lz * Z[2]; X[0] = lx - Z[0] * k; X[1] = -Z[1] * k; X[2] = lz - Z[2] * k; const l = Math.hypot(X[0], X[1], X[2]) || 1; X[0] /= l; X[1] /= l; X[2] /= l; Y[0] = Z[1] * X[2] - Z[2] * X[1]; Y[1] = Z[2] * X[0] - Z[0] * X[2]; Y[2] = Z[0] * X[1] - Z[1] * X[0]; }
 
   // ---- what is heard, and what the feet do to the sand
-  let excite = 0.2, clock = 0, tell = 0; const sound = (n, x, y, z, o) => ctx.sound?.event(n, [x, y, z], o), crowd = (k, s, x, z) => ctx.crowd?.react?.(k, s, [x, SAND, z]), rand = (a, b) => a + Math.random() * (b - a);
+  let excite = 0.2, clock = 0, tell = 0; const sound = (n, x, y, z, o) => ctx.sound?.event(n, [x, y, z], o), crowd = (k, s, x, z) => ctx.ending?.part('house')?.leads || ctx.crowd?.react?.(k, s, [x, SAND, z]) /* in the ending src/ending/house.js leads the audience */, rand = (a, b) => a + Math.random() * (b - a);
   const kick = (x, z, vx, vz, n, size) => { for (let i = 0; i < n; i++) dust.puff(clock, x + rand(-0.08, 0.08), SAND + 0.03, z + rand(-0.08, 0.08), vx * rand(0.4, 1) + rand(-0.25, 0.25), vz * rand(0.4, 1) + rand(-0.25, 0.25), size * rand(0.7, 1.25), rand(0.12, 0.4)); };
   const spray = (x, z, vx, vz, n) => { for (let i = 0; i < n; i++) dust.throw(clock, x + rand(-0.07, 0.07), SAND + 0.02, z + rand(-0.07, 0.07), vx * rand(0.3, 1.1) + rand(-0.35, 0.35), rand(0.5, 1.7), vz * rand(0.3, 1.1) + rand(-0.35, 0.35), rand(0.0016, 0.0042)); }, later = [], soon = (t, f) => later.push([clock + t, f]);
   // side: 1 the left foot, -1 the right one. Where the pairs fight the ground is loose and a print loses its edge at once, so there it is laid as if it were a little old already.
@@ -124,9 +125,9 @@ export async function addArena(ctx) {
   const clear = (p, x, z, r) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = x + (dx / d) * r; p.z = z + (dz / d) * r; } };
   // out of a board the visitor goes the way it faces, not towards the man behind it
   const before = (p, m, r, dt) => { const c = m.shieldC, ex = p.x - c[0], ez = p.z - c[2], k = ex * ex + ez * ez - r * r; if (k >= 0) return; const ux = c[0] - m.x, uz = c[2] - m.z, l = Math.hypot(ux, uz) || 1, b = (ex * ux + ez * uz) / l, t = Math.min(5 * dt, Math.sqrt(b * b - k) - b); p.x += (ux / l) * t; p.z += (uz / l) * t; };
-  let palms = 0; function draw() {
-    const c = camera.position; palms = 0; soles.clear(); for (let i = 0; i < actors.length; i++) { const a = actors[i], m = a.man, on = m.shown || !!m.carried; if (a.on !== on) a.show(on); if (!on) continue; a.level?.(Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z)); a.draw(clock); if (a.hero && m.shown && Math.hypot(m.x - c.x, m.z - c.z) < 22) { a.root.updateMatrixWorld(true); stand(a); } if (m.palm && m.shown && palms < 3) inHand(m, THING.palm + palms++); }
-    for (let i = palms; i < 3; i++) props.hide(THING.palm + i); soles.done(); if (games.raker.shown) inHand(games.raker, THING.rake); band.draw(basis, X, Y, Z);
+  const things = makePalms(ctx); things.arena = true; all.add(things.root); let drawn = 0; function draw() {
+    const c = camera.position; soles.clear(); for (let i = 0; i < actors.length; i++) { const a = actors[i], m = a.man, on = m.shown || !!m.carried; if (a.on !== on) a.show(on); if (!on) continue; a.level?.(Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z)); a.draw(clock); if (a.hero && m.shown && Math.hypot(m.x - c.x, m.z - c.z) < 22) { a.root.updateMatrixWorld(true); stand(a); } }
+    things.draw(actors, Math.min(0.1, clock - drawn), ctx.fight?.bout); drawn = clock; soles.done(); if (games.raker.shown && !games.raker.empty) inHand(games.raker, THING.rake); else props.hide(THING.rake); band.draw(basis, X, Y, Z);
   }
   // Nothing to see from outside or below: everything rests.
   const away = () => { const c = camera.position, d = locate(c.x, c.z).d; return d < 6 || (c.y < SAND - 1.2 && d > ARENA - 1); };

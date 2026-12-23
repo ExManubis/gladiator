@@ -11,7 +11,7 @@
 import { clamp, wrap, rnd } from '../arena_man.js';
 import { GATES, inside } from '../arena_fight.js';
 import { order } from './fighter.js';
-import { partAt } from './contact.js';
+import { hang } from './ending.js';
 
 // Events, on(kind, who, data), data.say is for the screen: enter ready begin warn foul stop resume appeal hush clamour box verdict order blow spared end palm gone, and all of the fighters.
 // To read: state, stage ('order': the winner may strike once), favour, share (of the house for release), steers (the player moves his own body), dark, result, gone, fought.
@@ -35,14 +35,14 @@ export const RULES = {
   stroll: 22,                                   // S  seconds after which the player's body finds the way out by itself
 };
 const REF = { r: [2.9, 3.3], safe: 1.75, walk: 1.1, run: 2.9 }; // S  where referees stand and how fast they give way
-const BOX = [0, 9, -30];                         // the emperor's box, north, at the middle of the long side
-const BLOW = { reach: 0.1, near: 0.05, most: 5, sure: 5, press: 1.1 }; // S  the death blow: metres and seconds within which he takes his place; from how far off the player's order is carried out; metres a second. reach: how much nearer he stands than the recorded man
-const LAND = 1; // seconds of all/takeblow at which the body meets the sand
+export const BOX = [0, 9, -30];                         // the emperor's box, north, at the middle of the long side
+export const BLOW = { reach: 0.1, near: 0.05, most: 5, sure: 5, press: 1.1 }; // S  the death blow: metres and seconds within which he takes his place; from how far off the player's order is carried out; metres a second. reach: how much nearer he stands than the recorded man
+export const LAND = 1; // seconds of all/takeblow at which the body meets the sand
 const EXTRA = { fall: ['all/lie', 'people/walk', 'all/fall'] }; // clips that no pose of arena_man.js names
-const turn = (a, x, z) => Math.atan2(x - a.x, z - a.z), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const halt = (m) => { m.wantX = m.wantZ = 0; }, face = (m, x, z) => { m.wantYaw = turn(m, x, z); };
-const step = (m, x, z, top, gain = 2.4) => { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz), v = Math.min(top, d * gain); if (d < 0.05) return halt(m); m.wantX = (dx / d) * v; m.wantZ = (dz / d) * v; };
-const pose = (m, name, pace = 0.45) => m.setBase(m.fork && /^(lower|raise|threat|carry)$/.test(name) ? `${name}Fork` : name, pace);
+export const turn = (a, x, z) => Math.atan2(x - a.x, z - a.z), gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const halt = (m) => { m.wantX = m.wantZ = 0; }, face = (m, x, z) => { m.wantYaw = turn(m, x, z); };
+export const step = (m, x, z, top, gain = 2.4) => { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz), v = Math.min(top, d * gain); if (d < 0.05) return halt(m); m.wantX = (dx / d) * v; m.wantZ = (dz / d) * v; };
+export const pose = (m, name, pace = 0.45) => m.setBase(m.fork && /^(lower|raise|threat|carry)$/.test(name) ? `${name}Fork` : name, pace);
 
 // ---- a referee: he stands and looks on, takes a few steps when the fight turns, and is never in the way
 class Referee {
@@ -68,7 +68,7 @@ class Referee {
   }
   // to a place, eyes on a man
   go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5; if (d > 3.2) { m.walks = true; face(m, x, z); const k = clamp(1.1 - Math.abs(wrap(m.wantYaw - m.yaw))); m.wantX = Math.sin(m.yaw) * top * k; m.wantZ = Math.cos(m.yaw) * top * k; pose(m, 'staffwalk'); } else { m.walks = false; step(m, x, z, top); face(m, at.x, at.z); pose(m, d < 1.2 || look === 'stepIn' ? look : 'watch', 0.65); }
-    if (this.n || !/bar|stepIn|holdBack|resume/.test(look)) for (const { man: f } of this.bout.fighters) { const dx = m.x - f.x, dz = m.z - f.z, l = Math.hypot(dx, dz) || 0.01, v = (1.45 - l) * 5, out = (m.wantX * dx + m.wantZ * dz) / l; if (!f.shown || l > 1.45 || out > v) continue; const s = dx * m.wantZ - dz * m.wantX > 0 ? 1 : -1; m.wantX += (dx / l) * (v - out) - (dz / l) * s * 0.7; m.wantZ += (dz / l) * (v - out) + (dx / l) * s * 0.7; } // round a man, not through him
+    if (this.n || !/bar|stepIn|holdBack|holdArm|resume/.test(look)) for (const { man: f } of this.bout.fighters) { const dx = m.x - f.x, dz = m.z - f.z, l = Math.hypot(dx, dz) || 0.01, v = (1.45 - l) * 5, out = (m.wantX * dx + m.wantZ * dz) / l; if (!f.shown || l > 1.45 || out > v) continue; const s = dx * m.wantZ - dz * m.wantX > 0 ? 1 : -1; m.wantX += (dx / l) * (v - out) - (dz / l) * s * 0.7; m.wantZ += (dz / l) * (v - out) + (dx / l) * s * 0.7; } // round a man, not through him
     m.watch(at.x, 1.4, at.z); }
 }
 
@@ -103,7 +103,7 @@ export class Bout {
   name(i, big = true) { const [a, b] = this.fighters.map((f) => f.kind.name), s = a !== b ? `the ${this.fighters[i].kind.name}` : this.player !== null ? 'the other man' : `the ${i ? 'second' : 'first'} ${a}`; return big ? s[0].toUpperCase() + s.slice(1) : s; }
   text(i, you, he) { return this.you(i) ? you : he.replace('#', this.name(i)).replace('@', this.name(i, false)); }
   give(i, n) { const f = this.favour; f[i] = clamp(f[i] + (n > 0 ? n * RULES.gain * clamp((100 - f[i]) / 50, 0, 1) ** 1.6 : n * clamp((f[i] + 4) / 40, 0.05, 1)), 0, 100); }
-  get steers() { return this.player !== null && !this.sure && (this.loser !== this.player || (this.state === 'end' && this.result?.released)); } // does the player move his own body now?
+  get steers() { return this.player !== null && !this.sure && (this.loser !== this.player || (this.state === 'end' && !!this.out?.[this.player].walks)); } // does the player move his own body now?
   // the player's orders, with those taken out that mean nothing now
   steer(dt, i, mask = ['strike', 'bash']) { if (this.foul?.i === i && this.foul.t > this.t) mask = ['strike', 'bash', 'dash']; const f = this.fighters[i], o = f.order, was = mask.map((k) => o[k]); for (const k of mask) o[k] = false; f.before(dt); mask.forEach((k, n) => { o[k] = was[n]; }); }
   // the body of a man who only stands, walks or kneels
@@ -195,7 +195,7 @@ export class Bout {
 
   // ---- what the fighters tell. Every event is passed on
   event(kind, who, data = {}) {
-    const i = this.fighters.indexOf(who), j = 1 - i, L = this.log[i], by = data.by ? this.fighters.indexOf(data.by) : j; let say = data.say;
+    const i = this.fighters.indexOf(who), j = 1 - i, L = this.log[i], by = data.by ? this.fighters.indexOf(data.by) : j; let say = data.say; this.note(kind, i, by, data);
     if (this.state === 'fight') {
       const hurt = who.strength < 55; if (/block|parry|wound|armour|shove/.test(kind)) L.last = Math.min(L.last, RULES.stall * 0.5); // he is busy enough
       if (kind === 'drive') { L.last = L.idle = L.sat = 0; if (gap(who.man, who.foe.man) < 3) this.give(i, hurt ? 1.3 : 0.4); }
@@ -221,103 +221,9 @@ export class Bout {
     const j = 1 - i; this.loser = i; this.winner = j; this.how = how; const f = this.fighters[i], g = this.fighters[j], p = this.pair, B = f.man; for (const k of [0, 1]) this.drop(k); f.gaveUp = true; if (this.log[i].warned > 1) this.give(i, -6); this.go('appeal'); p.winner = g.man; p.beaten = B; p.wounded = f.strength < 22 || f.limp > 0.9; p.did = 0; p.home = null;
     if (how === 'beaten' && B.kit?.moves.dropKnee) { this.sunk = true; B.play('dropKnee', 1.1); pose(B, 'downGuard'); } const u = turn(g.man, B.x, B.z); B.vx += Math.sin(u) * 0.5; B.vz += Math.cos(u) * 0.5; this.sound('down', B); this.tell('appeal', i, how === 'gave in' ? this.text(i, 'You give in. The referee is between you.', '# gives in. The referee holds the winner back.') : how === 'would not fight' ? this.text(i, 'The referee ends it. You would not fight.', 'The referee ends it. # would not fight.') : this.text(i, 'You can do no more. You go down on your knee.', '# goes down. Hold your hand.'.replace(' Hold your hand.', this.player === j ? ' Hold your hand.' : '')), { how });
   }
-  // Both stop, standing. The house has asked for it, or they gave in at the same moment, or it has lasted too long.
-  both(why) { this.go('appeal'); this.draw = true; this.how = why; this.loser = this.winner = null; const p = this.pair; p.did = 0; p.home = null; p.wounded = false; p.winner = this.fighters[0].man; p.beaten = this.fighters[1].man; for (const k of [0, 1]) this.drop(k); this.share = 1; this.tell('appeal', null, why === 'together' ? 'Both men raise a finger at the same moment.' : why === 'time' ? 'The referee stops the fight. Neither has won.' : 'The house shouts for both men. The referee stops the fight.', { how: why, draw: true }); this.sound('clamour', null, 1); }
-  // how much of the house wants him to live: 0 to 1
-  // A long fight and wounds move the house; a man who gives in before he has fought has only the usual mercy to hope for.
-  judge(i) { const f = this.fighters[i], long = Math.min(1, this.fought / 100) * 7, hurt = f.strength < 50 ? RULES.pity : 0, early = this.how === 'gave in' && this.fought < RULES.early[0] ? RULES.early[1] : 0; return 1 / (1 + Math.exp(-(this.favour[i] + long + hurt + early + rnd(-24, 24) - RULES.liked) / 8)); }
-
-  appeal(dt) {
-    if (this.draw) return this.standing(dt); const i = this.loser, B = this.kneel(dt), s = this.s; this.waits(dt);
-    if (this.cue('down', this.sunk ? 1 : 0.3)) { if (this.sunk) this.settle(B, 'kneel'); else pose(B, 'kneel', 0.55); B.nod = 12; } if (this.cue('shield', 1.1)) { if (B.hasShield && B.modeL === 1) B.release(1); else if (B.fork) { B.net = 1; B.left(0); } pose(B, B.names?.kneelBare ? 'kneelBare' : 'kneel', 0.3); }
-    if (this.cue('finger', 2)) { pose(B, 'appeal'); B.finger = true; B.nod = 0; this.sound('appeal', B); this.sound('hush', B, 0.8); this.tell('hush', i, this.text(i, 'You raise a finger. It is not yours to decide now.', '# raises a finger. He asks to be let go.')); } if (this.cue('arm', 3.2) && B.modeR && (B.fork || rnd() < 0.5)) B.release(0); // A  images show both: the sword laid down, or still in his lowered hand
-    if (this.cue('shout', 4.4)) { this.share = this.judge(i); const yes = this.share > 0.5; this.sound(yes ? 'mitte' : 'against', B, 0.5 + Math.abs(this.share - 0.5)); this.tell('clamour', i, this.shout(i), { share: this.share, release: yes }); }
-    if (this.cue('box', 6.6)) { this.tell('box', i, 'All look to the box of the emperor.'); this.sound('hush', B, 0.6); } this.guardLoser(0.62, s); if (s > 9) { this.decide(i); this.go('verdict'); this.announce(); }
-  }
-  // what they shout, and why
-  shout(i) {
-    const him = this.loser === this.player ? 'you' : 'him', n = this.share, w = this.how === 'would not fight' ? 'would not fight' : this.fought < RULES.early[0] ? 'early' : ''; if (n > 0.85) return 'The whole house shouts: let him go.'; if (n > 0.5) return w === 'early' ? 'It was short. Most of the house shouts all the same: let him go.' : 'Most of the house shouts: let him go.';
-    if (w) return w === 'early' ? `The house has seen no fight. It shouts against ${him}.` : 'The house shouts against a man who would not fight.'; return n < 0.2 ? `The house shouts against ${him}.` : `The house is divided. More shout against ${him}.`;
-  }
-  decide(i) { const yes = this.share > 0.5, follows = rnd() < RULES.house + 0.1 * Math.abs(this.share - 0.5), own = RULES.mercy - (this.fighters[i].man.kind === 'thraex' ? 0.12 : 0); this.released = follows ? yes : rnd() < own; this.with = this.released === yes; } // Domitian cared little for a thraex (Suetonius, Domitian 10): S as a number
-  announce() {
-    const i = this.loser, r = this.released; if (r) { this.sound('release', this.fighters[i].man); this.tell('verdict', i, this.with ? this.text(i, 'The emperor opens his hand. You are released.', 'The emperor opens his hand. # is released.') : this.text(i, 'The emperor lets you go, against the house.', 'The emperor lets @ go, against the house.'), { released: true }); }
-    else { this.sound('hush', this.fighters[i].man, 1); this.tell('verdict', i, this.with ? this.text(i, 'The emperor refuses. You will not be released.', 'The emperor refuses. # will not be released.') : 'The house asks for release. The emperor refuses.', { released: false }); }
-  }
-  // from the knee he is on into another pose of a kneeling man, without getting up in between
-  settle(m, name) { pose(m, name); if (!m.meaning) return; m.was = m.base; m.was2 = m.meaning(); m.intro = null; m.idle(0.3); }
-  // the beaten man on his knee, the winner a few steps off
-  kneel(dt) { const i = this.loser, B = this.body(i, dt), A = this.fighters[1 - i].man; B.accel = 4; halt(B); if (this.s < 3 && this.state === 'appeal') { face(B, A.x, A.z); B.watch(A.head[0], A.head[1], A.head[2]); } else B.watch(...BOX); return B; }
-  waits(dt, far = 2.7) {
-    const j = this.winner, f = this.fighters[j], A = f.man, B = this.fighters[1 - j].man; if (this.you(j)) { this.steer(dt, j, []); this.part(RULES.near, 1.1); halt(B); return A; }
-    this.body(j, dt); if (this.state === 'appeal') { if (this.cue('threat', 0.4)) pose(A, 'threat'); if (this.cue('lower', 3)) pose(A, 'lower', 0.3); } face(A, B.x, B.z); const d = gap(A, B), v = clamp((d - far) * 1.6, -1, 0.7); A.wantX = Math.abs(v) > 0.1 ? ((B.x - A.x) / d) * v : 0; A.wantZ = Math.abs(v) > 0.1 ? ((B.z - A.z) / d) * v : 0; if (this.s < 5 && this.state === 'appeal') A.watch(B.head[0], B.head[1], B.head[2]); else A.watch(...BOX); return A;
-  }
-  guardLoser(share) { const s = this.s; this.between(this.winner, this.loser, s < 1.3 ? 'stepIn' : s < 6.5 && this.state === 'appeal' ? 'holdBack' : 'bar', s < 1.4 ? 0.8 : 0.5, share); }
-  // a draw: both stand, weapons down
-  standing(dt) {
-    this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i, []); else { const m = this.body(i, dt), o = this.fighters[1 - i].man, d = gap(m, o); halt(m); if (d < 2.7) { m.wantX = ((m.x - o.x) / d) * 0.6; m.wantZ = ((m.z - o.z) / d) * 0.6; } if (this.s < 2.5) { face(m, o.x, o.z); m.watch(o.head[0], o.head[1], o.head[2]); } else { m.wantYaw = Math.PI + (i ? 0.35 : -0.35); m.watch(...BOX); } } f.gaveUp = false; }); this.part(RULES.near, 1); const men = this.fighters.map((f) => f.man);
-    if (this.cue('low', 0.8)) men.forEach((m, i) => { if (!this.you(i)) pose(m, 'lower', 0.35); }); if (this.cue('call', 2.6)) { this.sound('mitte'); this.tell('clamour', null, 'The house calls for both to be released.', { share: 1, release: true, draw: true }); } this.between(0, 1, this.s < 5 ? 'bar' : 'watch', this.s < 5 ? 0.4 : 1.6); if (this.s < 8.5) return;
-    if (this.how === 'house' && !this.asked && rnd() < 0.4) { this.asked = this.fought + rnd(25, 45); this.draw = false; this.go('pause'); this.why = 'refused'; this.long = 3.2; for (const m of men) m.guard(0.6); return this.tell('verdict', null, 'The emperor holds to the rule: until one raises a finger. Fight on.', { released: null, draw: true }); }
-    this.released = true; this.go('verdict'); this.sound('release'); this.tell('verdict', null, 'Both are released standing. Neither is beaten.', { released: true, draw: true });
-  }
-
-  verdict(dt) {
-    if (this.draw) { this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i); else { const m = this.body(i, dt); halt(m); if (this.cue(`raise${i}`, 1 + 0.4 * i)) pose(m, 'raise', 0.35); } }); this.between(0, 1, 'show', 1.7); if (this.s > 4.5) this.finish('draw'); return; }
-    if (!this.released || this.stage) return this.refused(dt); const B = this.kneel(dt), i = this.loser; this.waits(dt, 3.2); this.guardLoser(0.72); if (this.s > 1) { const r = this.refs[0]; r.go(...this.beside(B, 1.35, r), B, 'show', 1.4); }
-    if (this.cue('thanks', 1)) { B.finger = false; pose(B, B.names?.kneelBare ? 'kneelBare' : 'kneel', 0.35); } if (this.cue('up', 2.4) && B.modeR) B.release(0); if (this.cue('rise', 2.6)) pose(B, this.pair.wounded ? 'hurt' : 'tired', 0.3); if (this.s > 4.6) this.finish(this.how);
-  }
-  beside(m, d, r) { const A = this.fighters[this.winner].man, u = turn(m, A.x, A.z), s = (r.m.x - m.x) * Math.cos(u) - (r.m.z - m.z) * Math.sin(u) > 0 ? 1 : -1; return [m.x + Math.cos(u) * d * s, m.z - Math.sin(u) * d * s]; }
-  // Release is refused. Short and without show: he kneels, offers his neck, one thrust. The winner may stand still instead.
-  refused(dt) {
-    const i = this.loser, j = this.winner, f = this.fighters[j], A = f.man, B = this.body(i, dt), mine = this.you(j); halt(B); face(B, A.x, A.z); B.watch(A.x, 0.4, A.z); this.refs.forEach((r) => r.go(...this.beside(B, r.n ? 2.6 : 2.1, r), B, 'watch', 1.6)); if (this.cue('still', 0.6)) { if (B.modeR) B.release(0); B.finger = false; pose(B, B.names?.kneelBare ? 'kneelBare' : 'kneel', 0.35); B.nod = 26; }
-    if (this.stage === '') { this.waits(dt, 1.9); if (this.s < 2.6) return; this.stage = 'order'; this.since = this.s; this.pressed = true; /* a button that is still down from before is no order */ this.fighters[i].gaveUp = false; /* or no blade would meet him */ if (!mine) A.guard(0.5); return this.tell('order', j, this.text(j, 'Strike once, or stand still and lower your sword.', 'The referee steps aside.')); }
-    let t = this.s - this.since; if (this.stage === 'order') {
-      if (mine && !this.sure) { const d = gap(A, B), u = Math.abs(wrap(turn(A, B.x, B.z) - A.yaw)); if (f.order.strike && !this.pressed && d < BLOW.sure && u < 1) { this.sure = true; this.since = this.s; t = 0; } this.pressed = f.order.strike; if (!this.sure) { this.steer(dt, j, ['strike', 'bash']); this.part(1.2, 0.8); halt(B); if (t > RULES.wait) this.spare(); return; } }
-      return this.strikes(dt, j, A, B, mine ? t : t - 1.4);
-    }
-    if (mine && !(this.sure && this.s < this.fell + 1.6)) { this.sure = false; this.steer(dt, j); } else { this.body(j, dt); halt(A); const d = gap(A, B); if (this.stage === 'dead' && this.s > this.fell + 0.45 && d < 1.9) { A.wantX = ((A.x - B.x) / d) * 0.7; A.wantZ = ((A.z - B.z) / d) * 0.7; } if (!A.act) face(A, B.x, B.z); } if (this.stage === 'dead') { if (B.kit?.moves.takeblow) { if (this.cue('take', this.fell)) { B.nod = 0; B.look = null; if (B.modeL) B.release(1); B.play('takeblow', 1); pose(B, 'dead'); } if (this.cue('fall', this.fell + LAND)) { this.tell('fall', this.loser, null, { back: 0 }); this.sound('down', B, 0.4); } }
-      else if (this.cue('fall', this.fell + 0.35)) { this.tell('fall', this.loser, null, { back: 1 }); pose(B, 'fall', 0.5); B.look = null; B.nod = 0; this.sound('down', B, 0.4); } if (this.cue('sword', this.fell + 1.9) && !mine) pose(A, 'lower', 0.3); if (this.s > this.fell + 5) this.finish('killed'); } else if (this.s > this.fell + 4) this.finish('spared');
-  }
-  // One blow that does not miss: he takes his place before the kneeling man, sets the point and drives it down. For the player too, once he has given the order: nobody should have to aim at a man who offers his neck.
-  strikes(dt, j, A, B, t) {
-    const D = A.kit.moves.deathblow, N = this.neck ??= [0, 0, 0]; partAt(B, 'neck', N); this.body(j, dt); if (A.modeL === 1) { A.lean[21] = 0.34; A.lean[22] = -0.3; } /* no need of the shield now, and he has to see */ if (t < 0) { halt(A); face(A, N[0], N[2]); return; } const m = A.act;
-    if (!D) { halt(A); if (t > 1) this.blow({ what: 'neck', at: [...N], u: 0, v: 0 }); return; }
-    if (m !== D) { const dx = A.x - N[0], dz = A.z - N[2], l = Math.hypot(dx, dz) || 1, [mx, , mz] = this.fighters[j].ends('deathblow'), ux = dx / l, uz = dz / l, x = N[0] + ux * (mz - BLOW.reach) + uz * mx, z = N[2] + uz * (mz - BLOW.reach) - ux * mx, off = Math.hypot(x - A.x, z - A.z); this.fighters[j].end(0); face(A, N[0], N[2]); if (A.wantYaw !== undefined) A.watch(...N); step(A, x, z, BLOW.press, 3); if ((off < BLOW.near && Math.abs(wrap(A.wantYaw - A.yaw)) < 0.08) || t > BLOW.most) { A.stop = null; A.guard(0.3); A.play('deathblow', 1); } return; }
-    halt(A); A.wantYaw = A.yaw; A.watch(...N); if (A.t > D.hit - 0.14) A.steer(N[0], N[1], N[2], Math.min(1, dt * 25)); if (A.t >= D.hit) { A.struck = true; this.off = Math.hypot(A.tip[0] - N[0], A.tip[1] - N[1], A.tip[2] - N[2]); this.blow({ what: 'neck', at: [...N], u: 0, v: 0 }); }
-  }
-  blow(h) { const j = this.winner; this.fighters[this.loser].gaveUp = true; this.stage = 'dead'; this.fell = this.s; this.dark = this.you(this.loser); this.released = false; this.sound('hush', this.fighters[this.loser].man, 1); this.tell('blow', this.loser, this.text(this.loser, 'You offer your neck. It is quick.', 'One thrust. It is over.'), { ...h, by: this.fighters[j], dark: this.dark }); }
-  spare() { const i = this.loser; this.fighters[i].gaveUp = true; const B = this.fighters[i].man; this.stage = 'spared'; this.fell = this.s; this.released = true; pose(B, 'tired', 0.3); B.nod = 0; this.sound('mitte', B, 0.7); this.tell('spared', this.winner, 'You do not strike. The referee lifts his staff, and the man is led away alive.'); } // S  no text tells of this
-
-  finish(how) {
-    const p = this.pair, w = this.world, palm = this.draw ? [0, 1].filter((i) => this.log[i].foul < 2) : this.log[this.winner].foul < 2 ? [this.winner] : []; this.result = { winner: this.draw ? null : this.winner, loser: this.draw ? null : this.loser, how, released: this.released, draw: !!this.draw, palm: palm.slice(), fought: this.fought, favour: this.favour.slice(), share: this.share };
-    this.go('end'); this.palms = palm; this.freed = this.s; p.set('leave'); p.home = this.fighters[this.loser ?? 1].man.x < 0 ? 0 : 1; this.out = [0, 1].map(() => ({ t: 0, did: 0 })); if (this.draw && this.fighters[1].man.modeR) { const m = this.fighters[1].man; if (!this.you(1)) pose(m, 'lower', 0.35); m.release(0); this.out[1].did = 1; }
-    const win = this.fighters[this.winner ?? 0].man, B = this.fighters[this.loser ?? 1].man; p.winner = win; p.beaten = B; if (how === 'killed') p.wounded = false; w.collect(p); if (!palm.length) w.bearer.job = null;
-    this.tell('end', this.winner ?? null, this.draw ? 'A draw. Both go out with honour.' : !palm.length ? this.text(this.winner, 'You have won, but there is no palm for you.', '# has won, but gets no palm.') : this.you(this.winner) ? 'You have won. A palm is brought to you.' : this.you(this.loser) ? (this.released ? 'You have lost, and you live. Walk to the gate.' : 'You have lost.') : `${this.name(this.winner)} has won.`, { result: this.result });
-  }
-
-  // ---- the way out
-  after(dt) {
-    const men = this.fighters.map((f) => f.man); if (this.gone) return;
-    men.forEach((m, i) => { if (!m.shown) return; if (i === this.loser && !this.released) { this.body(i, dt); halt(m); return; } if (i === this.loser) this.leave(dt, m, i, this.pair.home, 0); else this.winnerGoes(dt, m, i); }); this.lead(dt, men);
-    if (men.every((m, i) => !m.shown || (i === this.loser && !this.released)) || this.s > 170) { this.gone = true; this.tell('gone', null, null, { result: this.result }); }
-  }
-  leave(dt, m, i, g, wait) {
-    const o = this.out[i], p = this.pair, G = GATES[g]; o.t += dt; const mine = this.you(i) && !o.auto; if (mine) { this.steer(dt, i, ['strike', 'bash', 'dash']); m.walks = true; if (Math.hypot(m.x - G.in[0], m.z - G.in[1]) < 5 || o.t > RULES.stroll + wait) { o.auto = true; pose(m, m.palm ? 'palm' : p.wounded && i === this.loser ? 'hurt' : 'tired'); } return; }
-    this.body(i, dt); if (i === this.loser && p.wounded && !this.world.helped(p) && o.t < 26 && this.world.porter.job?.pair === p) { halt(m); return; } m.walks = true; m.look = null; p.away(m, g, i === this.loser ? (p.wounded ? 0.62 : 1.1) : 1.2);
-  }
-  winnerGoes(dt, m, i) {
-    const o = this.out[i], w = this.world, k = w.bearer, due = this.palms.includes(i), g = this.draw ? i : 1 - this.pair.home; if (due && !m.palm) { // he waits for his palm
-      o.t += dt; if (this.draw && i === 1) { if (this.fighters[0].man.palm && !k.job && !o.sent) { if (!k.holds) { o.sent = true; k.palm = true; k.job = { pair: this.pair, man: m, stage: 0, t: 0 }; } else if (o.t > 70) m.palm = true; } } if (o.t > 95) m.palm = true;
-      if (this.you(i)) this.steer(dt, i, ['strike', 'bash', 'dash']); else { this.body(i, dt); halt(m); if (k.job?.man === m && gap(k, m) < 4) { face(m, k.x, k.z); m.watch(k.head[0], k.head[1], k.head[2]); if (!o.near) { o.near = true; pose(m, 'lower', 0.35); m.nod = 0; } } else { m.wantYaw = turn(m, BOX[0], BOX[2]) + 0.8 * Math.sin(o.t * 0.35); m.watch(...BOX); if (o.did === 0 && o.t > 1) { o.did = 1; pose(m, 'raise', 0.35); } } } if (m.palm) o.t = 0; return;
-    }
-    if (!o.has) { o.has = true; o.t = 0; if (due) { if (!m.modeR) m.modeR = 1; this.sound('palm', m); this.tell('palm', i, this.text(i, 'You have the palm. The house shouts your name.', '# has the palm.')); } } o.t += dt; if (this.you(i)) { o.t -= dt; return this.leave(dt, m, i, g, 8); }
-    if (due && o.t < 5.5) { this.body(i, dt); halt(m); pose(m, 'raise', 0.4); m.wantYaw = turn(m, BOX[0], BOX[2]) + 0.8 * Math.sin(o.t * 0.6); return; } if (!o.off) { o.off = true; pose(m, due ? 'palm' : 'carry', 0.4); } o.t -= dt; this.leave(dt, m, i, g, 0);
-  }
-  lead(dt, men) { // the referees go to their old places, clear of everybody
-    this.refs.forEach((r) => { const x = this.mark[0][0] + RULES.marks / 2, z = this.mark[0][1] + (r.n ? -3.4 : 3.2), at = men.find((m) => m.shown) ?? { x, z }; const near = men.some((m) => m.shown && Math.hypot(m.x - x, m.z - z) < 1.6); if (this.s < 1.5 || near) { halt(r.m); r.m.walks = false; pose(r.m, 'watch'); face(r.m, at.x, at.z); } else r.go(x, z, at, 'watch', 1.1); });
-  }
   // Gives everything back. Call it in any state; both men leave the picture if they are still on the sand.
   end() {
-    const p = this.pair; if (p.held !== this.held) return; p.held = null; delete this.world.rake; for (const f of this.fighters) { delete f.struck; delete f.shoved; f.on = null; f.free(); f.gaveUp = false; f.man.finger = false; f.man.nod = 0; f.man.palm = false; f.man.shown = false; f.man.cancel?.(); } this.clear(p, []); Object.assign(p, this.saved); p.again = undefined; if (this.other) { delete this.other.referee; this.other.again = undefined; this.other.ref.pair = this.other; }
+    const p = this.pair; if (p.held !== this.held) return; p.held = null; this.staff?.end(); delete this.world.rake; for (const f of this.fighters) { delete f.struck; delete f.shoved; f.on = null; f.free(); f.gaveUp = false; f.man.finger = false; f.man.nod = 0; f.man.palm = false; f.man.shown = false; f.man.cancel?.(); } this.clear(p, []); Object.assign(p, this.saved); p.again = undefined; if (this.other) { delete this.other.referee; this.other.again = undefined; this.other.ref.pair = this.other; }
   }
 }
+hang(Bout); // the ending: from the word of the referee to the way out

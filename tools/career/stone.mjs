@@ -1,0 +1,15 @@
+// Pictures of the gravestone, and the time it takes. PORT=5253 node tools/career/stone.mjs out-dir [DPR=2] [W=900] [PLAIN=1: without the picture of the stone]
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { NAMES, ORIGINS } from '../../src/career/life.js';
+const E = process.env, dir = process.argv[2] ?? '/tmp/stone', W = +(E.W ?? 900), dpr = +(E.DPR ?? 1); mkdirSync(dir, { recursive: true });
+const MEN = [
+  { name: 'Hilarus', kind: 'murmillo', from: 'Syrian', fights: 14, wins: 9, released: 3, drawn: 1, years: 29, by: 'partner', partner: 'Iucunda', child: true },
+  { name: 'Scylax', kind: 'thraex', from: 'Sarmatian', fights: 1, wins: 0, released: 0, drawn: 0, years: 22, by: 'comrades' },
+  { name: 'Diadumenus', kind: 'retiarius', from: 'Roman', fights: 8, wins: 4, released: 3, drawn: 0, years: 24, by: 'admirers' }];
+const br = await chromium.launch({ executablePath: E.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] }), p = await br.newPage({ viewport: { width: W + 40, height: Math.round(W * 4 / 3) + 40 }, deviceScaleFactor: dpr }); let bad = 0; const say = (t) => { bad++; console.log('FAIL', t); }; p.on('pageerror', (e) => say(e.message)); if (E.PLAIN) await p.route('**/travertine.jpg', (r) => r.abort());
+await p.goto(`http://localhost:${E.PORT ?? 5253}/tools/ui/bench.html?screen=title`); await p.waitForTimeout(500);
+const lost = await p.evaluate(async ([names, homes]) => { const M = await import('/src/career/stone.js'), out = []; for (const n of names) { if (M.dative(n) === n) out.push(`${n} has no dative`); for (const from of homes) for (const kind of ['murmillo', 'thraex', 'secutor', 'retiarius']) for (const by of ['partner', 'comrades', 'admirers']) { const w = M.words({ name: n, kind, from, fights: 9, wins: 4, released: 4, drawn: 1, years: 29, by, partner: 'Iucunda' }).map((l) => l[0]).join(' '); for (const c of w) if (!M.LETTERS[c]) out.push(`${n}: no letter ${c}`); } } for (const [n, s] of [[4, 'IIII'], [9, 'VIIII'], [14, 'XIIII'], [29, 'XXVIIII'], [40, 'XXXX']]) if (M.numeral(n) !== s) out.push(`${n} is ${M.numeral(n)}`); return out; }, [NAMES, Object.values(ORIGINS).flatMap((o) => o.from)]); lost.forEach(say);
+for (const [i, m] of MEN.entries()) {
+  const r = await p.evaluate(async ([m, W]) => { const M = await import('/src/career/stone.js'); document.body.replaceChildren(); document.body.style.cssText = 'margin:0;padding:20px;background:#4a4034'; const go = async () => { const c = M.slab(m, { width: W }); await c.ready; const t = performance.now(); c.getContext('2d').getImageData(0, 0, 1, 1); return [c, +c.dataset.ms, performance.now() - t]; }; const [c, first, raster] = await go(); document.body.append(c); return { first, raster: Math.round(raster), again: (await go())[1], size: `${c.width}x${c.height}`, label: c.getAttribute('aria-label'), words: M.words(m).map((l) => l[0]).join(' / ') }; }, [m, W]);
+  console.log(m.name, JSON.stringify(r)); await p.screenshot({ path: `${dir}/${i + 1}-${m.name.toLowerCase()}.png` });
+}
+console.log(bad ? `${bad} faults` : 'ok'); await br.close(); process.exit(bad ? 1 : 0);

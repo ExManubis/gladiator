@@ -1,0 +1,43 @@
+# The ending: from the last blow to the last picture
+
+Goal: the level of the best and most expensive games, and historically exact. About AD 95, Domitian in his box. Letters: A attested, R reconstructed, S assumed.
+
+## Ideas that everything serves
+1. **One man's life hangs in the air, and 40,000 people decide aloud.** The house is the main actor. You see its mind before the emperor moves: cloths wave for him, or few do.
+2. **Never out of his own eyes.** No outside camera, no black bars. On his knee the player sees shins, a sword point, a staff, and far up the box. The look may be drawn somewhere when the mouse rests; the player can always look elsewhere.
+3. **Silence is the loudest sound.** Noise, then hush for the box, then the answer, then the release of it.
+4. **Weight and fatigue.** Nobody is quick now. Breath, blood, trembling, sand on the knees.
+5. **No show of cruelty.** The blow is one thrust, short, unavoidable to feel, not enjoyed.
+6. Never: thumbs, morituri, hooks, Charun, titles of referees, triumphal music.
+7. **Quick for who wants it.** After the answer Enter or pad A brings the end. No waiting without something happening.
+
+## Beats (`bout.beat`, event `beat` {name}); seconds are a first guess (S)
+| beat | from | what |
+|---|---|---|
+| fall | 0 | the blow that ends it, time slows for a moment, he goes to his knee; the house roars |
+| appeal | 1.3 | the referee comes between and takes the winner's arm; shield down, finger up |
+| house | 5 | it shouts: cloths wave, by share; two parties shout against each other when it is divided |
+| box | 9.5 | hush runs round the bowl; all look to the box; the emperor waits, looks round the house, leans, stands |
+| answer | 13 | his hand: open and forward = let go; drawn back, he turns away and sits = refused (S) |
+| mercy | 14.5 | referee lifts the staff, the beaten man breathes out, gets up, is helped, goes |
+| refusal, offer, order, blow, dead | 14.5 | hush; he offers his neck; the winner is told; one thrust, or he stands still; the body; it stays quiet, then a low sound; carried off on a bier |
+| palm | | palm and money are handed over; helmet stays on. The men with them set out during `house`, so nobody waits |
+| lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). At most 40 s |
+| way, gate | | out through the gate into the dark passage, noise falls behind; `curtain` |
+The beaten player who is let go: helped up, walks to the other gate, some clap, some do not look. The killed player: sees the sand, the feet, the shadow of the blade; it goes dark; `curtain` 3 s later. A draw: both raise the hand, two palms, both go.
+
+## Parts
+| file | what | runs in node |
+|---|---|---|
+| src/fight/ending.js | the course: who does what and when, men, referees, attendants, result | yes |
+| src/ending/index.js | joins the listeners; hooks in play.js | |
+| src/ending/eyes.js | camera and look of the player in the ending | |
+| src/ending/box.js | the emperor and his box: figure, gestures `ctx.ending.part('box').act('wait' 'look' 'stand' 'grant' 'refuse' 'sit')`, `.at` [x,y,z] of his head | |
+| src/ending/house.js | what the audience does: reactions of ctx.crowd, waving cloths by `bout.share`, answer to the lap | |
+| src/ending/things.js | palm, purse, crown, wooden sword in hands; the bier and the man on it | |
+| src/ending/voices.js | sound of the ending, through ctx.sound only | |
+| tools/hero/moves_end.py, assets/hero/end.bin, end.json | movements for it | |
+| tools/ending/film.mjs | pictures of every ending: his eyes and an onlooker | |
+
+## Movements that the course may ask for (`all/...` for every man; always check `man.M.clips[name]`, fall back to what exists today)
+`all/breathe` loop: on one knee, head down, spent. `all/pleaHigh` loop: finger raised, looks up to the box. `all/relief` once: told he may live, sinks, breathes out. `all/helped` once: gets up from the knee with help at his left arm. `all/offer` once and `all/offerHold` loop: upright on both knees, chin up or head bent to give the neck, hands low or behind. `all/collapse` once, `all/collapse2` once: other ways to fall dead than takeblow, ends lying; `all/lieback`, `all/lieside` poses. `<kind>/deathblow2` once: a second form of the thrust, down behind the collar bone. `all/takeThing` once: right or left hand goes out and takes something (field `meet`: moment). `all/palmHigh` loop, `all/palmWalk` loop, `all/palmRun` loop: palm raised in the free hand. `all/salute` once: arm raised to the box. `referee/grant` once: staff lifted, other hand up. `referee/holdArm` loop: hand on the winner's arm. `staff/bierFront`, `staff/bierBack` loops standing and walking (`...Walk`): two men carry a bier, hands at hip height. `staff/lift` once: both stoop and take the poles. `staff/offerThing` loop: holds out a tray or bag. `box/sit` `box/look` `box/lean` loops, `box/rise` `box/grant` `box/refuse` `box/down` once.
