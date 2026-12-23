@@ -39,21 +39,33 @@ export async function getBitmap(path, options = {}) { return createImageBitmap(a
 export async function prefetch() { if (!PACKED) return; try { index ??= await (index_ ??= download('assets/index.json').then((b) => b.text()).then(JSON.parse)); progress.total = index['']?.total ?? 0; for (const a of index['']?.first ?? []) archive(a).catch(() => {}); } catch { /* the first file that is asked for tells what is wrong */ } }
 
 const free = []; // pictures whose copy in ordinary memory can go once the graphics card has them
+// Unpacked pictures are large: 90 MB for one of 4096 x 4096. So only a few are unpacked at a time, and each goes to the graphics card at once and is closed.
+// All of them together took 1.4 GB while the page loaded, and phones end a page for that.
+//   sendWith(fn)   main.js, once the renderer is there: fn(texture) sends it to the graphics card
+//   texture.hold   somebody still reads the picture: it is sent, and closed when letGo(texture) is called
+let send = null; const ATONCE = 2, queue = []; let busy = 0; export const sent = { bytes: 0, pictures: 0 };
+export const sendWith = (fn) => { send = fn; };
+const turn = () => { while (busy < ATONCE && queue.length) { busy++; queue.shift()(); } }, myTurn = () => new Promise((r) => { queue.push(r); turn(); }), next = () => { busy--; turn(); };
+function closeUp(t) { const b = t.image; if (!b?.close || t.keep || t.hold) return; const size = { width: b.width, height: b.height }; b.close(); t.source.data = size; const i = free.indexOf(t); if (i >= 0) free.splice(i, 1); }
+function hand(t) { if (!send || t.keep || !t.image) return; try { send(t); sent.pictures++; sent.bytes += t.image.width * t.image.height * 16 / 3; } catch (e) { console.warn('Not sent early:', t.name, e?.message); return; } t.sent = true; closeUp(t); }
+export const letGo = (t) => { t.hold = false; if (t.sent) closeUp(t); };
 export function loadPicture(path, done, failed) {
   const t = new Texture(); t.name = nameOf(path).split('/').pop();
   t.ready = getFile(path).then((r) => r.blob()).then(async (blob) => {
+    await myTurn(); let waits = true; try {
     // Bitmaps cannot be turned while they are sent to the graphics card in every browser, so they are turned here.
     const flip = t.flipY; t.image = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' }); t.flipY = false; t.needsUpdate = true; t.generateMipmaps ??= true;
-    freeLater(t); done?.(t); return t;
+    free.push(t); done?.(t); waits = false; setTimeout(() => { hand(t); next(); }); return t; // a moment later: who waited for it may still set its colours
+    } finally { if (waits) next(); }
   }).catch((e) => { console.error('Picture left out:', e?.message ?? e); failed?.(e); return t; });
   return t;
 }
-export const freeLater = (t) => { free.push(t); return t; };
+export const freeLater = (t) => { free.push(t); setTimeout(() => hand(t)); return t; };
 export class PictureLoader {
   load(path, done, _, failed) { return loadPicture(path, done, failed); }
   loadAsync(path) { return new Promise((ok, no) => loadPicture(path, ok, no)); }
 }
 // Closes the bitmaps that `isUploaded` says are on the graphics card. A picture that is disposed of and drawn again needs its bitmap: set texture.keep.
 export function freePictures(isUploaded) {
-  let n = 0; for (let i = free.length - 1; i >= 0; i--) { const t = free[i], b = t.image; if (t.keep) { free.splice(i, 1); continue; } if (!b || !isUploaded(t)) continue; n += b.width * b.height * 4; const size = { width: b.width, height: b.height }; b.close?.(); t.source.data = size; free.splice(i, 1); } return n;
+  let n = 0; for (let i = free.length - 1; i >= 0; i--) { const t = free[i], b = t.image; if (t.keep) { free.splice(i, 1); continue; } if (!b || t.hold || !isUploaded(t)) continue; n += b.width * b.height * 4; const size = { width: b.width, height: b.height }; b.close?.(); t.source.data = size; free.splice(i, 1); } return n;
 }

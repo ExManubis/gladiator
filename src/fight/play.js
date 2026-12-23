@@ -73,7 +73,7 @@ export async function addFight(ctx) {
 
   // ---- keys and mouse
   const free = () => document.body.classList.toggle('free', F.on && !locked), no = (e) => { if (e?.name === 'SecurityError' || e?.name === 'NotSupportedError' || ++refused > 2) refused = 9; if (mode === 'bout') hud.help(false); free(); };
-  function lock() { free(); if (locked || refused > 2 || ctx.stage) return; try { canvas.requestPointerLock()?.catch?.(no); } catch (e) { no(e); } }
+  function lock() { free(); if (locked || refused > 2 || ctx.stage || input.touch) return; /* touch: src/touch */ try { canvas.requestPointerLock()?.catch?.(no); } catch (e) { no(e); } }
   document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked) refused = 0; free(); if (was && !locked && mode === 'bout') pause(); });
   const BUTTON = ['Left', 'Middle', 'Right', 'Side', 'Side'];
   addEventListener('mousedown', (e) => { if (mode !== 'bout' || e.target !== canvas) return; e.preventDefault(); if (!locked && !refused && !ctx.stage) return lock(); input.down(BUTTON[e.button]); }, true);

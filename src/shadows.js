@@ -46,11 +46,12 @@ const underRoof = (dir, on) => () => {
 };
 
 // Only the depth of a shadow map is read. Its colour is kept in one byte a pixel, not four: 270 MB less.
-export const slim = (node) => { const make = node.setupRenderTarget; node.setupRenderTarget = function (...a) { const r = make.apply(this, a); r.shadowMap.texture.format = THREE.RedFormat; return r; }; return node; };
+// flat: 16 bits of depth instead of 32, for the map that is 8192 wide: steps of 6 mm, far below its bias, and 134 MB less.
+export const slim = (node, flat = false) => { const make = node.setupRenderTarget; node.setupRenderTarget = function (...a) { const r = make.apply(this, a); r.shadowMap.texture.format = THREE.RedFormat; if (flat) r.depthTexture.type = THREE.UnsignedShortType; return r; }; return node; };
 class SunShadow extends THREE.ShadowBaseNode {
   static get type() { return 'SunShadow'; }
   updateBefore() { /* each part draws itself */ }
-  constructor(light, near, moving, close, nearAt, closeAt, X, Y, roof) { super(light); Object.assign(this, { roof, nodes: [slim(shadow(light, light.shadow)), slim(shadow(near, near.shadow)), slim(shadow(moving, moving.shadow)), slim(shadow(close, close.shadow))], nearAt, closeAt, X, Y }); }
+  constructor(light, near, moving, close, nearAt, closeAt, X, Y, roof) { super(light); Object.assign(this, { roof, nodes: [slim(shadow(light, light.shadow), true), slim(shadow(near, near.shadow)), slim(shadow(moving, moving.shadow)), slim(shadow(close, close.shadow))], nearAt, closeAt, X, Y }); }
   setup(builder) {
     return Fn(() => {
       this.setupShadowPosition(builder); const [a, b, c, d] = this.nodes, p = positionWorld.sub(this.nearAt), edge = max(p.dot(this.X).abs(), p.dot(this.Y).abs()), whole = float(a).toVar(), close = float(b).toVar(), moving = float(c).toVar(), hand = float(d).toVar(), q = positionWorld.sub(this.closeAt), rim = max(q.dot(this.X).abs(), q.dot(this.Y).abs());
