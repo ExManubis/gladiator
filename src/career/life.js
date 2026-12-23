@@ -162,7 +162,7 @@ export function fought(S, r) {
 // One thing the school lets him feel when he comes back, shown once
 function afterwards(S, m, mark, his) {
   const n = S.fights.length, lost = m.met.filter((x) => x.mark === 'M').length, won = m.met.filter((x) => x.mark === 'V').length;
-  if (m.rival && his === 'P') return S.fights.at(-1).promise ? `You had given ${m.name} your hand. At supper there is room on both sides of you.` : `You came on the same day, ${m.name} and you. The clerk draws a line through one of the two names.`;
+  if (m.rival && his === 'P') return S.promise ? `You had given ${m.name} your hand. At supper there is room on both sides of you.` : `You came on the same day, ${m.name} and you. The clerk draws a line through one of the two names.`;
   if (his === 'P' && m.pupil) return `You taught ${m.name} to stand. Nobody here says it aloud.`;
   if (his === 'P' && m.ours) return `The place of ${m.name} at the table stays empty. Nobody looks at you.`;
   if (his === 'P' && S.fights.filter((f) => f.his === 'P').length === 1) return 'You wash for a long time. The water has been clear for a while.';

@@ -30,6 +30,7 @@ A lesson: `ctx.school.enter({ kind, name, lesson, done(report) })`, report `{ le
 
 A attested about AD 95, R reconstructed, S assumed.
 - A: the December games of the quaestors, which Domitian brought back and always attended (Suetonius, Dom. 4.1). His murder on 18 September 96 (Dom. 17). Records of fights and wins with v, m, p; men of one school matched; beginners against men of many fights (Pompeii). Barley and ash (Pliny 18.72, 36.203). The oath (Seneca, Letter 37). The wooden sword sent down on the sand (Martial, Spect. 31), and men who came back for pay (Suetonius, Tib. 7).
+- A, in the events: a laurel instead of a triumph after the Sarmatian war (Suetonius, Dom. 6.1), three gold pieces a year more for the soldiers (Dom. 7.3), Domitian's portraits torn down and the soldiers' grief (Dom. 23.1), men killed at noon without shield or helmet (Seneca, Letter 7), the Suebian knot (Tacitus, Germ. 38). The woman's names are common ones of slaves and freed women in the inscriptions of Rome.
 - Later evidence: the share a fighter kept and the price classes (decree of AD 177), three years for condemned men (Ulpian; here used for all), the public dinner (Tertullian, Apol. 42), most gravestones.
 - S: every day of the games (December after a calendar of AD 354), every sum, every healing time, every event, a promise between two men, the palm on the stone.
 - Names come from walls, poems and one undated list, and are lent to other men. The numbers beside them there are not used.
