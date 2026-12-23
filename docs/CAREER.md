@@ -6,6 +6,9 @@ One man in the emperor's school beside the Colosseum, late summer AD 93 to Decem
 |---|---|
 | `src/career/life.js` | rules, calendar, other men, record, store (`localStorage`, key `colosseum career`). No DOM, no three.js |
 | `src/career/events.js` | what happens in the school: `{ test, text, a: [button, line, run], b, again, weight, at }` |
+| `src/career/more.js` | more events in the same form: the man who came on the same day, and others |
+| `src/career/evening.js` | the evening before the games, the choice after the murder, the trace of the last man |
+| `src/career/words.js` | what is said after each part of the weeks |
 | `src/career/screens.js` | the screens, and the way into the bout and back |
 | `src/career/stone.js` | the carved gravestone, on a canvas |
 
@@ -33,11 +36,13 @@ A attested about AD 95, R reconstructed, S assumed.
 
 ## Checks
 
-    node tools/career/lives.mjs 4000          whole lives without a picture: nobody is stuck, every end is reached
+    node tools/career/lives.mjs 4000          whole lives without a picture: nobody is stuck, every end is reached (`ways`: what each way to spend the weeks is worth)
     node tools/career/events_check.mjs 2000   every event comes, no text is too long
     PORT=5240 node tools/serve.js             then:
     node tools/career/pictures.mjs            every screen, and whether anything overlaps (END=dead, TEXT=1.3)
     node tools/career/page_check.mjs          a career in the real page: about ten minutes
     node tools/career/balance.mjs             real bouts at every stage of a career
 
-Difficulty at career level, by scripted player: about 80, 68, 58 and 51 % won at bouts 1, 5, 7 and 9. No person has been measured.
+The weeks: rest closes wounds and costs breath; training gives breath, but less to a hurt man, and tears open what has not closed; watching does a little of each. The same way each time brings 42 to 47 % of men to the sword, a man who looks ahead 54 % (`lives.mjs 3000 ways`: chances from a curve through real bouts, about one loser in four dying). Middling lives: 48 %. Held back by the doctor: once.
+
+Difficulty by that curve: about 82, 63, 52 and 51 % won at bouts 1, 5, 7 and 9. No person has been measured.

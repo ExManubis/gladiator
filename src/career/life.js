@@ -8,6 +8,7 @@
 //   S  every number of weeks, every price, every chance, all events. No dated gladiator show in this building is known for AD 94 to 96: the days of these games are invented
 
 import { EVENTS } from './events.js';
+import { said } from './words.js';
 export { EVENTS };
 export { nights, night } from './evening.js';
 
@@ -81,8 +82,8 @@ export const weeks = (S) => Math.max(1, Math.round((date(games(S).at) - S.t) / D
 export const man = (S, id = S.foe) => S.men.find((m) => m.id === id) ?? null;
 // The one man he meets again: a beginner of the same school who came on the same day. S, but men of one school were matched (Pompeii, A). null in lives kept before there was one
 export const rival = (S) => (S.rival === undefined ? null : man(S, S.rival));
-export const strength = (S) => Math.round(clamp(100 - S.wounds.reduce((s, w) => s + 70 * w.value * (w.left / w.weeks) * (PARTS[w.part]?.[2] ?? 1), 0), 55, 100));
-export const chance = (m) => clamp(0.18 + 0.76 * (1 - Math.exp(-m.fights / 7)) + m.gift, 0.12, 0.92); // S  how good he is, as `skill` of the fight
+export const strength = (S) => Math.round(clamp(100 - S.wounds.reduce((s, w) => s + 80 * w.value * (w.left / w.weeks) * (PARTS[w.part]?.[2] ?? 1), 0), 55, 100));
+export const chance = (m) => clamp(0.18 + 0.72 * (1 - Math.exp(-m.fights / 9)) + m.gift, 0.12, 0.92); // S  how good he is, as `skill` of the fight
 export const price = (S) => (S.fights.length < 1 ? 1000 : S.fights.length < 4 ? 2000 : S.fights.length < 8 ? 3000 : 5000) * (S.refused ? 2 : 1); // S  after the price classes of AD 177; a man who came back was paid more (Suetonius, Tib. 7)
 export const fame = (S) => (S.fame < 15 ? 0 : S.fame < 35 ? 1 : S.fame < 60 ? 2 : S.fame < 82 ? 3 : 4);
 
@@ -100,17 +101,19 @@ function draw(S) {
 function others(S) { const l = S.men.filter((m) => m.alive && m.id !== S.foe && roll(S) < (m.rival ? 0.85 : 0.62)), dead = []; for (const m of l) { m.fights++; if (roll(S) < 0.42 + 0.2 * chance(m)) m.wins++; else if (roll(S) < (m.rival ? 0.12 : 0.2)) { m.alive = false; dead.push(m); } } for (const m of dead) other(S, m.kind, 0); return dead; } // the rival fights as often as you do, and is a little harder to kill, or he would seldom live to the third time
 const tell = (S, dead) => { S.news = dead.filter((x) => x.ours || x.met.length || x.pupil).map((x) => x.id); };
 
-const FADE = 0.1, SLOW = 2.6; // S  what he loses of his training in each part of the weeks unless he works; weeks for a wound of 1, in weeks of PARTS
+// S  what the weeks do: rate, how fast wounds close beside healing time; gain, his breath, less for a man who is hurt; tears, how much an open wound loses again at hard work
+const WORK = { heal: { rate: 1.1, gain: () => -0.08 }, watch: { rate: 0.6, gain: () => 0.01 }, train: { rate: 0, gain: () => 0.16, tears: 0.25 }, lesson: { rate: 0, gain: (score) => 0.1 + 0.08 * score, tears: 0.25 } }, OPEN = 2; // OPEN: a wound with no more weeks than this does not tear, it only waits
+const FADE = 0.13, SLOW = 2.6; // S  what he loses of his training in each part of the weeks unless he works; weeks for a wound of 1, in weeks of PARTS
 function mend(S, n) { for (const w of S.wounds) w.left -= n; const well = S.wounds.filter((w) => w.left <= 0); S.wounds = S.wounds.filter((w) => w.left > 0); for (const w of well) if (w.value > 0.4 && !S.scars.includes(w.part)) S.scars.push(w.part); return well; }
 function unbet(S) { S.money += S.stake; S.stake = 0; } // no bout, no bet
 // ---- the weeks between two games, in three parts. Each is spent on one thing: 'train' 'heal' 'watch' 'lesson'. Gives back a line for the screen
 export function spend(S, what, score = 1) {
-  const n = weeks(S) / (3 - S.third), rate = { heal: 1.5, watch: 0.8, train: 0.25, lesson: 0.35 }[what], had = S.wounds.length, gain = { train: 0.085, lesson: 0.055 + 0.055 * score, watch: 0.02, heal: -0.01 }[what]; S.trained = clamp(S.trained + gain * (1.4 - S.trained) - FADE * (S.trained - 0.5), 0.4, 0.95);
-  const well = mend(S, n * rate);
+  const n = weeks(S) / (3 - S.third), { rate, gain, tears } = WORK[what], had = S.wounds.length, body = strength(S) / 100, raw = tears ? S.wounds.filter((w) => w.left > OPEN) : [];
+  S.trained = clamp(S.trained + gain(score) * (tears ? body * body : 1) * (1.4 - S.trained) - FADE * (S.trained - 0.5), 0.4, 0.95); const well = mend(S, n * rate); for (const w of raw) w.left = Math.min(w.weeks, w.left + n * tears);
   S.t += n * 7 * DAY; S.third++; const m = man(S); if (what === 'watch') m.known = true;
   const cured = well.length ? (well.length === had ? 'Your wounds have closed.' : `The ${partName(well[0].part)} has healed.`) : '';
-  const line = { train: S.trained > 0.85 ? 'You hardly breathe harder now when the others gasp.' : 'Blow after blow at the post. You learn to spend less breath on each.', lesson: 'The trainer lets you go on until it is right.', heal: had ? 'The doctor washes the wounds with wine and binds them again.' : 'You rest. There was nothing to heal.', watch: HABITS[m.habit].tell }[what];
-  return [line, cured].filter(Boolean).join(' ');
+  const line = what === 'watch' ? HABITS[m.habit].tell : what === 'heal' && !had ? 'You rest. There was nothing to heal.' : said(S, what, S.teacher ?? 'The trainer'), torn = raw.length ? `The ${partName(raw[0].part)} has opened again.` : '';
+  return [line, torn || cured].filter(Boolean).join(' ');
 }
 export const canHeal = (S) => S.wounds.length > 0;
 export const canWatch = (S) => S.third > 0 && !man(S).known;
@@ -126,9 +129,9 @@ export function murdered(S) { const g = games(S); return !!g?.murder && S.t < da
 export function mourn(S) { const g = games(S), t = date(g.murder) + 5 * 7 * DAY; mend(S, (t - S.t) / DAY / 7); unbet(S); S.t = t; S.next++; S.third = 0; S.event = null; draw(S); }
 
 // ---- held back by the doctor, only for a man who is badly hurt. The games go by without him
-const BEDS = 2; // S  so often the school feeds a man who does not fight. Without it the best life is to train hurt and never go in
+const BEDS = 1; // S  so often in a life the school feeds a man who does not fight. With two the best life was to train hurt and never go in
 export const mayStay = (S) => strength(S) < 82 && !games(S).last && (S.missed ?? 0) < BEDS;
-export function stay(S) { const g = games(S); if (!mayStay(S)) return; tell(S, others(S)); S.after = ''; unbet(S); mend(S, 1.6); S.fame = Math.max(0, S.fame - 5); S.t = date(g.at) + 7 * DAY; S.missed = (S.missed ?? 0) + 1; S.next++; S.third = 0; S.event = null; draw(S); }
+export function stay(S) { const g = games(S); if (!mayStay(S)) return; tell(S, others(S)); S.after = ''; unbet(S); mend(S, 1.6); S.trained = clamp(S.trained - 0.08, 0.4, 0.95); /* S  in bed */ S.fame = Math.max(0, S.fame - 5); S.t = date(g.at) + 7 * DAY; S.missed = (S.missed ?? 0) + 1; S.next++; S.third = 0; S.event = null; draw(S); }
 
 // ---- into the bout: what src/fight/play.js gets (docs/CAREER.md)
 export const worthy = (S) => (S.fights.length >= 6 && S.fame >= 78 && !(S.next < S.refused)) || !!games(S).last; // S  the emperor thinks of the wooden sword only then
