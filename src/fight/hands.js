@@ -5,8 +5,8 @@ import { clamp } from '../arena_man.js';
 import { CONTROLS } from './controls.js';
 import { Gesture, WAY } from './gesture.js';
 
-export const BUFFER = 0.25;       // seconds that a tap waits for its turn; the time in which his own blow is still on its way does not count. A key that is held waits as long as it is held
-const LONGEST = 0.7, TOGETHER = 0.06, STALE = 0.08; // the longest that a tap waits in all; shield and strike pressed within this time are one thing; a tap older than this gives way to the shield
+export const BUFFER = 0.3;        // seconds that a tap waits for its turn; the time in which his body cannot answer yet (a blow on its way or spent, a wound, a dash) does not count. A key that is held waits as long as it is held
+const LONGEST = 0.9, TOGETHER = 0.06, STALE = 0.08; // the longest that a tap waits in all; shield and strike pressed within this time are one thing; a tap older than this gives way to the shield
 const REST = 1.1;                 // seconds after a blow for which the blade still lies where it ended
 const LOW = -0.2, HIGH = 0.1;     // radians: a thrust below goes under the shield, above it over the rim
 const STICK = { on: 0.5, off: 0.3, fresh: 0.35, turn: 0.15 }; // the right stick pushed this far, at most so long before the press, chooses the way of the blade; share of its turning that is left meanwhile
@@ -43,8 +43,8 @@ const wayOf = (x, y, least = 0.3) => (Math.hypot(x, y) < least ? null : Math.abs
 export class Hands {
   constructor(fighter, input, settings = {}) {
     const kind = fighter.man.kind, keys = (this.keys = {}); for (const c of CONTROLS) if (!c.men || c.men.includes(kind)) keys[c.action] = [...c.keys, ...(c.pad ? [`Pad${c.pad}`] : [])].filter((k) => !k.includes('+') && !k.includes(' ')); keys.cover ??= keys.ward ?? [];
-    Object.assign(this, { f: fighter, input, settings, wait: null, blow: null, other: {}, last: null, lastT: -9, covered: false, coverT: -9, sent: false, led: [0, 0], trace: [0, 0], leads: null, turned: -9, drawn: false, thrown: false, feinted: false, onLost: null });
-    this.view = { state: 'free', line: null, from: null, charge: 0, next: { line: null, from: 'front' }, flow: 0, window: 0, reach: false, lines: this.lines(), lost: null }; // ctx.fight.hands, docs/BLOWS-INTERFACE.md. lost: the last press that came to nothing: { n, action, why: 'late' (its turn did not come in time) | 'breath' | 'shield' (he raised it instead) | 'newer' (another press took its place) }. A press keeps its fate: thrown, feint, changed, struck, net, over or one of these
+    Object.assign(this, { f: fighter, input, settings, wait: null, blow: null, other: {}, last: null, lastT: -9, covered: false, coverT: -9, sent: false, led: [0, 0], trace: [0, 0], leads: null, turned: -9, drawn: false, thrown: false, feinted: false, pantT: -9, onLost: null });
+    this.view = { state: 'free', line: null, from: null, charge: 0, next: { line: null, from: 'front' }, flow: 0, window: 0, reach: false, lines: this.lines(), lost: null }; // ctx.fight.hands, docs/BLOWS-INTERFACE.md. lost: the last press that came to nothing: { n, action, why: 'late' (its turn did not come in time) | 'breath' (it goes, slow and weak) | 'shield' (he raised it instead) | 'newer' (another press took its place) }. A press keeps its fate: thrown, feint, changed, struck, net, over or one of these
     this.usual = /retiarius|hoplomachus/.test(kind) ? 'thrust' : 'cut';
   }
   can(line) { return this.f.named(line) === line || (line === 'bash' && this.f.has(line)); }
@@ -72,7 +72,7 @@ export class Hands {
     if (edge && w && !w.up) w.behind = w.a === 'cut'; else if (edge && w && now - w.t > STALE) this.lose(w, 'shield'); else if (edge && w && w.a === 'cut') w.behind = true;
     if (b) { if (!w) f.queued = 0; /* or the end of this very press would ask for a second blow */ o.strike = !b.up; o.line = b.line; this.sent = o.strike; }
     else if (this.wait) { // a fighter sees a press only when it begins, so it is given again until he takes it
-      const mine = f.attacking && f.line !== 'bash' ? 0 : 1; w.seen += dt * mine * (f.state === 'drive' ? 0 : 1); w.all += dt; if (w.up && w.told && (w.seen > BUFFER || w.all > LONGEST)) this.lose(w, 'late');
+      const mine = f.attacking && f.line !== 'bash' ? 0 : 1; w.seen += dt * mine * (this.bound ? 0 : 1); w.all += dt; if (w.up && w.told && (w.seen > BUFFER || w.all > LONGEST)) this.lose(w, 'late');
       o.strike = !!this.wait && !this.sent && !edge; if (o.strike) w.told = true; this.sent = o.strike; o.line = w.line; if (f.caught && o.strike && w.up) { w.fate = 'net'; this.wait = null; }
     } else { o.strike = this.sent = false; if (!f.attacking) o.line = null; }
     this.tap('dash', 'dash', o, s, dt); if (f.nets) this.tap('net', 'net', o, s, dt); else this.tap('shove', 'bash', o, s, dt); this.covered = cover; this.anchor(dt, now, s); i.fresh.length = 0;
@@ -88,16 +88,18 @@ export class Hands {
   }
   restick(p, now) { const { pad, tilt } = this.input; return tilt > p.since && Math.hypot(pad.rx, pad.ry) > STICK.on ? ((this.turned = now), wayOf(pad.rx, pad.ry)) : p.way; }
   lose(p, why) { p.fate = why; if (this.wait === p) this.wait = null; this.f.queued = 0; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action: p.a, why }; this.onLost?.(p.a, why); }
+  get bound() { const f = this.f; return f.state === 'drive' || f.state === 'back' || f.busy > 0; } // his body has something else to do
   // dash, shove and net begin with a press too, and wait their turn in the same way
   tap(action, key, o, s, dt) {
     const Q = (this.other[key] ??= { p: null, on: false, taken: false }), i = this.input, keys = this.keys[action] ?? []; if (!s.alive) { Q.p = null; o[key] = Q.on = false; return; } for (const p of i.fresh) if (keys.includes(p.k)) { Q.p = { ...p, a: action, seen: 0, all: 0 }; Q.taken = false; Q.on = false; }
     const p = Q.p; if (!p) { o[key] = Q.on = false; return; } const down = i.holds(p); if (Q.taken) { o[key] = down; if (!down) { Q.p = null; Q.taken = false; Q.on = false; } return; }
-    p.seen += dt * (this.f.state === 'drive' ? 0 : 1); p.all += dt; if (p.told && (p.seen > BUFFER || p.all > LONGEST)) { const b = this.f.breath; Q.p = null; o[key] = Q.on = false; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action, why: b < 10 ? 'breath' : 'late' }; this.onLost?.(action, this.view.lost.why); return; }
+    p.seen += dt * (this.bound || (key === 'dash' && this.f.dashWait > 0) ? 0 : 1); p.all += dt; if (p.told && (p.seen > BUFFER || p.all > LONGEST)) { const b = this.f.breath; Q.p = null; o[key] = Q.on = false; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action, why: b < 10 ? 'breath' : 'late' }; this.onLost?.(action, this.view.lost.why); return; }
     Q.on = !Q.on; if (Q.on) p.told = true; o[key] = Q.on;
   }
   // every event of his own fighter
   heard(kind, d = {}) {
-    const take = (k) => { const q = this.other[k]; if (q?.p) q.taken = true; }; if (kind === 'draw') this.drawn = true; else if (kind === 'feint') this.feinted = true; else if (kind === 'dash') take('dash'); else if (/swing|haul|home/.test(kind)) take('net'); else if (kind === 'tear') for (const k of ['dash', 'bash', 'net']) take(k);
+    const take = (k) => { const q = this.other[k]; if (q?.p) q.taken = true; }; if (kind === 'draw') { this.drawn = true; if (this.f.spent && this.input.now - this.pantT > 2) { this.pantT = this.input.now; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action: this.wait?.a ?? 'cut', why: 'breath' }; this.onLost?.(this.view.lost.action, 'breath'); } } // the blow goes, but slow and weak, and he is told why
+    else if (kind === 'feint') this.feinted = true; else if (kind === 'dash') take('dash'); else if (/swing|haul|home/.test(kind)) take('net'); else if (kind === 'tear') for (const k of ['dash', 'bash', 'net']) take(k);
     else if (kind === 'drive') { if (d.line === 'bash') take('bash'); else { this.thrown = true; this.last = d.line; this.lastT = this.input.now; } }
   }
   // The flick that chooses the way of the blade also turns the view. The blow still goes to the place he looked at before it: led is how far the aim stays behind the look, degrees to the right and down.

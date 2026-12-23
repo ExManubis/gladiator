@@ -13,7 +13,7 @@ const REST = 1.7;                                                // seconds they
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), turn = (a, x, z) => Math.atan2(x - a.x, z - a.z);
 
 // ---- the post, as something a Fighter can have before him: every part of a body lies on its axis, at the height it has in a man
-const LATE = [0.4, 0.55, 0.7], SLOWER = 2; // S  the lesson of turning aside: how fast the time runs in which a raised shield still turns a blow, by successes; how much slower his blow comes
+const LATE = [0.4, 0.55, 0.7], SLOWER = 2.91; // S  the lesson of turning aside: how fast the time runs in which a raised shield still turns a blow, by successes; how much slower his blow comes
 const SPAR = { murmillo: 0.12, thraex: 0.12, secutor: 0.12, retiarius: 0 }; // S  skill of the partner in the practice bout, by the man of the player: SEED=1..8 SKILL=0.12 node tools/school/lesson_check.mjs TYPE spar
 const HEIGHT = { head: 1.55, neck: 1.42, spine_03: 1.32, spine_02: 1.12, pelvis: 0.92, upperarm: 1.3, lowerarm: 1.1, hand: 0.95, thigh: 0.88, calf: 0.48, foot: 0.08 }, BY = [];
 for (const n in BONE) { const k = Object.keys(HEIGHT).find((h) => n === h || n.startsWith(`${h}_`)); if (k) BY[BONE[n]] = HEIGHT[k]; }

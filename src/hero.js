@@ -7,7 +7,7 @@ import { BONE, WEAPON, SHIELD } from './arena_man.js';
 import { ARENA_Y } from './spec.js';
 import { GRIPS } from './hero_grips.js';
 
-const SINK = 0.014, TOES = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.13); // S  how far a bare foot goes into raked sand, and how he presses his toes down in it: on the scan they stand up, and their tips showed as holes
+const SINK = 0.021, TOES = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.13); // S  how far a bare foot goes into raked sand, and how he presses his toes down in it: on the scan they stand up, and their tips showed as holes
 const THICK = { sword: 0.0132, trident: 0.0135, spear: 0.0125, staff: 0.0104, shield: 0.0125 }; // half the thickness of each haft where the hand is, metres (kit_arms.py)
 const HELD = { sword: 'weapon', trident: 'weapon', spear: 'weapon', staff: 'weapon', shield: 'shield' };
 // from the frame of the kit's grips (+y along the haft, +z out of the back of the hand) to the frames of gearAt

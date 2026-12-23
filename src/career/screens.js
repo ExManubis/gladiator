@@ -41,6 +41,7 @@ function silence(node, seconds) {
   const set = (k) => { const p = prefs(); try { game()?.sound?.setVolumes?.({ crowd: p.crowd * k, music: p.music * k, ambience: p.ambience * k }); } catch { /* silence is no fault */ } }, back = () => { clearTimeout(timer); clearInterval(watch); set(1); };
   const timer = Number.isFinite(seconds) ? setTimeout(back, seconds * 1000) : 0, watch = setInterval(() => { if (!node.isConnected) back(); }, 200); set(0.04);
 }
+const cue = (k, more) => { if (k) try { game()?.voice?.say?.(`career.${k}`, more); } catch { /* a voice that is missing is no fault */ } }; // spoken Latin, when it is there
 const both = () => ['choose', { man: S().kind, foe: L.man(S()).kind }], alone = (kind) => ['choose', { man: kind, foe: L.KINDS[kind][0] }], career = (look) => ['career', { look, man: S().kind, foe: L.man(S())?.kind }], same = () => [shown.scene, shown.detail]; // career: src/career/shots.js; same: the picture stays
 const home = (s) => { const f = s.fights.at(-1); return s.third === 0 && f && s.t - f.at < 8 * L.DAY ? career(f.mark === 'M' ? 'lost' : 'won') : both(); }; // just back from the sand, or not
 
@@ -53,7 +54,7 @@ function arms(o, kind = 'murmillo') {
   node.addEventListener('focusin', (e) => { const k = kinds[node.buttons.indexOf(e.target)]; if (k && k !== kind) { kind = k; scene(...alone(k)); } });
 }
 function call(o, kind) { // the name that has the focus stands there large, as the crowd will shout it
-  const N = L.mayBear(o), many = 8; let from = Math.floor(Math.random() * N.length); const take = (e) => { all.man = L.born({ origin: o, kind, name: e.currentTarget.textContent }); keep(); told = kind === 'retiarius' ? 'They take your measure for the shoulder guard. Then they give you a net, and laugh at your first throw.' : 'They take your measure for the helmet. Then they show you the post, and give you a sword of wood that is heavier than the real one.'; school(); };
+  const N = L.mayBear(o), many = 8; let from = Math.floor(Math.random() * N.length); const take = (e) => { all.man = L.born({ origin: o, kind, name: e.currentTarget.textContent }); keep(); if (o === 'volunteer') cue('oath'); told = kind === 'retiarius' ? 'They take your measure for the shoulder guard. Then they give you a net, and laugh at your first throw.' : 'They take your measure for the helmet. Then they show you the post, and give you a sword of wood that is heavier than the real one.'; school(); };
   const node = screen(N[from], { label: 'Your name', className: 'names', side: many, parts: [line('Nobody here asks what your mother called you. The crowd needs a name it can shout.')], acts: [...Array.from({ length: many }, (_, i) => [N[(from + i) % N.length], take]), ['Other names', () => { from += many; node.buttons.slice(0, many).forEach((b, i) => { b.textContent = N[(from + i) % N.length]; }); node.fit(); node.buttons[0].focus({ preventScroll: true }); }]], scene: alone(kind), back: () => arms(o, kind) });
   const show = (b) => { const i = node.buttons.indexOf(b); if (i < 0 || i >= many || node.head.textContent === b.textContent) return; node.head.textContent = b.textContent; node.head.classList.remove('fresh'); void node.head.offsetWidth; node.head.classList.add('fresh'); }; node.addEventListener('focusin', (e) => show(e.target)); show(node.buttons[0]);
 }
@@ -88,12 +89,16 @@ function stands(s) { const f = s.fights.at(-1); return `${s.name}, ${s.kind}. ${
 // ---- the weeks in the school
 const history = (s, before = '') => { const [past, ending, own] = between(s), p = line(`${before} ${past}`.trim()); if (ending) p.append(el('span', { textContent: ending, data: { less: 3 } })); return [p, line(own, 'line', past ? 2 : 0)]; }, foeLines = (s, m) => [el('p', { className: 'foe' }, el('b', { textContent: m.name }), ` ${again(s) ? 'again, ' : ''}${a(m.kind)}, ${record1(m)}`), ...history(s)];
 function school() {
-  const s = S(); if (!s) return begin(); if (s.end) return s.end === 'dead' ? grave() : sword(); if (L.murdered(s)) return murder(); const e = L.happens(s); if (e && e !== 'none') return event(e); if (s.third >= 3) return eve();
-  if (!told && s.third === 0 && s.after) told = s.after; const lesson = game()?.school?.enter, spend = (what, score) => () => { s.news = []; told = L.spend(s, what, score); keep(); school(); }, hurt = L.canHeal(s), m = L.man(s), g = L.games(s), way = (words, what, run = spend(what)) => [words, run, {}, foresee(s, what)];
+  const s = S(); if (!s) return begin(); if (s.end) return s.end === 'dead' ? grave() : sword(); if (L.murdered(s)) return murder(); if (s.offer && s.third === 0) return tablet(); const e = L.happens(s); if (e && e !== 'none') return event(e); if (s.third >= 3) return eve();
+  if (!told && s.third === 0 && s.after) told = s.after; const lesson = game()?.school?.enter, spend = (what, score) => () => { cue({ train: 'trainer', heal: 'doctor' }[what] ?? ''); s.news = []; told = L.spend(s, what, score); keep(); school(); }, hurt = L.canHeal(s), m = L.man(s), g = L.games(s), way = (words, what, run = spend(what)) => [words, run, {}, foresee(s, what)];
   const acts = [way('Train', 'train'), hurt ? way('Rest', 'heal') : null, L.canWatch(s) ? way('Watch him', 'watch') : null, lesson ? way('A lesson', 'lesson', () => teach(s)) : null].filter(Boolean); if (hurt && L.strength(s) < 85) acts.sort((x, y) => (y[0] === 'Rest') - (x[0] === 'Rest'));
   const tell = L.HABITS[m.habit].tell; if (told.includes(tell)) told = told.replace(tell, '').trim(); /* it stands beside his name */ const dead = s.third === 0 ? fallen(s) : '', before = !s.fights.length && !s.next && !s.third ? L.before?.(all) : '', span = Math.max(1, Math.round(L.weeks(s) / (3 - s.third)));
   screen(left(s), { label: 'The school', className: 'school', beside: `to ${g.name}`, scene: home(s), side: acts.length, ask: `The next ${span === 1 ? 'week' : many(span, 'week')}`, parts: [months(s), line(told, s.after && told === s.after ? 'line' : 'small', 4), line(dead, 'line', 1), line(before, 'line', 1), el('div', { className: 'pair' }, foeLines(s, m), m.known ? line(L.HABITS[m.habit].tell, 'line knows') : null), line(`${body(s)} ${wind(s)}`)], acts: [...acts, ['Your record', () => record(school)]] });
   told = '';
+}
+function tablet() { // two names, and he may say which
+  const s = S(), pick = (id) => () => { L.take(s, id); s.after = ''; s.news = []; keep(); school(); }, l = s.offer.map((id) => L.man(s, id));
+  screen('Two names', { label: 'Against whom', even: true, scene: home(s), parts: [line(told || s.after, 'line', 1), line(fallen(s), 'line', 2), line(`For ${L.games(s).name} the steward has two names on his tablet. He turns it round, so that you can read it.`)], ask: 'Whom do you want?', acts: l.map((m) => [m.name, pick(m.id), {}, `${big(a(m.kind))}, ${record1(m)}. ${L.stake(s, m.id)}`]) }); told = '';
 }
 function fallen(s) { // who died at the last games of those he knew: the one who was most to him first, then the others of the school
   const l = (s.news ?? []).map((id) => L.man(s, id)).filter(Boolean), near = (m) => (m.id === s.flags?.friend ? 4 : m.pupil ? 3 : m.met.length ? 2 : 0), top = [...l].sort((x, y) => near(y) - near(x))[0]; if (!top) return '';
@@ -119,7 +124,7 @@ function seat(s, m) { // where he sits, by what has been between the two
 }
 function eve() {
   const s = S(), m = L.man(s), g = L.games(s), str = L.strength(s), b = L.bout(s), stay = L.mayStay(s), go = str < 80 ? 'You go in with much less than your full strength.' : str < 97 ? 'You go in with not quite your full strength.' : 'You go in with your full strength.';
-  const nights = (!s.night && L.nights?.(s)) || [], asks = nights.length > 0, key = `${s.name} ${s.next}`, slow = played === key ? 0 : 1.3; played = key; // the lines come slowly once, not again after the record
+  const nights = (!s.night && L.nights?.(s)) || [], asks = nights.length > 0, key = `${s.name} ${s.next}`, slow = played === key ? 0 : 1.3; if (slow) cue('eve'); played = key; // the lines come slowly once, not again after the record
   const table = line(`${s.fights.length ? 'Tonight they dine in public again.' : 'Tonight the school dines in public, and people walk between the tables to look at you.'} ${m.name} ${seat(s, m)}.`, 'line', 1), hand = s.promise ? line('You have given him your hand: whoever wins holds back.') : null, rows = line(b.day.sword ? 'They say the emperor has had a wooden sword brought.' : s.last ? 'The crowd has asked for you. You fight last.' : FAME[L.fame(s)], 'small', b.day.sword || s.last ? 0 : 3);
   const tonight = nights.map((n) => [n.words, () => { told = L.night(s, n.id) ?? ''; s.night ??= n.id; keep(); eve(); }, {}, n.about ?? '']);
   const ways = [['Into the arena', fight, {}, `${s.wounds.length ? `${body(s)} ` : ''}${go} ${wind(s)}`], stay ? ['Show the doctor how bad it is', () => { const n = g.name; s.news = []; L.stay(s); keep(); told = `He keeps you in bed. You hear ${n} through the wall.`; school(); }, {}, `You miss ${g.name}, and some in the rows forget you.`] : null, ['Your record', () => record(eve), { className: 'quiet' }, `${big(tally(s.fights.length, L.wins(s)))}.`]];
@@ -135,7 +140,7 @@ function fight() {
 
 // ---- the end of a career
 function sword() {
-  const s = S(), g = L.games(s), free = L.ORIGINS[s.origin].free, may = L.mayRefuse(s), slow = played === 'sword' ? 0 : 2.2; played = 'sword';
+  const s = S(), g = L.games(s), free = L.ORIGINS[s.origin].free, may = L.mayRefuse(s), slow = played === 'sword' ? 0 : 2.2; if (slow) cue('sword'); played = 'sword';
   screen('The wooden sword', { className: 'gift', even: may, slow, silent: Infinity, scene: career('free'), parts: [line(s.given ? 'The emperor sent it down to you before the whole amphitheatre. It weighs almost nothing. You never have to fight again.' : `Three years. At the end of ${g.name} a wooden sword is sent down to you on the sand. You never have to fight again.`), line(free ? 'You are free. You may go where you like, or stay.' : s.origin === 'condemned' ? 'It ends the fighting, not the sentence. The cap of a free man may come two years later.' : 'It ends the fighting. It does not make you free: you still belong to the emperor.', 'small'), may ? line('Some men have come back, for money.', 'small') : null], acts: [['Keep the wooden sword', after, {}, 'You live, and you teach the new ones.'], may ? ['Fight on, for pay', () => { s.news = []; L.refuse(s); keep(); told = 'The trainer says nothing. He hands you your old weapons.'; school(); }, {}, 'You get twice the money, and the best men they have. The sword will not come again soon.'] : null] });
 }
 function after() {
@@ -144,7 +149,7 @@ function after() {
 }
 const times = (n) => (n === 0 ? 'never' : n === 1 ? 'once' : n === 2 ? 'twice' : `${num(n)} times`), reads = (e) => `${big(a(e.kind))}, ${e.from}. He fought ${and([times(e.fights), e.wins ? `won ${times(e.wins)}` : 'never won', e.released && `was let go ${times(e.released)}`, e.drawn && `${times(e.drawn)} walked out unbeaten`].filter(Boolean))}. He lived ${e.years} years.`;
 function grave() { // the stone stands in the left half, the words beside it
-  const s = S(), e = s.epitaph, f = s.fights.at(-1), by = { partner: `${e.partner} paid for the stone${e.child ? ', and brings the child' : ''}.`, comrades: 'The men of the school paid for the stone.', admirers: 'People who never spoke to him paid for the stone.' }[e.by] ?? 'Nobody paid for a stone. By the next games another man has his cell.', slow = played === 'stone' ? 0 : 2.2; played = 'stone';
+  const s = S(), e = s.epitaph, f = s.fights.at(-1), by = { partner: `${e.partner} paid for the stone${e.child ? ', and brings the child' : ''}.`, comrades: 'The men of the school paid for the stone.', admirers: 'People who never spoke to him paid for the stone.' }[e.by] ?? 'Nobody paid for a stone. By the next games another man has his cell.', slow = played === 'stone' ? 0 : 2.2; if (slow) cue('died', { fill: { name: s.name, kind: s.kind, card: [e.fights, e.wins] } }); played = 'stone';
   screen(e.name, { label: 'His stone', marks: L.marks(s), className: `grave${e.by ? '' : ' bare'}`, slow, silent: Infinity, scene: ['title', { look: 'way' }], left: e.by ? el('div', { className: 'plot' }, slab(e, { width: 900 })) : null, parts: [line(reads(e)), f ? line(`He fell against ${f.name}, ${a(f.kind)}, at ${f.games}.`) : null, line(by)], acts: [['A new man comes', bury], ['His record', () => record(grave), { className: 'quiet' }]] });
 }
 function bury() { played = ''; L.bury(all); begin(); }
