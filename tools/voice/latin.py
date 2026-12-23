@@ -37,7 +37,7 @@ DIFFERENCES = [
     ('long vowel or -m before a vowel in the next word', 'kept, but short', 'dropped', 'R'),
 ]
 
-EU = {'seu', 'neu', 'ceu', 'heu', 'eheu', 'heus', 'orpheus', 'perseus', 'theseus', 'prometheus', 'atreus', 'peleus'}
+EU = {'seu', 'neu', 'ceu', 'heu', 'eheu', 'heus', 'orpheus', 'perseus', 'theseus', 'prometheus', 'atreus', 'peleus', 'eleuther'}
 UI = {'cui', 'huic', 'hui', 'cuique', 'cuiquam', 'cuipiam'}
 EI = {'ei', 'hei', 'dein', 'deinde', 'deinceps'}
 I_VOWEL = {'io', 'iens', 'ierunt', 'iere', 'ierat', 'ierant', 'iero', 'ieris', 'ierit', 'iambus', 'iambi', 'iaspis', 'ionia', 'gaius', 'gai', 'gaio', 'gaium', 'gaia'}
