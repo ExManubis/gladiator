@@ -23,13 +23,17 @@ If anything is doubtful, leave the page as it is. To go back, pack an older comm
 
 ## What is live
 
-The commit is written here after each update. Last: main `e1d7a98`, 2026-12-23.
+Main `6f0620c`, since 2026-12-23, 22:25 UTC. Fought in the packed page from the menu until blows fell. The career and the school were last tried at `0730273`, just before the ending's second round (#27) and a change of one name (#29).
+
+Merged after it, not live:
+- #30, the prompt for getting out of the net (`src/fight/hud.js`, `fight.css`). Tried only outside a bout, with made-up states: fight as or against a retiarius before it goes on the page.
+- #31, notes, tools and speaker files for the Latin voices. The recordings do not exist yet, so the game is silent where a voice belongs.
 
 ## Known faults
 
 - **Movement.** The gladiators look as if they limp. The cause, how to measure it and the plan are in `docs/GAIT.md`; a first repair is on the branch `claude/project-thread-olksly`, but three checks (duel, school, gatemen) fail with it.
 - **Response.** Arm and shield show a press sooner since #19 and #23. Whether it now feels quick enough only a player can say: `docs/MELEE-STUDY.md`, `docs/FIGHT.md`.
-- **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play.
+- **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play. #27 repaired a near relative: a man last seen far off kept his coarse meshes in his own view, and the loincloth covered it. Not tried whether that ends the spikes too.
 - **Phones.** The page reached a fight on a recent phone, then the system closed it, probably for memory. It needs less since #22, not yet tried on a phone: `docs/PHONES.md`.
 - **Picture.** A blade in the sun is pure white (`IRON` in `src/hero_body.js`); feet are too smooth, without clear toes; the referee's shoe is plain; at 86 degrees things at the edge look stretched.
 - **Voices.** The game can speak Latin, but no recordings are in it yet: about a tenth is recorded. How to go on: `docs/VOICE-MAKING.md`.
