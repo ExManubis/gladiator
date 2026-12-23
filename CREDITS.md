@@ -64,4 +64,6 @@ Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in i
 ## Lettering
 
 - Ysabeau, by Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, https://github.com/CatharsisFonts/Ysabeau. A subset is inside src/ui/fonts.js. It names no reserved font name. Licence text: vendor/Ysabeau-LICENSE.txt.
+- Alegreya Sans, by Juan Pablo del Peral (Huerta Tipografica), SIL Open Font License 1.1, https://github.com/huertatipografica/Alegreya-Sans, taken as npm package @fontsource/alegreya-sans. Two weights, Latin letters, are inside src/ui/fonts.js. Licence text: vendor/AlegreyaSans-LICENSE.txt.
+- The painted walls, letters, brush fields and small paintings in assets/ui are our own, made by tools/ui/paint_wall.py out of nothing but numbers and pictures of our own men.
 - The painted letters V, M and P and the words "stantes missi" of the results are our own work, after the brush capitals of painted notices of the first century.

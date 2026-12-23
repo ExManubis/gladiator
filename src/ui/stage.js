@@ -10,6 +10,7 @@ import { sunDirection } from '../sun.js';
 import { View } from '../fight/view.js';
 import { makeMarks } from '../fight/marks.js';
 import { CAREER, inCareer, laySword, bareHead } from '../career/shots.js';
+import { makeWall } from './wall.js';
 
 const LATE = 'hoplomachus'; // he is loaded later than the others
 const DOWN = 0.3, UP = 0.5, TURN = 0.45, BACK = 0.22; // TURN, BACK: the same for the view of a paused bout
@@ -26,11 +27,16 @@ const CALM = 0.7, ZERO = [0, 0, 0], RAD = Math.PI / 180, clamp = (x, a = 0, b = 
 // lamps: [right, up, towards, power, colour, how far it reaches], light: how far the eye is open
 // eye: instead of a set, a place in the building: x, y, z of the eye; dir: where it looks (90 west, 270 east); on: metres it goes forward
 // foot: he comes from so many metres behind his place when the picture begins
-const FIRE = LAMP_COLOUR, COOL = [0.7, 0.8, 1], SET = [-35.2, 1], WALL = [2.3, 3.5, -2.3, 5, FIRE, 7], HEAD = [[-0.8, 2.1, 0.55, 7, FIRE, 2.4], [0.5, 2.2, -0.7, 0.9, COOL, 1.8], WALL];
+const FIRE = LAMP_COLOUR, COOL = [0.7, 0.8, 1], DAY = [1, 0.88, 0.7], GOLD = [1, 0.7, 0.38], SET = [-35.2, 1], WALL = [2.3, 3.5, -2.3, 5, FIRE, 7], HEAD = [[-0.8, 2.1, 0.55, 7, FIRE, 2.4], [0.5, 2.2, -0.7, 0.9, COOL, 1.8], WALL];
+// wall: the painted wall behind him, src/ui/wall.js; aim: how high the first lamp looks at him, for his shadow
 export const SHOTS = {
-  man: { at: SET, dir: 90, men: [['murmillo', 0, 0, 42, 'listen', [1.6, 1.55, 2]]], cam: [0, 0.05, 1.02, 0, 28], face: true, cx: 0.3, push: 0.08, light: 0.8, lamps: HEAD },
+  man: { at: SET, dir: 90, men: [['murmillo', 0.56, 0, 56, 'show', [3, 1.4, 0.7]]], cam: [0, 1.24, 1.75, 5, 40], cx: 0.5, push: 0.03, light: 1, aim: 1.25, // he looks out through the gate; its light rakes the wall and throws his shadow over it
+    lamps: [[2.35, 2.15, 1.75, 1.1, DAY, 9, 28], [1.4, 2.05, -0.95, 15, GOLD, 4, 0.12], [-1.2, 1.1, 1.3, 1.5, FIRE, 5, 1], [-0.2, 2.3, -0.8, 7, COOL, 2.4, 0.02]],
+    wall: { kind: 'title', at: [-0.08, -1.25], turn: 9, gate: 1.62, high: 2.3, day: 1.25, soft: 0.01, words: [-1.86, 1.9, 0.43, 2.545], haze: [[1.95, 1.4, -1, 1.5, 2.8, 0.26, GOLD, 0], [0.3, 0.2, -0.55, 5, 1.5, 0.06, FIRE, 1]], shafts: [[1.9, 2.8, -0.6, 0.8, 4.2, -58, 0.1, GOLD], [2.1, 2.5, 0.1, 0.5, 4.2, -64, 0.07, GOLD]], dust: [-2, 2, 0.4, 2.6, -1, 1.2, 160, 0.008] } },
   eyes: { at: SET, dir: 90, men: [['secutor', 0, 0, 14, 'listen', [0.5, 1.6, 3]]], cam: [0, 0.02, 0.9, 0, 28], face: true, cx: 0.29, push: 0.07, light: 0.8, lamps: HEAD },
-  choose: { at: [-35.6, 1.45], dir: 90, foot: 0.45, men: [['man', 0, 0, 24, 'show', [0.4, 1.6, 4]], ['foe', 0.82, -1.8, -4, 'show', [-1, 1.6, 4]], ['other', -1.15, -1.7, 16, 'show', [0.6, 1.6, 4]]], cam: [0, 1.17, 3.4, 0, 34], tall: [0, 1.34, 4, 0, 34] /* for the man with the trident */, cx: 0.295, push: 0.05, light: 1.2, lamps: [[-0.8, 2.3, 1.45, 11, FIRE, 3.3], [0.75, 2.2, -0.9, 4, FIRE, 1.7], [-0.75, 1.9, -0.8, 1.6, FIRE, 1.5], [-0.5, 0.7, 1.5, 2, FIRE, 2.2], [2.9, 4.2, -1.9, 9, FIRE, 8]] },
+  choose: { at: [-35.6, 1.45], dir: 90, foot: 0.45, men: [['man', 0, 0, 30, 'show', [0.6, 1.55, 3]]], cam: [0, 1.2, 3.1, 0, 30], cx: 0.5, push: 0.03, light: 0.88, aim: 1.15,
+    lamps: [[-1.9, 2.5, 2.1, 10, DAY, 8, 3.2], [0.9, 2.2, -0.85, 16, GOLD, 3.2, 0.02], [-1, 2.1, -0.8, 11, COOL, 2.6, 0.04], [2.3, 2, 0.6, 2, FIRE, 5, 3.4]],
+    wall: { kind: 'choose', at: [0, -1.3], turn: 0, soft: 0.01, words: [-2.096, 2.096, 0.021, 2.379], haze: [[0, 1.5, -0.9, 2.4, 2.4, 0.05, GOLD, 1], [0, 0.1, -0.5, 4.5, 1.6, 0.08, FIRE, 1]], shafts: [[-1, 2.9, -0.7, 0.9, 4, 30, 0.1, GOLD], [-1.7, 2.9, -0.3, 0.6, 4, 33, 0.06, GOLD]], dust: [-2, 2, 0.2, 2.6, -1, 1.2, 140, 0.008] } },
   own: { sand: true, at: [-7, -1.5], men: [['own', 0, 0.85, 180, 'guard', [0, 1.6, -0.85]], ['foe', 0, -0.95, 30, 'show', [0, 1.6, 0.85]]], dim: 0.8, cx: 0.32 },   // through his own eyes: view.js moves the camera
   way: { eye: [-57.5, 1.75, 0], dir: 270, up: 1, fov: 34, cx: 0.29, on: 1.6, light: 0.5 },   // through the dark west gate onto the sand
   // beside the two on the sand; light: the eye is nearly shut, so that sand and seats go dark behind the words, and one light keeps to the player's man
@@ -39,6 +45,7 @@ export const SHOTS = {
   gone: { away: 4.4, high: 1.6, fov: 36, cx: 0.3, push: 0.04, light: 0.04, lamps: [[-1.2, 2.5, 1.2, 300, [1, 0.8, 0.58], 4]] },    // let go: he walks away from us, to the gate
   dead: { away: 2.7, high: 1.15, fov: 34, cx: 0.3, push: 0.06, light: 0.045, lamps: [[-1, 1.6, -0.9, 210, [1, 0.8, 0.58], 3.4]] }, // his shield on the sand, and nobody
 };
+SHOTS.brief = { ...SHOTS.choose, cx: 0.295 }; // the same man before the same wall, left of the words that teach him
 Object.assign(SHOTS, CAREER);
 // How each man shows his arms while he waits: what is added to the recording, as in carry() of src/fight/view.js. 12 the hand: outwards, up, forward in arm lengths; 15 the weapon: degrees to his left and up; 21 the shield: outwards, up, forward in metres; 24 how it leans and turns
 const ARMS = { murmillo: { 12: [0.3, 0.2, 0.1], 15: [-80, 50] }, secutor: { 12: [0.3, 0.2, 0.1], 15: [-80, 50] }, thraex: { 12: [0.35, 0.35, 0.1], 15: [-90, 90] }, retiarius: { 15: [-70, -28, 90] } };
@@ -55,14 +62,14 @@ function give(store) { for (const [o, s] of store) { if (ArrayBuffer.isView(o)) 
 export function addStage(ctx) {
   const { THREE, camera, renderer, scene, arena, params } = ctx, still = params?.has('still'), page = () => window.colosseum, view_ = document.getElementById('view'), veil = document.createElement('div'); Object.assign(veil.style, { position: 'fixed', inset: '0', background: '#080706', opacity: '0', pointerEvents: 'none' }); veil.id = 'dip'; view_.append(veil);
   const turned = { s: 0, from: null, mine: null }, lights = scene.children.filter((l) => l.isPointLight), actors = () => arena?.actors ?? [], group = arena && scene.getObjectByName('arena games'), sky = scene.getObjectByName('sky'), home = { near: camera.near, fov: camera.fov }, V = new THREE.Vector3();
-  const S = { shots: SHOTS, arms: ARMS, cut: false, get now() { return now; }, get men() { return men; }, stop }; ctx.stageScenes = S;
+  const S = { shots: SHOTS, arms: ARMS, cut: false, get now() { return now; }, get men() { return men; }, stop }; ctx.stageScenes = S; try { S.wall = makeWall(ctx); } catch (e) { console.error('The painted wall:', e); }
   let rim = null, hidden = [], games = false, now = null, going = '', dark = 0, phase = 'up', t = 0, clock = 0, mine = null, before = null, men = [], lamps = null, lit = null, size = '', seen = null, spots = [], swap = false, begun = false;
 
-  const has = (kind) => actors().some((q) => q.hero && q.kind === kind), below = (w) => w && (w.name === 'choose' || (inCareer(w.name) && !SHOTS[w.name].sand)); // below: pictures under the arena, where the lamps can go down and up by themselves
+  const has = (kind) => actors().some((q) => q.hero && q.kind === kind), below = (w) => w && (w.name === 'choose' || w.name === 'brief' || (inCareer(w.name) && !SHOTS[w.name].sand)); // below: pictures under the arena, where the lamps can go down and up by themselves
   // ---- which picture is wanted
   function wanted() {
     const n = shown.scene, d = shown.detail ?? {}, F = ctx.fight, m = F?.mode, late = d.foe === LATE && has(LATE) ? { late: true } : null; /* the picture is made anew when he has come */ if (m === 'bout' || m === 'pause') return null; // the player's own eyes; the settings over a paused bout as well
-    if (!S.hold && (!top() || n === 'walk' || n === 'pause')) return null; if (n === 'end') return m === 'over' ? { name: 'end', ...d } : null; if (n === 'settings') return !arena ? { name: 'way' } : OWN.has(d.row) || now?.name === 'own' ? { name: 'own' } : { name: 'eyes' }; if (n === 'choose') return arena ? { name: 'choose', ...d, ...late } : { name: 'place', i: 8 };
+    if (!S.hold && (!top() || n === 'walk' || n === 'pause')) return null; if (n === 'end') return m === 'over' ? { name: 'end', ...d } : null; if (n === 'settings') return !arena ? { name: 'way' } : OWN.has(d.row) || now?.name === 'own' ? { name: 'own' } : { name: 'eyes' }; if (n === 'choose') return arena ? { name: d.brief ? 'brief' : 'choose', ...d, ...late } : { name: 'place', i: 8 };
     if (n === 'career' && arena && inCareer(d.look)) return { ...d, name: d.look, ...late };
     if (n === 'place') return { name: 'place', i: d.i ?? 0 }; if (d.look === 'way' || !arena) return { name: 'way' }; return { name: d.look === 'eyes' ? 'eyes' : 'man' };
   }
@@ -73,6 +80,7 @@ export function addStage(ctx) {
     const s = SHOTS[w.name]; if (w.name === 'own') ownEyes(s); else if (s?.at) set(s, w); else if (s?.eye) now.eye = s; else if (w.name === 'place') now.from = spot(w.i); else if (w.name === 'end') beside(w.mark); ctx.view = mine;
   }
   function out(taken = false) { // taken: somebody else has the camera already
+    if (now?.shot?.wall) S.wall?.off();
     if (now?.rest) arena.show(games); now?.sword?.removeFromParent(); if (now?.shot?.open) for (const p of men) bareHead(p.hero, false);
     if (!now) return; const F = ctx.fight; if (now.own) { now.own.view.inside(false); now.own.foe.wear?.clear(); arena.show(games); rim.root.hidden = true; } for (const m of hidden) m.visible = true; hidden = []; for (const p of men) if (p.shade) p.shade.visible = false; men = []; if (lit) { lights.forEach((l, i) => { const q = lit[i]; l.position.copy(q.p); l.color.copy(q.c); l.distance = q.d; }); lit = null; } lamps = null; now = null; seen = null;
     camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.near = home.near; camera.fov = ctx.fov ?? home.fov; camera.updateProjectionMatrix(); if (taken) { if (F?.view?.was) Object.assign(F.view.was, { near: camera.near, fov: camera.fov }); } else { ctx.view = before; if (F?.on && before) F.outside?.(false); } mine = before = null;
@@ -90,6 +98,7 @@ export function addStage(ctx) {
     if (s.open) for (const p of men) bareHead(p.hero, true);
     if (s.sword) now.sword = laySword(ctx, now, s.sword);
     if (s.lamps) lamps = s.lamps.map(([x, y, z, power, colour, reach]) => { const p = now.to(x, z); return { p: [p[0], now.floor + y, p[1]], power, colour, reach }; });
+    if (s.wall) S.wall?.on(now, s);
   }
   // The end of a bout. Won, or both let go: he stands there, the sun from the side, the other man behind him or beside him on the left, nobody in the way. Let go: he walks away from us. Dead: only his shield lies there
   function beside(mark) {
@@ -153,7 +162,7 @@ export function addStage(ctx) {
     T.s = calm() ? +on : clamp(T.s + (on ? dt / TURN : -dt / BACK)); if (!on && T.s <= 0) { ctx.view = T.from; T.from = T.mine = null; camera.clearViewOffset(); }
   }
   const draw = ctx.draw; ctx.draw = () => { // after the main loop has moved its eight lamps to the nearest flames
-    if (now?.shot?.dim) renderer.toneMappingExposure *= now.shot.dim; if (turned.s > 0) renderer.toneMappingExposure *= 1 - 0.45 * ease(turned.s); if (now?.end) renderer.toneMappingExposure = now.end.light; if (now?.eye?.light) renderer.toneMappingExposure = now.eye.light; if (lamps) { lit ??= lights.map((l) => ({ p: l.position.clone(), c: l.color.clone(), d: l.distance })); lights.forEach((l, i) => { const q = lamps[i]; if (!q) { l.intensity = 0; return; } l.position.set(...q.p); l.color.setRGB(...q.colour); l.distance = q.reach; l.intensity = q.power * (now.soft ? 1 - ease(dark) : 1) * (1 + (q.colour === FIRE ? 0.035 * Math.sin(clock * 11 + i * 2) + 0.025 * Math.sin(clock * 27 + i) : 0)); }); if (now?.shot?.light) renderer.toneMappingExposure = now.shot.light; } if (!men.length) return draw(); const was = group.visible; group.visible = true; if (sky && !now.shot?.sand) sky.visible = false; /* it shone as white specks through hairline cracks of the dark vaults */ try { return draw(); } finally { group.visible = was; if (sky) sky.visible = true; } // arena.js hides its people when the eye is below, and must go on believing so
+    if (now?.shot?.dim) renderer.toneMappingExposure *= now.shot.dim; if (turned.s > 0) renderer.toneMappingExposure *= 1 - 0.45 * ease(turned.s); if (now?.end) renderer.toneMappingExposure = now.end.light; if (now?.eye?.light) renderer.toneMappingExposure = now.eye.light; if (lamps) { lit ??= lights.map((l) => ({ p: l.position.clone(), c: l.color.clone(), d: l.distance })); lights.forEach((l, i) => { const q = lamps[i]; if (!q) { l.intensity = 0; return; } l.position.set(...q.p); l.color.setRGB(...q.colour); l.distance = q.reach; l.intensity = q.power * (now.soft ? 1 - ease(dark) : 1) * (1 + (q.colour === FIRE ? 0.035 * Math.sin(clock * 11 + i * 2) + 0.025 * Math.sin(clock * 27 + i) : 0)); }); if (now?.shot?.light) renderer.toneMappingExposure = now.shot.light; } if (!men.length) return draw(); const was = group.visible; group.visible = true; if (sky && !now.shot?.sand) sky.visible = false; /* it shone as white specks through hairline cracks of the dark vaults */ const all = now.shot?.wall ? S.wall?.alone(group, men, ease(dark) * +!!now.soft) : null; try { return draw(); } finally { all?.(); group.visible = was; if (sky) sky.visible = true; } // arena.js hides its people when the eye is below, and must go on believing so
   };
 
   // ---- every picture, after everybody else has moved
@@ -165,7 +174,7 @@ export function addStage(ctx) {
     seen = true; const black = swap || now?.soft ? 0 : dark, o = String(black ? ease(black) : 0); if (veil.style.opacity !== o) veil.style.opacity = o; if (veil.hidden !== !black) veil.hidden = !black; /* setting it again wakes the watchers of kit.js */ if (now?.soft && !dark) now.soft = false; if (!now) return; t += dt; now.dt = dt; look(); if (now.own) edges();
     if (now.end) for (const a of actors()) { const m = a.man, to = (m.x - now.at[0]) * Math.sin(now.a) + (m.z - now.at[2]) * Math.cos(now.a); if (m !== now.man && a.root && to > (m === ctx.fight?.foe?.man ? 1 : 0.25) && to < 6) a.show(false); } // nobody walks between him and the eye; arena.js shows them again in every picture
     if (now.kind === 'dead') { for (const a of actors()) if (a.root && a.man !== now.man && Math.hypot(a.man.x - now.at[0], a.man.z - now.at[2]) < 9) a.show(false); for (const m of hidden) m.visible = true; hidden = []; bury(); }
-    if (men.length) { for (const a of actors()) { const on = men.some((p) => p.hero === a); if (!on && a.root) { a.show(false); } } for (const p of men) live(p, dt); }
+    if (now.shot?.wall) S.wall?.move(dt, clock); if (men.length) { for (const a of actors()) { const on = men.some((p) => p.hero === a); if (!on && a.root) { a.show(false); } } for (const p of men) live(p, dt); }
   }
   const safe = (dt) => { try { update(dt); } catch (e) { console.error('The camera behind the screens has stopped:', e); try { out(); } catch { /* as it is */ } dark = 0; stop(); } }; ctx.updates.push(safe);
   function stop() { const i = ctx.updates.indexOf(safe); if (i >= 0) ctx.updates.splice(i, 1); out(ctx.view !== mine); if (turned.mine && ctx.view === turned.mine) { ctx.view = turned.from; camera.clearViewOffset(); } if (ctx.draw !== draw) ctx.draw = draw; veil.remove(); rim?.root.remove(); }

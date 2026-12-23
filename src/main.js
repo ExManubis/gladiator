@@ -78,7 +78,7 @@ async function start() {
 // The screens, when everything stands. Without the slow camera behind them they still work.
 async function menus(ctx) {
   if (!still) kit.applyPrefs(); // tools compare pictures at the old angle of 72 degrees
-  try { if (!still) await (await import('./ui/stage.js')).addStage(ctx); } catch (e) { console.error('The camera behind the screens:', e); }
+  try { if (!still) await (await import('./ui/stage.js')).addStage(ctx).wall?.ready; } catch (e) { console.error('The camera behind the screens:', e); }
   title(); loading.done(); if (still) $('loading').hidden = true;
 }
 // Everything is compiled and sent to the graphics card once before the visitor sees it, so that nothing stops the walk later.

@@ -1,10 +1,20 @@
 # The presentation: menus, loading, the display of the fight
 
-Idea: **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
+Idea of the title and the choice: **the painted wall.** The interface is the painting of that world: plaster in deep red and black with fine pale lines, big words written with a flat brush as on the painted notices of games, small paintings of the men and their gear. Before it stands the real man in the light of the gate, and his shadow falls on it. The words lie on the wall: they move with it when the camera moves.
+The other screens still follow the older idea, **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
 When a bout ends, a letter is painted beside the names as the ancients wrote it: V (vicit), M (missus), P (periit). A draw has no letter there: the brush writes STANTES MISSI once for both (known from later inscriptions), ST in a row of results; 'S' is a value in the code only. It is the only red the interface has, the only brush, and the only thing that is written before your eyes.
 
+## The painted wall
+- `src/ui/wall.js` builds it: wall, floor, gate with the arena far behind, haze, shafts, dust. It is lit by the lamps of the shot, the same that light the man; the first lamp throws his shadow (his outline, drawn once more from the lamp, 768 x 768). Nothing else of the building is drawn meanwhile. A shot asks for it with `wall: {...}`; each number is explained at the head of the file.
+- `tools/ui/paint_wall.py` paints everything flat: the two walls (colour and relief), the names of the men, brush fields, tally strokes, and the small paintings. These are pictures of our own men (`tools/ui/small_shots.js`) put into four tones with a dark contour.
+- `.onwall` in a screen is a sheet of 192 x 108 units (`--u`) that lies on the piece `wall.words` of the wall. Without the wall it covers the window.
+- Two voices: the brush for names, Alegreya Sans 800 in spaced capitals for commands (500 for sentences).
+- Whitewash with dark letters: what the hand is on. Red with pale letters: what is chosen. Both are painted in from the left (`.brushed`).
+- Reach, cover, weight and breath are our estimates (S), and the screen says so.
+- VENATIO ET VELA ERUNT, "a hunt and awnings there will be", is a usual line of the painted notices from Pompeii.
+
 ## Rules
-- Type: Ysabeau only. Weight `--big` (330) for one large word a screen: `.huge` 18.4rem for the title and "Paused", `.head` 8.6rem elsewhere, its baseline at `--head` (26rem). The rest 5.2 (the first command, `.main`), 3.4, 2.8, 2.4rem, keys 2.3rem (15px at 1280 x 720): nothing smaller. Sentence case.
+- Type (the older screens): Ysabeau only. Weight `--big` (330) for one large word a screen: `.huge` 18.4rem for the title and "Paused", `.head` 8.6rem elsewhere, its baseline at `--head` (26rem). The rest 5.2 (the first command, `.main`), 3.4, 2.8, 2.4rem, keys 2.3rem (15px at 1280 x 720): nothing smaller. Sentence case.
 - Colour: `--white` bone; `--rest` for what is not chosen; `--off` for what cannot be. Red (`--red`) only for the painted results and blood.
 - Mark: a stroke 2px high at the left of what has the focus, or an underline among words side by side. One mark on screen, wherever the hand is.
 - Layout: one column of words at `--col` (54.5 % of the width), the thing itself left of it. Verdict and pause keep the same column.
@@ -27,13 +37,14 @@ When a bout ends, a letter is painted beside the names as the ancients wrote it:
 | src/ui/verdict.js | pause of the bout, the end of the bout |
 | src/ui/letters.js | the painted letters: `letter(mark, size)` for a row, `writeLetter(canvas, mark)` before your eyes |
 | src/ui/stage.js | the live camera behind the screens |
+| src/ui/wall.js | the painted wall behind the title and the choice |
 | src/fight/hud.js, fight.css | the display during the bout; hands the panels to the files above |
 | src/fight/sign.js | the drawing of each blow: `sign(line, charge)`, `signPicture(line, charge)`; the bout, the briefing and the controls take it from here |
 | src/style.css | the look of everything |
 
 ## How they work together
 `open(node, { back, scene, keys, closed, keep })` puts a screen on the pile, `close()` takes it off, `clear()` all. The title is `#intro`, lies under the pile, and is shown and hidden by main.js and play.js (tools hide it too: `document.getElementById('intro').hidden = true` must leave only the 3D picture).
-Every screen names its scene; `src/ui/stage.js` hears the event `ui-scene` and moves the camera. Scenes: `title` {look: 'man'|'way'|'eyes'}, `choose` {man, foe}, `settings` {row, over}: a row that changes the sight shows the arena through his eyes, `pause` {}: he moves to 30 % of the width, `end` {mark}, `walk` (hands off), `career` {look: 'eve'|'won'|'lost'|'free', man, foe} (src/career/shots.js).
+Every screen names its scene; `src/ui/stage.js` hears the event `ui-scene` and moves the camera. Scenes: `title` {look: 'man'|'way'|'eyes'}, `choose` {man, foe, brief}, `settings` {row, over}: a row that changes the sight shows the arena through his eyes, `pause` {}: he moves to 30 % of the width, `end` {mark}, `walk` (hands off), `career` {look: 'eve'|'won'|'lost'|'free', man, foe} (src/career/shots.js).
 `#fight`, `#enter`, `#places`, `#step`, `#bar`, `#size` and the six toggles keep their ids: tools and play.js use them.
 
 Red letters are lighter than `--red`, so that they can be read.
