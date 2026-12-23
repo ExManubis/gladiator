@@ -103,12 +103,14 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
 
   const answer = {
     draw(q) { q.pull = null; q.worked += 0.01; kit(q, 0.28); if (Math.random() < 0.5) voice(q, 'breath', 0.5, 1.2); if (q === me) push(0.12, 0.05, 0.08); },
+    // he makes up his mind: a short breath in, sharp and near, that is heard before the arm goes. The grunt comes with the blow
+    now(q) { if (q === me) return; const heavy = /^cut[DR]$/.test(q.f.line); voice(q, 'breath', 1.1, heavy ? 1.3 : 1.5); kit(q, 0.4); q.told = true; },
     drive(q, d) {
-      const c = d.charge ?? 0.3, bash = d.line === 'bash', dx = Math.sin(q.m.yaw), dz = Math.cos(q.m.yaw); q.worked += 0.03; if (bash || c > 0.35 || Math.random() < 0.35) voice(q, 'effort', 0.5 + 0.5 * c, bash ? 0.92 : 1.02); kit(q, 0.35 + 0.3 * c, 0.05);
-      swish(q, d.line ?? q.f.line, c); q.blow = { met: false, heard: new Set() }; q.pull = null;
+      const c = d.charge ?? 0.3, bash = d.line === 'bash', dx = Math.sin(q.m.yaw), dz = Math.cos(q.m.yaw); q.worked += 0.03; if (bash || c > 0.35 || q.told || Math.random() < 0.35) voice(q, 'effort', (q.told ? 0.62 : 0.5) + 0.5 * c, bash ? 0.92 : 1.02); kit(q, 0.35 + 0.3 * c, 0.05);
+      q.told = false; swish(q, d.line ?? q.f.line, c); q.blow = { met: false, heard: new Set() }; q.pull = null;
       dust(q.m.x - dx * 0.25, q.m.z - dz * 0.25, -dx * 0.8, -dz * 0.8, bash ? 3 : 2, 0.16 + 0.08 * c); const f = q.m.feet?.[1]; if (f) scuff(q, f.x, f.z, f.yaw ?? q.m.yaw, 0.06, 0.15 + 0.08 * c, 0.5 + 0.4 * c); if (q === me && !/^cut/.test(d.line ?? '')) push(-0.1, -0.1 - 0.12 * c, -0.1);
     },
-    feint(q) { kit(q, 0.3); if (lull < 3) small('c_ooh', 0.35, q); },
+    feint(q) { q.told = false; kit(q, 0.3); if (lull < 3) small('c_ooh', 0.35, q); },
     dash(q) { q.worked += 0.03; const v = Math.hypot(q.m.vx, q.m.vz) || 1, x = q.m.wantX || q.m.vx, z = q.m.wantZ || q.m.vz; kit(q, 0.6); voice(q, 'breath', 0.7, 1.25); play('tread', feet(q), 1, 0.92); dust(q.m.x, q.m.z, (-x / v) * 0.6, (-z / v) * 0.6, 3, 0.24); for (const f of q.m.feet ?? []) scuff(q, f.x, f.z, Math.atan2(x, z), 0.065, 0.2, 0.9); if (q === me) push(0, -0.12, 0.05); },
     miss(q) {
       const o = other(q), d = o ? Math.hypot(o.m.x - q.m.x, o.m.z - q.m.z) : 9; let r = 2; try { r = q.f.reach?.() ?? 2; } catch { /* no clip */ } if (d > r + 0.35) return; // into the air: nobody cares
