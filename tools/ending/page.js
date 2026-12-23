@@ -14,7 +14,7 @@ export function makeFilm(g) {
   // the name of the present moment: the new course has one, the old one only states
   S.beat = () => { const b = F.bout; if (!b) return F.mode; if (b.beat) return b.beat; return b.state === 'end' ? (F.me.man.palm ? 'end+palm' : 'end') : b.stage ? `${b.state}/${b.stage}` : b.state; };
   S.begin = (job) => {
-    o = { ...ENDINGS[job.end], ...job }; setSeed(o.seed ?? 5); r = (o.seed ?? 5) * 7919 + 1; if (F.mode !== 'off') F.leave(); if (F.start(o.kind, 1) === false) throw new Error(`no ${o.kind}`);
+    o = { ...ENDINGS[job.end], ...job }; setSeed(o.seed ?? 5); r = (o.seed ?? 5) * 7919 + 1; if (F.mode !== 'off') F.leave(); if (F.start(o.kind, 1, { intro: 'off' }) === false) throw new Error(`no ${o.kind}`);
     document.getElementById('intro').hidden = true; Object.assign(S, { t: 0, over: false, rest: 1.5, glance: null, way: null, told: 0, dizzy: 0 }); rows = []; events = []; last = null; was = null; const b = F.bout; b.opts = { ...(b.opts ?? {}), ...(o.sword ? { day: { ...(b.opts?.day ?? {}), sword: true } } : {}) };
     const share = o.share ?? (o.released ? 0.84 : 0.16); b.judge = () => share; b.decide = function () { this.released = !!o.released; this.with = this.share > 0.5 === this.released; };
     const hear = b.on; b.on = (k, w, d) => { if (S.live) events.push([+S.t.toFixed(2), k, w === F.me ? 'me' : w === F.foe ? 'foe' : '', d?.name ?? d?.what ?? '', d?.say ?? '']); return hear?.(k, w, d); };
