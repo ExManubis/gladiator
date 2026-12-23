@@ -11,6 +11,7 @@ One man in the emperor's school beside the Colosseum, late summer AD 93 to Decem
 | `src/career/words.js` | what is said after each part of the weeks |
 | `src/career/screens.js` | the screens, and the way into the bout and back |
 | `src/career/shots.js` | the pictures behind the screens: the evening before, after a win, after a loss, the wooden sword; built by `src/ui/stage.js` |
+| `src/career/pairs.js` | two names on the steward's tablet: the usual man, or a harder one (he killed a friend, he beat you) for double pay and more fame. The harder name wins the sword less often but sooner: 35 % of lives against 49, and 15 % against 1 before the last games (simulated) |
 | `src/career/stone.js` | the carved gravestone, on a canvas |
 
 Chance is kept in the save, so reloading does not change what comes. No experience points and no loot: he gets better breath, scars, a name, and people.
@@ -28,6 +29,8 @@ Without `opts` nothing changes. All fields are optional but `done`.
 
 A lesson: `ctx.school.enter({ kind, name, lesson, done(report) })`, report `{ lesson, passed, score }`, or null when it was left early. Without `ctx.school` there is no such button.
 
+Spoken lines, if `ctx.voice` is there: `career.oath`, `career.trainer`, `career.doctor`, `career.eve`, `career.sword`, `career.died` (fill `{ name, kind, card }`).
+
 ## What is known
 
 A attested about AD 95, R reconstructed, S assumed.
@@ -43,6 +46,7 @@ A attested about AD 95, R reconstructed, S assumed.
     node tools/career/events_check.mjs 2000   every event comes, no text is too long
     PORT=5240 node tools/serve.js             then:
     node tools/career/pictures.mjs            every screen, and whether anything overlaps (END=dead, TEXT=1.3)
+    node tools/career/again_check.mjs 0       on the stage, with the arrays emptied as in the page: does every bout begin, and has the player an eye, a place and a body of his own? (pairs 0 to 4, side by side)
     node tools/career/page_check.mjs          a career in the real page: about ten minutes
     node tools/career/balance.mjs             real bouts at every stage of a career
 

@@ -2,6 +2,7 @@
 // moved a few steps), one for things that move, and a very sharp one for those of them that are a few steps away (both drawn
 // each frame, and only when there are any).
 import * as THREE from 'three/webgpu';
+import { lean } from './lean.js';
 import { ringAt } from './oval.js';
 import { ROOF, ropeY } from './roof.js';
 import { Fn, float, interleavedGradientNoise, max, min, mix, normalWorldGeometry, positionWorld, screenCoordinate, shadow, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
@@ -47,7 +48,9 @@ const underRoof = (dir, on) => () => {
 
 // Only the depth of a shadow map is read. Its colour is kept in one byte a pixel, not four: 270 MB less.
 // flat: 16 bits of depth instead of 32, for the map that is 8192 wide: steps of 6 mm, far below its bias, and 134 MB less.
-export const slim = (node, flat = false) => { const make = node.setupRenderTarget; node.setupRenderTarget = function (...a) { const r = make.apply(this, a); r.shadowMap.texture.format = THREE.RedFormat; if (flat) r.depthTexture.type = THREE.UnsignedShortType; return r; }; return node; };
+export const slim = (node, flat = false) => { const make = node.setupRenderTarget; node.setupRenderTarget = function (...a) { const r = make.apply(this, a); r.shadowMap.texture.format = THREE.RedFormat; if (flat) r.depthTexture.type = THREE.UnsignedShortType;
+  if (lean.on) { const { width, height } = r.shadowMap; r.shadowMap.depthTexture = null; r.shadowMap = new THREE.RenderTarget(width, height, { count: 0 }); r.shadowMap.depthTexture = r.depthTexture; } // no colour at all
+  return r; }; return node; };
 class SunShadow extends THREE.ShadowBaseNode {
   static get type() { return 'SunShadow'; }
   updateBefore() { /* each part draws itself */ }

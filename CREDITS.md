@@ -55,7 +55,8 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
     trettfilms, TylerAM, Under7dude, Vehicle, VKProduktion, wrc4all, xenognosis, Yoyodaman234, ZerOcarina,
     and for the ending of a bout: ActiveObjectX, ecfike, Fedor_Ogon, Godowan, HowardV, jankisjes, jbeetle, Josethehedgehog, misjoc, monosfera, nitsuga94, Reitanna, spookymodem, Stevedrums, tec studios, TheWah.
   - Versilian Community Sample Library, CC0, https://github.com/sgossner/VCSL (organ)
-  - VSCO 2 Community Edition by Versilian Studios, CC0, https://github.com/sgossner/VSCO-2-CE (trumpet, horn, chain)
+  - VSCO 2 Community Edition by Versilian Studios, CC0, https://github.com/sgossner/VSCO-2-CE (trumpet, horn, old trombone, chain)
+  - For the way in, 34 more Freesound clips by way of FSD50K, CC0 (table in docs/SOUND.md, "The way in"); makers not named above: 29chaza, Artmasterrich, askeseverin, chewiesmissus, eardeer, mickyman5000, MTJohnson, Necrosensual, nickyg11p, otherthings, PapercutterJohn, Ryding, sturmankin, TheWah, tiptoe84, Unstoppable0, vacuumfan7072
 
 ## Movement
 

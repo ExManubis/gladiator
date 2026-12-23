@@ -71,7 +71,7 @@ export function addInterior(ctx) {
   for (const q of Object.values(mats)) if (!q.polygonOffset && !quiet.includes(q.name)) { q.polygonOffset = true; q.polygonOffsetFactor = 2; q.polygonOffsetUnits = 0; }
   // few or small objects join the one mesh of their material, the rest is drawn as instances
   const many = [];
-  for (const [name, list] of Object.entries(where)) { const b = new Mason(); if (!ITEMS[name]) throw new Error(`no interior item ${name}`); ITEMS[name](b); if (b.triangles() * list.length < 26000) for (const q of list) m.append(b, q.elements); else many.push([name, list, b]); }
+  for (const [name, list] of Object.entries(where)) { const b = new Mason(); if (!ITEMS[name]) throw new Error(`no interior item ${name}`); ITEMS[name](b); if (name !== 'gate' /* its leaves move: src/intro/set.js */ && b.triangles() * list.length < 26000) for (const q of list) m.append(b, q.elements); else many.push([name, list, b]); }
   let draws = 0, tris = m.triangles();
   for (const [k, g] of Object.entries(m.groups)) { const n = k.split('#')[0]; for (const q of pieces(g.geometry())) { show(new THREE.Mesh(q, mat(n)), k, n); draws++; } }
   for (const [name, list, b] of many) { const near = clusters(list.map((q) => q.elements.slice(12, 15)), b.triangles()); for (const [n, g] of Object.entries(b.groups)) { const geo = g.geometry(); tris += (g.ni / 3) * list.length; for (const part of near) { const o = new THREE.InstancedMesh(geo, mat(n), part.length); part.forEach((q, i) => o.setMatrixAt(i, list[q])); o.computeBoundingSphere(); show(o, name, n); draws++; } } }

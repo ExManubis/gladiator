@@ -47,7 +47,8 @@ class Place {
     this.up = [...Array(16).keys()].map((i) => { const y = 0.5 + 0.5 * ((i + 0.5) / 16), a = i * 2.39996, r = Math.sqrt(1 - y * y); return { dir: new Vector3(r * Math.cos(a), y, r * Math.sin(a)), hit: 0 }; }); this.depth = -30; this.out = 1; this.seats = 0;
     this.stands = [...Array(8).keys()].map((i) => { const k = 5 + i * 10, mk = (s, y) => new Vector3(...point(CENTRE[k % 80], D(s), y)); return { at: mk(20, LEVEL.primum.y + 5), to: [mk(6, LEVEL.podium.y + 2.4), mk(19, LEVEL.primum.y + 7.2), mk(34, LEVEL.imum.y + 4.5)], seen: [0, 0, 0], open: 0 }; });
   }
-  blocked(from, to, slack = 1.2) { const v = this.v.subVectors(to, from), d = v.length(); this.ray.origin.copy(from); this.ray.direction.copy(v).divideScalar(d); return d > slack && !!this.ctx.bvh.raycastFirst(this.ray, DoubleSide, 0.05, d - slack); }
+  // shut: set by src/intro/threshold.js while the leaves of the gate are not wide open; the model only knows them open
+  blocked(from, to, slack = 1.2) { if (this.shut?.(from, to)) return true; const v = this.v.subVectors(to, from), d = v.length(); this.ray.origin.copy(from); this.ray.direction.copy(v).divideScalar(d); return d > slack && !!this.ctx.bvh.raycastFirst(this.ray, DoubleSide, 0.05, d - slack); }
   light(p) { return ['x', 'y', 'z'].some((a, i) => p[a] < GRID.min[i] || p[a] > GRID.min[i] + GRID.size[i] * GRID.cell) ? 1 : Math.min(1, (this.ctx.light.at(p).sky * 6) / SKY.power); } // 1 under the open sky
   probe(i) { const s = this.stands[(i / 3) | 0], j = i % 3; s.seen[j] = this.blocked(this.pos, s.to[j]) ? 0 : 1; s.open = (s.seen[0] + s.seen[1] + s.seen[2]) / 3; }
   // Is there a roof? Rays into the upper part of the sky, from 30 degrees up. How bright it is says nothing about that: on the sand the light is a third of full daylight, and the sand is still in the open.

@@ -14,9 +14,11 @@ import { makeEye } from './exposure.js';
 import { CENTRE, point, locate, radius, ARENA } from './plan.js';
 import { D, BOX_Y, LEVEL } from './seating.js';
 import { PARTS, PART, GRADE_NAME, L1, FACADE, HYPO, ARENA_Y } from './spec.js';
-import { loadPicture, freePictures, prefetch, progress, sendWith, sent } from './assets.js';
+import { tidy } from './tidy.js';
+import { loadPicture, prefetch, progress, sendWith, sent } from './assets.js';
+import { beLean, dropShapes, sender } from './lean.js';
 import * as guard from './touch/guard.js';
-import { addTouch, touch } from './touch/index.js';
+import { addTouch, fingers, touch } from './touch/index.js';
 import { pacer } from './pace.js';
 import { params, state, tell, limits, watch, done, visible, fallBack } from './safety.js';
 
@@ -46,10 +48,10 @@ async function start() {
   const world = build();
   await say('Cutting stone', 0.2);
   const pictures = {}, load = (n, srgb) => (pictures[n + !!srgb] ??= (() => { const t = loadPicture(`assets/${n}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
-  const [bytes] = await Promise.all([loadLight('assets/light.bin'), renderer.init()]); watch(renderer); sendWith((t) => renderer.initTexture(t));
+  const [bytes] = await Promise.all([loadLight('assets/light.bin'), renderer.init()]); watch(renderer); beLean(renderer, fingers); sendWith(sender(renderer));
   guard.about(() => `${Math.round(progress.bytes / 1e6)} MB loaded, ${sent.pictures} pictures sent, ${(renderer.info.memory.total / 1e9).toFixed(1)} GB on the graphics card, ${state.webgpu ? 'WebGPU' : 'WebGL 2'}, ${innerWidth} x ${innerHeight}.`);
   light = lightGrid(bytes); const mats = makeMaterials(load, light);
-  const add = async (b, parent) => { for (const [k, g] of Object.entries(b.groups)) { if (k.startsWith('solid:')) continue; for (const q of pieces(geometry(g))) { const m = new THREE.Mesh(q, mats[k]); m.name = k; m.castShadow = !['numeral', 'water', 'earth', 'flame'].includes(k); m.receiveShadow = true; m.matrixAutoUpdate = false; parent.add(m); } await rest(); } };
+  const stone = [], add = async (b, parent) => { for (const [k, g] of Object.entries(b.groups)) { if (k.startsWith('solid:')) continue; for (const q of pieces(geometry(g))) { const m = new THREE.Mesh(q, mats[k]); m.name = k; m.castShadow = !['numeral', 'water', 'earth', 'flame'].includes(k); m.receiveShadow = true; m.matrixAutoUpdate = false; parent.add(m); stone.push(m); } await rest(); } };
   await add(world.main, scene); awning = new THREE.Group(); await add(world.awning, awning); scene.add(awning);
   const ctx = { THREE, scene, camera, renderer, mats, load, world, bytes, light, evidence, awningOn, awning, params, LAMPS, updates: [], picks: [], toggles: {} }; start.ctx = ctx;
   ctx.setCap = (v) => { if (!params.has('fps')) pace.most = v; }; // most pictures a second, 0 for no limit; the address (?fps=) goes before the settings
@@ -67,8 +69,8 @@ async function start() {
     try { if (params.get('break') === fn) throw new Error('left out for a test'); await (await import(path))[fn](ctx); } catch (e) { console.error(`${label}:`, e); missing.push(NAMES[fn] ?? label.toLowerCase()); }
   }
   await say('Waiting for the last pictures', 0.68); await Promise.race([Promise.all(Object.values(pictures).map((t) => t.ready)), rest(60000)]);
-  go(0); await warm(ctx); start.freed = tidy(); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
-  await say('Ready', 1); await menus(ctx); state.ready = true; document.body.classList.add('ready');
+  go(0); await warm(ctx); start.freed = tidy(renderer, scene, ctx.arena?.actors); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
+  dropShapes(renderer, stone); await say('Ready', 1); await menus(ctx); state.ready = true; document.body.classList.add('ready');
   if (missing.length) tell(`This could not be loaded and is missing: ${missing.join(', ')}.`, 12);
   addTouch(ctx, { keys, on: () => mode === 'walk', turn: (x, y) => { yaw -= x; pitch = Math.max(-1.5, Math.min(1.5, pitch - y)); } });
   guard.at('the title'); setInterval(() => { if (!document.hidden) guard.at(ctx.fight?.mode === 'bout' ? 'a fight' : mode === 'walk' ? 'the walk' : 'the menus'); }, 5000);
@@ -91,12 +93,6 @@ async function warm(ctx) {
   if (!still || params.has('tour')) { for (const [i, p] of [6, 7, 3, 2].entries()) { await say('Drawing the first picture', 0.93 + i * 0.015); go(p); for (let n = 0; n < 2; n++) { render(0); await rest(120); } } go(0); } // people of every dress throw a shadow once
   const answered = await done(renderer, params.has('least') ? 900 : 90); if (!answered) fallBack('no answer from the graphics card');
   if (offscreen) return; for (let i = 0; i < 2 && !state.failed; i++) { await new Promise((r) => requestAnimationFrame(r)); adapt(9); if (await visible(renderer, (to) => { target = to; try { render(0); } finally { target = offscreen; } })) return; await done(renderer, 20); } if (state.webgpu) fallBack('the first pictures are black');
-}
-// Copies in ordinary memory that the graphics card now has too.
-function tidy() {
-  const known = renderer._attributes, seen = new Set(); let n = 0; if (!known?.has) return 0;
-  scene.traverse((o) => { const g = o.geometry; if (!g) return; for (const a of [g.index, ...Object.values(g.attributes)]) { if (!a || seen.has(a) || !a.isBufferAttribute || a.isInstancedBufferAttribute || a.usage !== THREE.StaticDrawUsage || a.array.byteLength < 2e5 || !known.has(a)) continue; seen.add(a); n += a.array.byteLength; a.array = new a.array.constructor(0); } });
-  return n + freePictures((t) => renderer._textures?.get(t)?.initialized === true);
 }
 
 // ---- places

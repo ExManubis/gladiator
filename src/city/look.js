@@ -22,7 +22,7 @@ export async function loadLayers(S = 1024) {
   const n = LAYERS.length, a = new Uint8Array(S * S * 4 * n), b = new Uint8Array(S * S * 4 * n), leaf = new Uint8Array(S * S * 4), la = new Uint8Array(S * S * 4);
   await Promise.all([...LAYERS.flatMap((l, i) => [pixels(`assets/city/${l}.jpg`, S, a, i * S * S * 4), pixels(`assets/city/${l}_n.jpg`, S, b, i * S * S * 4)]), pixels('assets/city/leaves.jpg', S, leaf, 0), pixels('assets/city/leaves_a.jpg', S, la, 0)]);
   for (let i = 0; i < leaf.length; i += 4) leaf[i + 3] = la[i];
-  const array = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const array = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.still = true; t.needsUpdate = true; return t; };
   const lt = new THREE.DataTexture(leaf, S, S); lt.colorSpace = THREE.SRGBColorSpace; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.generateMipmaps = true; lt.anisotropy = 4; lt.needsUpdate = true;
   return { colour: array(a, true), normal: array(b, false), leaves: lt };
 }

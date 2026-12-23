@@ -33,7 +33,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); put('credits.
 const all = list('assets'), hero = (f) => f.match(/people\/(\w+?)_hero[_.]/)?.[1], src = code.filter((f) => f.startsWith('src/')).map(text).join('\n');
 const unused = all.filter((f) => { const h = hero(f); if (h) return true; // the older close figures: only with ?oldpeople on a developer's machine
   const m = f.match(/^assets\/([\w]+?)(_n)?\.jpg$/); return m ? !new RegExp(`['"\`]${m[1]}(\\.jpg)?['"\`]|\\b${m[1]}\\b`).test(src) : false; });
-const group = (f) => (/hero\/(kit_)?(hoplomachus|provocator)/.test(f) ? 'later' : /^assets\/people\//.test(f) ? 'people' : f.match(/^assets\/(city|statues|sound|hero)\//)?.[1] ?? 'stone'), ORDER = ['stone', 'statues', 'city', 'people', 'hero', 'later', 'sound'], FIRST = 5; // the first five are fetched at once
+const group = (f) => (/hero\/(kit_)?(hoplomachus|provocator)/.test(f) ? 'later' : /^assets\/people\//.test(f) ? 'people' : /^assets\/voice\//.test(f) ? 'sound' : f.match(/^assets\/(city|statues|sound|hero)\//)?.[1] ?? 'stone'), ORDER = ['stone', 'statues', 'city', 'people', 'hero', 'later', 'sound'], FIRST = 5; // the first five are fetched at once
 const groups = Object.fromEntries(ORDER.map((g) => [g, []])); for (const f of all) if (!unused.includes(f)) groups[group(f)].push(f);
 const index = { '': { total: 0, first: [] } }; let bytes = 0;
 { const files = ['CREDITS.md', ...list('vendor').filter((f) => /LICENSE/.test(f))], data = files.map((f) => readFileSync(join(root, f))); let at = 0; files.forEach((f, i) => { index[f] = ['credits.txt', at, data[i].length]; at += data[i].length; }); put('credits.txt', Buffer.concat(data)); } // the texts that src/ui/title.js shows under Credits, in one file
