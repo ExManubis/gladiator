@@ -192,7 +192,7 @@ class Ending {
   lead(dt, men) {
     const B = men[this.loser ?? 1]; if (this.released && !this.draw && this.s < 3.4) { const [r, q] = this.refs, A = men[this.winner]; act(r.m, 'grant', ['referee/grant'], 'signal', 0.4); r.m.walks = false; halt(r.m); face(r.m, B.x, B.z); r.m.watch(B.head[0], B.head[1], B.head[2]); if (q) q.go(...this.flank(B, A, 2.3, this.by), B, 'watch', 1.3); return; }
     this.cross ??= !!this.refs[1] && this.refs[1].m.z > this.refs[0].m.z; // each to the side on which he is already, or they walk into one another
-    this.refs.forEach((r) => { const x = this.mark[0][0] + RULES.marks / 2, z = this.mark[0][1] + ((r.n ? 1 : 0) === (this.cross ? 0 : 1) ? -3.4 : 3.2), at = men.find((m) => m.shown) ?? { x, z }; const near = [...men, ...this.world.staff].some((m) => m.shown && Math.hypot(m.x - x, m.z - z) < 1.7); if (this.s < (this.killed ? 4 : 1.5) || near) { halt(r.m); r.m.walks = false; pose(r.m, 'watch'); face(r.m, at.x, at.z); } else r.go(x, z, at, 'watch', 1.1); });
+    this.refs.forEach((r) => { const x = (this.mark[0][0] + this.mark[1][0]) / 2, z = this.mark[0][1] + ((r.n ? 1 : 0) === (this.cross ? 0 : 1) ? -3.4 : 3.2), at = men.find((m) => m.shown) ?? { x, z }; const near = [...men, ...this.world.staff].some((m) => m.shown && Math.hypot(m.x - x, m.z - z) < 1.7); if (this.s < (this.killed ? 4 : 1.5) || near) { halt(r.m); r.m.walks = false; pose(r.m, 'watch'); face(r.m, at.x, at.z); } else r.go(x, z, at, 'watch', 1.1); });
   }
 }
 export function hang(Bout) { for (const n of Object.getOwnPropertyNames(Ending.prototype)) if (n !== 'constructor') Object.defineProperty(Bout.prototype, n, Object.getOwnPropertyDescriptor(Ending.prototype, n)); }
