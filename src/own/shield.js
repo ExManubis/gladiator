@@ -20,6 +20,7 @@ const LIVE = { share: 0.35, most: 0.045, turn: 0.4, tip: 0.1, slow: 0.14 }; // S
 const TIGHT = [0.85, 0.34];               // S  breast to breast: share of what the arm gives way in the fight, metres before the eye at least
 const YIELD = [0.12, 30, 9];                // S  metres by which the board goes back before the other man's point, which in the fight meets it nearer to his breast; how quickly it goes and comes again
 const SHOULDER = 0.24;                     // S  metres by which the shoulder, which he does not see, may follow an arm that is too short: in a thrust his left shoulder goes far back
+const FREE = [0.36, 0.28];                   // S  metres that the axis of his left upper arm keeps from his eye, and how far the shoulder gives way at most: in a blow it comes up beside his chin
 const LEGS = [['thigh', 0.6, 0.095], ['thigh', 1, 0.095], ['calf', 0.35, 0.09], ['calf', 0.75, 0.08]], SOFT = 0.03; // S  places on both legs, share of the bone and half thickness with greave, metres. Where one would stand in the board, its foot swings out about the rim, which stays where he sees it
 const N = 6, V = Array.from({ length: 9 }, () => new THREE.Vector3()), Q = Array.from({ length: 7 }, () => new THREE.Quaternion()), M = Array.from({ length: 5 }, () => new THREE.Matrix4()), E = new THREE.Euler(0, 0, 0, 'YXZ'), BOSS = 0.055, ONE = new THREE.Vector3(1, 1, 1), HELD = { l: true, r: true };
 
@@ -53,7 +54,7 @@ export class OwnShield {
     E.set(at[4] * D - soft(L[4], LIVE.turn, LIVE.tip), at[3] * D + soft(L[3], LIVE.turn, LIVE.tip), at[5] * D); const q = Q[1].setFromEuler(E), p = V[2].set(0, -this.top, -this.front).applyQuaternion(q); p.x += at[0] + soft(L[0], LIVE.share, LIVE.most); p.y += at[1] + clamp(view.pitch, 0, 0.6) * at[2] * (LOOK.up[0] + (LOOK.up[1] - LOOK.up[0]) * me.cover) + soft(L[1], LIVE.share, LIVE.most); p.z += at[2] + soft(L[2], LIVE.share, LIVE.most);
     { const c = cos(lag), s = sin(lag), x = p.x * c + p.z * s; p.z = p.z * c - p.x * s; p.x = x; q.premultiply(Q[2].setFromAxisAngle(V[3].set(0, 1, 0), lag)); }
     { const w = this.point(me.foe?.man, p, q, inv) * (1 - 0.65 * me.cover), k = w > this.gone ? YIELD[1] : YIELD[2]; for (let n = max(1, Math.ceil(dt / 0.01)), h = dt / n; n > 0; n--) { this.goneV += (k * k * (w - this.gone) - 2 * k * this.goneV) * h; this.gone += this.goneV * h; } const z = at[2], gone = min(this.gone, max(0, z - TIGHT[1])), y = V[4].set(0, this.top, this.front).applyQuaternion(q).y + p.y; p.z -= gone; p.y -= y * (gone / z); } // nearer, but its rim stays where he sees it
-    this.clear(p, q, inv); p.lerp(was, 1 - on); q.slerp(wasQ, 1 - on); this.put(M[3].compose(p, q, ONE).premultiply(eye), R.premultiply(eye));
+    this.clear(p, q, inv); p.lerp(was, 1 - on); q.slerp(wasQ, 1 - on); this.put(M[3].compose(p, q, ONE).premultiply(eye), R.premultiply(eye), cam);
   }
   // how far the weapon of the other man stands behind the face of the board
   point(foe, p, q, inv) {
@@ -67,9 +68,11 @@ export class OwnShield {
     if (turn < 1e-4) return; turn = 0.45 * Math.tanh(turn / 0.45); const rim = V[4].set(0, this.top, this.front).applyQuaternion(q).add(p); q.multiply(Q[3].setFromAxisAngle(V[5].set(1, 0, 0), -turn)); p.set(0, -this.top, -this.front).applyQuaternion(q).add(rim);
   }
   // board to its new place in the world, the hand with it, and the arm after the hand
-  put(to, from) {
+  put(to, from, eye) {
     const { piece, arm, kept, hero } = this, [up, low, hand] = arm; kept.m.copy(piece.matrix); arm.forEach((b, i) => kept.q[i].copy(b.quaternion)); kept.p.copy(up.position);
     const go = M[4].copy(from).invert().premultiply(to), root = hero.root, S = V[3].setFromMatrixPosition(up.matrixWorld), J = V[4].setFromMatrixPosition(low.matrixWorld), W = V[5].setFromMatrixPosition(hand.matrixWorld), G = V[6].copy(W).applyMatrix4(go), a = S.distanceTo(J), b = J.distanceTo(W), hq = hand.getWorldQuaternion(Q[2]).premultiply(Q[3].setFromRotationMatrix(go)), uq = up.getWorldQuaternion(Q[4]), lq = low.getWorldQuaternion(Q[5]), pq = up.parent.getWorldQuaternion(Q[6]);
+    { const x = V[7].copy(S).lerp(G, 0.5).addScaledVector(V[0].set(0, -1, 0), 0.1), t = V[1].subVectors(x, S), k = clamp(V[2].subVectors(eye, S).dot(t) / t.lengthSq()), n = V[2].copy(S).addScaledVector(t, k).sub(eye), m = n.length(), e = clamp((FREE[0] - m) / FREE[0]); // smooth: nothing at the edge, more the nearer
+      if (e > 0) { n.y -= 0.12; n.normalize().multiplyScalar(min(FREE[1], (FREE[0] - m) * (1 + 0.6 * e))); S.add(n); J.add(n); up.position.add(n.applyQuaternion(Q[3].copy(pq).invert())); up.updateWorldMatrix(false, true); } }
     const d = V[7].subVectors(G, S), l = d.length(), far = l - 0.985 * (a + b); if (far > 0) { const k = min(far, SHOULDER) / l; V[8].copy(d).multiplyScalar(k); S.add(V[8]); up.position.add(V[8].applyQuaternion(Q[3].copy(pq).invert())); d.subVectors(G, S); }
     { const gone = d.length() - 0.998 * (a + b); if (gone > 0) { V[8].copy(d).setLength(gone); G.sub(V[8]); d.sub(V[8]); to.elements[12] -= V[8].x; to.elements[13] -= V[8].y; to.elements[14] -= V[8].z; } } // and what is still missing the board comes nearer: it never leaves his fist
     piece.matrix.copy(M[2].copy(root.matrixWorld).invert()).multiply(to).multiply(this.local); piece.matrixWorldNeedsUpdate = true;
