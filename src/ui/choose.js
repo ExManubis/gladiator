@@ -60,7 +60,7 @@ const prepare = (kind) => { if (ready.has(kind)) return; ready.set(kind, true); 
 // kind, level: the last choice. off: { kind: reason } for a man who is not ready, or a function (kind) => reason; it is read again whenever he is chosen and once a second while he is waited for.
 // act.begin(kind, level) starts the bout; when it gives back false the screen stays and says so.
 export function chooseScreen({ kind = 'murmillo', level = 0, off = {} }, act) {
-  if (!Object.keys(MEN).includes(kind)) kind = 'murmillo'; level = Math.min(2, Math.max(0, +level || 0)); let late = 0; const why = () => (typeof off === 'function' ? off(kind) : off?.[kind]) || (performance.now() < late ? LATER : ''), now = { man: kind, foe: FOE[kind] };
+  if (!Object.keys(MEN).includes(kind)) kind = 'murmillo'; level = Math.min(2, Math.max(0, Math.round(+level || 0))); let late = 0; const why = () => (typeof off === 'function' ? off(kind) : off?.[kind]) || (performance.now() < late ? LATER : ''), now = { man: kind, foe: FOE[kind] };
   const name = el('h1', { className: 'head' }), marks = el('div', { className: 'beside' }), like = el('p', { className: 'line like' }), mine = el('p', { className: 'small mine' }), foe = el('p', { className: 'line foe' }), wait = el('p', { className: 'small wait', role: 'status' });
   const enter = () => { if (why()) { check(); return; } briefing(kind, level, () => { const r = act.begin(kind, level); if (r === false) { late = performance.now() + 4000; check(); } return r; }); }, into = button('Into the arena', enter, { className: 'go' });
   // Enter or A on a chosen word never chooses: it goes on to the next line. The kit makes a click of it that is not trusted, and that one is stopped here
