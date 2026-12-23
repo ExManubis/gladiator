@@ -109,5 +109,5 @@ export async function addIntro(ctx) {
   // What was pressed in this picture, before play.js forgets it: a tap shorter than a picture counts too, and a key that does nothing brings the hint.
   function taps(set) { if (!I) return; for (const k of set) if (SKIP.includes(k)) { if (!I.input.keys.has(k)) I.tap = true; } else if (!(/walk|sand/.test(I.S.beat) && /^(Key[WASD]|Arrow|Shift|Pad)/.test(k))) parts.words?.need?.(); }
   ctx.updates?.push(frame);
-  return (ctx.intro = { plan, begin, end, skip, taps, frame, parts, get on() { return !!I; }, get low() { return !I ? 0 : /walk|sand/.test(I.S.beat) ? 0.5 : 1.6; } /* how far his board sinks: see carry() in view.js */, get S() { return I?.S ?? null; }, get state() { return I; } });
+  return (ctx.intro = { plan, begin, end, skip, taps, frame, parts, get on() { return !!I; }, get beat() { return I?.S.beat ?? ''; }, get low() { return !I ? 0 : /walk|sand/.test(I.S.beat) ? 0.5 : 1.6; } /* how far his board sinks: see carry() in view.js */, get S() { return I?.S ?? null; }, get state() { return I; } });
 }

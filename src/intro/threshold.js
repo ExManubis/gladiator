@@ -7,6 +7,7 @@
 // `master` and `limit` a gentle shelf. After end() these go back to nothing in MIX_FADE seconds and are taken out.
 import { point, CENTRE, ARENA } from '../plan.js';
 import { getFile } from '../assets.js';
+import { lean } from '../lean.js';
 
 const DEEP_X = 53, SAND_X = 37, ARCH_X = 44.37;           // metres from the middle along the long axis; the leaves hang at ARCH_X
 const HALF_WAY = 2.1, MIX_LEAF_W = 1.83, LEAF_TOP = 2.9;       // the leaves: half the gap between the posts, width of one, height of the top over y 0
@@ -60,7 +61,7 @@ export function makeThreshold(ctx) {
   // ---- the recordings
   function load() { if (asked || !INTRO.call) return; asked = true; part.ready = getFile('assets/sound/intro.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { file = b; return decode(); }).catch((e) => console.info('Intro sounds left out:', e?.message)); }
   let buffer = null, late = 0; async function decode() { // the click at 0.1 s gives the decoder's delay, as in sound.js
-    const ac = ctx.sound?.mixer?.ac; if (!ac || !file) return; const b = file; file = null; const got = await ac.decodeAudioData(b), x = got.getChannelData(0), n = (0.2 * got.sampleRate) | 0; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i; late = k / got.sampleRate - 0.1; buffer = got;
+    const ac = ctx.sound?.mixer?.ac; if (!ac || !file) return; const b = file; file = null; const got = await (ctx.sound.unpack ?? ((q) => ac.decodeAudioData(q)))(b), x = got.getChannelData(0), n = (0.2 * got.sampleRate) | 0; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i; late = k / got.sampleRate - 0.1; buffer = got;
   }
   const choose = (n, list) => { let i = (Math.random() * list.length) | 0; if (i === was[n] && list.length > 1) i = (i + 1) % list.length; was[n] = i; return list[i]; };
   const found = { b: null, at: 0, dur: 0, gain: 1, rate: 1, hz: 18000 };
@@ -140,7 +141,7 @@ export function makeThreshold(ctx) {
     end() {
       if (!on) return; on = false; S = null; name = ''; if (!g) return; m.place.shut = null; const ac = m.ac, t = ac.currentTime, back = (p, v) => { const x = p.value; p.cancelScheduledValues(0); p.setValueAtTime(x, t); p.linearRampToValueAtTime(v, t + MIX_FADE); }, top = ac.sampleRate / 2;
       for (const o of live) hush(o, MIX_FADE); looping = false; back(g.lp.frequency, top); back(g.gain.gain, 1); back(g.shelf.gain, 0); back(g.door.frequency, top);
-      fading = ac.createConstantSource(); fading.offset.value = 0; fading.connect(m.limit); fading.onended = () => { fading.disconnect(); fading = null; detach(); }; fading.start(t); fading.stop(t + MIX_FADE + 0.05);   // its end is the clock: it stands still when the page sleeps
+      fading = ac.createConstantSource(); fading.offset.value = 0; fading.connect(m.limit); fading.onended = () => { fading.disconnect(); fading = null; detach(); if (lean.phone) { buffer = null; asked = false; } /* 15 MB, read again before the next time */ }; fading.start(t); fading.stop(t + MIX_FADE + 0.05);   // its end is the clock: it stands still when the page sleeps
     },
   };
   for (const k in MIX_SCORE) MIX_SCORE[k].sort((a, b) => a[0] - b[0]); setTimeout(load, 3000); return part;

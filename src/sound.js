@@ -21,6 +21,7 @@ import { D, LEVEL } from './seating.js';
 import { HYPO } from './spec.js';
 import { GRID, SKY } from './lightgrid.js';
 import { getFile } from './assets.js';
+import { lean } from './lean.js';
 
 const DIR = 'assets/sound/', C = 343, NEAR = 6;            // events have full strength within NEAR metres
 const LOUD = { murmur: 0.3, excited: 0.62, clap: 0.6, near: 0.42, burst: 1, local: 0.95, step: 0.75, street: 0.42, fountain: 1.1, wind: 0.6, capstan: 0.17, music: 1.5, menu: 0.35 };
@@ -209,21 +210,28 @@ export class Mixer {
 // in the order in which they are needed
 export const FILES = [...new Set(['crowd_murmur', 'fx', 'crowd_excited', 'local', 'crowd_near', 'cheer1', 'groan1', 'street', 'crowd_clap', 'habet1', 'gasp1', 'tuba1', 'mitte', 'cheer2', 'fountain', 'wind', 'capstan', ...Object.values(BURSTS).flat(), ...Object.values(MUSIC).flat()])];
 
+const ELSEWHERE = ['street', 'fountain', 'wind', 'capstan'];
+
 export async function addSound(ctx) {
   let ac = null, mix = null, muted = false, level = null, claps = 0; const vols = {}; const get = async (n) => { const r = await getFile(DIR + n); if (!r.ok) throw new Error(`${n}: ${r.status}`); return r; }, got = {};
-  const fetchAll = () => { for (const n of FILES) got[n] ??= get(`${n}.mp3`).then((r) => r.arrayBuffer()); got.index ??= get('index.json').then((r) => r.json()); got.rooms ??= get('rooms.bin').then((r) => r.arrayBuffer()); for (const k in got) got[k].catch(() => {}); };
+  const fetchAll = () => { for (const n of FILES) if (!lean.phone || !ELSEWHERE.includes(n)) got[n] ??= get(`${n}.mp3`).then((r) => r.arrayBuffer()); got.index ??= get('index.json').then((r) => r.json()); got.rooms ??= get('rooms.bin').then((r) => r.arrayBuffer()); for (const k in got) got[k].catch(() => {}); };
   let mood = null; const words = { scene: (o, tau) => { mood = o ? { ...mood, ...o } : null; mix?.scene(o, tau); }, still: (...a) => mix?.still(...a), ui: (n) => words.event(`ui_${n}`), setVolumes: (o) => { Object.assign(vols, o); mix?.volumes(vols); }, event: (...a) => mix && ac.state === 'running' && !muted && mix.event(...a), excitement: (v) => { level = clamp(v); if (mix) { mix.goal = level; mix.lastWord = ac.currentTime; } }, clapping: (v) => { claps = clamp(v); if (mix) mix.clapGoal = claps; }, setMuted: (m) => { muted = !!m; if (mix) { mix.muted = muted; mix.fade(); } } }; ctx.sound = words; Object.defineProperty(words, 'mixer', { get: () => mix });   // for tests
+  // Unpacked sound is large: 4 bytes for each of 48000 numbers a second and side, 270 MB for all. On a phone 32000 numbers have to do (up to 16000 Hz), and what is heard only outside and below comes when one walks.
+  const unpack = async (b) => { if (lean.phone && typeof OfflineAudioContext === 'function') try { return await new OfflineAudioContext(1, 1, 32000).decodeAudioData(b.slice(0)); } catch { /* not at this rate */ } return ac.decodeAudioData(b); };
+  words.bytes = () => Object.values(mix?.buf ?? {}).reduce((n, b) => n + b.length * b.numberOfChannels * 4, 0); words.unpack = unpack;
+  async function later() { for (const n of ELSEWHERE) { try { mix.add(n, await unpack(await (await get(`${n}.mp3`)).arrayBuffer())); } catch (e) { console.info('Sound left out:', n, e?.message); } } }
+  let went = false;
   async function open() { // runs inside the click, so that the browser allows it
     if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; }
     try { ac = new (window.AudioContext ?? window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch (e) { console.info('No sound here:', e.message); return off(); }
     ac.resume().catch(() => {}); ac.onstatechange = () => { if (ac.state === 'running') off(); };
     try {
       fetchAll(); const m = new Mixer(ac, ctx, await got.index); m.muted = muted; m.master.gain.value = 0; m.menu = -1; if (level !== null) { m.goal = level; m.lastWord = ac.currentTime; } m.clapGoal = claps; m.volumes(vols); if (mood) m.scene(mood); m.next.band += ac.currentTime; mix = m; m.fade(); got.rooms.then((b) => m.addRooms(b)).catch(() => {});
-      for (const n of FILES) { try { m.add(n, await ac.decodeAudioData(await got[n])); } catch (e) { console.info('Sound left out:', n, e?.message); } delete got[n]; }
+      for (const n of FILES) { if (!got[n]) continue; try { m.add(n, await unpack(await got[n])); } catch (e) { console.info('Sound left out:', n, e?.message); } delete got[n]; }
     } catch (e) { console.info('No sound here:', e.message); }
   }
   const kinds = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'], off = () => kinds.forEach((k) => removeEventListener(k, open, true)); kinds.forEach((k) => addEventListener(k, open, true));
   document.addEventListener('visibilitychange', () => { if (!ac) return; (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
   if (!ctx.params?.has('still')) setTimeout(fetchAll, 2500);    // after the building is on screen
-  let bad = 0; ctx.updates.push((dt) => { if (mix && ac.state === 'running' && dt > 0 && bad < 5) try { mix.update(dt); } catch (e) { bad++; console.warn('sound', e); } });
+  let bad = 0; ctx.updates.push((dt) => { if (mix && ac.state === 'running' && dt > 0 && bad < 5) try { mix.update(dt); if (lean.phone && !went && document.body.classList.contains('walking')) { went = true; later(); } } catch (e) { bad++; console.warn('sound', e); } });
 }

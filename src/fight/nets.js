@@ -10,6 +10,7 @@ export const NET = {
   board: 0.3, stuck: 1.0, slow: 0.3, bound: 0.35, drag: [0.09, -0.2, 9],   // seconds before he can begin to throw it off: caught on a raised shield, and over his head; share of his pace under it; how far his shield still obeys him, and how the net draws it aside, down and over: metres, degrees
   tear: 1.15, tearCost: 8, self: 9,      // speed of the clip; breath; seconds after which it slides off by itself
 };
+const PULL = [0.16, 0.1]; // S  seconds that each press under the net is worth, whichever key it is, and the least time between two that count
 const PRESS = 0.4; // S  seconds for which a press to get free is remembered
 
 // The man who throws. Sits on a Fighter whose figure has a net (man.thrown).
@@ -53,10 +54,11 @@ export class Netting {
 
 // A man under the net: he can hold his shield and shuffle, no more, until he has thrown it off. One pull is enough, but while he pulls his shield is away.
 export function entangle(f, net) {
-  const m = f.man, high = f.cover > 0.5 && f.order.pitch > 0.08 && m.modeL === 1; if (f.move || m.act) m.cancel(0.15); f.end(0.15); f.aside = null; f.queued = 0; f.dashT = 0; f.caught = { net, t: 0, need: high ? NET.board : NET.stuck, press: 0, down: true, tearing: false }; if (m.names?.caught) m.setBase('caught', 0.25); f.tell('netted', { by: net.f, high });
+  const m = f.man, high = f.cover > 0.5 && f.order.pitch > 0.08 && m.modeL === 1; if (f.move || m.act) m.cancel(0.15); f.end(0.15); f.aside = null; f.queued = 0; f.dashT = 0; f.caught = { net, t: 0, need: high ? NET.board : NET.stuck, press: 0, down: true, ward: true, pulled: 0, loose: 0, tearing: false }; if (m.names?.caught) m.setBase('caught', 0.25); f.tell('netted', { by: net.f, high });
 }
 export function struggle(f, dt, o) {
-  const c = f.caught, m = f.man, mv = m.kit.moves.tearFree, down = o.dash || o.bash || o.strike; c.t += dt; if (down && !c.down) c.press = PRESS; else c.press -= dt; c.down = down;
+  const c = f.caught, m = f.man, mv = m.kit.moves.tearFree, down = o.dash || o.bash || o.strike, pull = (down && !c.down) || (o.cover && !c.ward); c.t += dt; c.pulled += dt; if (down && !c.down) c.press = PRESS; else c.press -= dt; c.down = down; c.ward = o.cover;
+  if (pull && !c.tearing && c.pulled > PULL[1]) { c.pulled = 0; if (c.t < c.need) c.t += PULL[0]; c.loose = Math.min(1, c.t / c.need); f.tell('tug', { loose: c.loose }); } c.loose = c.tearing ? 1 : Math.min(1, c.t / c.need); // loose: 0..1, for the prompt on the screen. At 1 the next press throws it off
   if (c.tearing) { if (mv && m.act !== mv) { c.tearing = false; c.t = Math.min(c.t, NET.stuck * 0.6); } else if (!mv || m.t >= mv.hit) return free(f, mv ? (mv.free - mv.hit) / NET.tear : 0.2); return; }
   if (c.t > NET.self) return free(f, 0.1); if (f.busy > 0 || c.t < c.need || c.press <= 0) return; c.press = 0; c.tearing = true; f.work(NET.tearCost); if (mv) m.play('tearFree', NET.tear * (f.spent ? 0.8 : 1)); f.tell('tear');
 }

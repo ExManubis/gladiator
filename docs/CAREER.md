@@ -53,3 +53,25 @@ A attested about AD 95, R reconstructed, S assumed.
 The weeks: rest closes wounds and costs breath; training gives breath, but less to a hurt man, and tears open what has not closed; watching does a little of each. The same way each time brings 42 to 47 % of men to the sword, a man who looks ahead 54 % (`lives.mjs 3000 ways`: chances from a curve through real bouts, about one loser in four dying). Middling lives: 48 %. Held back by the doctor: once.
 
 Difficulty by that curve: about 82, 63, 52 and 51 % won at bouts 1, 5, 7 and 9. No person has been measured.
+
+## Taking over
+
+**How a career runs.** Title, "Career" (`screens.js` opens the right screen for the state of the save): a name and a kind of fighter, the oath, then ten games. Before each game: three parts of weeks (rest, train, watch), at most one event, two names on the tablet, the evening before. Then `fight()` in `screens.js` starts the bout with `life.js: bout(S)` as `opts`, and `done(report)` goes into `life.js: fought(S, r)`, which writes the record once. After it: the school again, his stone (`end: 'dead'`), or the wooden sword (`end: 'sword'`). All of the state is one plain object `S`; a damaged save is cleaned in `load()`.
+
+**Rules that hold it together**
+- `life.js` decides, `screens.js` only shows. Every random choice goes through the roll kept in `S`.
+- Leaving a bout does not count, unless he has given in (`S.down`): then `settle()` books the loss, also after a reload.
+- No dates AD on the screen, only the emperor's years. No experience points, no loot. Every guess is marked S above.
+- A new event goes into `more.js`; run `events_check.mjs` afterwards. A change of a sum, a wound or a chance: run `lives.mjs`, and again with `PICK=hard` and `PICK=usual`.
+
+**Traps in testing**
+- `page_check.mjs` needs about 5 GB and 3 minutes to load: one at a time. Its cases can be chosen: `page_check.mjs /tmp/out left,won,sword,died`; keep `sword` before `died`. `PICS=0` leaves most pictures out. Its ends are forced: no bout is really fought in it.
+- The page empties arrays that the graphics card has (`src/tidy.js`), the stage only with `?tidy`. Code that reads a geometry after loading works on the stage and fails in the page; the men of the arena are spared for that reason.
+- The first entrance with each man lasts about 80 s if nobody walks; `opts.intro: 'off'` skips it. The last screen hears no key in its first second, on purpose.
+
+**Open**
+- The difficulty was measured before the new blows, the quicker hands and the opponent who can be read (`docs/BLOWS.md`). The curve in `life.js` and all shares above need measuring again: `balance.mjs` first, then `lives.mjs`.
+- `page_check.mjs` last ran before those changes too: all cases named above passed.
+- No person has played a career to its end. Not tested: WebGPU, the gamepad in these screens, sound by ear.
+- The spoken lines are asked for, but are silent until there are recordings.
+- Ideas: more use for money; more variety in the lines after training; each origin's own event by the third games at the latest.

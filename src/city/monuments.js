@@ -129,8 +129,8 @@ function forum(k) { // Forum and Capitol, seen over the Velia: places from the m
   T(41.89222, 12.4818, -Math.PI / 2 + 0.35, 54, 62, 5, 19, 6, { roof: M.giltroof, part: PART.capitol, side: true, seg: 9 });
 }
 let made;
-export function monuments() { // made once; addCity turns it into the visible mesh
-  if (made) return made; const k = new Kit(); for (const f of [metaSudans, baths, goldenHouse, claudium, ludus, archOfTitus, vestibule, palatine, aqueduct, forum]) { const n = k.tris; f(k); k.log = { ...k.log, [f.name]: k.tris - n }; } return (made = k);
+export function monuments() { // made at the first call for the place one can walk; addCity turns it into the visible mesh
+  if (made) { const k = made; made = null; return k; } /* the second time is the last: 50 MB of plain lists */ const k = new Kit(); for (const f of [metaSudans, baths, goldenHouse, claudium, ludus, archOfTitus, vestibule, palatine, aqueduct, forum]) { const n = k.tris; f(k); k.log = { ...k.log, [f.name]: k.tris - n }; } return (made = k);
 }
 // Market stalls, carts, jars and boxes on the far side of the road. All S.
 export function streetThings(places) {

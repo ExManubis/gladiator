@@ -1,0 +1,19 @@
+// The real page code of the player's own view without a browser: src/fight/play.js with its View, the real bodies and gear, an arena without a building. For own_check.mjs and press_check.mjs.
+// ROOT: another copy of the project, to compare
+import { registerHooks } from 'node:module'; 
+const any = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? undefined : k === 'then' ? undefined : (t[k] ??= any())), set: (t, k, v) => { t[k] = v; return true; }, apply: () => any(), construct: () => any() });
+const code = (s) => `data:text/javascript,${encodeURIComponent(s)}`; globalThis.ANY = any;
+const HUD = code('export const SETTINGS = { intro: "off", mouse: 1, fov: 86, assist: true, helmet: true, look: 2 }, MEN = {}; export const Hud = function () { return globalThis.ANY(); };'), MARKS = code('export const makeMarks = () => globalThis.ANY(), bloodOf = () => null;'); // no words and no blood here
+registerHooks({ resolve: (n, at, next) => (n === './hud.js' ? { url: HUD, format: 'module', shortCircuit: true } : n === './marks.js' ? { url: MARKS, format: 'module', shortCircuit: true } : next(n, at)) });
+let seed = 5; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+Object.assign(globalThis, { addEventListener() {}, innerWidth: 1600, innerHeight: 1000, MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }), location: { search: '' }, localStorage: { getItem: () => null, setItem() {} } });
+export const { THREE, makeHero, HeroMan, ROOT } = await import('../hero/node_hero.mjs'), src = (f) => import(new URL(`src/${f}`, ROOT)), { cast, HOLES, PLACES } = await src('arena_cast.js'), { Games } = await src('arena_fight.js'), { setSeed } = await src('arena_man.js'); await src('assets.js'); globalThis.document = any(); document.pointerLockElement = null; document.getElementById = () => null; /* only now: the files are read otherwise in a page */ const { addFight } = await src('fight/play.js');
+// ---- the arena without a building, as in stage.js
+const FIGHTS = { murmillo: 'thraex', thraex: 'murmillo', secutor: 'retiarius', retiarius: 'secutor' };
+export async function stage(kind) {
+  setSeed(7); seed = 5; let hero = null; const like = {}, make = async (k, o = {}) => { if (k === kind && !hero) { hero = await makeHero(k, { gear: o.gear, kit: k }); new THREE.Group().add(hero.root); hero.root.traverse((m) => m.layers.set(1)); return hero.man; } like[k] ??= k === FIGHTS[kind] ? (await makeHero(k, { kit: k })).man : null; const from = like[k] ?? like[FIGHTS[kind]] ?? hero?.man ?? (like.any ??= (await makeHero('murmillo', { kit: 'murmillo' })).man), F = from.body.J, J = Array.from({ length: F.length / 3 }, (_, i) => [F[i * 3], F[i * 3 + 1], F[i * 3 + 2]]); return new HeroMan(k, J, typeof o.gear === 'function' ? o.gear(J) : from.gear); };
+  const men = await cast(make, 1), games = new Games({ ...men, places: PLACES, holes: HOLES.map((h) => ({ ...h })) }); games.begin(); games.on = () => {}; for (let i = 0; i < 60; i++) games.update(1 / 60, 0, 0, false);
+  const camera = new THREE.PerspectiveCamera(72, 1.6, 0.08, 2500); camera.rotation.order = 'YXZ'; camera.layers.enable(1); let clock = 0; const ctx = { THREE, camera, scene: new THREE.Scene(), renderer: { domElement: any() }, updates: [], picks: [], toggles: {}, params: new URLSearchParams(), stage: true, light: any(), markDynamic() {}, arena: { games, actors: [hero], sand: 0 } };
+  ctx.updates.push((dt) => { dt *= ctx.fight?.slow ?? 1; clock += dt; const n = Math.max(1, Math.ceil(dt / 0.021)); for (let i = 0; i < n; i++) games.update(dt / n, 0, 0, false); hero.show(true); hero.level(0.2); hero.draw(clock); }); await addFight(ctx); const f = ctx.fight; let t = 0;
+  return { hero, camera, f, again() { clock = 0; t = 0; seed = 5; }, go(dt) { t += dt; for (const u of ctx.updates) u(dt, t); ctx.view?.(); } };
+}

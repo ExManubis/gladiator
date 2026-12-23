@@ -48,7 +48,7 @@ const underRoof = (dir, on) => () => {
 
 // Only the depth of a shadow map is read. Its colour is kept in one byte a pixel, not four: 270 MB less.
 // flat: 16 bits of depth instead of 32, for the map that is 8192 wide: steps of 6 mm, far below its bias, and 134 MB less.
-export const slim = (node, flat = false) => { const make = node.setupRenderTarget; node.setupRenderTarget = function (...a) { const r = make.apply(this, a); r.shadowMap.texture.format = THREE.RedFormat; if (flat) r.depthTexture.type = THREE.UnsignedShortType;
+export const slim = (node, flat = lean.on) => { const make = node.setupRenderTarget; node.setupRenderTarget = function (...a) { const r = make.apply(this, a); r.shadowMap.texture.format = THREE.RedFormat; if (flat) r.depthTexture.type = THREE.UnsignedShortType;
   if (lean.on) { const { width, height } = r.shadowMap; r.shadowMap.depthTexture = null; r.shadowMap = new THREE.RenderTarget(width, height, { count: 0 }); r.shadowMap.depthTexture = r.depthTexture; } // no colour at all
   return r; }; return node; };
 class SunShadow extends THREE.ShadowBaseNode {
@@ -65,12 +65,15 @@ class SunShadow extends THREE.ShadowBaseNode {
 
 // Surfaces that the sun only grazes need more distance to their own shadow: it grows with the slope, for `reach` metres of blur.
 const slope = (dir, base, texels, shadow, range) => { const c = normalWorldGeometry.dot(vec3(dir.x, dir.y, dir.z)).abs().clamp(0.1, 1), q = shadow.camera; return c.mul(c).oneMinus().sqrt().div(c).mul(shadow.texel.mul((q.right - q.left) * texels)).add(base).div(-range); };
+const reach = (dir, half, tall) => Math.min(199, (tall + half * Math.hypot(dir.x, dir.z)) / dir.y); // m along the way to the sun, for things so high in a map so wide
 const texelOf = (s) => (s.texel = uniform(1 / s.mapSize.width));
 
 export function addShadows(ctx, sun, dir, low) {
   const s = sun.shadow, size = low ? 4096 : 8192, still = new THREE.Layers(); still.enable(SPARE); // the spare layer stops three from copying the view's layers
   Object.assign(s.camera, { left: -118, right: 118, top: 98, bottom: -98, near: 60, far: 460 }); s.mapSize.set(size, size); s.bias = -0.00012; s.normalBias = 0.07; s.autoUpdate = false; s.needsUpdate = true; texelOf(s); s.filterNode = soft(1.5, 0); s.camera.layers.mask = still.mask; s.biasNode = slope(dir, 0.04, 1.1, s, 400);
-  const near = new Part(low ? 2048 : 4096, NEAR, 400, -0.00006, 0.022, touching(399, [1, 3, 8, 18], NEAR, 0.9, 5)), moving = new Part(low ? 1024 : 2048, 45, 400, -0.0001, 0.05, soft(1, 0)), close = new Part(low ? 1024 : 2048, HAND, 400, -0.00001, 0.006, touching(399, [0.3, 0.8, 1.5, 2.6], HAND, 0.6, 4)); near.shadow.camera.layers.mask = still.mask; near.shadow.biasNode = slope(dir, 0.012, 1.4, near.shadow, 400); moving.shadow.camera.layers.set(MOVING); close.shadow.camera.layers.set(CLOSE); close.shadow.biasNode = slope(dir, 0.004, 1.3, close.shadow, 399);
+  const span = (half, tall, full) => (lean.on ? 2 * reach(dir, half, tall) : full), near = new Part(low ? 2048 : 4096, NEAR, 400, -0.00006, 0.022, touching(span(NEAR, 60, 399), [1, 3, 8, 18], NEAR, 0.9, 5)), moving = new Part(low ? 1024 : 2048, 45, 400, -0.0001, 0.05, soft(1, 0)), close = new Part(low ? 1024 : 2048, HAND, 400, -0.00001, 0.006, touching(span(HAND + TALL, 6, 399), [0.3, 0.8, 1.5, 2.6], HAND, 0.6, 4)); near.shadow.camera.layers.mask = still.mask; near.shadow.biasNode = slope(dir, 0.012, 1.4, near.shadow, span(NEAR, 60, 400)); moving.shadow.camera.layers.set(MOVING); close.shadow.camera.layers.set(CLOSE); close.shadow.biasNode = slope(dir, 0.004, 1.3, close.shadow, 399);
+  // On a phone the depths have 16 bits. 400 m would make steps of 6 mm, so each map covers only the part of the way to the sun in which something can stand: 60 m of building and the width of the map.
+  if (lean.on) for (const [q, half] of [[near, NEAR], [moving, 45], [close, HAND + TALL]]) { const c = q.shadow.camera, r = reach(dir, half, q === close ? 6 : 60), k = 400 / (2 * r); c.near = 200 - r; c.far = 200 + r; q.shadow.bias *= k; }
   // axes of the shadow maps in the world, as Object3D.lookAt makes them
   const M = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); M.extractBasis(X, Y, Z);
   const nearAt = uniform(new THREE.Vector3(1e4, 0, 0)), closeAt = uniform(new THREE.Vector3(1e4, 0, 0)), front = new THREE.Vector3(), things = [], c = new THREE.Vector3(); let last = '', half = 45;
