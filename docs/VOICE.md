@@ -1,6 +1,6 @@
 # What is spoken
 
-Every line the game can say, 456 in all. This page is written by `tools/voice/voice_doc.py` from `tools/voice/script.json`. Change the script, not this page.
+Every line the game can say, 458 in all. This page is written by `tools/voice/voice_doc.py` from `tools/voice/script.json`. Change the script, not this page.
 
 ## Pronunciation
 
@@ -88,6 +88,8 @@ Scutum is a large shield, parma a small one. The line is chosen to fit the man.
 | Exspectā. | Wait. | referee | R | composed |
 | Caesarem exspectā. | Wait for Caesar. | referee | R | composed |
 | Stā quiētus. | Stand quiet. | referee | R | composed |
+| Missus es. | You are released. | referee | R | composed from missus in the Pompeian lists |
+| Surge. | Get up. | referee | R | composed |
 | Ferī. | Strike. | referee | R | composed |
 | Age. Ferī. | Come. Strike. | referee | R | composed |
 | Ferī. Ūnō ictū. | Strike. A single blow. | referee | R | composed |
