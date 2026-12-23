@@ -23,7 +23,7 @@ export async function loadLayers(S = 1024) {
   await Promise.all([...LAYERS.flatMap((l, i) => [pixels(`assets/city/${l}.jpg`, S, a, i * S * S * 4), pixels(`assets/city/${l}_n.jpg`, S, b, i * S * S * 4)]), pixels('assets/city/leaves.jpg', S, leaf, 0), pixels('assets/city/leaves_a.jpg', S, la, 0)]);
   for (let i = 0; i < leaf.length; i += 4) leaf[i + 3] = la[i];
   const array = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.still = true; t.needsUpdate = true; return t; };
-  const lt = new THREE.DataTexture(leaf, S, S); lt.colorSpace = THREE.SRGBColorSpace; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.generateMipmaps = true; lt.anisotropy = 4; lt.needsUpdate = true;
+  const lt = new THREE.DataTexture(leaf, S, S); lt.colorSpace = THREE.SRGBColorSpace; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.generateMipmaps = true; lt.anisotropy = 4; lt.still = true; lt.needsUpdate = true;
   return { colour: array(a, true), normal: array(b, false), leaves: lt };
 }
 
@@ -39,7 +39,7 @@ export function siteMaps(boxes, discs) {
   const line = (n) => { for (let q = 0; q < S; q++) { const i = major ? n : q, j = major ? q : n, fi = i + stepX, fj = j + stepZ; let v = -60; if (fi >= 0 && fj >= 0 && fi <= S - 1 && fj <= S - 1) { const a = Math.floor(fi), b = Math.floor(fj), u = fi - a, w = fj - b, o = b * S + a, o2 = major ? Math.min(S * S - 1, o + S) : Math.min(S * S - 1, o + 1), t = major ? w : u; v = Math.max((1 - t) * shade[o] + t * shade[o2], (1 - t) * top[o] + t * top[o2]) - drop; } shade[j * S + i] = v; } };
   if ((major ? sx : sz) > 0) for (let n = S - 1; n >= 0; n--) line(n); else for (let n = 0; n < S; n++) line(n);
   const half = new Uint16Array(S * S); for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(shade[i]);
-  const sunTop = new THREE.DataTexture(half, S, S, THREE.RedFormat, THREE.HalfFloatType); sunTop.minFilter = sunTop.magFilter = THREE.LinearFilter; sunTop.needsUpdate = true;
+  const sunTop = new THREE.DataTexture(half, S, S, THREE.RedFormat, THREE.HalfFloatType); sunTop.minFilter = sunTop.magFilter = THREE.LinearFilter; sunTop.needsUpdate = true; sunTop.once = true;
   // the low map: 1 m
   const N = SITESIZE, m = (2 * HALF) / N, C = 129, g = new Float32Array(C * C), gr = new Float32Array(C * C); for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { const x = i * 8 - HALF, z = j * 8 - HALF; g[j * C + i] = height(x, z); gr[j * C + i] = green(x, z); }
   const bil = (f, i, j) => { const a = Math.min(C - 2, (i * m) / 8 | 0), b = Math.min(C - 2, (j * m) / 8 | 0), u = (i * m) / 8 - a, v = (j * m) / 8 - b, o = b * C + a; return (f[o] * (1 - u) + f[o + 1] * u) * (1 - v) + (f[o + C] * (1 - u) + f[o + C + 1] * u) * v; };
@@ -48,7 +48,7 @@ export function siteMaps(boxes, discs) {
   const rd = new Float32Array(N * N).fill(8), lane = (a, b, w) => { const e = w / 2 + 11, i0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - e + HALF) / m)), i1 = Math.min(N - 1, Math.ceil((Math.max(a[0], b[0]) + e + HALF) / m)), j0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - e + HALF) / m)), j1 = Math.min(N - 1, Math.ceil((Math.max(a[1], b[1]) + e + HALF) / m)), dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = (i + 0.5) * m - HALF - a[0], z = (j + 0.5) * m - HALF - a[1], k = Math.max(0, Math.min(1, (x * dx + z * dz) / L)), d = Math.hypot(x - dx * k, z - dz * k) - w / 2 - 3, o = j * N + i; if (d < rd[o]) rd[o] = d; } };
   for (const r of ROADS) for (let i = 1; i < r.p.length; i++) lane(r.p[i - 1], r.p[i], r.w + (r.n === 'Sacra Via' ? 16 : 0)); lane([-137, -52], [-137, 60], 44); lane([138, -52], [142, 34], 34); for (let j = N / 2 - 175; j < N / 2 + 175; j++) for (let i = N / 2 - 190; i < N / 2 + 190; i++) { const d = outside((i + 0.5) * m - HALF, (j + 0.5) * m - HALF) - RING_ROAD[1] - 24, o = j * N + i; if (d < rd[o]) rd[o] = Math.max(-8, d); }
   const site = new Uint8Array(N * N * 4), B = (v) => Math.max(0, Math.min(255, Math.round(v * 255))); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i; site[o * 4] = B((h[o] + 12) / 72); site[o * 4 + 1] = B((rd[o] + 8) / 16); site[o * 4 + 2] = B(bil(gr, i, j)); site[o * 4 + 3] = 255; }
-  const st = new THREE.DataTexture(site, N, N); st.minFilter = st.magFilter = THREE.LinearFilter; st.needsUpdate = true; return { sunTop, site: st };
+  const st = new THREE.DataTexture(site, N, N); st.minFilter = st.magFilter = THREE.LinearFilter; st.once = true; st.needsUpdate = true; return { sunTop, site: st };
 }
 
 export function looks(tex, maps, env, size = 4096) {

@@ -13,7 +13,8 @@ const V = (c, k = 1) => vec3(c[0] * k, c[1] * k, c[2] * k);
 export function lightGrid(states) {
   const [x, y, z] = GRID.size, make = (data) => { const t = new THREE.Data3DTexture(data, x, y, z); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
   const g = { states, on: 0, sky: make(states[0].sky), bounce: make(states[0].bounce), dir: make(states[0].dir) };
-  g.show = (awning) => { const s = awning ? 0 : 1; if (s === g.on) return; g.on = s; for (const k of ['sky', 'bounce', 'dir']) { g[k].image.data = states[s][k]; g[k].needsUpdate = true; } };
+  g.slim = (load) => { states[1] = null; states[0].dir = null; g.dir.source.data = { ...g.dir.image, data: null }; g.load = load; }; // on phones: only what at() reads stays in ordinary memory, load() reads the file again
+  g.show = (awning, got = null) => { const s = awning ? 0 : 1; g.wish = s; if (s === g.on) return; if (g.load && !got) { g.load().then((two) => { if (g.wish === s) g.show(awning, two); }).catch((e) => console.warn('light:', e.message)); return; } if (got) { states[1 - s] = null; states[s] = got[s]; } g.on = s; for (const k of ['sky', 'bounce', 'dir']) { g[k].image.data = states[s][k]; g[k].needsUpdate = true; } };
   // Light at a point, for code that is not a shader: { sky, bounce, lamp } as brightness averaged over all directions.
   g.at = (p) => { const c = [p.x, p.y, p.z].map((v, i) => Math.max(0, Math.min(GRID.size[i] - 1, Math.round((v - GRID.min[i]) / GRID.cell)))), o = (c[0] + x * (c[1] + y * c[2])) * 4, s = states[g.on], q = (v) => (v / 255) ** 3; return { sky: q(s.sky[o + 3]) * RANGE.sky, bounce: (q(s.bounce[o]) * 0.21 + q(s.bounce[o + 1]) * 0.72 + q(s.bounce[o + 2]) * 0.07) * RANGE.bounce, lamp: q(s.bounce[o + 3]) * RANGE.lamp }; };
   return g;

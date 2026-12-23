@@ -22,7 +22,7 @@ export function citySun(dir, size) {
   const c = new THREE.Vector3(...CENTRE); o.target.position.copy(c); o.position.copy(c).addScaledVector(dir, 350); o.target.updateMatrixWorld(); o.updateMatrixWorld();
   const M = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); M.extractBasis(X, Y, Z);
   const p = positionWorld.sub(uniform(c)), edge = max(p.dot(uniform(X)).abs(), p.dot(uniform(Y)).abs());
-  const inner = slim(shadow(o, s)); // its own setup would ask the material for receivedShadowNode again, and so on without end
+  const inner = slim(shadow(o, s), false); // its own setup would ask the material for receivedShadowNode again, and so on without end
   inner.setup = (builder) => Fn(() => { inner.setupShadowPosition(builder); return (inner._node ??= inner.setupShadow(builder)); })();
   const node = new Once(o, inner); return { node: () => node, inside: smoothstep(HALF - 2, HALF - 14, edge), redraw: () => { s.needsUpdate = true; } };
 }

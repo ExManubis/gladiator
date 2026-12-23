@@ -24,6 +24,7 @@ async function download(path) { // three tries, then the caller hears of it
 }
 const archive = (name) => { if (!archives.has(name)) archives.set(name, download(name).catch((e) => { archives.delete(name); throw e; })); return archives.get(name); };
 
+export const letArchivesGo = () => archives.clear(); // a file that is wanted later brings its archive once more, from the browser's store
 export async function getFile(path) {
   const name = nameOf(path), type = TYPES[name.split('.').pop()] ?? 'application/octet-stream'; used.add(name); progress.waiting++;
   try {
@@ -47,14 +48,21 @@ let send = null; const ATONCE = 2, queue = []; let busy = 0; export const sent =
 export const sendWith = (fn) => { send = fn; };
 const turn = () => { while (busy < ATONCE && queue.length) { busy++; queue.shift()(); } }, myTurn = () => new Promise((r) => { queue.push(r); turn(); }), next = () => { busy--; turn(); };
 function closeUp(t) { const b = t.image; if (!b?.close || t.keep || t.hold) return; const size = { width: b.width, height: b.height }; b.close(); t.source.data = size; const i = free.indexOf(t); if (i >= 0) free.splice(i, 1); }
-async function hand(t) { if (!send || t.keep || !t.image) return; let done; try { done = send(t); sent.pictures++; sent.bytes += t.image.width * t.image.height * 16 / 3; } catch (e) { console.warn('Not sent early:', t.name, e?.message); return; } t.sent = true; closeUp(t); await done; }
+async function hand(t) { if (!send || t.keep || !t.image) return; if (small?.(t)) t.small = await createImageBitmap(t.image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: 128, resizeHeight: 128 }).catch(() => null); let done; try { done = send(t); sent.pictures++; sent.bytes += t.image.width * t.image.height * 16 / 3; } catch (e) { console.warn('Not sent early:', t.name, e?.message); return; } t.sent = true; closeUp(t); await done; }
+// For lean.js: a picture that rests is a small one, again() brings the whole one back from its file.
+let small = null; export const keepSmall = (which) => { small = which; };
+export function rest(t) { if (!t.small || !t.sent) return false; t.dispose(); t.source.data = t.small; t.needsUpdate = true; t.rests = true; return true; }
+export async function again(t) {
+  const blob = await (await getFile(t.path)).blob(); await myTurn();
+  try { const b = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: t.turned ? 'flipY' : 'from-image' }); t.dispose(); t.source.data = b; t.needsUpdate = true; t.rests = false; const done = send(t); closeUp(t); await done; } finally { next(); }
+}
 export const letGo = (t) => { t.hold = false; if (t.sent) closeUp(t); };
 export function loadPicture(path, done, failed) {
   const t = new Texture(); t.name = nameOf(path).split('/').pop();
-  t.ready = getFile(path).then((r) => r.blob()).then(async (blob) => {
+  t.path = nameOf(path); t.ready = getFile(path).then((r) => r.blob()).then(async (blob) => {
     await myTurn(); let waits = true; try {
     // Bitmaps cannot be turned while they are sent to the graphics card in every browser, so they are turned here.
-    const flip = t.flipY; t.image = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' }); t.flipY = false; t.needsUpdate = true; t.generateMipmaps ??= true;
+    const flip = t.flipY; t.turned = flip; t.image = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' }); t.flipY = false; t.needsUpdate = true; t.generateMipmaps ??= true;
     free.push(t); done?.(t); waits = false; setTimeout(() => hand(t).finally(next)); return t; // a moment later: who waited for it may still set its colours
     } finally { if (waits) next(); }
   }).catch((e) => { console.error('Picture left out:', e?.message ?? e); failed?.(e); return t; });
