@@ -43,6 +43,14 @@ Measured, skill 0.6: retiarius v secutor 34:26 over 60 fights with the clips of 
 ## Looking over the rim
 Since round six the painted shield stands upright as the code's plate does, and a raised one hid the opponent. `shield()` in fighter.js now lowers it (`duck`) until its rim is `SEE` (6 cm, S) under his eyes, for both men alike, so what the player sees is also what stops a blow; the helmet guards what is above. It also answers to the speed of the rim, or the arm swings past. Test after every change of guard or shield: film each man covering himself with `look 0 0.05` and `look 0 -0.15`.
 
+## A readable duel (2026-12-23, all numbers S)
+The player sees the blow, then turns it aside, stops it or steps out. `node tools/fight/duel_check.mjs` plays a man with 0.22 s between eye and hand (never quite the same) against the mind and fails outside `LIMITS`.
+- `WIND` in mind.js: how long the arm is back before every blow, also in a row and after a turned blow; `SLOWER` makes it differ for each line. `Mind` takes `tell` beside `skill`: the arm tells by the level, the man fights by his skill (`SKILL`, `EASE`, now in mind.js).
+- Event `now` (who acts; data.line, data.left): he has made up his mind, 0.36 to 0.45 s before the mark. `Fighter.warn` moves trunk and hips, feel.js gives a short breath in, glint.js a flash on the blade. A feint never has it, and no blow of the mind comes without it: a man who loses his plan breaks off.
+- A late shield turns a blow aside within `TUNE.parry`: from 0.22 s against an easy man to 0.15 s against a hard one, a small shield 1.3 times that. Then his board flies open, he is turned to his left (`TWIST`), and a riposte within 0.85 s comes sooner and 1.25 times as hard. A blow that met nothing opens him less, one that was only stopped opens raw men (`STALL`).
+- While the other's arm is back a covered man lowers his rim (`WATCH`) and sees breast and hand.
+- Retiarius: the shoulder guard (`GALERUS`) counts against blows from his left and from above; the shaft goes further to meet a blow when he wards himself (`FITS`).
+
 ## Measured after round eight of the movement (2026-12-23, all numbers S)
 Equal skill 0.6, 160 fights a pair, middle length about 170 s: retiarius v secutor 83:76 (wounds count 1.45 and 1.35), thraex v murmillo 86:74 (2.32 and 0.9).
 Scripted human, 24 fights each, three levels, with `EASE`: murmillo 67, 67, 29 %; thraex 92, 50, 46 %; secutor 75, 46, 54 %; retiarius 83, 67, 42 %.
