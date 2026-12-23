@@ -77,7 +77,7 @@ export function addStage(ctx) {
   // ---- a set with men and lamps
   function set(s, w) {
     const a = s.dir * RAD, f = [Math.sin(a), Math.cos(a)], r = [Math.cos(a), -Math.sin(a)]; now.shot = s; now.to = (x, z) => [s.at[0] + r[0] * x + f[0] * z, s.at[1] + r[1] * x + f[1] * z]; now.a = a;
-    const who = { man: KINDS.includes(w.man) ? w.man : 'murmillo' }; who.foe = KINDS.includes(w.foe) ? w.foe : FOE[who.man]; const rest = KINDS.filter((k) => k !== who.man && k !== who.foe); who.other = rest[0]; who.last = rest[1];
+    const who = { man: KINDS.includes(w.man) ? w.man : 'murmillo' }; who.foe = KINDS.includes(w.foe) || (w.foe === 'hoplomachus' && actors().some((q) => q.hero && q.kind === w.foe)) /* he comes later than the others */ ? w.foe : FOE[who.man]; const rest = KINDS.filter((k) => k !== who.man && k !== who.foe); who.other = rest[0]; who.last = rest[1];
     if (s.sand) { who.own = 'thraex'; who.foe = 'murmillo'; } now.floor = s.sand ? arena.sand : HYPO.floor;
     men = []; for (const m of s.men) { const kind = who[m[0]] ?? m[0], hero = actors().find((q) => q.hero && q.kind === kind && !men.some((x) => x.hero === q)); if (hero) men.push({ hero, man: hero.man, m, own: null, real: null, shade: kind === 'secutor' && !s.sand ? shadeOf(hero) : null }); }
     if (s.lamps) lamps = s.lamps.map(([x, y, z, power, colour, reach]) => { const p = now.to(x, z); return { p: [p[0], HYPO.floor + y, p[1]], power, colour, reach }; });
