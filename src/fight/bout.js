@@ -219,7 +219,7 @@ export class Bout {
   }
   // struck while the fight is stopped, or at a man who has given in: the staff takes the blow
   wrong(i) {
-    const L = this.log[i], yielded = this.state === 'appeal' || this.state === 'verdict'; L.foul++; this.give(i, yielded ? -22 : -9); this.foul = { i, t: this.t + 1.5 }; this.sound('groan', this.fighters[i].man, 0.8); this.tell('foul', i, yielded ? this.text(i, 'He has given in. The referee holds your arm.', 'The referee holds the arm of @.') : this.text(i, 'The fight is stopped. The house does not like that.', '# strikes while the fight is stopped.'), { yielded });
+    const L = this.log[i], yielded = this.state === 'appeal' || this.state === 'verdict'; L.foul++; this.give(i, yielded ? -22 : -9); this.foul = { i, t: this.t + 1.5 }; this.sound('groan', this.fighters[i].man, 0.8); this.tell('foul', i, yielded ? this.text(i, 'He has given in. The referee holds your arm.', 'The referee holds the arm of @.') : this.text(i, 'The fight is stopped. The crowd does not like that.', '# strikes while the fight is stopped.'), { yielded });
   }
   vain(by, f, h) {
     if (this.state === 'verdict' && this.stage === 'order' && this.fighters.indexOf(by) === this.winner && by.line !== 'bash') return this.blow(h); by.man.struck = false; by.man.cancel?.(0.1); by.end(0.5); this.sound('clash', by.man, 0.4);

@@ -5,8 +5,10 @@ import { clamp, wrap, ease } from '../arena_man.js';
 import { GATES, inside, walk } from '../arena_fight.js';
 import { BOX, halt, face, gap, turn, step, pose } from './bout.js';
 
+const T_BOX = 9.5, RUN = 3.1;                     // S  seconds from the blow: by now they are out of his sight (ending.js T.box); metres a second of a man who hurries across the sand
 const HASTE = [1.2, 2.2], WAIT = 3.4;               // S  metres a second: a stroll, and as fast as a man walks who is waited for; metres from the winner at which the palm waits
 const GIVE = { near: 0.95, reach: 1.25, still: 0.5, arm: 0.35, meet: 0.95, next: 1.1 }; // S  metres; metres a second of a man who can be handed something; seconds: his weapon is taken, the first thing is in his hand, and each one after it
+const QUIET = 4;                                    // S  seconds after the blow in which nobody comes
 const POLE = 1.16, LOW = 0.08, HIGH = 0.72, SIDE = 0.68; // S  metres: from the middle of the bier to each bearer; its bed on the sand and carried; how far beside the dead man it is set down
 const BED = { high: 0.765, low: 0.13 };               // S  metres: the same with the real clips of the bearers (staff/lift), whose hands are there
 const TIME = { down: 0.9, load: 1.9, back: 1, lift: 1.1 }; // S  seconds
@@ -17,6 +19,25 @@ export const has = (m, clip) => !!m.M?.clips?.[clip];
 const CLEAR = 0.62; export function clearOf(bout, x, z) {
   const m = bout.fighters[bout.player ?? -1]?.man; if (!m) return [x, z]; const u = Math.atan2(BOX[0] - m.x, BOX[2] - m.z), dx = x - m.x, dz = z - m.z, r = Math.hypot(dx, dz), d = wrap(Math.atan2(dx, dz) - u);
   if (r > 9 || Math.abs(d) >= CLEAR) return [x, z]; const a = u + (d < 0 ? -CLEAR : CLEAR); return [m.x + Math.sin(a) * r, m.z + Math.cos(a) * r];
+}
+// ---- S  the view that stays free from the hush for the box until the blow: 20 degrees to either side of the box and of the other man, seen by the player (or by the winner when nobody plays), and the width of whoever stands there
+const FREE = { half: [0.5, 0.36], body: 0.42, far: 24 };  // radians, box and man; metres from the middle of a man to the end of his elbow or staff; metres beyond which nobody covers anything
+export const seer = (bout) => bout.fighters[bout.player ?? bout.winner ?? 0].man;
+// the two directions, [box, the other man]
+export function views(bout) { const m = seer(bout), o = bout.fighters.map((f) => f.man).find((q) => q !== m); return [Math.atan2(BOX[0] - m.x, BOX[2] - m.z), turn(m, o.x, o.z)]; }
+// radians by which a man at x, z is clear of the nearer of the two; below 0 he stands in the way
+export function clear(bout, x, z) { const m = seer(bout), r = Math.hypot(x - m.x, z - m.z), a = Math.atan2(x - m.x, z - m.z); return r > FREE.far ? 1 : Math.min(...views(bout).map((v, i) => Math.abs(wrap(a - v)) - FREE.half[i])) - Math.atan(FREE.body / Math.max(r, 0.4)); }
+// the best place by `cost`, looked for on rings round him who looks. Kept as long as it is good enough, or men would wander about
+export function place(bout, who, rings, cost, cross = 3) {
+  const m = seer(bout), was = who.spot, now = turn(m, who.x, who.z), V = views(bout), price = (x, z) => { const a = Math.atan2(x - m.x, z - m.z), way = wrap(a - now); let c = cost(x, z, a) + 0.25 * Math.hypot(x - who.x, z - who.z); if (inside(x, z) < 2) c += 60; for (const h of bout.world.holes) if (Math.hypot(x - h.x, z - h.z) < h.r + 0.8) c += 60; c += 90 * Math.max(0, 0.02 - clear(bout, x, z)); for (const v of V) { const d = wrap(v - now); if (d * way > 0 && Math.abs(d) < Math.abs(way)) c += cross; } return c; };
+  const old = was && was.bout === bout ? price(was.x, was.z) : 1e9; let best = 1e9, to = null; for (const r of rings) for (let k = 0; k < 48; k++) { const a = (k / 24) * Math.PI, x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r, c = price(x, z); if (c < best) { best = c; to = [x, z]; } }
+  if (old > best + 1.2) who.spot = { x: to[0], z: to[1], bout }; return [who.spot.x, who.spot.z];
+}
+// a way there that goes round him who looks and not through what he looks at: the next point of it, or null when he has to wait
+export function round(bout, who, x, z, strict) {
+  const m = seer(bout), r = gap(who, m), a = turn(m, who.x, who.z), b = Math.atan2(x - m.x, z - m.z), R = Math.hypot(x - m.x, z - m.z), V = views(bout), d = wrap(b - a), over = (w) => V.some((v) => { const q = wrap(v - a), s = w > 0 ? (q < 0 ? q + 2 * Math.PI : q) : (q > 0 ? q - 2 * Math.PI : q); return Math.abs(s) < Math.abs(w); });
+  let w = d; if (strict && over(w)) { w = d - Math.sign(d || 1) * 2 * Math.PI; if (over(w)) { if (clear(bout, who.x, who.z) > 0) return null; const n = V.reduce((p, v) => (Math.abs(wrap(a - v)) < Math.abs(wrap(a - p)) ? v : p)), q = a + (wrap(a - n) < 0 ? -0.25 : 0.25), l = Math.max(2.2, r); return [m.x + Math.sin(q) * l, m.z + Math.cos(q) * l]; } } if (Math.abs(w) < 0.6) return [x, z];
+  const t = a + Math.sign(w) * 0.5, l = Math.max(2.2, r + (R - r) * Math.min(1, 0.5 / Math.abs(w))); let p = [m.x + Math.sin(t) * l, m.z + Math.cos(t) * l], n = l; while (inside(...p) < 1.6 && n > 2.2) { n -= 0.4; p = [m.x + Math.sin(t) * n, m.z + Math.cos(t) * n]; } return p;
 }
 export const act = (m, name, clips, old, pace = 0.4, straight = false) => { const ok = has(m, clips[0]) && m.names; if (ok && !m.names[name]) m.names[name] = [clips[0], has(m, clips[1]) ? clips[1] : 'people/walk']; const n = ok ? name : old, was = m.base; if (n) pose(m, n, pace); if (straight && ok && m.base !== was && m.meaning) { m.was = m.base; m.was2 = m.meaning(); m.intro = null; m.idle(0.25); } return ok; };
 const at = (b, s) => [b.x + Math.sin(b.yaw) * POLE * s, b.z + Math.cos(b.yaw) * POLE * s];
@@ -35,7 +56,7 @@ export class Attendants {
 
   update(dt) {
     this.t += dt; const B = this.bout, w = this.w; for (const m of w.staff) { m.accel = 3.4; m.turnRate = 3.4; }
-    this.brings(dt); if (/^(idle|come|help)$/.test(this.help)) this.helps(dt); this.bears(dt); if (B.bier.state === 'wait' || B.bier.state === 'gone') this.rakes();
+    this.brings(dt); if (/^(idle|come|help)$/.test(this.help)) this.helps(dt); this.bears(dt); this.apart(this.bearer, this.porter); for (const r of B.refs) for (const m of w.staff) if (!m.fetch) this.apart(r.m, m); if (B.bier.state === 'wait' || B.bier.state === 'gone') this.rakes();
     for (const [o, f] of this.taken) if (f.by) w.bring(this.bearer, o, f, f.which, dt);
   }
   rakes() { const k = this.raker; k.left(2); k.empty = false; k.nod = 0; pose(k, 'rakewalk', 0.4); this.w.home(k, 0); }
@@ -50,12 +71,19 @@ export class Attendants {
     [x, z] = clearOf(this.bout, x, z); const far = Math.hypot(x - m.x, z - m.z); if (far < (m.walks ? 0.3 : 1.1)) { halt(m); m.walks = false; face(m, o.x, o.z); m.watch(o.head[0], o.head[1], o.head[2]); return true; } m.walks = true; m.look = null; this.walk(m, x, z, clamp(far / Math.max(1, by - this.t), ...HASTE), 0.15); return false;
   }
 
+  apart(m, k) { const l = gap(m, k) || 1; if (l > 1 || m.friend === k || !k.shown) return; const v = (1 - l) * 4; k.wantX += ((k.x - m.x) / l) * v; k.wantZ += ((k.z - m.z) / l) * v; } // the helper gives way to the man with the palm
+  // Until the answer they wait where he does not see them: behind him, or where they are when they would have to go through the picture. s: 1, -1 one of the two
+  waits(m, s) {
+    const B = this.bout, o = seer(B), V = views(B), late = B.state !== 'appeal' || B.s > T_BOX - 1; const [x, z] = place(B, m, s > 0 ? [3.6, 4.2, 4.8] : [4.6, 5.2, 5.8], (x, z, a) => { const d = Math.min(...V.map((v) => Math.abs(wrap(a - v)))), other = s > 0 ? this.porter : this.bearer, q = other.spot; return 5 * Math.max(0, 1.75 - d) + (q && q.bout === B && Math.hypot(q.x - x, q.z - z) < 1.6 ? 6 : 0) + (B.refs.some((r) => Math.hypot(r.m.x - x, r.m.z - z) < 1.1) ? 3 : 0); }, late ? 3 : 0);
+    const far = Math.hypot(x - m.x, z - m.z), to = far < (m.walks ? 0.35 : 1.1) ? null : round(B, m, x, z, late); if (!to) { halt(m); m.walks = false; face(m, o.x, o.z); m.watch(...BOX); return true; } m.walks = true; m.look = null; const end = to[0] === x && to[1] === z; this.walk(m, to[0], to[1], far > 8 || (late && clear(B, m.x, m.z) < 0) ? RUN : clamp((far + (end ? 0 : 1.5)) / Math.max(1, T_BOX - 0.5 - B.s), HASTE[0], RUN), end ? 0.3 : 0.05); return false;
+  }
+
   // ---- the palm, and what goes with it
   // how much of his pace is left to a man who is about to be handed something: he slows of himself when the bearer has come up to him
   slows(i) { const q = this.list[0], m = this.bout.fighters[i].man; return this.mode === 'go' && q?.[0] === i ? clamp((gap(this.bearer, m) - 0.9) / 2.4, 0.12, 1) : 1; }
   brings(dt) {
     const m = this.bearer, B = this.bout, w = this.w; if (this.mode === 'idle') { this.own.crown.call(w, dt); return; }
-    if (this.mode === 'come') { const o = B.fighters[this.list[0]?.[0] ?? B.winner ?? 0].man; pose(m, m.palm ? 'palm' : 'stand', 0.4); if (o.shown) this.beside(m, o, WAIT, 11.5); return; }
+    if (this.mode === 'come') { const o = B.fighters[this.list[0]?.[0] ?? B.winner ?? 0].man; pose(m, m.palm ? 'palm' : 'stand', 0.4); if (!B.draw) { this.waits(m, 1); return; } if (o.shown) this.beside(m, o, WAIT, 11.5); return; }
     if (this.mode === 'home') { m.look = null; m.friend = null; pose(m, m.palm ? 'palm' : 'walk', 0.4); w.home(m, 2); if (Math.hypot(m.x - w.spots[2][0], m.z - w.spots[2][1]) < 0.8) { for (const [o, f] of this.taken) { if (o.free[f.which] === f) o.free[f.which] = null; o.carried = null; } this.taken = []; m.palm = true; } return; }
     const q = this.list[0]; if (!q) { this.mode = 'home'; return; } const [i, things] = q, o = B.fighters[i].man, d = gap(m, o), v = Math.hypot(o.vx, o.vz); this.chase = (this.chase ?? 0) + dt; if (!o.shown || o.through || this.chase > 45) { this.list.shift(); this.give = null; this.chase = 0; this.carry(); return; }
     if (!this.give) { m.walks = true; m.friend = d < 2.2 ? o : null; pose(m, m.palm ? 'palm' : 'walk', 0.4); const x = m.x - o.x, z = m.z - o.z; this.walk(m, o.x + (x / d) * GIVE.near + o.vx * 0.4, o.z + (z / d) * GIVE.near + o.vz * 0.4, clamp(1.4 + v + 0.4 * (d - 2), ...HASTE), 0.1); if (d < GIVE.reach && v < (this.chase > 5 ? 1.2 : GIVE.still)) this.give = { t: 0, n: 0 }; return; }
@@ -73,7 +101,7 @@ export class Attendants {
 
   // ---- the man who helps the beaten one up; then he walks with him if he is hurt, or takes up what lies there (carry() of arena_fight.js)
   helps(dt) {
-    const m = this.porter, B = this.bout; if (this.help === 'come') { pose(m, 'stand', 0.4); this.beside(m, B.loser === null ? B.fighters[1].man : B.fighters[B.loser].man, B.loser === null ? 5 : 2.8, 12.5); return; }
+    const m = this.porter, B = this.bout; if (this.help === 'come') { pose(m, 'stand', 0.4); if (!B.draw) { this.waits(m, -1); return; } this.beside(m, B.loser === null ? B.fighters[1].man : B.fighters[B.loser].man, B.loser === null ? 5 : 2.8, 12.5); return; }
     if (B.draw) { pose(m, 'stand', 0.4); return this.w.home(m, 1); } const j = m.job, o = j?.man;
     if (j?.stage === 'help' && !B.out[B.loser].walks) { // he comes to his left side, round him and not over him
       j.t += dt; m.friend = o; o.friend = m; pose(m, 'walk', 0.4); const l = o.yaw + Math.PI / 2, a = turn(o, m.x, m.z), d = wrap(l - a), n = Math.abs(d) > 0.5 ? a + Math.sign(d) * 0.55 : l, r = Math.abs(d) > 0.5 ? 1.0 : SIDE2, x = o.x + Math.sin(n) * r, z = o.z + Math.cos(n) * r, q = Math.hypot(x - m.x, z - m.z); if (gap(m, o) > 1.7) { m.walks = true; walk(this.w, m, x, z, 1.7, 0.05); } else { m.walks = false; step(m, x, z, 1.5, 3.2); m.accel = 6; if (r < 0.9 && q < 0.5) { m.wantYaw = o.yaw; if (q < 0.12) this.holds = true; if (!has(m, 'staff/helpUp')) pose(m, 'hold', 0.4); else if (B.out[B.loser].up !== undefined) { pose(m, 'helpUp', 0.3); } else pose(m, 'helpLow', 0.4); } else face(m, o.x, o.z); } return;
@@ -87,7 +115,7 @@ export class Attendants {
 
   // ---- the bier
   bears(dt) {
-    const b = this.bout.bier, D = this.bout.killed, [f, k] = b.men, go = (s) => { b.state = s; this.bt = 0; }; this.bt = (this.bt ?? 0) + dt; const t = this.bt; if (b.state === 'gone') { this.homeward(); return; } if (b.state === 'wait') { if (this.help === 'free') go('fetch'); return; }
+    const b = this.bout.bier, D = this.bout.killed, [f, k] = b.men, go = (s) => { b.state = s; this.bt = 0; }; this.bt = (this.bt ?? 0) + dt; const t = this.bt; if (b.state === 'gone') { this.homeward(); return; } if (b.state === 'wait') { if (this.help === 'free' && D && this.bout.t > this.bout.died + QUIET) go('fetch'); else if (this.help === 'free') this.waits(k, -1); return; }
     this.raker.left(0); const [high, low] = has(f, 'staff/lift') ? [BED.high, BED.low] : [HIGH, LOW];
     const hold = () => { act(f, 'bierFront', ['staff/bierFront', 'staff/bierFrontWalk'], 'load', 0.4); act(k, 'bierBack', ['staff/bierBack', 'staff/bierBackWalk'], 'load', 0.4); }, ends = (sf, sk) => [[f, sf], [k, sk]].map(([m, s]) => { const [x, z] = at(b, s); if (Math.hypot(m.x - x, m.z - z) < 0.09) { halt(m); m.walks = false; m.wantYaw = b.yaw; return Math.abs(wrap(m.yaw - b.yaw)) < 0.25; } if (Math.hypot(m.x - x, m.z - z) > 1.4) { m.walks = true; this.walk(m, x, z, 2.1, 0.05); } else { m.walks = false; step(m, x, z, 1, 3); m.wantYaw = b.yaw; } return false; }).every(Boolean);
     if (b.state === 'fetch') { for (const m of b.men) pose(m, 'walk', 0.4); f.empty = Math.hypot(f.x - at(b, 1)[0], f.z - at(b, 1)[1]) < 3; if (!f.empty) pose(f, 'rakewalk', 0.4); const a = ends(1, -1), here = a && [f, k].every((m) => gap(m, b) < POLE + 0.2); if (here && D && this.bout.result) go('raise'); return; }

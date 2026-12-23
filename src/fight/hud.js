@@ -148,7 +148,7 @@ export class Hud {
     const low = signs ? clamp((0.8 - strength) / 0.8) : 0, sum = q[0] + q[1], base = low * 0.85; for (let i = 0; i < 2; i++) this.put(i ? this.woundR : this.woundL, i ? 'wr' : 'wl', signs ? Math.min(1, base * (sum > 0 ? 0.35 + 0.65 * Math.min(1, (q[i] / sum) * 1.6) : 0.7) + f[i] * 0.9) : 0);
     this.put(this.drops, 'drops', signs && this.set.blood !== 'off' ? clamp((0.9 - strength) * 1.7 + (f[0] + f[1]) * 0.5) : 0); const x = still ? 0 : Math.round(sway[0] * 4) / 4, y = still ? 0 : Math.round(sway[1] * 4) / 4; if (x !== this.sx || y !== this.sy) { this.sx = x; this.sy = y; this.rim.style.translate = `${x}px ${y}px`; }
     this.mark(dt, aim, charge); this.teach(dt, breath, aim, charge);
-    const now = game()?.fight?.bout?.beat, on = now === 'way' || now === 'lap'; if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Go on'); } this.tip.classList.toggle('on', on); } // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
+    const now = game()?.fight?.bout?.beat, on = now === 'way' || now === 'lap'; if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Go on'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
   }
 
   // ---- the mark

@@ -12,6 +12,8 @@ Goal: the level of the best and most expensive games, and historically exact. Ab
 7. **Quick for who wants it.** After the answer Enter or pad A brings the end. No waiting without something happening.
 
 ## Beats (`bout.beat`, event `beat` {name}); seconds are a first guess (S)
+From before the hush until the blow a wedge of 20 degrees to either side of the emperor and of the other man stays free of everybody (`clear`, `place`, `round` in src/fight/attend.js); palm bearer and helper wait behind the player.
+
 | beat | from | what |
 |---|---|---|
 | fall | 0 | the blow that ends it, time slows for a moment, he goes to his knee; the house roars |
@@ -21,9 +23,10 @@ Goal: the level of the best and most expensive games, and historically exact. Ab
 | answer | 13.3 | his whole body says it, the words come 1 s later: right arm straight out to the side with an open hand = let go; he turns his back, goes and sits = refused (S). Lasts 2.8 |
 | mercy | 16 | referee lifts the staff, the beaten man breathes out, gets up, is helped, goes |
 | refusal, offer, order, blow, dead | 16 | hush; he offers his neck; the winner is told; one thrust, or he stands still; the body; it stays quiet, then a low sound; carried off on a bier |
+| doubt | | instead of blow, dead: the winner does not strike. The referee points to the man again, the crowd is silent, all look to the emperor; after 5 s he lets it pass (S), then mercy and way: no palm |
 | palm | | palm and money are handed over; helmet stays on. The men with them set out during `house`, so nobody waits |
-| lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). At most 40 s |
-| way, gate | | out through the gate into the dark passage, noise falls behind; `curtain` |
+| lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). 14 s, every 4 to 5 s something in the stand to which he is coming |
+| way, gate | | the long way over the sand is left out: his eyes close for a second (`bout.blink`), then he is a few steps before the gate. Out through the gate into the dark passage, noise falls behind; `curtain` |
 The beaten player who is let go: helped up, walks to the other gate, some clap, some do not look. The killed player: sees the sand, the feet, then the man, his hand and the point; at the blow a jolt and no more sound, his head sinks for about 1.4 s, about two seconds of sand and feet, one slow fade (3.6 to 5.2 s), `curtain` 6.2 s after the blow. A draw: both raise the hand, two palms, both go.
 
 The last blow (S): the winner goes round to the sword side of the kneeling man, about 40 degrees beside his breast, his board hangs along his left side. The beaten man turns his face away and lifts his chin (Seneca, letters 30.8: he offers his throat and guides the blade). The point waits 28 cm before the throat, goes in on a straight line, stays 0.4 s, is drawn out in 0.8 s. Numbers: `LAST` in src/fight/ending.js.

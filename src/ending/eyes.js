@@ -42,6 +42,8 @@ export function makeEyes(ctx) {
   const sand = (n, m, far, high = 0, k = 1, rest) => { const o = E0.foe.man, d = Math.hypot(o.x - m.x, o.z - m.z) || 1, u = Math.min(far, d); return set(n, m.x + ((o.x - m.x) / d) * u, m.y + high, m.z + ((o.z - m.z) / d) * u, k, rest); };
   // his eyelids: one dark sheet over the picture, under the words
   let lid = null, shown = 0; const shut = (v) => { v = Math.round(v * 100) / 100; if (v === shown) return; const on = ctx.fight?.hud?.root; if (!lid && on) { lid = document.createElement('div'); lid.style.cssText = 'position:absolute;inset:0;background:#070504'; on.append(lid); } if (lid) lid.style.opacity = shown = v; };
+  // the long way over the sand is left out behind his closed eyes (bout.blink, src/fight/ending.js)
+  let wink = null, winked = 0, stirs = false; const blinks = (v) => { v = Math.round((v || 0) * 50) / 50; if (v === winked) return; const on = ctx.fight?.hud?.root; if (!wink && on) { wink = document.createElement('div'); wink.style.cssText = 'position:absolute;inset:0;background:#070504'; on.append(wink); } if (wink) wink.style.opacity = winked = v; };
   let E0 = null; const seat = () => ctx.ending?.part?.('box')?.at ?? BOX;
   // what draws his eye now, or nothing: the rest of the time the look is his alone
   function target(E) {
@@ -51,7 +53,8 @@ export function makeEyes(ctx) {
       case 'appeal': if (L) return t < 1 ? sand('sand', m, 1.15, 0, 0.8) : head('winner', o, 0.3); return W && r && t < 1.6 && Math.hypot(r.x - m.x, r.z - m.z) < 3 ? set('staff', (r.tip?.[0] ?? r.x) * 0.5 + r.x * 0.5, m.y + 1.2, (r.tip?.[2] ?? r.z) * 0.5 + r.z * 0.5) : W ? head('him', o, 0.15) : null;
       case 'house': return set('house', box[0] + (L ? -9 : 9), box[1] + 5, box[2], 0.7);
       case 'box': case 'answer': { const g = set('box', box[0], box[1] - MIDDLE, box[2], 1.35, 0.3); g.back = BACK; return g; }
-      case 'mercy': if (L) return r ? head('referee', r, 0.35, 0.8) : null; return W ? head('him', o, 0.1, 0.8) : null;
+      case 'doubt': { if (W && t < 0.6) return null; const g = set('box', box[0], box[1] - MIDDLE, box[2], 1.35, 0.3); g.back = BACK; return g; }
+      case 'mercy': { if (!L) return W ? head('him', o, 0.1, 0.9) : null; const h = b.world?.porter, up = b.out?.[E.player]?.up; if (up !== undefined) return head('winner', o, 0.05, 0.8); return h?.shown && t > 0.8 && Math.hypot(h.x - m.x, h.z - m.z) < 1.7 ? head('help', h, 0.3, 0.7) : r && t < 2.5 ? head('referee', r, 0.25, 0.8) : head('winner', o, 0.05, 0.7); }
       case 'refusal': case 'offer': case 'order': if (L && beat === 'order' && o.act?.hit && b.arm) return set('blade', o.chest[0] * 0.55 + o.mid[0] * 0.45, o.chest[1] * 0.55 + o.mid[1] * 0.45, o.chest[2] * 0.55 + o.mid[2] * 0.45, 1.5, 0.1); /* he sees it come */ if (L) return sand('feet', m, beat === 'refusal' ? 1.7 : 1.25, 0.05, 0.75, 0.3); return W ? head('neck', o, 0.12, 0.9, b.sure ? 0.2 : REST[0]) : null;
       case 'blow': if (L) return sand('feet', m, 1.1, 0, 0.7, 0.3); return W ? head('neck', o, 0.12, 1, 0.2) : null;
       case 'dead': return W && t < 4.2 ? set('body', (o.head[0] + o.hipW[0] * 2) / 3, m.y + 0.2, (o.head[2] + o.hipW[2] * 2) / 3, 0.8, 0.4) : null; // the whole man, and nothing else for a while
@@ -65,7 +68,7 @@ export function makeEyes(ctx) {
   Object.defineProperty(F, 'beat', { get: () => beat });
   Object.assign(F, {
     start(E) { reset(); calm = calmed(); E.leads = false; },
-    stop() { reset(); shown = 0; lid?.remove(); lid = null; },
+    stop() { reset(); winked = 0; wink?.remove(); wink = null; shown = 0; lid?.remove(); lid = null; },
     on(kind, who, d, E) { if (kind === 'blow' && lost(E)) { fell = T; const v = E.view, k = calm ? 0.35 : 1; v.kick(0.25, -0.75, -0.55, 0.85 * k); } if (kind === 'palm' && who === E.me) handAt = T; if (kind === 'verdict' && lost(E)) pulse = Math.max(pulse, 0.3); },
     // his board hangs in front of his face when he drops: it goes down and aside, out of his sight
     pose(dt, E = E0) {
@@ -76,6 +79,8 @@ export function makeEyes(ctx) {
     steer(dt, E) {
       if (!(dt > 0)) return; E.leads = E.t >= 0; if (!E.leads) return; T += dt; const v = E.view, b = E.bout, m = E.me.man, n = now(E); if (n !== beat) { if (n === 'lap' && !handAt) handAt = T; beat = n; since = T; }
       F.slow = T > SLOW.down + SLOW.hold + SLOW.up || b.draw ? 1 : 1 - (1 - SLOW.to) * soft(T / SLOW.down) * (1 - soft((T - SLOW.down - SLOW.hold) / SLOW.up));
+      if (b.blink === 1) stirs = true; else if (stirs) { stirs = false; v.inside?.(false); v.inside?.(true); } // from far off his body was given its other mesh, with a face; now the one without
+      if (b.blink === 1) { v.yaw = wrap(m.yaw + Math.PI); v.pitch = -0.06; v.slow = null; last = null; high = null; vel[0] = vel[1] = 0; } // his eyes were shut: he looks where he goes
       if (last) { const z = Math.min(1, Math.tan((E.camera.fov * Math.PI) / 360) / Math.tan((v.fov * Math.PI) / 360)), y = wrap(v.yaw - last[0]), p = v.pitch - last[1]; if (z < 0.97) { v.yaw = wrap(last[0] + y * z); v.pitch = last[1] + p * z; } } // narrow view: the same hand moves the picture as far as before
       if (fell >= 0) { last = [v.yaw, v.pitch]; vel[0] = vel[1] = 0; return; } // he falls: his body leads, see eyes()
       const g = target(E), idle = E.input?.idle ?? 9, walks = b.steers !== false && Math.hypot(E.me.order?.forward ?? 0, E.me.order?.right ?? 0) > 0.1, top = calm ? PULL.calm : PULL.top, led = b.steers === false || !!b.out?.[E.player]?.auto; // led: his body does not follow his look, so the look never goes round over his back
@@ -88,6 +93,7 @@ export function makeEyes(ctx) {
       last = [v.yaw, v.pitch];
     },
     eyes(dt, E) {
+      blinks(E.t < 0 ? 0 : E.bout?.blink);
       const c = E.camera, v = E.view, m = E.me.man; if (E.t < 0 || !beat) return; const L = lost(E), k = calm ? 0.35 : 1, p = c.position, r = c.rotation, base = v.fov, knee = L && /fall|appeal|house|box|answer|refusal|offer|order|blow/.test(beat), f = clamp(0.35 + (m.fatigue ?? 0) + (100 - (E.me.strength ?? 100)) / 150);
       if (L && fell < 0) { const q = held ??= [[p.x, 0], [p.y, 0], [p.z, 0]]; if (Math.hypot(q[0][0] - p.x, q[2][0] - p.z) > 0.5) held = null; else { p.set(spring(q[0], p.x, 15, dt), spring(q[1], p.y, 15, dt), spring(q[2], p.z, 15, dt)); } } // on his knee his own arm and shoulder guard push the eye about: the net man's by jerks
       spring(past, won(E) && E.bout.sure && m.act?.hit ? 1 : 0, 4, dt); if (past[0] > 0.002) { const s = past[0]; p.x -= Math.cos(v.yaw) * PAST[0] * s; p.z += Math.sin(v.yaw) * PAST[0] * s; p.y += PAST[1] * s; } // he puts his head to the left, or his own arm would cover what it does
