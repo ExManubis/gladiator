@@ -19,6 +19,12 @@ const SHAPE = { // [advance, strokes in the order of writing]
   E: [286, [[stem(70, 690), 0.12], [bar(42, 236, 692, 46), 0.35], [bar(76, 212, 372, 42), 0.35], [bar(28, 256, 22, 48), 0.3]]],
   I: [176, [[stem(80), 0.12], [bar(22, 146, 702, 32), 0.25], [foot(80, 60, 66), 0.2]]],
 };
+Object.assign(SHAPE, { // for the name of the game
+  C: [318, [[[[262, 612, 40, 20], [232, 676, 50], [166, 692, 66], [84, 610, 92], [44, 380, 104], [78, 130, 96], [158, 26, 68], [236, 34, 48], [284, 96, 30, 20]], 0.3]]],
+  O: [372, [[[[196, 694, 44], [116, 650, 78], [56, 500, 102], [46, 330, 108], [78, 140, 94], [150, 28, 62], [186, 16, 44]], 0.2], [[[164, 690, 46], [236, 664, 74], [302, 520, 102], [316, 350, 108], [284, 160, 94], [214, 36, 62], [160, 18, 40]], 0.4]]],
+  L: [276, [[stem(74, 700, T * 1.25), 0.12], [bar(26, 252, 24, 58, 8), 0.45]]],
+  U: [392, [[[[20, 690, 40, -14], [62, 684, 66], [76, 560, 92], [78, 300, 98], [104, 110, 88], [176, 26, 60], [246, 48, 44], [300, 130, 34]], 0.25], [[[306, 704, T * 1.5, -14], [304, 420, T * 1.25], [304, 120, T * 1.3], [312, 40, T * 2], [330, 18, T * 2.8]], 0.4]]],
+});
 const WORDS = { S: ['STANTES', 'MISSI'] }, SHORT = { S: 'ST' }, LINE = 890; // a draw: in full when it is written large, ST in a row of results
 
 const dice = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -37,13 +43,14 @@ const outline = (g, S, L, a = 0, b = S.C.length - 1, more = 0) => { const p = (c
 
 // ---- the paint of one stroke, on a sheet of its own
 let tooth = null; /* two sizes of pits, thick here and rare there */ const toothed = () => { if (tooth) return tooth; const n = 256, c = (tooth = document.createElement('canvas')); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), R = dice(11), a = Array.from({ length: n * n }, R), at = (x, y) => a[((y + n) % n) * n + ((x + n) % n)]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = (at(x, y) * 2 + at(x + 1, y) + at(x, y + 1) + at(x - 1, y) + at(x, y - 1)) / 6, q = (Math.sin(x / 40.74 + 1.3 * Math.sin(y / 40.74)) + Math.sin((y - x) / 40.74 + 2)) / 4, w = 0.7 - q * 0.12; d.data[(y * n + x) * 4 + 3] = v > w ? Math.min(255, (v - w) * 1500) : a[y * n + x] * 46; } g.putImageData(d, 0, 0); return c; };
-function paint(S, L, W, H, R) {
+const RED = ['#c23a24', '#cf4329', '#c43c25', '#9e2b1a', 'rgb(255 150 112)', 'rgb(96 14 4)', 'rgb(112 20 10)'];
+function paint(S, L, W, H, R, ink = RED) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), k = L.k, C = S.C, n = C.length - 1, e1 = noise(R), e2 = noise(R), at = (p, v) => [(p.x + p.nx * p.w * 0.5 * v - L.left) * k, (L.top - p.y - p.ny * p.w * 0.5 * v) * k];
   C.forEach((p, i) => (p.i = i)); S.rough = [e1, e2].map((e) => C.map((p, i) => (e(i / 2.2) - 0.5) * 1.7 + (e(90 + i / 13) - 0.5) * 6)); // the edge of a brush on a rough wall
-  const [x0, y0] = at(C[0], 0), [x1, y1] = at(C[n], 0), G = g.createLinearGradient(x0, y0, x1, y1); G.addColorStop(0, '#c23a24'); G.addColorStop(0.25, '#cf4329'); G.addColorStop(0.75, '#c43c25'); G.addColorStop(1, '#9e2b1a'); g.fillStyle = g.strokeStyle = G; g.lineJoin = 'round'; outline(g, S, L); g.fill(); g.lineWidth = 5 * k; g.stroke(); // stroke: the corners of a wet brush are never sharp
+  const [x0, y0] = at(C[0], 0), [x1, y1] = at(C[n], 0), G = g.createLinearGradient(x0, y0, x1, y1); [0, 0.25, 0.75, 1].forEach((o, i) => G.addColorStop(o, ink[i])); g.fillStyle = g.strokeStyle = G; g.lineJoin = 'round'; outline(g, S, L); g.fill(); g.lineWidth = 5 * k; g.stroke(); // stroke: the corners of a wet brush are never sharp
   g.globalCompositeOperation = 'source-atop'; const wide = Math.max(...C.map((p) => p.w)), hairs = Math.round(Math.max(7, wide / 4.5)); g.lineCap = 'round';
-  for (let h = 0; h < hairs; h++) { const v = ((h + R()) / hairs) * 2 - 1, light = R() > 0.5; g.strokeStyle = light ? 'rgb(255 150 112)' : 'rgb(96 14 4)'; g.globalAlpha = 0.05 + R() * 0.09; g.lineWidth = (2 + R() * 6) * k; g.beginPath(); for (let i = 0; i <= n; i += 1) g.lineTo(...at(C[i], v + (e1(i / 40 + h) - 0.5) * 0.05)); g.stroke(); }
-  g.strokeStyle = 'rgb(112 20 10)'; for (const [w, a] of [[18, 0.07], [9, 0.08], [4, 0.1]]) { g.globalAlpha = a; g.lineWidth = w * k; outline(g, S, L); g.stroke(); } g.globalAlpha = 1; // where it dries thicker
+  for (let h = 0; h < hairs; h++) { const v = ((h + R()) / hairs) * 2 - 1, light = R() > 0.5; g.strokeStyle = light ? ink[4] : ink[5]; g.globalAlpha = 0.05 + R() * 0.09; g.lineWidth = (2 + R() * 6) * k; g.beginPath(); for (let i = 0; i <= n; i += 1) g.lineTo(...at(C[i], v + (e1(i / 40 + h) - 0.5) * 0.05)); g.stroke(); }
+  g.strokeStyle = ink[6]; for (const [w, a] of [[18, 0.07], [9, 0.08], [4, 0.1]]) { g.globalAlpha = a; g.lineWidth = w * k; outline(g, S, L); g.stroke(); } g.globalAlpha = 1; // where it dries thicker
   g.globalCompositeOperation = 'destination-out'; const dry0 = 0.72 - S.dry * 0.12, many = Math.round(wide / 2.6); // the brush runs dry: single hairs let go, the more the nearer the end
   if (S.dry > 0.15) for (let h = 0; h < many; h++) { const v = (((h + R()) / many) * 2 - 1) * 1.1, own = noise(R), hold = R() * 0.9 + (1 - Math.abs(v)) * 0.25; let on = false; g.lineWidth = (1.3 + R() * 2.6) * k; g.globalAlpha = 0.55 + R() * 0.45; g.beginPath(); for (let i = Math.floor(n * dry0); i <= n; i++) { const u = (i / n - dry0) / (1 - dry0), gone = u * S.dry * 1.75 + (own(i / 5) - 0.5) * 0.5 > hold; if (gone) { const p = at(C[i], v); if (on) g.lineTo(...p); else g.moveTo(...p); } on = gone; } if (on) { const a = at(C[n], v), b = at(C[n - 1], v), q = (9 * k) / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); g.lineTo(a[0] + (a[0] - b[0]) * q, a[1] + (a[1] - b[1]) * q); } g.stroke(); }
   g.globalAlpha = 0.6; const size = Math.max(0.8, k * 1.15), pat = g.createPattern(toothed(), 'repeat'); pat.setTransform(new DOMMatrix().scale(size)); g.fillStyle = pat; g.fillRect(0, 0, W, H); return c; // the pits of the plaster stay bare
@@ -64,6 +71,18 @@ export function writeLetter(canvas, mark, { ms = 1400, stroke = null } = {}) {
   const done = new Promise((r) => (end = r)); done.finish = () => { if (stop) return; stop = true; try { to(1); } finally { end(); } }; // whatever goes wrong with the drawing, the screen goes on
   const tick = (time) => { if (stop) return; t0 ||= time; const t = (time - t0) / ms; if (t >= 1 || !canvas.isConnected) return done.finish(); try { to(t); } catch (e) { stop = true; console.error('The letter:', e); end(); return; } requestAnimationFrame(tick); }; if (ms <= 0 || calm()) done.finish(); else requestAnimationFrame(tick); return done;
 }
+
+// The name of the game as one painted line, broad and worn. fat: how much heavier than the letters of the results
+export function paintWord(word, height, { ink = RED, fat = 1.3, gap = 18, seed = 21, wear = 0 } = {}) {
+  const list = []; let x = 0; for (const c of word) { const [step, strokes] = SHAPE[c]; for (const [P, dry] of strokes) list.push({ dry, C: curve(P.map(([a, b, w, s]) => [a + x, b, w * fat, s])) }); x += step + gap; }
+  const L = { list, left: -50, right: x + 30, top: TALL + 40, bottom: -40 }, c = document.createElement('canvas'); L.k = height / (L.top - L.bottom); c.width = Math.ceil((L.right - L.left) * L.k); c.height = Math.ceil(height); const g = c.getContext('2d'), R = dice(seed);
+  for (const S of list) { const xs = S.C.map((p) => p.x), l = Math.min(...xs) - 90, own = { ...L, left: l }, W = Math.ceil((Math.max(...xs) + 90 - l) * L.k); g.drawImage(paint(S, own, W, c.height, R, ink), (l - L.left) * L.k, 0); }
+  if (wear) { g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 1900; i++) { const X = R() * c.width, Y = c.height * (1 - R() ** 1.4), r = 0.8 + R() ** 9 * 17; g.globalAlpha = wear * (0.4 + R() * 0.6); g.beginPath(); for (let a = 0; a < 6.28; a += 0.45) g.lineTo(X + Math.cos(a) * r * (0.5 + R()) * 1.7, Y + Math.sin(a) * r * (0.4 + R() * 0.8)); g.closePath(); g.fill(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } // flaked off, the more the lower
+  return c; // each stroke on a small sheet: nine letters on the whole one took a second
+}
+
+// One broad stroke, left to right, that runs dry: the ground under a chosen command
+export function brushStroke(w, h) { const S = { dry: 0.95, C: curve([[h * 0.3, h * 0.52, h * 0.74, 12], [w * 0.3, h * 0.55, h * 0.8], [w * 0.7, h * 0.5, h * 0.78], [w - h * 0.35, h * 0.54, h * 0.7, -16]], 6) }; return paint(S, { left: 0, top: h, k: 1 }, Math.ceil(w), Math.ceil(h), dice(8), ['#8c2514', '#8a2414', '#7a1e10', '#5e160b', 'rgb(214 92 60)', 'rgb(46 6 2)', 'rgb(60 10 4)']); }
 
 // ---- the plaster under it: a dim patch of old wall that is lost in the dark on all sides
 export function plaster(canvas, seed = 3) {

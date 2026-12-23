@@ -51,11 +51,11 @@ export const slim = (node, flat = false) => { const make = node.setupRenderTarge
 class SunShadow extends THREE.ShadowBaseNode {
   static get type() { return 'SunShadow'; }
   updateBefore() { /* each part draws itself */ }
-  constructor(light, near, moving, close, nearAt, closeAt, X, Y, roof) { super(light); Object.assign(this, { roof, nodes: [slim(shadow(light, light.shadow), true), slim(shadow(near, near.shadow)), slim(shadow(moving, moving.shadow)), slim(shadow(close, close.shadow))], nearAt, closeAt, X, Y }); }
+  constructor(light, near, moving, close, nearAt, closeAt, X, Y, roof, late) { super(light); Object.assign(this, { late, roof, nodes: [slim(shadow(light, light.shadow), true), slim(shadow(near, near.shadow)), slim(shadow(moving, moving.shadow)), slim(shadow(close, close.shadow))], nearAt, closeAt, X, Y }); }
   setup(builder) {
     return Fn(() => {
       this.setupShadowPosition(builder); const [a, b, c, d] = this.nodes, p = positionWorld.sub(this.nearAt), edge = max(p.dot(this.X).abs(), p.dot(this.Y).abs()), whole = float(a).toVar(), close = float(b).toVar(), moving = float(c).toVar(), hand = float(d).toVar(), q = positionWorld.sub(this.closeAt), rim = max(q.dot(this.X).abs(), q.dot(this.Y).abs());
-      const lit = min(mix(close, whole, smoothstep(NEAR - 4, NEAR - 1, edge)), mix(hand, moving, smoothstep(HAND - 1.2, HAND - 0.1, rim))).mul(this.roof()), more = builder.material.sunRimNode; return more ? lit.mul(more) : lit; // see sunRim in softlight.js
+      const men = mix(hand, moving, smoothstep(HAND - 1.2, HAND - 0.1, rim)).toVar(), lit = mix(min(mix(close, whole, smoothstep(NEAR - 4, NEAR - 1, edge)), men).mul(this.roof()), men, this.late) /* the late sun of the title: only men throw a shadow, the stands do not */, more = builder.material.sunRimNode; return more ? lit.mul(more) : lit; // see sunRim in softlight.js
     })();
   }
 }
@@ -70,17 +70,20 @@ export function addShadows(ctx, sun, dir, low) {
   const near = new Part(low ? 2048 : 4096, NEAR, 400, -0.00006, 0.022, touching(399, [1, 3, 8, 18], NEAR, 0.9, 5)), moving = new Part(low ? 1024 : 2048, 45, 400, -0.0001, 0.05, soft(1, 0)), close = new Part(low ? 1024 : 2048, HAND, 400, -0.00001, 0.006, touching(399, [0.3, 0.8, 1.5, 2.6], HAND, 0.6, 4)); near.shadow.camera.layers.mask = still.mask; near.shadow.biasNode = slope(dir, 0.012, 1.4, near.shadow, 400); moving.shadow.camera.layers.set(MOVING); close.shadow.camera.layers.set(CLOSE); close.shadow.biasNode = slope(dir, 0.004, 1.3, close.shadow, 399);
   // axes of the shadow maps in the world, as Object3D.lookAt makes them
   const M = new THREE.Matrix4().lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); M.extractBasis(X, Y, Z);
+  const late = uniform(0), noon = dir.clone(), basis = () => { M.lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); M.extractBasis(X, Y, Z); }; let stale = false;
+  // The sun of the pictures behind the title and the choice (src/ui/late.js): lower, and the building lets it through. to: a direction, or null for the real sun. The maps of the building stay as they are meanwhile
+  ctx.lateSun = (to) => { if (!to && !late.value) return; late.value = to ? 1 : 0; dir.copy(to ? new THREE.Vector3(...to).normalize() : noon); basis(); sun.position.copy(dir).multiplyScalar(260); if (!to && stale) { stale = false; ctx.redrawShadows(); } };
   const nearAt = uniform(new THREE.Vector3(1e4, 0, 0)), closeAt = uniform(new THREE.Vector3(1e4, 0, 0)), front = new THREE.Vector3(), things = [], c = new THREE.Vector3(); let last = '', half = 45;
-  s.shadowNode = new SunShadow(sun, near, moving, close, nearAt, closeAt, uniform(X), uniform(Y), underRoof(dir, ctx.awningOn)); near.aim(c, dir); moving.aim(c, dir); close.aim(c, dir);
+  s.shadowNode = new SunShadow(sun, near, moving, close, nearAt, closeAt, uniform(X), uniform(Y), underRoof(dir, ctx.awningOn), late); near.aim(c, dir); moving.aim(c, dir); close.aim(c, dir);
   ctx.camera.layers.enable(MOVING);
   const size_ = (q, n) => { if (q.mapSize.width === n) return; q.mapSize.set(n, n); q.texel.value = 1 / n; q.needsUpdate = true; }; ctx.nearShadowSize = (n, m = n / 2) => { size_(near.shadow, n); size_(close.shadow, m); }; // three resizes the map when it draws it
-  ctx.redrawShadows = () => { s.needsUpdate = near.shadow.needsUpdate = true; };
-  ctx.redrawNear = () => { near.shadow.needsUpdate = true; }; // the sharp map around the visitor only
+  ctx.redrawShadows = () => { if (late.value) { stale = true; return; } s.needsUpdate = near.shadow.needsUpdate = true; };
+  ctx.redrawNear = () => { if (late.value) { stale = true; return; } near.shadow.needsUpdate = true; }; // the sharp map around the visitor only
   // Call for a mesh or group whose shadow moves. It leaves the still maps.
   ctx.markDynamic = (o) => { o.traverse((m) => { m.layers.set(MOVING); if (m.isMesh) m.castShadow = true; }); things.push(o); ctx.redrawShadows(); };
   return () => {
     const p = ctx.camera.position, u = Math.round(p.dot(X) / STEP), v = Math.round(p.dot(Y) / STEP), w = Math.round(p.dot(Z) / STEP), key = `${u} ${v} ${w}`;
-    if (key !== last) { last = key; c.set(0, 0, 0).addScaledVector(X, u * STEP).addScaledVector(Y, v * STEP).addScaledVector(Z, w * STEP); nearAt.value.copy(c); near.aim(c, dir); near.shadow.needsUpdate = true; }
+    if (key !== last && !late.value) { last = key; c.set(0, 0, 0).addScaledVector(X, u * STEP).addScaledVector(Y, v * STEP).addScaledVector(Z, w * STEP); nearAt.value.copy(c); near.aim(c, dir); near.shadow.needsUpdate = true; }
     if (!things.length) return; const out = (p.x / 94) ** 2 + (p.z / 78) ** 2 > 1, h = out ? 24 : 45, k = moving.shadow; if (h !== half) { half = h; Object.assign(k.camera, { left: -h, right: h, top: h, bottom: -h }); k.camera.updateProjectionMatrix(); }
     if (out) c.set(p.x, 0, p.z); else c.set(0, 0, 0); const t = (2 * h) / k.mapSize.width; // whole texels, so that edges do not crawl
     const a = Math.round(c.dot(X) / t) * t, b = Math.round(c.dot(Y) / t) * t, d = c.dot(Z); c.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, d); moving.aim(c, dir); k.needsUpdate = true;

@@ -64,4 +64,5 @@ Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in i
 ## Lettering
 
 - Ysabeau, by Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, https://github.com/CatharsisFonts/Ysabeau. A subset is inside src/ui/fonts.js. It names no reserved font name. Licence text: vendor/Ysabeau-LICENSE.txt.
-- The painted letters V, M and P and the words "stantes missi" of the results are our own work, after the brush capitals of painted notices of the first century.
+- Faculty Glyphic, by the Faculty Glyphic Project Authors (Koto Studio), SIL Open Font License 1.1, https://github.com/DylanYoungKoto/FacultyGlyphic, and Sofia Sans Semi Condensed, by the Sofia Sans Project Authors (Lettersoup), SIL Open Font License 1.1, https://github.com/lettersoup/Sofia-Sans. The Latin files of the npm packages @fontsource/faculty-glyphic and @fontsource/sofia-sans-semi-condensed 5.3.1, unchanged, inside src/ui/faces.js. Licence texts: vendor/FacultyGlyphic-LICENSE.txt, vendor/SofiaSans-LICENSE.txt.
+- The painted name COLOSSEUM and the painted letters V, M and P and the words "stantes missi" of the results are our own work, after the brush capitals of painted notices of the first century.

@@ -3,7 +3,18 @@
 Idea: **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
 When a bout ends, a letter is painted beside the names as the ancients wrote it: V (vicit), M (missus), P (periit). A draw has no letter there: the brush writes STANTES MISSI once for both (known from later inscriptions), ST in a row of results; 'S' is a value in the code only. It is the only red the interface has, the only brush, and the only thing that is written before your eyes.
 
-## Rules
+## The title and the choice: late light
+These two screens (and the foot bar everywhere) follow other rules than the rest below: **the arena itself in low sun, and finished things in front of it.**
+- The picture: always against the sun, on the sand. Men dark with a burning edge, dust, the stands in haze. `LATE_SHOTS` in src/ui/late_set.js holds both pictures, `late` in a shot switches it on: a lower sun for men and sand (`ctx.lateSun`, src/shadows.js; the building throws no shadow then), lit air, rays and grading (src/late.js, one step in src/post.js, off by a uniform everywhere else). Nothing is baked anew.
+- The name is painted (`paintWord` in letters.js) and stands in the picture between the man and the seats, so he hides a part of it. The `h1` stays for those who do not see it.
+- Type: `--cut` Faculty Glyphic for names, `--say` Sofia Sans Semi Condensed for commands, in capitals with open spacing. Nothing under 2.1rem.
+- Materials: planks painted dark, cast bronze, rivets, running wave and beads, red paint. All drawn by src/ui/craft.js. No marble, no laurels, no eagles.
+- What has the focus: a stroke of red paint that moves (title), a lit bronze frame (men), red ground (level), a glowing plate (go).
+- `as` in the shot of the choice: how each kind stands, so that his face, chest and weapon are seen past the shield.
+- Reach, weight and breath are the numbers of src/fight/kinds.js; cover is a share by eye. All are called our estimates on screen.
+- Portraits and weapons: tools/ui/tiles.js takes them in the game, tools/ui/tiles.py cuts them. assets/ui/title.jpg is the title without its words, shown while the page loads.
+
+## Rules (all other screens)
 - Type: Ysabeau only. Weight `--big` (330) for one large word a screen: `.huge` 18.4rem for the title and "Paused", `.head` 8.6rem elsewhere, its baseline at `--head` (26rem). The rest 5.2 (the first command, `.main`), 3.4, 2.8, 2.4rem, keys 2.3rem (15px at 1280 x 720): nothing smaller. Sentence case.
 - Colour: `--white` bone; `--rest` for what is not chosen; `--off` for what cannot be. Red (`--red`) only for the painted results and blood.
 - Mark: a stroke 2px high at the left of what has the focus, or an underline among words side by side. One mark on screen, wherever the hand is.

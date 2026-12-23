@@ -2,6 +2,9 @@
 import { el, open, close, clear, scene, button, setPref, prefs, sound, keys, game } from './kit.js';
 import { bouts, of, opponent, FOE } from './record.js';
 import { letter } from './letters.js';
+import { board, plate } from './craft.js';
+import { getBitmap } from '../assets.js';
+import { KINDS } from '../fight/kinds.js';
 import { signPicture } from '../fight/sign.js';
 
 export const MEN = { // [name, what he carries and how he fights, whom he meets]
@@ -57,30 +60,44 @@ function count(kind) {
 const ready = new Map(); // the inside of a helmet takes a moment to paint: done while the player reads, not when the bout starts
 const prepare = (kind) => { if (ready.has(kind)) return; ready.set(kind, true); import('../fight/hud.js').then((m) => m.prepare?.(kind)).catch(() => { /* then it is painted at the start */ }); };
 
+// ---- pictures of our own men and weapons, taken in the game by tools/ui/tiles.js
+const picture = (name, label) => { const c = el('canvas', { width: 1, height: 1, className: 'pic', ...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' }) }); getBitmap(`assets/ui/${name}.jpg`).then((b) => { c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); }).catch(() => c.remove()); return c; };
+const ARMS = { murmillo: [['scutum', 'Tall shield'], ['gladius', 'Short sword']], thraex: [['parma', 'Small shield'], ['sica', 'Curved sword']], secutor: [['scutum2', 'Tall shield'], ['gladius', 'Short sword']], retiarius: [['trident', 'Trident'], ['net', 'Net'], ['dagger', 'Dagger']], hoplomachus: [['round', 'Round shield'], ['spear', 'Spear']] };
+const arms = (kind) => el('ul', { className: 'arms' }, ARMS[kind].map(([n, t]) => el('li', {}, el('i', {}, picture(n)), el('span', { textContent: t }))));
+// How the two compare. Reach, weight and breath are the numbers of the bout itself (src/fight/kinds.js); cover is a share by eye (S): shield, helmet and greaves together. All of them are our estimates
+const COVER = { murmillo: 0.85, secutor: 0.95, thraex: 0.6, hoplomachus: 0.45, retiarius: 0.15 }, most = (k) => Math.max(...Object.values(KINDS[k].reach));
+const RATE = [['Reach', (k) => most(k) / 2.3, (k) => `${most(k).toFixed(2)} m`], ['Cover', (k) => COVER[k], (k) => (COVER[k] > 0.8 ? 'high' : COVER[k] > 0.4 ? 'fair' : 'low')], ['Weight', (k) => KINDS[k].weight / 17, (k) => `${KINDS[k].weight} kg`], ['Breath', (k) => (KINDS[k].air - 0.7) / 0.9, (k) => (KINDS[k].air > 1.3 ? 'long' : KINDS[k].air > 1.12 ? 'good' : KINDS[k].air > 1 ? 'fair' : 'short')]];
+
 // kind, level: the last choice. off: { kind: reason } for a man who is not ready, or a function (kind) => reason; it is read again whenever he is chosen and once a second while he is waited for.
 // act.begin(kind, level) starts the bout; when it gives back false the screen stays and says so.
 export function chooseScreen({ kind = 'murmillo', level = 0, off = {} }, act) {
   if (!Object.keys(MEN).includes(kind)) kind = 'murmillo'; level = Math.min(2, Math.max(0, +level || 0)); let late = 0; const why = () => (typeof off === 'function' ? off(kind) : off?.[kind]) || (performance.now() < late ? LATER : ''), now = { man: kind, foe: FOE[kind] };
-  const name = el('h1', { className: 'head' }), marks = el('div', { className: 'beside' }), like = el('p', { className: 'line like' }), mine = el('p', { className: 'small mine' }), foe = el('p', { className: 'line foe' }), wait = el('p', { className: 'small wait', role: 'status' });
-  const enter = () => { if (why()) { check(); return; } briefing(kind, level, () => { const r = act.begin(kind, level); if (r === false) { late = performance.now() + 4000; check(); } return r; }); }, into = button('Into the arena', enter, { className: 'go' });
+  const name = el('h1', { className: 'name' }), marks = el('div', { className: 'beside' }), like = el('p', { className: 'like' }), mine = el('p', { className: 'mine' }), foe = el('h2', { className: 'name' }), foeKind = el('p', { className: 'over' }), foeLike = el('p', { className: 'like' }), wait = el('p', { className: 'wait', role: 'status' }), myArms = el('div'), hisArms = el('div');
+  const enter = () => { if (why()) { check(); return; } briefing(kind, level, () => { const r = act.begin(kind, level); if (r === false) { late = performance.now() + 4000; check(); } return r; }); }, into = button('', enter, { className: 'go', 'aria-label': 'Into the arena' }); into.append(plate(), el('span', { textContent: 'Into the arena' }));
   // Enter or A on a chosen word never chooses: it goes on to the next line. The kit makes a click of it that is not trusted, and that one is stopped here
-  const list = (group, label, all, value, set, on) => el('div', { className: `words ${group}`, role: 'radiogroup', 'aria-label': label }, all.map(([v, title, note]) => { const i = el('input', { type: 'radio', name: `choose-${group}`, value: String(v), checked: v === value }); i.addEventListener('change', () => set(v)); i.addEventListener('click', (e) => { if (!e.isTrusted) { e.preventDefault(); on(); } }); return el('label', {}, i, el('span', { textContent: title }), note ? [' ', el('small', { textContent: note })] : null); }));
+  const list = (group, label, all, value, set, on) => el('div', { className: `words ${group}`, role: 'radiogroup', 'aria-label': label }, all.map(([v, title, note, pic]) => { const i = el('input', { type: 'radio', name: `choose-${group}`, value: String(v), checked: v === value }); i.addEventListener('change', () => set(v)); i.addEventListener('click', (e) => { if (!e.isTrusted) { e.preventDefault(); on(); } }); return el('label', {}, i, pic ?? null, el('span', { textContent: title }), note ? [' ', el('small', { textContent: note })] : null); }));
   const learn = button('Learn his weapons', () => { clear(); game()?.school?.start?.(kind); }, { className: 'learn', hidden: true }); // src/school, when it is there
   const levels = list('levels', 'His experience', LEVELS.map(([t, n], i) => [i, t, n]), level, (l) => { level = l; setPref('level', l); him(); }, () => into.focus({ preventScroll: true }));
-  const men = list('men', 'Your man', Object.keys(MEN).map((k) => [k, MEN[k][0]]), kind, (k) => { kind = k; setPref('kind', k); draw(); }, () => levels.querySelector('input:checked').focus({ preventScroll: true }));
-  const node = el('section', { className: 'choose', role: 'dialog', 'aria-label': 'Choose your man' }, el('div', { className: 'column' }, el('header', {}, el('div', { className: 'title' }, name, marks), like), el('div', { className: 'who' }, men, mine), el('div', { className: 'other' }, foe, levels), el('div', { className: 'begin' }, into, learn, wait)));
+  const men = list('men', 'Your man', Object.keys(MEN).map((k) => [k, MEN[k][0], null, el('i', { className: 'tile' }, picture(`face-${k}`))]), kind, (k) => { kind = k; setPref('kind', k); draw(); }, () => levels.querySelector('input:checked').focus({ preventScroll: true }));
+  const bars = RATE.map(([title]) => { const a = el('b'), z = el('b'), l = el('i'), r = el('i'); return { row: el('div', { className: 'rate' }, a, el('s', {}, l), el('span', { textContent: title }), el('s', {}, r), z), a, z, l, r }; }), rates = el('div', { className: 'rates', role: 'group', 'aria-label': 'How the two compare, our estimates' }, bars.map((b) => b.row), el('p', { textContent: 'Our estimates' }));
+  const back_ = button('Back', () => { sound('back'); leave(); }, { className: 'leave' }), leave = () => { close(node); act.leave(); };
+  const node = el('section', { className: 'choose face', role: 'dialog', 'aria-label': 'Choose your man' }, el('p', { className: 'call', textContent: 'Choose your man' }), el('div', { className: 'table' }, board(), men,
+    el('div', { className: 'side you' }, el('p', { className: 'over', textContent: 'Your man' }), el('div', { className: 'title' }, name, marks), like, myArms, mine),
+    el('div', { className: 'middle' }, rates, el('div', { className: 'begin' }, into, wait)),
+    el('div', { className: 'side him' }, foeKind, foe, foeLike, hisArms, levels)), el('div', { className: 'foot' }, back_, learn));
   function check() { const r = why(); into.classList.toggle('not', !!r); if (r) into.setAttribute('aria-disabled', 'true'); else into.removeAttribute('aria-disabled'); if (wait.textContent !== r) wait.textContent = r; }
-  function him() { const o = opponent(kind, level); foe.replaceChildren(`You meet ${o.name}, ${a(o.kind)}.`, ...(bouts().length ? [' ', el('span', { className: 'small', textContent: past(o) })] : [])); }
+  function him() { const o = opponent(kind, level); foe.textContent = o.name; foeKind.textContent = `His opponent, ${a(o.kind)}`; foeLike.textContent = o.met ? past(o) : MEN[o.kind][1]; }
   function draw() {
-    name.textContent = MEN[kind][0]; marks.replaceChildren(letters(kind)); like.textContent = MEN[kind][1]; mine.hidden = !bouts().length; mine.textContent = mine.hidden ? '' : count(kind); him(); late = 0; check(); { const S = game()?.school; learn.hidden = !S?.start; learn.classList.toggle('done', (S?.done?.[kind] ?? 0) >= 1); } now.man = kind; now.foe = FOE[kind];
+    const f = FOE[kind]; name.textContent = MEN[kind][0]; marks.replaceChildren(letters(kind)); like.textContent = MEN[kind][1]; mine.textContent = count(kind); myArms.replaceChildren(arms(kind)); hisArms.replaceChildren(arms(f)); him(); late = 0; check(); { const S = game()?.school; learn.hidden = !S?.start; learn.classList.toggle('done', (S?.done?.[kind] ?? 0) >= 1); } now.man = kind; now.foe = f;
+    RATE.forEach(([, v, t], i) => { const b = bars[i], x = v(kind), y = v(f); b.l.style.transform = `scaleX(${x})`; b.r.style.transform = `scaleX(${y})`; b.a.textContent = t(kind); b.z.textContent = t(f); b.row.dataset.best = Math.abs(x - y) < 0.02 ? '' : x > y ? 'you' : 'him'; });
     for (const i of men.querySelectorAll('input')) if (i.checked) i.dataset.first = ''; else delete i.dataset.first; // where the focus falls back to: always the chosen man
-    if (node.isConnected) { scene('choose', now); for (const e of [name, marks, like, mine, foe]) { e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); } }
+    if (node.isConnected) { scene('choose', { ...now }); for (const e of [name, marks, like, myArms, foe, foeLike, hisArms]) { e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); } }
   }
   const step = (n) => { const l = [...men.querySelectorAll('input')], i = l[l.findIndex((e) => e.checked) + n]; if (i) pick(i); }, pick = (i) => { if (!i.checked) { i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); sound('move'); } i.focus({ preventScroll: true }); };
   node.addEventListener('ui-page', (e) => { e.preventDefault(); step(e.detail); }); node.addEventListener('ui-digit', (e) => { const i = men.querySelectorAll('input')[e.detail - 1]; if (i) pick(i); });
-  const legend = [['take', 'Go on'], ['back', 'Back']]; node.addEventListener('focusin', (e) => { legend[0][1] = e.target === into ? 'Into the arena' : 'Go on'; keys(); });
+  const legend = [['take', 'Go on'], ['page', 'Man'], ['change', 'Choose'], ['back', 'Back']]; node.addEventListener('focusin', (e) => { legend[0][1] = e.target === into ? 'Into the arena' : 'Go on'; keys(); });
   draw(); const timer = setInterval(() => { if (wait.textContent) check(); }, 1000);
-  open(node, { scene: ['choose', now], keys: legend, back: () => { close(node); act.leave(); }, closed: () => clearInterval(timer) }); return node;
+  open(node, { scene: ['choose', { ...now }], keys: legend, back: leave, closed: () => clearInterval(timer) }); return node;
 }
 
 // Between "Into the arena" and the bout. After three bouts with this man the player knows him: straight on. begin() may give back false: then nothing is closed.

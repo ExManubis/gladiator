@@ -1,5 +1,6 @@
 import * as kit from './ui/kit.js'; // first: its keys must be heard before those of the walk and of the fight
 import './ui/fonts.js';
+import './ui/faces.js';
 import * as loading from './ui/loading.js';
 import { makeTitle, walkMenu } from './ui/title.js';
 import * as THREE from 'three/webgpu';

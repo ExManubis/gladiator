@@ -5,6 +5,7 @@ import { PLAN, L1 } from './spec.js';
 import { locate } from './plan.js';
 import { sunDirection } from './sun.js';
 import { Occlusion, widen } from './occlusion.js';
+import { late, lateAir, lateGrade } from './late.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 const KNEE = [0.62, 0.3], SHOULDER = [0.045, 0.115], SPREAD = [1.2, 1.7]; // S  outside and inside the building: brightness above which light places are pulled down as a whole, how gently, and how far the surroundings may differ from the spot itself
@@ -41,13 +42,14 @@ export function makePicture({ scene, camera, renderer, params, balance, light })
       const eye = stand.mul(vec4(0, 0, 0, 1)).xyz, ray = at.sub(eye).toVar(), long = ray.length().max(0.01).toVar(), go = ray.div(long).toVar(), against = go.dot(vec3(...sunDirection())).mul(0.5).add(0.5).toVar(), solid = step(far_, 215).mul(airy).toVar(); // the sky keeps its own haze
       const lost = long.sub(AIR.from).max(0).mul(-AIR.lose).mul(smoothstep(...AIR.high, at.y).mul(AIR.linen).add(1)).exp().oneMinus().mul(solid), veil = mix(vec3(...AIR.dull), vec3(...AIR.bright), against.pow(3)); lit.assign(mix(lit, veil, lost));
       for (let i = 0; i < 2; i++) { const f = fights.element(i), to = f.xyz.sub(eye).toVar(), t = to.dot(go).toVar(), off = go.mul(t.clamp(0, long)).sub(to).div(vec3(CLOUD.wide, CLOUD.high, CLOUD.wide)).toVar(); lit.assign(mix(lit, vec3(...CLOUD.tint).mul(against.mul(against).mul(1.1).add(0.75)), off.dot(off).negate().exp().mul(smoothstep(-CLOUD.wide, CLOUD.wide, long.sub(t))).mul(f.w).mul(CLOUD.much).mul(solid))); }
+      lateAir(lit, { go, long: far_, at, depth, glare, share: share.r });
       const c = lit.add(glare.rgb.mul(GLARE));
       if (params.has('showao')) return vec4(vec3(a), 1); if (params.has('showglow')) return vec4(vec3(near_.y, near_.z, near_.z.mul(0.72)).mul(exposure), 1);
       const lens = screenUV.sub(0.5).length().pow(2).mul(-0.16).add(1); 
       // An eye in a dark gate still sees the sand outside. Places much brighter than the view is set for are pulled down together, by the brightness of
       // their surroundings, so that the drawing inside them stays. Nothing below KNEE changes. Inside, where the sand fills half the view, it begins earlier: the sand keeps its colour and drawing beside men in the shade.
-      const here = luminance(c).max(1e-4), round = luminance(glare.rgb).mul(street.mul(STREET - 1).add(1)).div(3).clamp(here.div(two(SPREAD)), here.mul(two(SPREAD))).mul(exposure).toVar(), knee = two(KNEE), soft = two(SHOULDER), over = round.sub(knee).max(0), pull = over.div(soft).add(1).log().mul(soft).add(round.min(knee)).div(round);
-      let g = film(c.mul(lens).mul(balance).mul(mix(vec3(1), mix(vec3(...WHITE[0]), vec3(...WHITE[1]), share.r), inside)).mul(pull)).clamp(0, 1);
+      const here = luminance(c).max(1e-4), round = luminance(glare.rgb).mul(street.mul(STREET - 1).add(1)).div(3).clamp(here.div(two(SPREAD)), here.mul(two(SPREAD))).mul(exposure).toVar(), knee = two(KNEE), soft = two(SHOULDER), over = round.sub(knee).max(0), pull = over.div(soft).add(1).log().mul(soft).add(round.min(knee)).div(round).toVar(); pull.assign(mix(pull, 1, late.on.mul(0.8)));
+      const g = film(c.mul(lens).mul(balance).mul(mix(vec3(1), mix(vec3(...WHITE[0]), vec3(...WHITE[1]), share.r), inside)).mul(pull)).clamp(0, 1).toVar(); lateGrade(g);
       return renderOutput(vec4(g, 1), THREE.NoToneMapping, space).add(vec4(vec3(interleavedGradientNoise(screenCoordinate).sub(0.5).div(255)), 0)); // the noise hides steps in the sky
     });
     const lines = {}, line = (contact) => { if (!lines[contact]) { const l = (lines[contact] = new THREE.RenderPipeline(renderer, finish(contact)())); l.outputColorTransform = false; } return lines[contact]; }; picture.contact = !params.has('noao'); picture.fine = (v) => { corner.half = v; }; // contact shading can be switched off while running
