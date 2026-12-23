@@ -1,12 +1,12 @@
 // The recordings of the voices: which lines there are, and the sound of those that are needed now.
-// voice.json (tools/voice/pack_voice.py): { files, lines: { id: { cue, who, la, en, grade, takes: [[file, at, dur]] } } } and, where the script has them, the fields named in voice.js.
+// voice.json (tools/voice/pack_voice.py): { files, lines: { id: { cue, who, la, en, grade, takes: [[file, at, dur, voice]] } } } and, where the script has them, the fields named in voice.js.
 // A minute of speech takes about 8 MB once it is unpacked. So the files are read group by group, when somebody wants them, and let go again a while after nobody does.
 import { getFile } from '../assets.js';
 
 const DIR = 'assets/voice/', RATE = 32000, CLICK = 0.1; // Hz of the sound in memory, enough for speech and a third less of it; seconds: a click there in every file shows how much the decoder has put before it, as in sound.js
 export const HOLD = 25;                                 // S  seconds a group stays after it was last wanted
 export const groupOf = (cue) => (/^train\./.test(cue) ? 'school' : /^career\./.test(cue) ? 'career' : /^(herald|gate)\./.test(cue) ? 'herald' : 'fight');
-const WHO = { ref: 'referee', herald: 'herald', crowd: 'crowd', foe: 'gladiator', me: 'me', editor: 'editor', train: 'trainer', gate: 'attendant' }, CAREER = { doctor: 'doctor', died: 'herald', sword: 'herald' };
+const WHO = { ref: 'referee', herald: 'herald', crowd: 'crowd', foe: 'gladiator', me: 'me', editor: 'editor', train: 'trainer', gate: 'attendant' }, CAREER = { doctor: 'doctor', died: 'comrade', sword: 'herald', eve: 'guest', oath: 'me' };
 const whoOf = (cue) => { const [a, b] = cue.split('.'); return a === 'career' ? CAREER[b] ?? 'trainer' : WHO[a]; };
 
 export function makeStore() {

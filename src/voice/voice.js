@@ -2,16 +2,17 @@
 //   ctx.voice.say(cue, { at, as, text, delay, force, fill, to, when, needs, n })   one line; returns { id, la, en, time, stop() } or null
 //     at: [x, y, z], or a function that gives it, so that the voice follows a man who walks; missing or null: the usual place of the speaker, or the listener's own head
 //     text: the English line that already stands on the screen. The Latin of exactly that line is said (its field `text` in the script), or nothing
-//     to: who is spoken to, where it matters (winner, loser, other, a kind of gladiator). when: what is special (draw, yielded, run, win, 'grave wound', 'last pair of the day'). needs: what he has (shield, net). n: a number
-//     fill, for herald.pair, .won, .mercy, .sword and career.died: { names, kinds, cards }, each { me, foe } or [first, second], a card [fights, wins] before today; or { name, kind, card } for one man
+//     A field `kinds` of a line: only for a man of these types; opts.kind says which man, otherwise it is the player's (scutum or parma)
+//     to: who is spoken to, where it matters (winner, loser, other, a kind of gladiator). when: what is special (draw, yielded, run, win, 'grave wound', 'retiarius runs', 'last pair of the day'). needs: what he has (shield, net). n: a number
+//     fill, for herald.pair, .won, .mercy, .sword and career.died: { names, kinds, cards }, each { me, foe } or [first, second], a card [fights, wins] before today; or { name, kind, card } for one man. For career.died the last fight is counted too
 //   ctx.voice.time(cue, { text, fill })   the longest version in seconds, before it is said
 //   ctx.voice.prepare(group)   reads the lines of 'fight', 'herald', 'school' or 'career' into memory a little before they are needed; the first word of a group asked for without that may come late or not at all
 //   ctx.voice.listen(f)        f({ id, cue, who, name, la, en, time, near, shown, replaces }) when a line starts, f(null) when nobody speaks any more; returns a function that ends it. near: within NEARBY metres
 //     shown: this very line stands on the screen already. replaces: kind of the bout event (warn, stop, begin ...) whose text on the screen this line stands for, or null
 //   ctx.voice.on(kind, who, data, bout)   what happens in a bout, told by play.js; course.js decides what is said
 //   ctx.voice.subtitles        'both', 'en' or 'off'; the setting `subtitles` of ctx.fight.settings goes first
-// The recordings: store.js. A line has: cue, who, la, en, grade, takes, and if the script has them:
-//   voice (to choose by opts.as), text, to, when, needs, joins, and name, kind or n for the pieces of the herald, all as in tools/voice/script.json
+// The recordings: store.js. A line has: cue, who, la, en, grade, takes: [[file, at, dur, voice]], the last only where several men have recorded the line; and if the script has them:
+//   voice (to choose by opts.as), text, to, when, needs, kinds, joins, not (names it never follows), solo (one man in the house), and name, kind or n for the pieces of the herald, all as in tools/voice/script.json
 // Without recordings, or before the first click, everything here does nothing. All numbers are S (assumed).
 import { makeStore, groupOf } from './store.js';
 import { makeCourse, most } from './course.js';
@@ -22,10 +23,10 @@ const CROWD = { wait: [0.2, 0.5], stands: [2, 3], rate: 0.04, spread: [9, 8] }; 
 const HERALD = [0, 1.72, -20.5], BOX = [0, 9.6, -29]; // S  he stands below the emperor's box, at the north side of the sand; the mouth of the emperor or his man
 const JOIN = { piece: 0.12, man: 0.5, result: 0.05, most: 4.5 }; // seconds between the pieces of what the herald calls out, before the second man, and between a name and what became of him; the longest he may speak about one man
 const NEARBY = 12, CUT = 0.09, SOUND = 343, LATE = 2; // metres; seconds in which a voice that is cut off fades; metres a second; seconds a line on the screen waits for its recording
-const RANK = { referee: 5, herald: 4, editor: 4, trainer: 3, doctor: 3, attendant: 3, crowd: 2, me: 1, gladiator: 1 }, OVER = new Set(['referee', 'herald', 'editor']); // who may cut off whom; nobody else speaks while one of OVER does
+const RANK = { referee: 5, herald: 4, editor: 4, trainer: 3, doctor: 3, attendant: 3, comrade: 3, guest: 3, crowd: 2, me: 1, gladiator: 1 }, OVER = new Set(['referee', 'herald', 'editor']); // who may cut off whom; nobody else speaks while one of OVER does
 const STAYS = /^(ref|herald|editor|train|gate)\./; // these too keep one voice for a whole bout
 const ORDERS = /^ref\.(begin|stop|apart|run|attack|foul|hold|resume)$/;
-const TITLE = { referee: 'Referee', herald: 'Herald', trainer: 'Trainer', doctor: 'Doctor', gladiator: 'Gladiator', editor: 'Emperor', crowd: 'Crowd', attendant: 'Attendant', me: 'You' };
+const TITLE = { referee: 'Referee', herald: 'Herald', trainer: 'Trainer', doctor: 'Doctor', gladiator: 'Gladiator', editor: 'Emperor', crowd: 'Crowd', attendant: 'Attendant', comrade: 'Comrade', guest: 'Guest', me: 'You' };
 
 const rand = (a, b) => a + Math.random() * (b - a), any = (l) => l[(Math.random() * l.length) | 0], shuffle = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export const plain = (la) => la.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/j/g, 'i').replace(/J/g, 'I'); // on the screen without the signs for long vowels
@@ -43,16 +44,20 @@ export function makeVoice(ctx) {
     const list = lines(cue).filter((l) => ready(l) && fits(l)); if (!list.length) return null; const was = wasLine[cue], ok = (l) => fits(l) && ready(l) && (l.la !== was || list.every((q) => q.la === was));
     let b = (bags[bag] ??= []), i = b.findIndex(ok); if (i < 0) { b = bags[bag] = shuffle(list.slice()); i = b.findIndex(ok); } const l = b.splice(i, 1)[0]; wasLine[cue] = l.la; return l;
   }
-  const take = (l, not = []) => { const list = l.takes.filter((t) => store.sound(t[0]) && !not.includes(t)); if (!list.length) return null; const fresh = list.filter((t) => t !== wasTake[l.id]), t = any(fresh.length ? fresh : list); wasTake[l.id] = t; return t; };
+  const spokenBy = (l) => l.takes.map((t) => t[3] ?? l.voice), by = (l, v) => !v || spokenBy(l).some((q, i) => (!q || q === v) && store.sound(l.takes[i][0]));
+  const take = (l, not = [], v = null) => { const list = l.takes.filter((t) => store.sound(t[0]) && !not.includes(t) && (!v || !t[3] || t[3] === v)); if (!list.length) return null; const fresh = list.filter((t) => t !== wasTake[l.id]), t = any(fresh.length ? fresh : list); wasTake[l.id] = t; return t; };
   // What the script says a line is for. A line that needs something special is only taken when that is so; for a draw, and for a man who runs, only those made for it, if there are any.
   function suitsMoment(cue, o) {
     const when = [o.when ?? []].flat(), only = when.find((w) => (w === 'draw' || (w === 'run' && cue === 'foe.taunt')) && lines(cue).some((l) => whenOf(l) === w && ready(l))), kind = ctx.fight?.me?.man.kind;
-    return (l) => { const w = whenOf(l); return (only ? w === only : !w || when.includes(w)) && (!l.needs || l.needs === o.needs) && (!l.to || (o.to ? l.to === o.to : l.to === 'winner' || l.to === kind)) && (o.n === undefined || l.n === undefined || l.n === o.n); };
+    return (l) => { const w = whenOf(l); return (only ? w === only : !w || when.includes(w)) && (!l.needs || l.needs === o.needs) && fitsKind(l, o) && (!l.to || (o.to ? l.to === o.to : l.to === 'winner' || l.to === kind)) && (o.n === undefined || l.n === undefined || l.n === o.n); };
   }
-  // A man keeps his voice for a whole bout. as: foe, me, a kind of gladiator, or the voice itself
-  function suits(cue, as) {
-    if (!as) return () => true; const all = lines(cue), names = [...new Set(all.map((l) => l.voice).filter(Boolean))].sort(), kind = as === 'me' ? ctx.fight?.me?.man.kind : as === 'foe' ? ctx.fight?.foe?.man.kind : as, own = names.find((n) => n === as) ?? names.find((n) => n === kind || n.split(/[^a-z]+/).includes(kind)); if (names.length < 2 && !own) return () => true;
-    let v = own ?? cast[as]; if (!names.includes(v)) { const other = cast[as === 'me' ? 'foe' : 'me']; v = any(names.filter((n) => n !== other)) ?? names[0]; } cast[as] ??= v; return (l) => !l.voice || l.voice === v;
+  const fitsKind = (l, o) => { const k = o.kind ?? ctx.fight?.me?.man.kind; return !l.kinds || !k || l.kinds.includes(k); };
+  // A man keeps his voice for a whole bout, and the other man, whose name is known, whenever he comes again. as: foe, me, a kind of gladiator, or the voice itself
+  // Gives the voice, null if it does not matter, or 'none': a man does not go on in the voice of another.
+  function voiceOf(cue, as) {
+    if (!as) return null; const names = [...new Set(lines(cue).flatMap(spokenBy).filter(Boolean))].sort(), kind = as === 'me' ? ctx.fight?.me?.man.kind : as === 'foe' ? ctx.fight?.foe?.man.kind : as, own = names.find((n) => n === as) ?? names.find((n) => n === kind || n.split(/[^a-z]+/).includes(kind)); if (own) return own; if (names.length < 2) return null;
+    if (cast[as]) return names.includes(cast[as]) ? cast[as] : 'none'; const other = cast[as === 'me' ? 'foe' : 'me'], free = names.filter((n) => n !== 'me' && n !== other), called = as === 'foe' ? ctx.fight?.opts?.names?.foe : null;
+    return (cast[as] = called && free.length ? free[[...called].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % free.length] : any(free) ?? names[0]);
   }
 
   // ---- where he is
@@ -66,7 +71,7 @@ export function makeVoice(ctx) {
   function start(cue, l, parts, o) { // parts: [[line, seconds of silence before it]]
     const m = mixer(), who = o.as === 'me' && l.who === 'gladiator' ? 'me' : l.who, crowd = who === 'crowd', me = { cue, who, speaker: crowd ? 'crowd' : who === 'gladiator' ? `gladiator ${o.as ?? 'foe'}` : who, rank: RANK[who] ?? 1, handles: [], line: null }, force = o.force ?? !!o.text; // the words on the screen have changed, so the old ones end
     for (const q of live) if (clash(me, q) && !(force && q.speaker === me.speaker) && (me.rank <= q.rank || (o.polite && OVER.has(q.who)))) return null;
-    const list = []; let t = Math.max(0, o.delay ?? 0); for (const [q, gap] of parts) { const k = take(q); if (!k) continue; t += list.length ? gap : 0; list.push([k, t]); t += k[2]; } if (!list.length) return null;
+    const list = []; let t = Math.max(0, o.delay ?? 0); for (const [q, gap] of parts) { const k = take(q, [], o.voice); if (!k) continue; t += list.length ? gap : 0; list.push([k, t]); t += k[2]; } if (!list.length) return null;
     for (const q of [...live]) if (clash(me, q)) end(q, q.who === 'crowd' ? 0.4 : CUT);
     const at0 = m.ac.currentTime, far = (p) => Math.hypot(p[0] - m.head.x, p[1] - m.head.y, p[2] - m.head.z), fire = ([f, at, dur], pos, gain, rate, delay, ref, dull) => { const s = store.sound(f); return m.fire(s.b, pos, gain, rate, delay, Math.max(0, at + s.shift), dur, ref, dull, 'voice'); }; let lag;
     if (crowd) lag = choir(m, l, list, fire, me, far); else {
@@ -79,7 +84,7 @@ export function makeVoice(ctx) {
   }
   // The same words from two or three stands, each another recording of them, a little apart in time.
   function choir(m, l, list, fire, me, far) {
-    const [k, t] = list[0], used = [k], stands = shuffle(m.place.stands.map((s, i) => i)).sort((a, b) => (m.place.stands[b].open > 0) - (m.place.stands[a].open > 0)), n = CROWD.stands[0] + ((Math.random() * (CROWD.stands[1] - CROWD.stands[0] + 1)) | 0); let first = 9, last = 0;
+    const [k, t] = list[0], used = [k], stands = shuffle(m.place.stands.map((s, i) => i)).sort((a, b) => (m.place.stands[b].open > 0) - (m.place.stands[a].open > 0)), n = l.solo ? 1 : CROWD.stands[0] + ((Math.random() * (CROWD.stands[1] - CROWD.stands[0] + 1)) | 0); let first = 9, last = 0;
     for (let i = 0; i < n; i++) {
       const q = i ? take(l, used) : k; if (!q) break; used.push(q); const c = m.stands[stands[i]].at, p = [c.x + rand(-1, 1) * CROWD.spread[0], c.y + rand(-0.4, 1) * CROWD.spread[1], c.z + rand(-1, 1) * CROWD.spread[0]], d = t + rand(...CROWD.wait) + 0.12 * i, lag = far(p) / SOUND;
       first = Math.min(first, d - t + lag); last = Math.max(last, d + q[2] * (1 + CROWD.rate) + lag); me.handles.push(fire(q, p, GAIN.crowd / Math.sqrt(n) * rand(0.85, 1.1), 1 + rand(-1, 1) * CROWD.rate, d, REF.crowd, 18000));
@@ -92,13 +97,13 @@ export function makeVoice(ctx) {
   function say(cue, o = {}) {
     try {
       const m = mixer(); if (o.text) soon = null; if (!store.index || !m || (cue.startsWith('crowd.') && lesson()) || (o.as === 'me' && /^foe\.(?!yield$)/.test(cue))) return null; // his own man says nothing for him, but that he gives in
-      if (!lines(cue).length) return null; store.want(groupOf(cue), now()); if (cue === 'career.died' && o.fill) store.want('herald', now()); // the names
+      if (!lines(cue).length) return null; store.want(groupOf(cue), now());
       const h = speak(cue, o); if (!h && o.text && store.waits(now())) soon = { cue, o, until: now() + LATE }; return h;
     } catch (e) { console.warn('voice:', cue, e); return null; }
   }
   function speak(cue, o) {
     if (o.fill && cue === 'career.died') return died(cue, o); if (o.fill && cue.startsWith('herald.')) return announce(cue, o);
-    const own = suits(cue, o.as ?? (STAYS.test(cue) ? cue.split('.')[0] : null)), fit = o.text ? (l) => says(l, o.text) : suitsMoment(cue, o), l = draw(cue, (q) => (o.text || own(q)) && fit(q)); return l ? start(cue, l, [[l, 0]], o) : null;
+    const voice = o.text ? null : voiceOf(cue, o.as ?? (STAYS.test(cue) ? cue.split('.')[0] : null)), fit = o.text ? (l) => says(l, o.text) && fitsKind(l, o) : suitsMoment(cue, o), l = draw(cue, (q) => by(q, voice) && fit(q)); return l ? start(cue, l, [[l, 0]], { ...o, voice }) : null;
   }
 
   // ---- what is put together from pieces, each a line of its own
@@ -111,7 +116,7 @@ export function makeVoice(ctx) {
     for (const i of [4, 3, 2]) if (sum() > JOIN.most) l[i] = null; return l.slice(1).filter(Boolean);
   }
   function announce(cue, o) {
-    const [a, b] = men(o.fill), fit = suitsMoment(cue, o), l = draw(cue, fit);
+    const [a, b] = men(o.fill), fit = suitsMoment(cue, o), l = draw(cue, (q) => fit(q) && !q.not?.includes(a.name)); // no "Amicus vicit": a friend has won
     if (cue === 'herald.pair') { // "Par gladiatorum! Hinc Murranus, murmillo, pugnarum trium, victoriarum duarum. Illinc ..."
       const all = l ? [[l, 0]] : [], la = l ? [l.la] : [], en = l ? [l.en] : []; let n = 0;
       for (const [q, k] of [[a, 'first'], [b, 'second']]) { const side = piece('herald.side', k), him = about(q, side); if (!him.length) continue; n++; [side, ...him].filter(Boolean).forEach((x, i) => all.push([x, i ? JOIN.piece : JOIN.man])); for (const [out, w] of [[la, 'la'], [en, 'en']]) out.push(`${side ? `${bare(side[w])} ` : ''}${him.map((x) => bare(x[w])).join(', ')}.`); }
@@ -120,13 +125,14 @@ export function makeVoice(ctx) {
     if (!l) return null; const who = l.joins === 'name' ? piece('herald.name', a.name) ?? piece('herald.kind', a.kind) : null; if (!who) return start(cue, l, [[l, 0]], o);
     return start(cue, l, [[who, 0], [l, JOIN.result]], { ...o, say: { la: `${big(bare(who.la))} ${small(l.la)}`, en: who.cue === 'herald.name' ? `${who.en}: ${small(l.en)}` : `The ${bare(who.en)}: ${small(l.en)}` } });
   }
-  // A man is dead: his name, what he was and what he had done, then a line of career.died that joins a name. A name nobody has recorded is not left out in silence: then only a line that needs none is said.
+  // At the grave a comrade says: "Hic situs est Pugnax, pugnarum trium. Sit tibi terra levis." A name nobody has recorded is not left out in silence: then he says a line that needs none.
+  const grave = ({ name, card }, get = piece) => ['before', 'name', 'fights', 'after'].map((k) => get(`career.died.${k}`, { before: 'before', name, fights: card[0], after: 'after' }[k]));
   function died(cue, o) {
-    const [a] = men(o.fill), him = piece('herald.name', a.name) ? parts(a).filter(Boolean) : [], fit = suitsMoment(cue, o), l = draw(cue, (q) => fit(q) && (him.length > 0) === (q.joins === 'name')) ?? draw(cue, (q) => fit(q) && q.joins !== 'name'); if (!l) return null; if (l.joins !== 'name') return start(cue, l, [[l, 0]], o);
-    return start(cue, l, [...him.map((q) => [q, JOIN.piece]), [l, JOIN.piece]], { ...o, say: { la: `${him.map((q) => bare(q.la)).join(', ')}, ${small(l.la)}`, en: `${him.map((q) => bare(q.en)).join(', ')}: ${small(l.en)}` } });
+    const [a] = men(o.fill), [before, him, fights, after] = grave(a), fit = suitsMoment(cue, o); if (!before || !him || !after) { const l = draw(cue, fit); return l ? start(cue, l, [[l, 0]], o) : null; }
+    const text = (w) => `${bare(before[w])} ${[him, fights].filter(Boolean).map((q) => bare(q[w])).join(', ')}. ${after[w]}`; return start(cue, before, [[before, 0], [him, JOIN.result], ...(fights ? [[fights, JOIN.piece]] : []), [after, JOIN.man]], { ...o, say: { la: text('la'), en: text('en') } });
   }
   function time(cue, o = {}) {
-    const all = lines(cue).filter((l) => !o.text || says(l, o.text)), top = all.reduce((n, l) => Math.max(n, longest(l)), 0); if (cue === 'herald.pair' && lines('herald.name').length) return top + 2 * (JOIN.man + JOIN.most); if (cue === 'career.died' && o.fill && all.some((l) => l.joins === 'name')) return parts(men(o.fill)[0], pieces).reduce((n, l) => n + (l?.length ? Math.max(...l.map(longest)) + JOIN.piece : 0), top);
+    const all = lines(cue).filter((l) => !o.text || says(l, o.text)), top = all.reduce((n, l) => Math.max(n, longest(l)), 0); if (cue === 'herald.pair' && lines('herald.name').length) return top + 2 * (JOIN.man + JOIN.most); if (cue === 'career.died' && o.fill) return Math.max(top, grave(men(o.fill)[0], pieces).reduce((n, l) => n + Math.max(0, ...l.map(longest)), JOIN.result + JOIN.piece + JOIN.man));
     return top && all.some((l) => l.joins === 'name') && cue.startsWith('herald.') ? top + JOIN.result + Math.max(0, ...[...lines('herald.name'), ...lines('herald.kind')].map(longest)) : top;
   }
 
