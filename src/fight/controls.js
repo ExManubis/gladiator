@@ -16,6 +16,6 @@ export const CONTROLS = [
   { action: 'hook', keys: ['KeyQ'], pad: 'Y', men: ['thraex'], title: 'Hook his shield', text: 'The bent blade catches the rim and pulls the shield aside.' },
   { action: 'net', keys: ['KeyF', 'KeyL', 'Middle'], pad: 'X', men: ['retiarius'], title: 'Throw the net', text: 'Hold and let go. Press again to draw it back.' },
   { action: 'dash', keys: ['Space', 'ShiftLeft', 'ShiftRight'], pad: 'A', men: null, title: 'Quick step', text: 'The way you are going, back if you stand. Under a net it throws the net off.' },
-  { action: 'yield', keys: ['KeyY'], pad: 'back', men: null, hold: true, title: 'Give in', text: 'Hold. You raise a finger, and the house decides.' },
+  { action: 'yield', keys: ['KeyY'], pad: 'back', men: null, hold: true, title: 'Give in', text: 'Hold. You raise a finger, and the emperor decides.' },
   { action: 'pause', keys: ['Escape'], pad: 'start', men: null, title: 'Pause', text: '' },
 ];

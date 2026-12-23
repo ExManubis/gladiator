@@ -31,7 +31,7 @@ export function makeFilm(g) {
     let go = null; if (o.quick && /answer|mercy|refusal|verdict|palm|end/.test(beat) && S.t > (S.hurry ??= S.t + 1.5)) key('Enter', Math.floor(S.t * 4) % 2 === 0);
     if (tell) { S.told += dt; const want = toward(e.x, e.z), off = Math.abs(wrap(want - F.view.yaw)); if (o.strike) { if (S.told > 1 && off > 0.4) turn(want, -0.35, 1.8); else { const on = S.told > 1.6 && S.told % 1.2 > 0.9; if (on && !S.pressed) { S.pressed = true; events.push([+S.t.toFixed(2), 'PRESS', 'me', '', '']); } key('Left', on); } } }
     else key('Left', false);
-    const holds = m.palm || b.result?.gifts?.includes('palm'), out = b.steers !== false && (/lap|way|gate/.test(beat) || (b.state === 'end' && (o.won || o.draw ? holds || (b.palms && !b.palms.includes(mine)) : true))) && !b.out?.[mine]?.auto;
+    const holds = m.palm || (b.result && !b.result.palm.includes(mine)), out = b.steers !== false && (/lap|way|gate/.test(beat) || (b.state === 'end' && (o.won || o.draw ? holds || (b.palms && !b.palms.includes(mine)) : true))) && !b.out?.[mine]?.auto;
     if (out) { S.walk = (S.walk ?? 0) + dt; const G = GATES[b.gate ?? b.out?.[mine]?.gate ?? (o.draw ? mine : o.won ? 1 - (b.pair.home ?? 0) : b.pair.home ?? 0)];
       if ((o.won || o.draw) && !/way|gate/.test(beat) && S.walk < (o.lap ?? 24) + 1.5) { if (S.walk > 1.5) { const a = Math.atan2(m.z / 17, m.x / 30) + 0.35 * (S.round ??= rnd() < 0.5 ? -1 : 1); go = [Math.cos(a) * 30, Math.sin(a) * 17]; } } else go = Math.hypot(m.x - G.in[0], m.z - G.in[1]) > 2 && !S.inGate ? G.in : ((S.inGate = true), G.out); // along the wall, then out
     } key('KeyW', !!go && (!S.halt || S.t > S.halt)); if (go) { S.glance = null; return turn(toward(...go), -0.03, 1.5); }

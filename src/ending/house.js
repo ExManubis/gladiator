@@ -118,6 +118,7 @@ export function makeHouse(ctx) {
     box() { const at = box(); react('hush', 1, at); energy = 0.35; set(share() * 0.07, at, 1.7); quiet = now + 3; }, // a few keep theirs up
     answer() { soon(0.9, () => { const b = boutOf(); if (b && b.released !== undefined && b.released !== null && /answer|mercy|refus/.test(beat)) answer(!!b.released); }); },
     mercy() { answer(true); }, refusal() { answer(false); }, offer() { still(); }, order() { still(); },
+    doubt() { still(); react('groan', 0.4, at0()); ctx.ending?.part?.('box')?.act?.('look'); }, // a breath goes round, then nothing: he does not strike
     blow() { quiet = 0; set(0, [0, 0, 0], 0.5); react('groan', 0.6, at0()); soon(0.35, () => react('stand', 0.3, at0())); soon(1.6, still); },
     dead() { quiet = 0; soon(3.2, () => { for (let i = 0; i < 2; i++) react('groan', 0.3, point(Math.random() * TAU, D(16), 8), true); }); }, // the hush runs out: those who stood sit down, low talk begins
     palm() { quiet = 0; const at = at0(true); react('clap', 0.85, at); soon(1.4, () => react('cheer', 0.5, at)); }, lap() { quiet = 0; stir = 0; energy = 1.05; }, way() { stir = now + 2; }, gate() {},
@@ -136,8 +137,9 @@ export function makeHouse(ctx) {
   const was = { x: 0, z: 0, n: 0 };
   function lap(dt) { // where he comes they rise; "ran about with the palm as winners do" (Suetonius, Caligula 32)
     const m = winner(), b = boutOf(); if (!m) return; const on = m.shown !== false && beat !== 'gate', edge = clamp(Math.hypot(m.x / 40, m.z / 23)), H = cloths?.hot.value, at = beside(m); // near the middle everybody is equally far
-    if (H && b?.result && on) { cloths.mesh.visible = true; const k = 1 - Math.exp(-dt * 1.4); if (H.z < 0.02) { H.x = at[0]; H.y = at[2]; } H.x += (at[0] - H.x) * k; H.y += (at[2] - H.y) * k; H.w = ARENA_SHOUT; H.z += (0.35 + 0.5 * edge - H.z) * k; } else if (H) H.z *= Math.exp(-dt * 1.2);
-    if (!on || now < stir) return; const moved = Math.hypot(m.x - was.x, m.z - was.z); if (moved < 4 && now < stir + 3) return; was.x = m.x; was.z = m.z; was.n++; stir = now + 1.9; react(was.n % 3 ? 'stand' : 'cheer', 0.6 + 0.4 * edge, at, true);
+    if (H && b?.result && on) { cloths.mesh.visible = true; const k = 1 - Math.exp(-dt * 1.4); if (H.z < 0.02) { H.x = at[0]; H.y = at[2]; } H.x += (at[0] - H.x) * k; H.y += (at[2] - H.y) * k; H.w = ARENA_SHOUT; H.z += ((beat === 'lap' ? 0.1 * edge : 0) - H.z) * k; } /* cloths ask for a man's life; for the winner only a few */ else if (H) H.z *= Math.exp(-dt * 1.2);
+    if (!on || now < stir) return; const moved = Math.hypot(m.x - was.x, m.z - was.z); const vx = (m.vx ?? 0) * 3.5, vz = (m.vz ?? 0) * 3.5, to = beside({ x: m.x + vx, z: m.z + vz }, was.n % 3 === 1 ? 2 : 6); void moved; was.x = m.x; was.z = m.z; was.n++; stir = now + 4.4; if (beat !== 'lap') { react('clap', 0.35, to, true); return; } // every 4 to 5 seconds one thing, in the stand to which he is coming, with its own sound: they rise, those in front lean over, they clap
+    react(['stand', 'groan', 'clap'][(was.n - 1) % 3], [0.95, 1, 0.9][(was.n - 1) % 3], to, true); if (was.n % 3 === 2) soon(1.1, () => react('cheer', 0.5, to, true));
     const l = loser(); if (was.n % 4 === 1 && l?.shown && b?.released) soon(0.9, () => react('clap', 0.28, beside(l), true)); // S  some clap for the beaten man, most do not look
   }
   return {
@@ -146,7 +148,7 @@ export function makeHouse(ctx) {
     start(E) { build(); E0 = E; now = 0; later.length = 0; parties.length = 0; beat = ''; own = told = false; said = -1; quiet = shout = 0; was.n = 0; stir = 0; if (cloths) { cloths.clear(); if (bouts++) cloths.shuffle(3 + bouts); } },
     on(kind, who, d, E) {
       E0 = E; if (E.t < 0 && kind !== 'beat') return; if (kind === 'beat') { own = true; enter(d?.name); return; }
-      if (kind === 'verdict' && !own && d?.released !== null) { beat = 'answer'; soon(0.5, () => answer(!!d?.released)); return; } if (kind === 'spared') { quiet = 0; react('clap', 0.6, at0()); soon(1, () => react('stand', 0.4, at0())); return; }
+      if (kind === 'verdict' && !own && d?.released !== null) { beat = 'answer'; soon(0.5, () => answer(!!d?.released)); return; } if (kind === 'spared') { quiet = 0; ctx.ending?.part?.('box')?.act?.('wait'); react('clap', 0.6, at0()); soon(1, () => react('stand', 0.4, at0())); return; }
       if (kind === 'verdict' && own && d?.released !== undefined && d.released !== null) return void soon(0.9, () => answer(!!d.released)); if (!own && OLD[kind]) enter(OLD[kind]);
     },
     update(dt, E) {

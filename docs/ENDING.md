@@ -12,6 +12,8 @@ Goal: the level of the best and most expensive games, and historically exact. Ab
 7. **Quick for who wants it.** After the answer Enter or pad A brings the end. No waiting without something happening.
 
 ## Beats (`bout.beat`, event `beat` {name}); seconds are a first guess (S)
+From before the hush until the blow a wedge of 20 degrees to either side of the emperor and of the other man stays free of everybody (`clear`, `place`, `round` in src/fight/attend.js); palm bearer and helper wait behind the player.
+
 | beat | from | what |
 |---|---|---|
 | fall | 0 | the blow that ends it, time slows for a moment, he goes to his knee; the house roars |
@@ -21,9 +23,10 @@ Goal: the level of the best and most expensive games, and historically exact. Ab
 | answer | 13 | his hand: open and forward = let go; drawn back, he turns away and sits = refused (S) |
 | mercy | 14.5 | referee lifts the staff, the beaten man breathes out, gets up, is helped, goes |
 | refusal, offer, order, blow, dead | 14.5 | hush; he offers his neck; the winner is told; one thrust, or he stands still; the body; it stays quiet, then a low sound; carried off on a bier |
+| doubt | | instead of blow, dead: the winner does not strike. The referee points to the man again, the crowd is silent, all look to the emperor; after 4 s he lets it pass (S), then mercy and way: no palm |
 | palm | | palm and money are handed over; helmet stays on. The men with them set out during `house`, so nobody waits |
-| lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). At most 40 s |
-| way, gate | | out through the gate into the dark passage, noise falls behind; `curtain` |
+| lap | | the winner goes where he likes with the palm; the house answers where he comes ("ran about with the palm as winners do", Suetonius, Caligula 32). 14 s, every 4 to 5 s something in the stand to which he is coming |
+| way, gate | | the long way over the sand is left out: his eyes close for a second (`bout.blink`), then he is a few steps before the gate. Out through the gate into the dark passage, noise falls behind; `curtain` |
 The beaten player who is let go: helped up, walks to the other gate, some clap, some do not look. The killed player: sees the sand, the feet, the shadow of the blade; it goes dark; `curtain` 3 s later. A draw: both raise the hand, two palms, both go.
 
 ## Parts
