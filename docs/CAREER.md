@@ -11,6 +11,7 @@ One man in the emperor's school beside the Colosseum, late summer AD 93 to Decem
 | `src/career/words.js` | what is said after each part of the weeks |
 | `src/career/screens.js` | the screens, and the way into the bout and back |
 | `src/career/shots.js` | the pictures behind the screens: the evening before, after a win, after a loss, the wooden sword; built by `src/ui/stage.js` |
+| `src/career/pairs.js` | two names on the steward's tablet: the usual man, or a harder one (he killed a friend, he beat you) for double pay and more fame. The harder name wins the sword less often but sooner: 35 % of lives against 49, and 15 % against 1 before the last games (simulated) |
 | `src/career/stone.js` | the carved gravestone, on a canvas |
 
 Chance is kept in the save, so reloading does not change what comes. No experience points and no loot: he gets better breath, scars, a name, and people.
@@ -27,6 +28,8 @@ Without `opts` nothing changes. All fields are optional but `done`.
 `report`: `{ winner: 'me' | 'foe' | null, how, released, killed: 'me' | 'foe' | null, spared, favour 0..100, share, time, wounds, strength, warnings, gaveIn, palm, gifts, sword (undefined: the bout does not decide it), foeKind }`. What `done` gives back goes to `hud.over({ career: { go(), label, lines, foe } })`.
 
 A lesson: `ctx.school.enter({ kind, name, lesson, done(report) })`, report `{ lesson, passed, score }`, or null when it was left early. Without `ctx.school` there is no such button.
+
+Spoken lines, if `ctx.voice` is there: `career.oath`, `career.trainer`, `career.doctor`, `career.eve`, `career.sword`, `career.died` (fill `{ name, kind, card }`).
 
 ## What is known
 

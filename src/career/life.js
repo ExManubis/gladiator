@@ -8,6 +8,8 @@
 //   S  every number of weeks, every price, every chance, all events. No dated gladiator show in this building is known for AD 94 to 96: the days of these games are invented
 
 import { EVENTS } from './events.js';
+import { offer, take, hard, stake } from './pairs.js';
+export { take, stake };
 import { said } from './words.js';
 export { EVENTS };
 import { teaches } from './evening.js';
@@ -97,14 +99,16 @@ function meets(S) { const r = rival(S), at = DUE[r?.met.length]; return !!r?.ali
 // ---- who stands against him at the next games: a man of about as many fights, at times one of many more; a man he has met comes back
 const DUE = [0, 3, 7]; // S  after so many fights he is written against him for the first, the second and the third time
 function draw(S) {
-  S.night = S.tonight = null;
+  S.night = S.tonight = S.offer = S.hard = null;
   if (meets(S)) { S.foe = S.rival; S.promise = S.last = S.sword = false; return; }
   const mine = S.fights.length, kinds = KINDS[S.kind], up = S.refused || roll(S) < 1 / 6 ? 7 : S.flags?.ladder ? 4 : 0 /* who fights on for pay gets the best; the ladder: evening.js */, last = S.fights.at(-1)?.foe, kind = kinds.length > 1 && roll(S) < 0.35 ? kinds[1] : kinds[0];
   let l = S.men.filter((m) => m.alive && m.kind === kind && m.id !== last && !m.rival); if (!l.length) l = [other(S, kind, mine)];
-  S.foe = weighed(S, l.map((m) => [m.id, Math.exp(-(((m.fights - mine - up) / 2.6) ** 2)) + 0.004 + (m.met.length || m.pupil ? 0.8 : 0)])); S.promise = false; S.last = false; /* the last pair is offered: events.js */ S.sword = false;
+  S.foe = weighed(S, l.map((m) => [m.id, Math.exp(-(((m.fights - mine - up) / 2.6) ** 2)) + 0.004 + (m.met.length || m.pupil ? 0.8 : 0)])); S.promise = false; S.last = false; /* the last pair is offered: events.js */ S.sword = false; offer(S, roll(S));
 }
 // The other pairs of the same games. S  about one loser in five dies (Ville's estimate for this century, R)
-function others(S) { const l = S.men.filter((m) => m.alive && m.id !== S.foe && roll(S) < (m.rival ? 0.85 : 0.62)), dead = []; for (const m of l) { m.fights++; if (roll(S) < 0.42 + 0.2 * chance(m)) m.wins++; else if (roll(S) < (m.rival ? 0.12 : 0.2)) { m.alive = false; dead.push(m); } } for (const m of dead) other(S, m.kind, 0); return dead; } // the rival fights as often as you do, and is a little harder to kill, or he would seldom live to the third time
+function others(S) { const l = S.men.filter((m) => m.alive && m.id !== S.foe && roll(S) < (m.rival ? 0.85 : 0.62)), dead = []; for (const m of l) { m.fights++; if (roll(S) < 0.42 + 0.2 * chance(m)) m.wins++; else if (roll(S) < (m.rival ? 0.12 : 0.2)) { m.alive = false; dead.push(m); } }
+  for (const m of dead) if (m.ours || m.pupil) { const by = l.filter((x) => x.alive && !x.rival && !x.pupil && KINDS[m.kind]?.includes(x.kind)); if (by.length) pick(S, by).slew = m.id; } // somebody killed him, and he may be written against you
+  for (const m of dead) other(S, m.kind, 0); return dead; } // the rival fights as often as you do, and is a little harder to kill, or he would seldom live to the third time
 const tell = (S, dead) => { S.news = dead.filter((x) => x.ours || x.met.length || x.pupil).map((x) => x.id); };
 
 // S  what the weeks do: rate, how fast wounds close beside healing time; gain, his breath, less for a man who is hurt; tears, how much an open wound loses again at hard work
@@ -153,8 +157,8 @@ export function fought(S, r) {
   const m = man(S), g = games(S); S.down = false; const mark = r.winner === 'me' ? 'V' : r.winner === null ? 'S' : r.killed === 'me' ? 'P' : 'M', his = r.winner === 'me' ? (r.killed === 'foe' ? 'P' : 'M') : r.winner === null ? 'S' : 'V', old = bout(S).wounds, due = worthy(S), lines = []; S.t = date(g.at);
   const met = { at: S.t, foe: m.id, name: m.name, kind: m.kind, mark, his, games: g.name, time: Math.round(r.time ?? 0) }; S.fights.push(met); m.met.push({ mark, his }); m.fights++; if (his === 'V') m.wins++; if (his === 'P') m.alive = false;
   for (const p in r.wounds ?? {}) { const v = clamp((r.wounds[p] ?? 0) - (old[p] ?? 0)); if (v < 0.12 || !PARTS[p]) continue; const n = Math.max(2, Math.round(PARTS[p][1] * v * SLOW)), was = S.wounds.find((w) => w.part === p); if (was) { was.value = clamp(was.value + v); was.left = was.weeks = was.left + n; } else S.wounds.push({ part: p, value: v, weeks: n, left: n }); }
-  const liked = (r.favour ?? 50) - 50, up = m.fights - 1 > S.fights.length + 3; S.fame = clamp(S.fame + liked * 0.2 + { V: 6, S: 5, M: -3, P: 0 }[mark] + (mark === 'V' && up ? 8 : 0), 0, 100); S.trained = clamp(S.trained + 0.02, 0.4, 0.95);
-  const pay = Math.round((price({ ...S, fights: S.fights.slice(0, -1) }) * ORIGINS[S.origin].share) / 10) * 10, gold = mark === 'V' ? Math.max(1, Math.round((r.favour ?? 50) / 25)) * (S.last ? 2 : 1) : 0; met.pay = pay; met.gold = gold;
+  const liked = (r.favour ?? 50) - 50, up = m.fights - 1 > S.fights.length + 3; S.fame = clamp(S.fame + liked * 0.2 + { V: 6, S: 5, M: -3, P: 0 }[mark] + (mark !== 'V' ? 0 : hard(S) ? 18 : up ? 8 : 0) /* the harder name is the shorter way to the wooden sword */, 0, 100); S.trained = clamp(S.trained + 0.02, 0.4, 0.95);
+  const pay = Math.round(((hard(S) ? 2 : 1) * price({ ...S, fights: S.fights.slice(0, -1) }) * ORIGINS[S.origin].share) / 10) * 10, gold = mark === 'V' ? Math.max(1, Math.round((r.favour ?? 50) / 25)) * (S.last ? 2 : 1) : 0; met.pay = pay; met.gold = gold;
   if (mark !== 'P') { S.money += pay + gold * 100; lines.push(gold ? `Your share is ${pay} sesterces, and ${gold === 1 ? 'one gold piece' : `${COUNT[gold] ?? gold} gold pieces`} for the win.` : `Your share is ${pay} sesterces.`); if (S.stake && mark === 'V') { S.money += S.stake * 2; lines.push('The guard pays your bet.'); } }
   if (S.promise && r.winner === 'me') { met.promise = his !== 'P'; S.comrades = Math.max(0, S.comrades + (his === 'P' ? -3 : r.spared ? 2 : 0)); if (his === 'P') lines[1] = `You had given ${m.name} your hand.`; else if (r.spared) lines[1] = 'You kept your word. The whole school knows it.'; } S.stake = 0;
   if (S.promise && m.rival) { if (his === 'P') { S.comrades = 0; (S.flags ??= {}).broke = true; } else if (mark === 'V') m.owes = true; } // S  what is between these two counts for more: he holds back a little the next time, or nobody in the school sits with you
