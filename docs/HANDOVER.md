@@ -32,6 +32,7 @@ The commit is written here after each update. Last: main `e1d7a98`, 2026-12-23.
 - **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play.
 - **Phones.** The page reached a fight on a recent phone, then the system closed it, probably for memory. It needs less since #22, not yet tried on a phone: `docs/PHONES.md`.
 - **Picture.** A blade in the sun is pure white (`IRON` in `src/hero_body.js`); feet are too smooth, without clear toes; the referee's shoe is plain; at 86 degrees things at the edge look stretched.
+- **Voices.** The game can speak Latin, but no recordings are in it yet: about a tenth is recorded. How to go on: `docs/VOICE-MAKING.md`.
 
 ## Never tried here
 

@@ -14,7 +14,7 @@ Every line the game can say, {n} in all. This page is written by `tools/voice/vo
 2. A line over a vowel means long: held about twice as long. Double consonants are held too.
 3. The stress is on the second last syllable if that is heavy, otherwise on the one before.
 4. The herald and the emperor's man speak formally. Trainer, gladiators and crowd drop the h and run words together.
-5. Rules, grades and sources: [voice-sounds.md](voice-sounds.md).
+5. Rules, grades and sources: [voice-sounds.md](voice-sounds.md). How the recordings are made, and which are missing: [VOICE-MAKING.md](VOICE-MAKING.md).
 
 ## Grades
 
