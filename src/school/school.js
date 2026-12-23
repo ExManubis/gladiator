@@ -11,14 +11,6 @@ import { Lesson } from './drill.js';
 import { arms } from './arms.js';
 
 const KEEP = 'colosseum school', NAME = { murmillo: 'Murmillo', thraex: 'Thraex', secutor: 'Secutor', retiarius: 'Retiarius' }, MID = [-9, 0], REST = 2.2; // S  middle of the yard; seconds between the last word and the screen
-const STYLE = `
-#lesson{position:fixed;left:5.6rem;bottom:6.4rem;max-width:62rem;z-index:3;color:var(--white);pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 0 .3rem rgb(10 6 3/.95),0 .1rem .8rem rgb(10 6 3/.85),0 0 2.6rem rgb(10 6 3/.7)}
-#lesson.on{opacity:1}#lesson::before{content:"";position:absolute;z-index:-1;inset:-9rem -20rem -12rem -14rem;background:radial-gradient(closest-side,rgb(10 6 3/.7),rgb(10 6 3/.6) 35%,rgb(10 6 3/.28) 65%,transparent)}
-#lesson h2{margin:0;font-size:3.8rem;line-height:1.15;font-weight:var(--big)}#lesson p{margin:.9rem 0 0;font-size:2.6rem;line-height:1.35;font-weight:430;text-wrap:pretty}#lesson b{font-weight:700}
-#lesson ol{display:flex;gap:1rem;margin:1.6rem 0 0;padding:0;list-style:none}#lesson li{width:3.2rem;height:.5rem;background:rgb(243 236 223/.28);transition:background .2s}#lesson li.had{background:var(--white)}#lesson li.now{background:var(--white);transform:scaleY(2.2)}
-#lesson .on-key{pointer-events:auto;color:var(--rest);font-size:2.2rem}.menu #lesson{opacity:0}
-.leaf.school .men{position:absolute;left:var(--col);top:calc(35*var(--u));display:flex;gap:3.2rem}.leaf.school .men button{font-size:2.8rem;color:var(--rest);padding-bottom:.4rem;border-bottom:2px solid transparent;outline:0}.leaf.school .men button[aria-pressed=true]{color:var(--white);border-color:var(--white)}.leaf.school .men button:focus{color:var(--white);border-color:var(--red)}
-.leaf.school>nav.list{top:calc(44*var(--u))}.leaf.school nav small{color:var(--rest);font-size:2.2rem;margin-left:1.6rem}`;
 
 export function addSchool(ctx) {
   let had = {}; try { had = JSON.parse(localStorage.getItem(KEEP) ?? '{}') ?? {}; } catch { /* no memory in this frame */ }
@@ -27,7 +19,7 @@ export function addSchool(ctx) {
   let now = null, box = null, coming = null, saidAt = {}, t = 0;
 
   // ---- what stands on the screen in a lesson
-  const make = () => { if (box) return; document.head.append(el('style', { textContent: STYLE })); box = { title: el('h2'), tell: el('p'), pips: el('ol', { 'aria-hidden': 'true' }), more: el('p', { className: 'on-key', hidden: true }) }; box.more.addEventListener('pointerdown', () => { if (now?.lesson?.open) now.lesson.skip(); }); box.root = el('section', { id: 'lesson', role: 'status', 'aria-label': 'Lesson' }, box.title, box.tell, box.pips, box.more); document.body.append(box.root); };
+  const make = () => { if (box) return; box = { title: el('h2'), tell: el('p'), pips: el('ol', { 'aria-hidden': 'true' }), more: el('p', { className: 'on-key', hidden: true }) }; box.more.addEventListener('pointerdown', () => { if (now?.lesson?.open) now.lesson.skip(); }); box.root = el('section', { id: 'lesson', role: 'status', 'aria-label': 'Lesson' }, box.title, box.tell, box.pips, box.more); document.body.append(box.root); };
   const hand = () => { const F = ctx.fight, h = F.hud, d = document.documentElement.dataset.hand; return d === 'touch' ? 'touch' : h.hand === 'pad' ? 'pad' : h.unlocked || h.hand === 'keys' ? 'keys' : 'mouse'; };
   function write(s) { const L = now.lesson, own = s.key?.(hand(), L), tell = typeof s.tell === 'function' ? s.tell(L) : s.tell, h = hand(), what = s.do === 'thrust' && !L.can('cutR') ? 'cut' : s.do /* before the thrust had a key of its own */, c = CONTROLS.find((x) => x.action === what), key = own && h !== 'touch' ? own : !c ? '' : h === 'touch' ? c.touch ?? c.title : s.do === 'look' ? (h === 'pad' ? 'Right stick' : h === 'keys' ? 'Arrow keys' : 'Mouse') : keyName(what, h); box.hand = h; box.title.textContent = s.title; box.tell.replaceChildren(...(key ? [el('b', { textContent: key }), /^[,.]/.test(tell) ? '' : ' '] : []), tell); box.pips.replaceChildren(...(s.n > 1 ? Array.from({ length: s.n }, () => el('li')) : [])); box.pips.hidden = s.n < 2; box.more.hidden = true; box.root.classList.add('on'); pips(0); }
   const pips = (n) => [...box.pips.children].forEach((e, i) => { e.className = i < n ? (i === n - 1 ? 'now' : 'had') : ''; });
