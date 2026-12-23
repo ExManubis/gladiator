@@ -381,6 +381,17 @@ def walk(name, src, a, b, L=4, mirror=False, stride=None):
         for j in range(k): f = (a0 + j) % m.F; u = (j + 1) / (k + 1); y0 = SK.rest['ball_l'][1]; low = ease((u - .55) / .38); m.ball[f, i, 1] = y0 + (m.ball[f, i, 1] - y0) * (1 - .70 * low); m.ball[f, i, 2] -= low * max(0, m.ball[f, i, 2] - m.ball[(a0 + k) % m.F, i, 2] - .012); m.pitch[f, i] = max(m.pitch[f, i], -(30 - 8 * low) * D)
         for j in range(3): f = (a0 + k + j) % m.F; w_ = (3 - j) / 4; m.pitch[f, i] = max(m.pitch[f, i], -22 * w_ * D)
     m.legs(); m.src = q; return m.done(name, True, speed=round(float(np.linalg.norm(d)) / ((b - a) / FPS), 2), step=round(float(np.linalg.norm(d)), 3))
+GO = {'go': ('Male2_B3_Walk', 53, 85, 1.0), 'goback': ('Male2_B5_WalkBackwards', 58, 94, .9), 'goside': ('Male2_B3_Walk', 53, 85, .7)}
+def go(kind, name):
+    """A walk behind the guard: hips, back and feet of a recorded walk, laid on the stance of this type. Each half of the recorded cycle is averaged with its own mirror image half a cycle later, so left and right are the same step:
+    a man who was recorded has a stronger leg, and in a loop that is seen as a limp. The guard turns him sideways; the swing of hips and breast is that of a man who walks where his feet go."""
+    src, a, b, amp = GO[name]; w = walk('x', src, a, b); q = w.src; n = 2 * int(round(w.F / 2)); at = np.arange(n) * w.F / n; loop = Take(np.concatenate([q.P, q.P[:2]]), np.concatenate([q.R, q.R[:2]]), SK).at(at); h = n // 2
+    o = loop.mirror(); P = (loop.P + np.roll(o.P, h, 0)) / 2; Q = Take(P, slerp(loop.R, np.roll(o.R, h, 0), .5), SK); m = fighter(kind, Q, None, amp=1, ends=False); g = m.g; m.mode = 'wrap'
+    for i in TORSO: m.R[:, i] = power(Q.R[:, i] @ mean_rot(Q.R[:, i]).T, amp * (1 if i < 4 else .5)) @ g['R'][i]
+    m.P = g['P'] + (Q.P - Q.P.mean(0)) * [.8, .8, .5] + [0, .012, 0]; m.gaze(k=.85); each = lambda v: np.stack([np.interp(at, np.arange(w.F + 1), np.append(v[:, i], v[0, i])) for i in range(2)], -1); even = lambda v: np.stack([(v[:, 0] + np.roll(v[:, 1], h)) / 2, (np.roll(v[:, 0], h) + v[:, 1]) / 2], -1)
+    tip, high, on = even(each(w.pitch)), even(each(w.ball[..., 1])), even(each(w.on.astype(float))) > .5; f = g['feet']
+    for i in range(2): z = w.ball[:, i, 2]; z = np.interp(at, np.arange(w.F + 1), np.append(z, z[0])); m.ball[:, i] = np.stack([np.full(n, f[2 * i] * U), high[:, i], (z - z.mean()) * .8], -1); m.yaw[:, i] = g['toes'][i] * D * (.4 if i else 1)
+    m.pitch, m.on = tip.copy(), on.copy(); m.knee[:] = 0; m.legs(); m.pitch = tip; m.fist = {k: v - v.mean(0) for k, v in m.fist.items()}; dress(m, own=.18); return m.done(f'{kind}/{name}', True, speed=1.3, step=1.2)
 def chest(m, v):
     """from the frame of the breast to the root's"""
     return app(m.R[:, ID['spine_03']], np.asarray(v, float))
@@ -439,6 +450,7 @@ def build():
         for n, src, x, y, amp in IDLE[k]: add(idle(k, n, src, x, y, amp=amp, rate=RATE[k]))
         if k in ('thraex', 'hoplomachus', 'retiarius'): add(idle(k, 'bounce', 'Male2_E8_Bounce', 80, 170, amp=dict(thraex=.7, hoplomachus=.5, retiarius=.9)[k]))
         add(shift(k, 'advance', 'Male2_E3_Advance', True, 38, 66)); add(shift(k, 'retreat', 'Male2_E5_Retreat', True, 64, 93)); add(shift(k, 'right', 'Male2_E9_SideStepLeft', True, 19, 50)); add(shift(k, 'left', 'Male2_E10_SideStepRight', True, 13, 46)); add(shift(k, 'dash', 'Male2_E4_QuickAdvance', True, 47, 60)); add(shift(k, 'flee', 'Male2_E6_QuickRetreat', True, 97, 110))
+        for n in GO: add(go(k, n))
         for n, q in blows(k).items(): add(strike(k, n, *q[0], **q[1]))
         C += defends(k)
         # reeling back: quick steps of the recorded retreat with the hurt of a man who bends in the middle
