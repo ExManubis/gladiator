@@ -42,7 +42,7 @@ class Hand { // one hand of a borrowed man. want, palm, fingers: where the middl
 class Helper { // a man of the games who works for the intro
   constructor(man, name) {
     this.m = man; this.name = name; this.L = new Hand(0); this.R = new Hand(1); this.hands = [this.L, this.R]; this.goal = { x: man.x, z: man.z, yaw: man.yaw, top: 1.3, vx: 0, vz: 0, back: false }; this.lean = new Float64Array(8); this.base = 'stand'; this.free = false; this.eyes = vec(); this.looks = false; this.busy = false;
-    const m = man; this.was = { x: m.x, y: m.y, z: m.z, yaw: m.yaw, base: m.base, pace: m.pace, modeL: m.modeL, modeR: m.modeR, walks: m.walks, job: m.job, holds: m.holds, palm: m.palm, shown: m.shown, through: m.through, friend: m.friend, nod: m.nod, wary: m.wary, fatigue: m.fatigue, accel: m.accel, turnRate: m.turnRate, look: m.look, pair: m.pair, rest: m.rest, away: m.away, still: m.still, passing: m.passing, lean: m.lean.slice(), names: m.names };
+    const m = man; m.busy = true; this.was = { x: m.x, y: m.y, z: m.z, yaw: m.yaw, base: m.base, pace: m.pace, modeL: m.modeL, modeR: m.modeR, walks: m.walks, job: m.job, holds: m.holds, palm: m.palm, shown: m.shown, through: m.through, friend: m.friend, nod: m.nod, wary: m.wary, fatigue: m.fatigue, accel: m.accel, turnRate: m.turnRate, look: m.look, pair: m.pair, rest: m.rest, away: m.away, still: m.still, passing: m.passing, lean: m.lean.slice(), names: m.names };
     this.hook = (o, dt) => this.guide(dt); this.run = (dt) => { this.drive(dt); Object.getPrototypeOf(m).update.call(m, dt); }; this.none = () => {};
     m.job = null; m.holds = null; m.palm = false; m.friend = null; m.pair = null; m.through = true; m.nod = 0; m.names = { ...m.names, stand2: ['people/stand2', 'people/walk'] };
     m.update = this.run; m.left = this.none; m.hooks.push(this.hook); // the games go on giving him orders in every step; these come last
@@ -52,7 +52,7 @@ class Helper { // a man of the games who works for the intro
   release() { // everything as it was; where he stands is settled by the caller
     const m = this.m, w = this.was; if (m.update === this.run) delete m.update; if (m.left === this.none) delete m.left; const i = m.hooks.indexOf(this.hook); if (i >= 0) m.hooks.splice(i, 1);
     if (m.modeL !== w.modeL) m.left(w.modeL); m.modeR = w.modeR; m.names = w.names; const alive = w.job && (w.job.pair ? !!w.job.pair.men : true) && (w.job.man ? w.job.man.shown || w.job.man.carried : true); m.job = alive ? w.job : null; m.holds = w.holds?.free?.[0]?.by === m ? w.holds : null;
-    for (const k of ['walks', 'palm', 'through', 'nod', 'wary', 'fatigue', 'accel', 'turnRate', 'look', 'pair', 'rest', 'away', 'still', 'passing']) m[k] = w[k]; m.friend = null; m.lean.set(w.lean); m.pace = 1; m.setBase(w.base, 0.5); m.wantX = m.wantZ = 0;
+    for (const k of ['walks', 'palm', 'through', 'nod', 'wary', 'fatigue', 'accel', 'turnRate', 'look', 'pair', 'rest', 'away', 'still', 'passing']) m[k] = w[k]; m.busy = false; m.friend = null; m.lean.set(w.lean); m.pace = 1; m.setBase(w.base, 0.5); m.wantX = m.wantZ = 0;
   }
   // ---- orders for the body, in every step of the games
   drive(dt) {
