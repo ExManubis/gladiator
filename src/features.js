@@ -7,6 +7,7 @@ export const FEATURES = [
   ['Building the city', './city.js', 'addCity'],
   ['Calling the gladiators', './arena.js', 'addArena'],
   ['Marking out the fight', './fight/play.js', 'addFight'],
+  ['Reading the lists', './career/screens.js', 'addCareer'],
   ['Tuning the horns', './sound.js', 'addSound'],
   ['Letting the people in', './crowd.js', 'addCrowd'],
   ['Raking the yard of the school', './school/school.js', 'addSchool'],
