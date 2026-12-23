@@ -13,7 +13,8 @@ import { GATES, inside } from '../arena_fight.js';
 import { order } from './fighter.js';
 import { hang } from './ending.js';
 
-// Events, on(kind, who, data), data.say is for the screen: enter ready begin warn foul stop resume appeal hush clamour box verdict order blow spared end palm gone, and all of the fighters.
+// Events, on(kind, who, data), data.say is for the screen: enter ready begin warn foul stop resume appeal hush clamour box verdict order blow spared end palm gone fine, and all of the fighters.
+// fine: who struck, data.what 'riposte' (an answer to a blow he turned aside), 'feint' (after a blow he only showed, or one that turned into another) or 'flow' (one blow out of another), data.on the man who was hit. Comes right after the wound.
 // To read: state, stage ('order': the winner may strike once), favour, share (of the house for release), steers (the player moves his own body), dark, result, gone, fought.
 // Kinds for games.on: enter ready down appeal mitte release palm clash, and new ones: hush clamour groan against clap (x, y, z, strength).
 export const RULES = {
@@ -32,6 +33,7 @@ export const RULES = {
   house: 0.9, mercy: 0.85,                      // S  how often the editor does as the house wishes; how often he lets a man live when he decides alone
   pity: 6, early: [20, 17], gain: 0.55,         // S  what a wounded man gains with the house; seconds under which a man who gives in has not fought, and what the usual mercy is still worth to him: about one in two lives; how quickly favour grows
   liked: 67,                                    // S  favour at which the house is divided
+  fine: { riposte: [1.3, 2], feint: [1.4, 1.5], flow: [0, 1] }, look: 0.9, // S  seconds within which the blow must land, and what it gains with the house; seconds the referee looks at him
   stroll: 22,                                   // S  seconds after which the player's body finds the way out by itself
 };
 const REF = { r: [2.9, 3.3], safe: 1.75, walk: 1.1, run: 2.9 }; // S  where referees stand and how fast they give way
@@ -64,7 +66,7 @@ class Referee {
       const fx = f.x + f.vx * 0.3, fz = f.z + f.vz * 0.3, dx = m.x - fx, dz = m.z - fz, l = Math.hypot(dx, dz) || 0.01; near = Math.min(near, l); if (l > REF.safe) continue;
       const v = Math.min(REF.run, (REF.safe - l) * 7 + 0.3), out = (m.wantX * dx + m.wantZ * dz) / l; if (out < v) { m.wantX += (dx / l) * (v - out); m.wantZ += (dz / l) * (v - out); m.accel = 16; this.going = true; }
     }
-    m.wary = 0.2; face(m, mx, mz); m.watch(say ? say.x : mx, 1.3, say ? say.z : mz); if (say) face(m, say.x, say.z); pose(m, say ? 'point' : near < 2.1 ? 'signal' : 'watch');
+    const saw = this.bout.saw?.m; m.wary = 0.2; face(m, mx, mz); m.watch(say ? say.x : saw ? saw.x : mx, 1.3, say ? say.z : saw ? saw.z : mz); if (say) face(m, say.x, say.z); pose(m, say ? 'point' : near < 2.1 || (saw && !this.n) ? 'signal' : 'watch');
   }
   // to a place, eyes on a man
   go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5; if (d > 3.2) { m.walks = true; face(m, x, z); const k = clamp(1.1 - Math.abs(wrap(m.wantYaw - m.yaw))); m.wantX = Math.sin(m.yaw) * top * k; m.wantZ = Math.cos(m.yaw) * top * k; pose(m, 'staffwalk'); } else { m.walks = false; step(m, x, z, top); face(m, at.x, at.z); pose(m, d < 1.2 || look === 'stepIn' ? look : 'watch', 0.65); }
@@ -77,7 +79,7 @@ export class Bout {
   // quick: they stand on their marks at once. alone: the other pair leaves the sand and its referee helps here. at: [x, z] of the middle.
   constructor({ pair, fighters, minds = [null, null], player = null, on = null, quick = true, alone = true, at = [-4, 0] }) {
     Object.assign(this, { pair, world: pair.world, fighters, minds, player, on, state: 'enter', t: 0, s: 0, fought: 0, favour: [50, 50], result: null, quick, dark: false, gone: false, stage: '', cues: new Set(), rests: 0, lastRest: 0, scene: null });
-    this.log = fighters.map(() => ({ run: 0, idle: 0, warned: 0, foul: 0, will: 100, spent: 0, last: 0 })); this.saved = { x0: pair.x0, z0: pair.z0, bout: pair.bout }; [pair.x0, pair.z0] = at; pair.x = at[0]; pair.z = at[1];
+    this.log = fighters.map(() => ({ run: 0, idle: 0, warned: 0, drives: 0, paid: 0, parried: -9, feinted: -9, foul: 0, will: 100, spent: 0, last: 0 })); this.saved = { x0: pair.x0, z0: pair.z0, bout: pair.bout }; [pair.x0, pair.z0] = at; pair.x = at[0]; pair.z = at[1];
     const men = fighters.map((f) => f.man), other = this.world.pairs.find((p) => p !== pair); for (const p of alone ? this.world.pairs : [pair]) this.clear(p, men);
     this.refs = [new Referee(pair.ref, this, 0)]; if (alone && other?.ref) { this.other = other; other.referee = () => {}; other.again = Infinity; this.refs.push(new Referee(other.ref, this, 1)); }
     const w = this.world, k = w.raker; w.rake = () => { k.job = null; k.left(2); k.accel = 3; k.nod = 0; k.setBase('rakewalk', 0.4); w.home(k, 0); }; // S  nobody rakes while they fight
@@ -124,7 +126,7 @@ export class Bout {
   }
 
   // ---- every step, before the figures move
-  update(dt) { this.t += dt; this.s += dt; this[this.state === 'end' ? 'after' : this.state](dt); if (/appeal|verdict|end/.test(this.state)) for (const f of this.fighters) f.nets?.end(dt); if (this.state !== 'end' && this.state !== 'enter') for (const f of this.fighters) this.fence(f.man); if (this.said && (this.said.t -= dt) < 0) this.said = null; return false; } // false: the referees are placed here
+  update(dt) { this.t += dt; this.s += dt; this[this.state === 'end' ? 'after' : this.state](dt); if (/appeal|verdict|end/.test(this.state)) for (const f of this.fighters) f.nets?.end(dt); if (this.state !== 'end' && this.state !== 'enter') for (const f of this.fighters) this.fence(f.man); if (this.said && (this.said.t -= dt) < 0) this.said = null; if (this.saw && (this.saw.t -= dt) < 0) this.saw = null; return false; } // false: the referees are placed here
 
   enter(dt) { // each comes in by his own gate
     if (this.cue('open', 0)) { this.world.say('enter', 0, 0, 0); this.tell('enter', null, this.player === null ? 'The two men come in.' : 'Walk to the referee in the middle.'); }
@@ -197,14 +199,20 @@ export class Bout {
   event(kind, who, data = {}) {
     const i = this.fighters.indexOf(who), j = 1 - i, L = this.log[i], by = data.by ? this.fighters.indexOf(data.by) : j; let say = data.say; this.note(kind, i, by, data);
     if (this.state === 'fight') {
-      const hurt = who.strength < 55; if (/block|parry|wound|armour|shove/.test(kind)) L.last = Math.min(L.last, RULES.stall * 0.5); // he is busy enough
-      if (kind === 'drive') { L.last = L.idle = L.sat = 0; if (gap(who.man, who.foe.man) < 3) this.give(i, hurt ? 1.3 : 0.4); }
-      else if (kind === 'wound') { this.give(by, 4); this.give(i, -1.5); L.will -= data.wound * RULES.heart[0]; if (data.bare) say ??= this.text(i, 'You are hit.', '# is hit.'); }
-      else if (kind === 'armour') this.give(by, 1.5); else if (kind === 'block') { this.give(by, 0.2); this.give(i, 0.6); } else if (kind === 'parry') this.give(i, 3); else if (kind === 'shove') this.give(by, data.firm ? 0.8 : 2.2); else if (kind === 'stagger') this.give(i, -1); else if (kind === 'netted') this.give(by, 5); else if (kind === 'untangled') this.give(i, 2.5); else if (/^(cast|haul|home)$/.test(kind)) L.last = Math.min(L.last, RULES.stall * 0.5);
+      const hurt = who.strength < 55; if (/block|parry|wound|armour|shove|hooked/.test(kind)) L.last = Math.min(L.last, RULES.stall * 0.5); // he is busy enough
+      if (kind === 'drive') { L.drives++; if (L.drives > (L.shown ?? 0) + 1) L.feinted = -9; L.last = L.idle = L.sat = 0; if (gap(who.man, who.foe.man) < 3) this.give(i, hurt ? 1.3 : 0.4); }
+      else if (kind === 'feint' || (kind === 'change' && !data.free)) { L.feinted = this.t; L.shown = L.drives; }
+      else if (kind === 'wound') { const B = this.log[by], more = B.paid === B.drives && B.drives > 0; /* another part of the same cut */ B.paid = B.drives; if (!more) { this.give(by, 4); this.give(i, -1.5); } L.will -= data.wound * RULES.heart[0]; if (data.bare && !more) say ??= this.text(i, 'You are hit.', '# is hit.'); }
+      else if (kind === 'armour') this.give(by, 1.5); else if (kind === 'block') { this.give(by, 0.2); this.give(i, 0.6); } else if (kind === 'parry') { this.give(i, 3); L.parried = this.t; } else if (kind === 'shove') this.give(by, data.firm ? 0.8 : 2.2); else if (kind === 'stagger') this.give(i, -1); else if (kind === 'hooked') this.give(by, 1.5); else if (kind === 'netted') this.give(by, 5); else if (kind === 'untangled') this.give(i, 2.5); else if (/^(cast|haul|home)$/.test(kind)) L.last = Math.min(L.last, RULES.stall * 0.5);
       else if (kind === 'miss' && who.foe.state === 'free' && gap(who.man, who.foe.man) < 2.6) this.give(j, 1.2);
     } else if (kind === 'drive' && !(this.state === 'verdict' && this.stage === 'order' && i === this.winner) && this.state !== 'end' && this.s > 0.35) this.wrong(i);
     if (kind === 'beaten') { this.on?.(kind, who, { ...data, say: null }); return this.beaten(i, 'beaten'); }
-    this.on?.(kind, who, say ? { ...data, say } : data);
+    this.on?.(kind, who, say ? { ...data, say } : data); if (kind === 'wound' && data.bare && this.state === 'fight') this.fine(by, i);
+  }
+  // A blow that a house of judges likes to see. Once for each blow; it moves the favour a little and changes nothing in the course.
+  fine(by, i) {
+    const B = this.log[by], f = this.fighters[by], F = RULES.fine; if (B.praised === B.drives && B.drives > 0) return; const what = this.t - B.parried < F.riposte[0] ? 'riposte' : this.t - B.feinted < F.feint[0] ? 'feint' : (f.flow ?? 0) > 1 ? 'flow' : ''; if (!what) return;
+    B.praised = B.drives; B.parried = B.feinted = -9; this.give(by, F[what][1]); this.saw = { m: f.man, t: RULES.look }; this.tell('fine', by, null, { what, on: this.fighters[i], flow: f.flow ?? 0 });
   }
   // struck while the fight is stopped, or at a man who has given in: the staff takes the blow
   wrong(i) {
