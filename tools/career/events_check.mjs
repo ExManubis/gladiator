@@ -1,6 +1,6 @@
 // Every event in thousands of random lives, both answers: node tools/career/events_check.mjs [lives] [old]. `old` leaves the choice to happens() in life.js as it is; else again and weight are used.
 import * as L from '../../src/career/life.js';
-const N = +(process.argv[2] ?? 3000), old = process.argv[3] === 'old', E = L.EVENTS, keys = Object.keys(E), bad = new Map(), n = {}, yes = {}, lives = {}, early = {}, ofDead = new Set(['things', 'spelled', 'sister']), fail = (k, t) => bad.set(`${k}: ${t}`, (bad.get(`${k}: ${t}`) ?? 0) + 1), longest = {}; let gaps = 0, none = 0;
+const N = +(process.argv[2] ?? 3000), old = process.argv[3] === 'old', E = L.EVENTS, keys = Object.keys(E), bad = new Map(), n = {}, yes = {}, lives = {}, early = {}, ofDead = new Set(['things', 'spelled', 'sister', 'bowl']), fail = (k, t) => bad.set(`${k}: ${t}`, (bad.get(`${k}: ${t}`) ?? 0) + 1), longest = {}; let gaps = 0, none = 0;
 let s = 11; const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const banned = /undefined|null|NaN|\[object|[—–]|\breleased\b|the house\b|primus palus/i;
 for (const k of keys) for (const [w, l] of [['a', E[k].a], ['b', E[k].b]]) { if (l[0].length >= 34) fail(k, `button ${w} has ${l[0].length}`); if (l[1].length >= 110) fail(k, `line ${w} has ${l[1].length}`); if (banned.test(l[0] + l[1])) fail(k, `word in ${w}`); }

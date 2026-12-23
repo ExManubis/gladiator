@@ -67,7 +67,9 @@ export function other(S, kind, fights) {
 }
 export function born({ origin, kind, name, seed = Math.floor(Math.random() * 4e9) }) {
   const S = { seed: seed >>> 0, origin, kind, name, from: '', age: 0, t: BEGIN, next: 0, third: 0, trained: 0.5, money: ORIGINS[origin].money, fame: 8, comrades: 1, partner: null, club: false, fights: [], wounds: [], scars: [], men: [], foe: null, promise: false, stake: 0, event: null, seen: [], sword: 0, last: false, end: null, news: [] };
-  S.from = pick(S, ORIGINS[origin].from); S.age = 19 + Math.floor(roll(S) * 5); for (const k of ['murmillo', 'thraex', 'hoplomachus', 'secutor', 'retiarius']) for (const n of KINDS[kind].includes(k) ? [0, 0, 1, 3, 6, 9, 14] : [1, 6]) other(S, k, n); /* few of the kinds he never meets, or the names run out and the dead come back */ draw(S); return S;
+  S.from = pick(S, ORIGINS[origin].from); S.age = 19 + Math.floor(roll(S) * 5); for (const k of ['murmillo', 'thraex', 'hoplomachus', 'secutor', 'retiarius']) for (const n of KINDS[kind].includes(k) ? [0, 0, 1, 3, 6, 9, 14] : [1, 6]) other(S, k, n); /* few of the kinds he never meets, or the names run out and the dead come back */ 
+  const r = other(S, KINDS[kind][0], 0); Object.assign(r, { ours: true, rival: true, gift: 0.05 + roll(S) * 0.06 }); S.rival = r.id;
+  draw(S); return S;
 }
 
 // ---- what can be read from him
@@ -76,19 +78,25 @@ export const wins = (S) => S.fights.filter((f) => f.mark === 'V').length;
 export const games = (S) => GAMES[S.next] ?? null;
 export const weeks = (S) => Math.max(1, Math.round((date(games(S).at) - S.t) / DAY / 7));
 export const man = (S, id = S.foe) => S.men.find((m) => m.id === id) ?? null;
+// The one man he meets again: a beginner of the same school who came on the same day. S, but men of one school were matched (Pompeii, A). null in lives kept before there was one
+export const rival = (S) => (S.rival === undefined ? null : man(S, S.rival));
 export const strength = (S) => Math.round(clamp(100 - S.wounds.reduce((s, w) => s + 70 * w.value * (w.left / w.weeks) * (PARTS[w.part]?.[2] ?? 1), 0), 55, 100));
 export const chance = (m) => clamp(0.18 + 0.76 * (1 - Math.exp(-m.fights / 7)) + m.gift, 0.12, 0.92); // S  how good he is, as `skill` of the fight
 export const price = (S) => (S.fights.length < 1 ? 1000 : S.fights.length < 4 ? 2000 : S.fights.length < 8 ? 3000 : 5000) * (S.refused ? 2 : 1); // S  after the price classes of AD 177; a man who came back was paid more (Suetonius, Tib. 7)
 export const fame = (S) => (S.fame < 15 ? 0 : S.fame < 35 ? 1 : S.fame < 60 ? 2 : S.fame < 82 ? 3 : 4);
 
+function meets(S) { const r = rival(S), at = DUE[r?.met.length]; return !!r?.alive && at !== undefined && S.fights.length >= at && S.fights.at(-1)?.foe !== r.id; }
 // ---- who stands against him at the next games: a man of about as many fights, at times one of many more; a man he has met comes back
+const DUE = [0, 3, 7]; // S  after so many fights he is written against him for the first, the second and the third time
 function draw(S) {
+  if (meets(S)) { S.foe = S.rival; S.promise = S.last = S.sword = false; return; }
   const mine = S.fights.length, kinds = KINDS[S.kind], up = S.refused || roll(S) < 1 / 6 ? 7 : 0 /* who fights on for pay gets the best */, last = S.fights.at(-1)?.foe, kind = kinds.length > 1 && roll(S) < 0.35 ? kinds[1] : kinds[0];
-  let l = S.men.filter((m) => m.alive && m.kind === kind && m.id !== last); if (!l.length) l = [other(S, kind, mine)];
+  let l = S.men.filter((m) => m.alive && m.kind === kind && m.id !== last && !m.rival); if (!l.length) l = [other(S, kind, mine)];
   S.foe = weighed(S, l.map((m) => [m.id, Math.exp(-(((m.fights - mine - up) / 2.6) ** 2)) + 0.004 + (m.met.length || m.pupil ? 0.8 : 0)])); S.promise = false; S.last = false; /* the last pair is offered: events.js */ S.sword = false;
 }
 // The other pairs of the same games. S  about one loser in five dies (Ville's estimate for this century, R)
-function others(S) { const l = S.men.filter((m) => m.alive && m.id !== S.foe && roll(S) < 0.62), dead = []; for (const m of l) { m.fights++; if (roll(S) < 0.42 + 0.2 * chance(m)) m.wins++; else if (roll(S) < 0.2) { m.alive = false; dead.push(m); } } for (const m of dead) other(S, m.kind, 0); return dead; }
+function others(S) { const l = S.men.filter((m) => m.alive && m.id !== S.foe && roll(S) < (m.rival ? 0.85 : 0.62)), dead = []; for (const m of l) { m.fights++; if (roll(S) < 0.42 + 0.2 * chance(m)) m.wins++; else if (roll(S) < (m.rival ? 0.12 : 0.2)) { m.alive = false; dead.push(m); } } for (const m of dead) other(S, m.kind, 0); return dead; } // the rival fights as often as you do, and is a little harder to kill, or he would seldom live to the third time
+const tell = (S, dead) => { S.news = dead.filter((x) => x.ours || x.met.length || x.pupil).map((x) => x.id); };
 
 const FADE = 0.1, SLOW = 2.6; // S  what he loses of his training in each part of the weeks unless he works; weeks for a wound of 1, in weeks of PARTS
 function mend(S, n) { for (const w of S.wounds) w.left -= n; const well = S.wounds.filter((w) => w.left <= 0); S.wounds = S.wounds.filter((w) => w.left > 0); for (const w of well) if (w.value > 0.4 && !S.scars.includes(w.part)) S.scars.push(w.part); return well; }
@@ -118,13 +126,13 @@ export function mourn(S) { const g = games(S), t = date(g.murder) + 5 * 7 * DAY;
 // ---- held back by the doctor, only for a man who is badly hurt. The games go by without him
 const BEDS = 2; // S  so often the school feeds a man who does not fight. Without it the best life is to train hurt and never go in
 export const mayStay = (S) => strength(S) < 82 && !games(S).last && (S.missed ?? 0) < BEDS;
-export function stay(S) { const g = games(S); if (!mayStay(S)) return; others(S); unbet(S); mend(S, 1.6); S.fame = Math.max(0, S.fame - 5); S.t = date(g.at) + 7 * DAY; S.missed = (S.missed ?? 0) + 1; S.next++; S.third = 0; S.event = null; draw(S); }
+export function stay(S) { const g = games(S); if (!mayStay(S)) return; tell(S, others(S)); S.after = ''; unbet(S); mend(S, 1.6); S.fame = Math.max(0, S.fame - 5); S.t = date(g.at) + 7 * DAY; S.missed = (S.missed ?? 0) + 1; S.next++; S.third = 0; S.event = null; draw(S); }
 
 // ---- into the bout: what src/fight/play.js gets (docs/CAREER.md)
 export const worthy = (S) => (S.fights.length >= 6 && S.fame >= 78 && !(S.next < S.refused)) || !!games(S).last; // S  the emperor thinks of the wooden sword only then
 export function bout(S) {
   const m = man(S), g = games(S), w = {}; for (const x of S.wounds) w[x.part] = Math.round(100 * x.value * 0.6 * (x.left / x.weeks)) / 100;
-  return { foe: m.kind, skill: clamp(chance(m) + (S.last ? 0.04 : 0)), trained: S.trained, style: HABITS[m.habit].set, names: { me: S.name, foe: m.name }, cards: { me: [S.fights.length, wins(S)], foe: [m.fights, m.wins] }, day: { title: g.name, last: S.last || !!g.last, sword: worthy(S) }, promise: S.promise, wounds: w, strength: strength(S) };
+  return { foe: m.kind, skill: clamp(chance(m) + (S.last ? 0.04 : 0) - (S.promise ? 0.03 : 0) - (m.owes ? 0.03 : 0)), trained: S.trained, style: HABITS[m.habit].set, names: { me: S.name, foe: m.name }, cards: { me: [S.fights.length, wins(S)], foe: [m.fights, m.wins] }, day: { title: g.name, last: S.last || !!g.last, sword: worthy(S) }, promise: S.promise, wounds: w, strength: strength(S) };
 }
 
 // ---- out of the bout. Gives back what the end screen says, two short lines at most
@@ -136,17 +144,22 @@ export function fought(S, r) {
   const pay = Math.round((price({ ...S, fights: S.fights.slice(0, -1) }) * ORIGINS[S.origin].share) / 10) * 10, gold = mark === 'V' ? Math.max(1, Math.round((r.favour ?? 50) / 25)) * (S.last ? 2 : 1) : 0; met.pay = pay; met.gold = gold;
   if (mark !== 'P') { S.money += pay + gold * 100; lines.push(gold ? `Your share is ${pay} sesterces, and ${gold === 1 ? 'one gold piece' : `${COUNT[gold] ?? gold} gold pieces`} for the win.` : `Your share is ${pay} sesterces.`); if (S.stake && mark === 'V') { S.money += S.stake * 2; lines.push('The guard pays your bet.'); } }
   if (S.promise && r.winner === 'me') { met.promise = his !== 'P'; S.comrades = Math.max(0, S.comrades + (his === 'P' ? -3 : r.spared ? 2 : 0)); if (his === 'P') lines[1] = `You had given ${m.name} your hand.`; else if (r.spared) lines[1] = 'You kept your word. The whole school knows it.'; } S.stake = 0;
-  S.news = others(S).filter((x) => x.ours || x.met.length || x.pupil).map((x) => x.id); S.after = afterwards(S, m, mark, his); S.wasLast = S.last; const sword = !!r.sword || (mark === 'V' && due && r.sword === undefined);
+  if (S.promise && m.rival) { if (his === 'P') { S.comrades = 0; (S.flags ??= {}).broke = true; } else if (mark === 'V') m.owes = true; } // S  what is between these two counts for more: he holds back a little the next time, or nobody in the school sits with you
+  tell(S, others(S)); S.after = afterwards(S, m, mark, his); S.wasLast = S.last; const sword = !!r.sword || (mark === 'V' && due && r.sword === undefined);
   if (mark === 'P') S.end = 'dead'; else if (sword || g.last) S.end = 'sword'; if (S.end) { S.given = sword; S.epitaph = stone(S); return { mark, lines: lines.slice(0, 2) }; }
   S.next++; S.third = 0; S.event = null; S.t += 7 * DAY; draw(S); return { mark, lines: lines.slice(0, 2) };
 }
 // One thing the school lets him feel when he comes back, shown once
 function afterwards(S, m, mark, his) {
   const n = S.fights.length, lost = m.met.filter((x) => x.mark === 'M').length, won = m.met.filter((x) => x.mark === 'V').length;
+  if (m.rival && his === 'P') return S.fights.at(-1).promise ? `You had given ${m.name} your hand. At supper there is room on both sides of you.` : `You came on the same day, ${m.name} and you. The clerk draws a line through one of the two names.`;
   if (his === 'P' && m.pupil) return `You taught ${m.name} to stand. Nobody here says it aloud.`;
   if (his === 'P' && m.ours) return `The place of ${m.name} at the table stays empty. Nobody looks at you.`;
   if (his === 'P' && S.fights.filter((f) => f.his === 'P').length === 1) return 'You wash for a long time. The water has been clear for a while.';
   if (S.fights.at(-1).promise) return `${m.name} sits down beside you as if nothing had been. His hand shakes a little.`;
+  if (S.news.includes(S.rival)) return `${rival(S).name} went out through the gate before you, and joked about the rain. You keep his bowl until somebody takes it.`;
+  if (m.rival && m.met.length > 2) return `Three times you have stood against ${m.name}. The steward says he will not write that pair again.`;
+  if (m.rival && n === 1) return { V: `At supper ${m.name} asks you for the salt. It is the first word he has said to you since.`, M: `${m.name} has kept a bowl for you. He does not look at the bandage.`, S: 'You both walked out. Nobody here has a word for it.' }[mark];
   if (n === 1) return { V: 'The others make room for you at the table.', M: 'Nobody speaks to you until you have eaten. Then the oldest says: you came back.', S: 'You both walked out. Nobody here has a word for it.' }[mark];
   if (mark === 'M' && lost > 1) return `${big(COUNT[lost])} times now ${m.name} has beaten you. You know how he breathes.`;
   if (mark === 'V' && won === 1 && lost) return `You have beaten the man who beat you. It is quieter than you had thought.`;
@@ -161,7 +174,7 @@ export const mayRefuse = (S) => S.end === 'sword' && !games(S).last;
 export function refuse(S) { if (!mayRefuse(S)) return; S.end = null; S.given = false; S.epitaph = null; S.fame = Math.min(100, S.fame + 10); S.next++; S.refused = S.next + 2; /* the games from which it may come again */ S.third = 0; S.event = null; S.t += 7 * DAY; draw(S); }
 
 // ---- his stone, in the form of those that survive (they are later, so R). Without money or friends there is none
-export const payer = (S) => (S.partner ? 'partner' : S.club || S.comrades >= 3 ? 'comrades' : fame(S) >= 3 ? 'admirers' : null);
+export const payer = (S) => (S.partner ? 'partner' : S.club || S.comrades >= 3 || (S.flags?.friend !== undefined && rival(S)?.alive && !rival(S).cold) ? 'comrades' : fame(S) >= 3 ? 'admirers' : null);
 export function stone(S) {
   const years = S.age + Math.floor((S.t - BEGIN) / DAY / 365.25), by = payer(S), n = S.fights.length, w = wins(S), let_ = marks(S).filter((x) => x === 'M').length, both = marks(S).filter((x) => x === 'S').length;
   return { name: S.name, kind: S.kind, from: S.from, fights: n, wins: w, released: let_, drawn: both, years, by, partner: S.partner, child: !!S.child };

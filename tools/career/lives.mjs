@@ -1,7 +1,7 @@
 // Lives thousands of careers without a picture and without a fight: node tools/career/lives.mjs [lives]. What a bout brings is drawn here, with the shares that tools/career/balance.mjs measured in real fights.
 // Every man lives by his own habit (i % 5): sensible, always hurt and held back as often as he can, never held back, gives every sword back, never heals.
 import * as L from '../../src/career/life.js';
-const N = +(process.argv[2] ?? 4000), out = { dead: 0, sword: 0 }, n = [], money = [], early = [], pay = {}, ev = {}, skills = {}, bad = [], left = [], strong = []; let steps = 0, stays = 0, refusals = 0, promises = 0, murders = 0, twice = 0, rematch = 0, bouts = 0;
+const N = +(process.argv[2] ?? 4000), out = { dead: 0, sword: 0 }, n = [], money = [], early = [], pay = {}, ev = {}, skills = {}, bad = [], left = [], strong = []; let steps = 0, stays = 0, refusals = 0, promises = 0, murders = 0, thrice = 0, lost = 0, slew = 0, twice = 0, rematch = 0, bouts = 0;
 const MURDER = Date.UTC(2096, 8, 18); let s = 5; const rnd = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 for (let i = 0; i < N; i++) {
   const kinds = Object.keys(L.KINDS), orig = Object.keys(L.ORIGINS); let S = L.born({ origin: orig[i % 3], kind: kinds[i % 4], name: L.NAMES[i % L.NAMES.length], seed: i * 7919 }), guard = 0;
@@ -19,9 +19,10 @@ for (let i = 0; i < N; i++) {
     lastly.foe = S.foe; const purse = S.money; if (dies && winner === 'me') gone.add(m.name); const o = L.fought(S, { winner, killed: dies ? (winner === 'me' ? 'foe' : 'me') : null, spared: winner === 'me' && !dies && rnd() < 0.1, favour: 35 + rnd() * 55, wounds: w, time: 170 }); if (!o.lines && S.end !== 'dead') bad.push('no lines'); steps++; check(S.money >= purse && !S.stake, 'poorer after a bout'); check(S.end === 'dead' ? dies : S.fights.length === k + 1, 'the count of fights');
     if (S.end === 'sword' && L.mayRefuse(S)) { early.push(S.fights.length); if (way === 3 || rnd() < 0.2) { refusals++; L.refuse(S); check(!S.end && !S.given && L.games(S), 'refused, and no way on'); } } else if (S.end === 'sword') { check(L.games(S).last, 'not the last games'); L.refuse(S); check(S.end === 'sword', 'gave back the last sword'); }
   }
+  { const r = L.rival(S), f = S.fights.filter((x) => x.foe === S.rival); check(S.fights[0].foe === S.rival, 'the first was not the man of the same day'); check(f.length <= 3, 'met him a fourth time'); if (f.length === 3) thrice++; if (!r.alive) f.at(-1).his === 'P' ? slew++ : lost++; }
   if (guard >= 60) bad.push(`${i}: never ends`); out[S.end]++; n.push(S.fights.length); money.push(S.money); left.push(S.wounds.length); pay[L.payer(S)] = (pay[L.payer(S)] ?? 0) + 1; if (S.money < 0) bad.push(`${i}: money ${S.money}`); if (!S.epitaph) bad.push(`${i}: no stone`);
 }
 const mid = (l) => { l = [...l].sort((a, b) => a - b); return `${l[0]}/${l[l.length >> 1]}/${l.at(-1)}`; };
 console.log(`${N} lives: ${JSON.stringify(out)}; fights least/middle/most ${mid(n)}; money ${mid(money)}; sword before the last games ${early.length} (fights ${early.length ? mid(early) : '-'}), refused ${refusals}; held back by the doctor ${stays} (twice in a life ${twice}), lived through the murder ${murders}; met again ${((100 * rematch) / bouts).toFixed(0)}%, with a promise ${((100 * promises) / bouts).toFixed(0)}%; strength at the start ${mid(strong)}`);
-console.log('skill of the other man by number of fights', Object.entries(skills).map(([k, l]) => `${k}: ${(l.reduce((a, b) => a + b) / l.length).toFixed(2)}`).join('  ')); console.log('events', ev, 'stones by', pay);
+console.log(`the man of the same day: met three times in ${thrice} lives, killed by you in ${slew}, died elsewhere in ${lost}`); console.log('skill of the other man by number of fights', Object.entries(skills).map(([k, l]) => `${k}: ${(l.reduce((a, b) => a + b) / l.length).toFixed(2)}`).join('  ')); console.log('events', ev, 'stones by', pay);
 console.log(bad.length ? `FAILED ${bad.length}: ${bad.slice(0, 8).join('\n')}` : 'ok'); process.exit(bad.length ? 1 : 0);
