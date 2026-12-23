@@ -125,6 +125,7 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
     q.worked = clamp(q.worked + dt * (0.0035 + 0.006 * tired + 0.002 * clamp(v))); if (q.marks) { q.wait = (q.wait ?? 0) - dt; if (q.wait < 0) { q.wait = 0.5; q.marks.sweat(clamp(q.worked * 1.15)); q.marks.dust(q.dirt[0], q.dirt[1]); for (const i of [0, 1]) if (!q.down) q.dirt[i] *= 0.997; } q.marks.update(dt * feel.slow); }
   }
   function sigh(q, tired, inwards) {
+    if (q.silent) return; // the dead do not breathe: src/ending/voices.js says so
     const mine = q === me, c = camera?.position, d = mine ? 0 : c ? Math.hypot(c.x - q.m.x, c.z - q.m.z) : other(q) ? Math.hypot(q.m.x - other(q).m.x, q.m.z - other(q).m.z) : 9; if (!mine && d > FAR && tired < 0.6) return; const g = (inwards ? 0.55 : 1) * (mine ? 0.55 + 1.7 * tired : 0.15 + 1.25 * tired * tired) * (q.hurtT < 6 ? 1.2 : 1), r = (0.88 + 0.36 * tired) * (inwards ? 1.16 : 1) * q.voice;
     play('breath', mouth(q), g, mine && closed(q) ? r * HELMET.rate : r, 0, mine && closed(q) ? HELMET.dull : 0); }
   feel.clear = () => { for (const q of men) { q.marks?.clear(); q.worked = 0; q.dirt[0] = q.dirt[1] = 0; q.down = false; q.hurtT = 9; } for (const a in kick) kick[a] = speed[a] = 0; feel.shake = feel.dim = pulse = stop = lull = claps = 0; feel.slow = 1; feel.excite = 0.3; fighting = true; for (const k in said) said[k] = -99; };

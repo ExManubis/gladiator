@@ -168,7 +168,7 @@ function render(t, dt = 0) {
 }
 // The eye adapts to what it looks at, see exposure.js.
 let exposure = 0;
-function adapt(dt) { stand(); exposure = eye(dt, exposure); renderer.toneMappingExposure = exposure; }
+function adapt(dt) { stand(); exposure = eye(dt > 1 ? dt : dt * (start.ctx.ending?.part('eyes')?.adapt ?? 1), exposure); renderer.toneMappingExposure = exposure; }
 let last = 0, clock = 0, wrong = 0; // the clock stands still while the page is hidden
 const pace = pacer(params.has('fps') ? +params.get('fps') || 0 : 60); // ?fps=0: no limit
 function frame(t) {

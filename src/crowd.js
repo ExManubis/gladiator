@@ -161,7 +161,7 @@ export async function addCrowd(ctx) {
       const c = cells[n], d = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z), close = d - c.r; if (close > reach + (c.front ? more : 0) && !(c.stands && close < STANDING)) continue; ball.center.set(c.x, c.y, c.z); ball.radius = c.r + 0.6 + Math.min(d, 30) * 0.05; // the camera is one frame ahead of this
        const seen = frustum.intersectsSphere(ball), shades = cast && close < SHADOW; if (!seen && !shades) continue;
       for (let i = c.from; i < c.to; i++) {
-        const k = o4(i), e = Math.hypot(A[k] - eye.x, A[k + 1] + 0.8 - eye.y, A[k + 2] - eye.z), o = out[i], stand = A[k + 13] & FLAG.stand; if (e > reach + (A[k + 13] & FLAG.front ? more : 0) && !(stand && e < STANDING)) continue;
+        const k = o4(i); if (!A[k + 5]) continue; const e = Math.hypot(A[k] - eye.x, A[k + 1] + 0.8 - eye.y, A[k + 2] - eye.z), o = out[i], stand = A[k + 13] & FLAG.stand; if (e > reach + (A[k + 13] & FLAG.front ? more : 0) && !(stand && e < STANDING)) continue;
         if (shades && e < SHADOW && e > TOUCH) { if (sets.cast[o]) put(sets.cast[o], i, t, 0); else if (sets.cast[o] === undefined) make(o, 'cast').then(() => was.cast.set(1e4, 0, 0)); } if (!seen) continue;
         // which level: with some play at the border, and a short dissolve when it changes before the visitor's eyes
         const edge = A[k + 13] & FLAG.front && more > 0 ? NEAR + (reach + more - NEAR) * (more / ARENA_REACH) : NEAR; let m = null; if (e < edge + HOLD) { m = sets.mid[o]; if (m === undefined) make(o, 'mid').then(() => { was.t = -9; snap = true; }); }
@@ -196,7 +196,9 @@ export async function addCrowd(ctx) {
     return hit < 0 ? null : { distance: best, part: part[who[hit]] };
   });
 
-  ctx.crowd = { react, count: N, people, cells, counts: count, pose, get level() { return level; }, get visible() { return group.visible; }, show(on) { group.visible = on; was.t = -9; was.cast.set(1e4, 0, 0); if (!on) { for (const m of sets.cast) if (m) m.visible = false; ctx.redrawNear?.(); ctx.sound?.excitement(0); } }, setup: performance.now() - t0 };
+  // somebody else stands in for person i (src/ending/box.js): he is neither drawn nor shaded until he comes back
+  const hidden = new Map(), hide = (i, on) => { const k = o4(i); if (on === hidden.has(i)) return; if (on) { hidden.set(i, [A[k + 5], A[k + 13]]); A[k + 5] = 0; A[k + 13] |= FLAG.stand; } else { [A[k + 5], A[k + 13]] = hidden.get(i); hidden.delete(i); } ib.addUpdateRange(k, 16); ib.needsUpdate = true; was.t = -9; }, looks = (i) => [A[o4(i) + 12], dye[i], A[o4(i) + 10], A[o4(i) + 11], people[i].like, people[i].grime, people[i].cut]; // looks: as put() writes them
+  ctx.crowd = { react, hide, looks, count: N, people, cells, counts: count, pose, rows: A, poseNode, clock /* for src/ending/house.js */, get level() { return level; }, get visible() { return group.visible; }, show(on) { group.visible = on; was.t = -9; was.cast.set(1e4, 0, 0); if (!on) { for (const m of sets.cast) if (m) m.visible = false; ctx.redrawNear?.(); ctx.sound?.excitement(0); } }, setup: performance.now() - t0 };
   void farMesh; void said;
 }
 

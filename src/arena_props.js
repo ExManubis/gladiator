@@ -1,11 +1,11 @@
-// Things of the games: rake, trumpet, palms, water organ, scenery on its lift, trap leaves. One mesh, one material, one draw call:
+// Things of the games: rake, trumpet, water organ, scenery on its lift, trap leaves. One mesh, one material, one draw call:
 // each corner has the number of the thing it belongs to, and each thing has its own place (3 rows of rotation and shift).
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraViewMatrix, color, faceDirection, float, fract, int, min, mix, mx_noise_float, normalLocal, positionGeometry, positionWorld, reflectVector, pmremTexture, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { softLight, evidence, GRADE } from './materials.js';
 
-export const THING = { rake: 0, tuba: 1, palm: 2, palm2: 3, palm3: 4, scene: 5, leafA: 6, leafB: 7, organ: 8, tree: 9 }, THINGS = 10;
-const OAK = [0.36, 0.22, 0.12], DARK = [0.2, 0.12, 0.07], BRONZE = [0.72, 0.45, 0.2], IRON = [0.16, 0.15, 0.14], GREEN = [0.16, 0.23, 0.055];
+export const THING = { rake: 0, tuba: 1, scene: 2, leafA: 3, leafB: 4, organ: 5, tree: 6 }, THINGS = 7;
+const OAK = [0.36, 0.22, 0.12], DARK = [0.2, 0.12, 0.07], BRONZE = [0.72, 0.45, 0.2], IRON = [0.16, 0.15, 0.14];
 const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 class Kit {
   constructor() { this.p = []; this.n = []; this.c = []; this.s = []; this.slot = 0; this.look(OAK, 0.75, 0, 1); }
@@ -28,10 +28,6 @@ function rake(k) { // wooden rake; +z along the handle, grip at 0
 }
 function tuba(k) { // straight bronze trumpet, 1.31 m; mouth at 0
   k.slot = THING.tuba; k.look(BRONZE, 0.3, 0.92, 0); const n = 22; k.tube([...Array(n + 1).keys()].map((i) => [0, 0, 0.012 + (i / n) * 1.298]), [...Array(n + 1).keys()].map((i) => { const t = i / n; return 0.0068 + 0.006 * t + 0.05 * Math.max(0, (t - 0.78) / 0.22) ** 2.2; }), 14); k.tube([[0, 0, 0], [0, 0, 0.006], [0, 0, 0.03]], [0.014, 0.013, 0.007], 12); for (const z of [0.44, 0.87]) k.tube([[0, 0, z - 0.012], [0, 0, z - 0.008], [0, 0, z + 0.008], [0, 0, z + 0.012]], [0.0115, 0.0155, 0.0155, 0.0115], 12);
-}
-function palm(k, slot, s) { // date palm branch, stripped at the grip
-  k.slot = slot; k.look([0.34, 0.33, 0.12], 0.75, 0, 0); const at = (t) => [0.09 * s * t * t, 0.03 * t - 0.12 * t * t, -0.12 + 0.98 * t]; k.tube([0, 0.15, 0.35, 0.55, 0.75, 0.9, 1].map(at), [0.008, 0.0085, 0.007, 0.0055, 0.004, 0.003, 0.001], 6);
-  for (let i = 0; i < 30; i++) for (const q of [-1, 1]) { const t = 0.24 + (i / 30) * 0.76, a = at(t), l = 0.27 * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * (1 - t) + 0.12)) * (0.85 + 0.3 * hash(i * 2 + q + s)) + 0.05, w = 0.009, dir = [q * 0.72, 0.12 + 0.2 * hash(i + q * 9), 0.72], tip = [a[0] + dir[0] * l, a[1] + dir[1] * l - 0.1 * l, a[2] + dir[2] * l], m = [a[0] + dir[0] * l * 0.45, a[1] + dir[1] * l * 0.5, a[2] + dir[2] * l * 0.45], n = [-q * 0.25, 0.95, 0.1], v = 0.75 + 0.5 * hash(i * 3 + q); k.look(GREEN, 0.55, 0, 0); const o = [-dir[2] * w * q, 0.004, dir[0] * w * q]; k.tri(a, [m[0] + o[0], m[1] + o[1], m[2] + o[2]], tip, n, n, n, v); k.tri(a, tip, [m[0] - o[0], m[1] - o[1], m[2] - o[2]], n, n, n, v * 0.86); }
 }
 // Water organ after the Zliten mosaic and the Nennig mosaic: six-sided base, pump at each side, a rank of pipes that grow shorter, held by a slanting bar. Sizes are guesses.
 function organ(k) {
@@ -57,7 +53,7 @@ function leaf(k, slot, s, h) { // half of a trap; hinge at x = 0
 }
 
 export function makeProps(ctx, half) {
-  const k = new Kit(); rake(k); tuba(k); palm(k, THING.palm, 1); palm(k, THING.palm2, -1); palm(k, THING.palm3, 0.6); organ(k); scenery(k); leaf(k, THING.leafA, 1, half); leaf(k, THING.leafB, -1, half);
+  const k = new Kit(); rake(k); tuba(k); organ(k); scenery(k); leaf(k, THING.leafA, 1, half); leaf(k, THING.leafB, -1, half);
   const rows = [...Array(THINGS * 3)].map(() => new THREE.Vector4()), table = uniformArray(rows, 'vec4'), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }); m.name = 'arena props'; const kind = attribute('kind', 'vec4'), tint = attribute('tint', 'vec4'), vN = varying(vec3(0, 1, 0), 'apN'), vP = varying(vec3(0), 'apP');
   m.positionNode = Fn(() => { const s = int(kind.z.add(0.5)).mul(3), a = table.element(s).toVar(), b = table.element(s.add(1)).toVar(), c = table.element(s.add(2)).toVar(), p = vec4(positionGeometry, 1), n = attribute('normal', 'vec3'); const w = vec3(a.xyz.dot(n), b.xyz.dot(n), c.xyz.dot(n)); normalLocal.assign(w); vN.assign(w); vP.assign(positionGeometry); return vec3(a.dot(p), b.dot(p), c.dot(p)); })();
   const wood = ctx.load ? texture(ctx.load('timber.jpg', true), vP.xz.add(vec2(vP.y.mul(0.7), vP.y)).mul(vec2(3.1, 0.8))).rgb.dot(vec3(0.4)).mul(1.7).add(0.35) : float(1), N = vN.normalize().mul(faceDirection), noise = mx_noise_float(vP.mul(23)).mul(0.16).add(1), grain = tint.w, rough = kind.x.add(mx_noise_float(vP.mul(41)).mul(0.07)), metal = kind.y;
