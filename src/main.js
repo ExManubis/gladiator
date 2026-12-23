@@ -14,7 +14,8 @@ import { makeEye } from './exposure.js';
 import { CENTRE, point, locate, radius, ARENA } from './plan.js';
 import { D, BOX_Y, LEVEL } from './seating.js';
 import { PARTS, PART, GRADE_NAME, L1, FACADE, HYPO, ARENA_Y } from './spec.js';
-import { loadPicture, freePictures, prefetch, progress, sendWith, sent } from './assets.js';
+import { tidy } from './tidy.js';
+import { loadPicture, prefetch, progress, sendWith, sent } from './assets.js';
 import { beLean, dropShapes, sender } from './lean.js';
 import * as guard from './touch/guard.js';
 import { addTouch, fingers, touch } from './touch/index.js';
@@ -68,7 +69,7 @@ async function start() {
     try { if (params.get('break') === fn) throw new Error('left out for a test'); await (await import(path))[fn](ctx); } catch (e) { console.error(`${label}:`, e); missing.push(NAMES[fn] ?? label.toLowerCase()); }
   }
   await say('Waiting for the last pictures', 0.68); await Promise.race([Promise.all(Object.values(pictures).map((t) => t.ready)), rest(60000)]);
-  go(0); await warm(ctx); start.freed = tidy(); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
+  go(0); await warm(ctx); start.freed = tidy(renderer, scene, ctx.arena?.actors); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
   dropShapes(renderer, stone); await say('Ready', 1); await menus(ctx); state.ready = true; document.body.classList.add('ready');
   if (missing.length) tell(`This could not be loaded and is missing: ${missing.join(', ')}.`, 12);
   addTouch(ctx, { keys, on: () => mode === 'walk', turn: (x, y) => { yaw -= x; pitch = Math.max(-1.5, Math.min(1.5, pitch - y)); } });
@@ -92,12 +93,6 @@ async function warm(ctx) {
   if (!still || params.has('tour')) { for (const [i, p] of [6, 7, 3, 2].entries()) { await say('Drawing the first picture', 0.93 + i * 0.015); go(p); for (let n = 0; n < 2; n++) { render(0); await rest(120); } } go(0); } // people of every dress throw a shadow once
   const answered = await done(renderer, params.has('least') ? 900 : 90); if (!answered) fallBack('no answer from the graphics card');
   if (offscreen) return; for (let i = 0; i < 2 && !state.failed; i++) { await new Promise((r) => requestAnimationFrame(r)); adapt(9); if (await visible(renderer, (to) => { target = to; try { render(0); } finally { target = offscreen; } })) return; await done(renderer, 20); } if (state.webgpu) fallBack('the first pictures are black');
-}
-// Copies in ordinary memory that the graphics card now has too.
-function tidy() {
-  const known = renderer._attributes, seen = new Set(); let n = 0; if (!known?.has) return 0;
-  scene.traverse((o) => { const g = o.geometry; if (!g) return; for (const a of [g.index, ...Object.values(g.attributes)]) { if (!a || seen.has(a) || !a.isBufferAttribute || a.isInstancedBufferAttribute || a.usage !== THREE.StaticDrawUsage || a.array.byteLength < 2e5 || !known.has(a)) continue; seen.add(a); n += a.array.byteLength; a.array = new a.array.constructor(0); } });
-  return n + freePictures((t) => renderer._textures?.get(t)?.initialized === true);
 }
 
 // ---- places
