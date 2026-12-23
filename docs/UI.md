@@ -1,7 +1,16 @@
 # The presentation: menus, loading, the display of the fight
 
-Idea: **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
+Idea of the other screens: **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
 When a bout ends, a letter is painted beside the names as the ancients wrote it: V (vicit), M (missus), P (periit). A draw has no letter there: the brush writes STANTES MISSI once for both (known from later inscriptions), ST in a row of results; 'S' is a value in the code only. It is the only red the interface has, the only brush, and the only thing that is written before your eyes.
+
+## Title and choice: "Below the sand"
+These two screens have a look of their own, and where they differ from the rules below, this part holds.
+- Place: the middle passage under the arena, just before the bout. Cold daylight stands in the dust behind, a fire burns in front. The man is always between the two: rim cold, front warm, the shade side left black.
+- Air (src/ui/air.js): banks of haze, shafts, dust, sparks, a fire basket. A shot in src/ui/stage.js says `air: { haze, shafts, motes, fire }`; lamps are separate. It is made once for each shot and kept.
+- Letters (src/ui/bronze.js): the name of the game and the four names are cast bronze letters with pins, as on Roman buildings, drawn stroke by stroke in this file. In the name the small O stands inside the letter before it and U is V, as on stones; the page says "Colosseum" to a screen reader. `plate()` makes the panel: hammered bronze, a plaited band, beads.
+- Type (src/ui/voices.js): Forum for a man's name, Barlow Condensed for everything else, commands in capitals.
+- What is chosen lies on a strip of bronze that the fire lights. One accent: the colour of the fire.
+- Pictures of heads and arms are rendered out of the game: tools/ui/portraits.js and portraits.py. The four ratings are our own estimates and say so.
 
 ## Rules
 - Type: Ysabeau only. Weight `--big` (330) for one large word a screen: `.huge` 18.4rem for the title and "Paused", `.head` 8.6rem elsewhere, its baseline at `--head` (26rem). The rest 5.2 (the first command, `.main`), 3.4, 2.8, 2.4rem, keys 2.3rem (15px at 1280 x 720): nothing smaller. Sentence case.

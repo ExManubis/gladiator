@@ -1,6 +1,8 @@
 // The title, the nine places, the pause of the walk with its switches, how sure we are of all this, and the credits. Look: docs/UI.md, CSS block "title". No three.js here.
 // api (from main.js): places [names], enter(i or nothing) into the walk, go(i) to a place, resume() the walk, title() back to the title, toggle(id), on(id).
 import { $, el, button, open, clear, first, top, scene, shown, sound, prefs, game, keys as legend } from './kit.js';
+import { titleName } from './bronze.js';
+import './voices.js';
 import { PARTS, PART, GRADE_NAME } from '../spec.js';
 
 // What one sees at each place, in the order of PLACES in main.js. Words and doubts: WORDS.md 2, corrected by the historian. Change nothing here without a source.
@@ -37,9 +39,9 @@ function keep(api) {
 export function makeTitle(api) {
   const intro = $('intro'), item = (text, run, lookAt, props = {}) => button(text, run, { ...props, data: { look: lookAt } });
   const fight = item('Fight in the arena', null, 'man', { id: 'fight', hidden: true }), enter = item('Walk the building', () => walk(() => api.enter()), 'way', { id: 'enter' }); // play.js shows #fight and listens to it
-  const career = item('Career', () => game()?.career?.open?.(), 'man', { id: 'career', hidden: true }), school = item('The school', () => { const s = game()?.school; if (s?.open) s.open(); else s?.start?.(prefs().kind ?? 'murmillo'); }, 'eyes', { id: 'school', hidden: true }); // there as soon as somebody has put career or school on ctx
-  const list = el('nav', { className: 'menu-list', 'aria-label': 'Main menu' }, career, fight, school, enter, item('Go to a place', () => placesScreen(api), 'way'), item('Settings', settings, 'eyes'), item('How we know', () => knowScreen(api), 'way'));
-  intro.replaceChildren(el('h1', { className: 'huge', textContent: 'Colosseum' }), el('p', { className: 'line', textContent: 'Rome, about AD 95' }), list); keep(api);
+  const career = item('Career', () => game()?.career?.open?.(), 'man', { id: 'career', hidden: true }), school = item('The school', () => { const s = game()?.school; if (s?.open) s.open(); else s?.start?.(prefs().kind ?? 'murmillo'); }, 'man', { id: 'school', hidden: true }); // there as soon as somebody has put career or school on ctx
+  const list = el('nav', { className: 'menu-list', 'aria-label': 'Main menu' }, career, fight, school, enter, item('Go to a place', () => placesScreen(api), 'man'), item('Settings', settings, 'man'), item('How we know', () => knowScreen(api), 'man'));
+  intro.replaceChildren(titleName(), el('p', { className: 'line', textContent: 'Rome, about AD 95' }), list); keep(api);
   const mark = () => { const c = game(), there = (b, on) => { if (b.hidden === !!on) b.hidden = !on; }; there(career, c?.career?.open); there(school, c?.school?.open ?? c?.school?.start); const best = [career, fight, enter].find((b) => !b.hidden); for (const b of [career, fight, enter]) { b.classList.toggle('main', b === best); if (b === best) b.dataset.first = ''; else delete b.dataset.first; } }; // the first command is the large one
   list.addEventListener('focusin', (e) => { if (top() === intro && e.target.dataset.look) look('title', { look: e.target.dataset.look }); });
   // main.js and play.js show and hide the title and the fight: whenever it appears, the first choice has the mark and the camera comes back.
@@ -121,7 +123,7 @@ const MORE = { // name: [the line in the list, the first words of the page, what
   'Credits and licences': ['Whose work this game stands on, and on what terms.', 'This game stands on work that others have shared.', null],
 };
 const CREDITS = [['Movement', 'ACCAD at The Ohio State University. Carnegie Mellon University.'], ['Bodies', 'Digital Reality Lab, MakeHuman, Meta.'], ['Stone, sand, sky', 'Poly Haven.'], ['Sound', 'Recordists of Freesound. Versilian Studios.'], ['Letters', 'Ysabeau by Christian Thalmann.'], ['Programs', 'three.js. three-mesh-bvh by Garrett Johnson.']];
-const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau']]; // tools/pack.js puts them into credits.txt
+const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau'], ['vendor/Forum-LICENSE.txt', 'Forum'], ['vendor/Barlow-LICENSE.txt', 'Barlow Condensed']]; // tools/pack.js puts them into credits.txt
 const facts = (l) => el('dl', {}, l.map(([n, t]) => el('div', {}, el('dt', { textContent: n }), el('dd', { textContent: t }))));
 // The full texts, read from the files themselves: a link could not open a new window where the game is shown.
 async function terms(into) {
