@@ -1,7 +1,7 @@
 // From the first moment to the title: one picture out of the dark, the word, true facts one at a time, and a thin line that fills. Also the short wait before a bout.
 // Runs by itself when the page has a #loading, so the page can load this file before the heavy main.js. Building the world blocks the page for seconds at a time:
 // everything that moves here is opacity or transform and planned ahead, so that it goes on meanwhile.
-import { el, $, calm, applyPrefs } from './kit.js';
+import { el, $, calm, applyPrefs, top } from './kit.js';
 import { ready } from './fonts.js';
 
 // Number, theme, words. After WORDS.md 12, corrected by the historian: only what is attested or reconstructed, and what is doubted says so. Change nothing here without a source.
@@ -59,10 +59,12 @@ export function show() {
   ready.then(() => { if (box !== mine || mine.hidden || mine.matches('.out,.failed')) return; mine.classList.add('set'); tell(calm() ? 400 : 2600); }); // no word before its letters are there
   return box;
 }
+// The line at the right says so when nothing has come for 12 s. Counted in beats, not in time: while the world is built the page hears nothing. The next piece that comes writes over it (main.js).
+let beats = 0, heard = ''; function listen() { const s = $('size'), m = s?.textContent.match(/^(\d+) of (\d+) MB loaded$/); if (!m || +m[1] >= +m[2] || s.textContent !== heard) { heard = s?.textContent ?? ''; beats = 0; return; } if (++beats === 30) s.textContent = navigator.onLine === false ? `${m[1]} of ${m[2]} MB, no connection` : `${m[1]} of ${m[2]} MB, waiting for the connection`; }
 function tell(from) { // plans the facts about 25 s ahead, one animation each
   const row = order(), soft = !calm(), end = []; let n = 0, next = performance.now() + from;
   const plan = () => {
-    const now = performance.now(); while (end.length && now > end[0].at + 1500) { told(end[0].n); end.shift(); } for (const p of [...facts.children]) if (now > p.till) p.remove(); if (next < now) next = now;
+    listen(); const now = performance.now(); while (end.length && now > end[0].at + 1500) { told(end[0].n); end.shift(); } for (const p of [...facts.children]) if (now > p.till) p.remove(); if (next < now) next = now;
     while (next < now + 25000) {
       const [id, , words] = row[n++ % row.length], p = el('p', { textContent: words, 'aria-hidden': 'true' }), D = next - now + EACH, at = (ms) => (next - now + ms) / D; facts.append(p); p.from = next; p.till = next + EACH + 200; end.push({ at: next, n: id });
       p.animate(soft ? [{ opacity: 0, offset: 0 }, { opacity: 0, offset: at(0) }, { opacity: 1, offset: at(600) }, { opacity: 1, offset: at(EACH - 600) }, { opacity: 0, offset: 1 }] : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: at(0) }, { opacity: 1, offset: at(0) }, { opacity: 1, offset: 1 }], { duration: D }); next += EACH;
@@ -72,17 +74,19 @@ function tell(from) { // plans the facts about 25 s ahead, one animation each
 }
 const quiet = () => { clearInterval(clock); watch?.disconnect(); watch = null; };
 
+// The word of the title fades in under ours, and on a slow machine it comes late. Ours stays until that one has been painted, or until the player has gone on.
+async function same() { const intro = $('intro'), h = intro?.querySelector('h1'), end = performance.now() + 8000, frame = () => Promise.race([new Promise((r) => requestAnimationFrame(r)), wait(500)]), here = () => h && top() === intro && performance.now() < end; while (here() && +getComputedStyle(h).opacity < 1) await frame(); for (let i = 0; i < 3 && here(); i++) await frame(); }
 // The title is under it already: the line and the facts go first, the picture gives way to the live one, the word stays where it is until the end.
 export async function done() {
   const a = box && !box.hidden ? box : null, b = wall; wall = null; if (!a && !b) return; if (a) quiet();
-  if (!still()) { a?.classList.add('out'); b?.classList.add('out'); await wait(a ? 1150 : 450); }
+  if (!still()) { a?.classList.add('out'); b?.classList.add('out'); const until = performance.now() + (a ? 1150 : 450); if (a) while (performance.now() < until && top() === $('intro')) await wait(50); else await wait(450); if (a) await same(); }
   if (a) { a.hidden = true; facts.replaceChildren(); } b?.remove();
 }
 
-export function fail(message = '') {
-  show(); quiet(); facts.replaceChildren(); box.className = 'lit set failed'; const step = $('step'), size = $('size'); step.textContent = 'This browser could not start the 3D view.'; size.textContent = message ? `The browser says: ${message}` : ''; // tools look for "could not start"
+export function fail(message = '', net = false) { // net: the files did not come, nothing is wrong with the browser
+  show(); quiet(); facts.replaceChildren(); box.className = 'lit set failed'; const step = $('step'), size = $('size'); step.textContent = net ? 'The game could not be loaded.' : 'This browser could not start the 3D view.'; size.textContent = message ? `The browser says: ${message}` : ''; // tools look for "could not start"
   const again = el('button', { type: 'button', className: 'go', textContent: 'Load again', on: { click: () => location.reload() } });
-  box.querySelector('.progress').replaceWith(el('div', { className: 'trouble', role: 'alert' }, step, el('p', { textContent: 'Close other tabs that use a lot of graphics and load the page again. If that does not help, turn on hardware acceleration in the settings of the browser, or try the newest Chrome, Edge or Safari on a computer.' }), again, size)); again.focus({ preventScroll: true });
+  box.querySelector('.progress').replaceWith(el('div', { className: 'trouble', role: 'alert' }, step, el('p', { textContent: net ? 'A part of it did not arrive. Look at your connection and load the page again.' : 'Close other tabs that use a lot of graphics and load the page again. If that does not help, turn on hardware acceleration in the settings of the browser, or try the newest Chrome, Edge or Safari on a computer.' }), again, size)); again.focus({ preventScroll: true });
 }
 
 // The short wait before a bout: his name, and one thing worth knowing. Resolves once it is on screen, so: await during(kind, foe); heavy work; done().
@@ -93,4 +97,5 @@ export async function during(kind, foe) {
   await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), wait(200)]); if (!still()) await wait(400);
 }
 
+addEventListener('error', (e) => { if (e.target?.tagName === 'SCRIPT' && box && !box.hidden) fail('', true); }, true); // main.js or a file it needs did not come
 if ($('loading') && !$('loading').hidden) show();

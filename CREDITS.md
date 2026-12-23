@@ -1,10 +1,15 @@
 # Credits
 
+## Programs
+
 - three.js, MIT, https://github.com/mrdoob/three.js
 - three-mesh-bvh, MIT, https://github.com/gkjohnson/three-mesh-bvh
+- vendor/addons/GTAONode.js and BloomNode.js: three.js examples, MIT, see vendor/three.LICENSE
 
-Sky: Kloofendal 43d Clear (Pure Sky), by Greg Zaal, Poly Haven, CC0. Processed by tools/sky.py into assets/sky.bin and assets/sky.jpg.
-vendor/addons/GTAONode.js and BloomNode.js: three.js examples, MIT, see vendor/three.LICENSE.
+## Sky
+
+- Kloofendal 43d Clear (Pure Sky), by Greg Zaal, Poly Haven, CC0. Processed by tools/sky.py into assets/sky.bin and assets/sky.jpg
+
 ## Surface textures
 
 Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public domain), https://polyhaven.com/license
@@ -22,6 +27,10 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
 - white_plaster_02, https://polyhaven.com/a/white_plaster_02
 - white_stucco_02, https://polyhaven.com/a/white_stucco_02
 - wood_planks, https://polyhaven.com/a/wood_planks
+- `assets/podium.jpg`, `verde.jpg`, `giallo.jpg`, `cipollino.jpg`, `porphyry.jpg`, `island.jpg`: calculated by `tools/marbles.py`, no outside material
+
+## Statues, city and people
+
 - Statue bodies: MakeHuman base mesh, default rig, weights and shape targets, CC0, https://github.com/makehumancommunity/makehuman (posed, draped and carved by `tools/statues`)
 - Statue heads: "Marble Bust 01", Poly Haven, CC0, https://polyhaven.com/a/marble_bust_01 (reshaped, new hair and beards)
 - Statue drapery, hair, attributes and paint, and the linen textures: made for this project by `tools/statues`
@@ -31,6 +40,9 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
 - People, further targets and rig data: MPFB2 assets, CC0, https://github.com/makehumancommunity/mpfb2 (changed)
 - People, photographed skins, eyes, lashes, brows, teeth and hair pictures: MakeHuman, by Data Collection AB, Joel Palmius and Jonas Hauquier, CC0; two hairstyles from the pack hair01 by culturalibre and RehmanPolanski, CC0. Taken from the npm package ara3d-data 1.4.0, https://www.npmjs.com/package/ara3d-data (changed). Its motion capture is not used
 - People, clothes, armour and movement: made for this project
+
+## Sound
+
 - Sounds, all CC0, cut, layered and mixed for this project. Each recording with its number and title is in docs/SOUND.md:
   - 292 clips from Freesound (https://freesound.org) by way of FSD50K (https://huggingface.co/datasets/Fhrozen/FSD50k), CC0, by: 000600, 14FPanskaSilovsky_Petr, _stubb, _vk, Abyssmal,
     Adam_N, adcbicycle, Aeonemi, aerror, akennedybrewer, AlineAudio, altfuture, andrebola, ani_music, Anthousai, AslakHostaker, Avantdebris, BeeProductive, benjaminharveydesign, Bidone,
@@ -46,7 +58,7 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
   - VSCO 2 Community Edition by Versilian Studios, CC0, https://github.com/sgossner/VSCO-2-CE (trumpet, horn, old trombone, chain)
   - For the way in, 34 more Freesound clips by way of FSD50K, CC0 (table in docs/SOUND.md, "The way in"); makers not named above: 29chaza, Artmasterrich, askeseverin, chewiesmissus, eardeer, mickyman5000, MTJohnson, Necrosensual, nickyg11p, otherthings, PapercutterJohn, Ryding, sturmankin, TheWah, tiptoe84, Unstoppable0, vacuumfan7072
 
-- `assets/podium.jpg`, `verde.jpg`, `giallo.jpg`, `cipollino.jpg`, `porphyry.jpg`, `island.jpg`: calculated by `tools/marbles.py`, no outside material.
+## Movement
 
 Recorded human movement in `assets/hero/moves.bin`, built by `tools/hero/moves.py`. The takes it uses lie unchanged in `tools/hero/recordings`, for building it again:
 

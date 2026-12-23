@@ -8,6 +8,8 @@ const blade = (c) => { const w = 1 + c * 17; return `M86 -27C72 ${F(-31 - w)} 42
 const points = (c, tilt) => { const w = 4 + c * 7, a = (tilt * Math.PI) / 180, x = Math.cos(a), y = Math.sin(a), at = (m, p, q) => `${F(m * (p * x - q * y))} ${F(p * y + q * x)}`; return [1, -1].map((m) => `M${at(m, 14, 0)}L${at(m, 63, -w)}L${at(m, 56, 0)}L${at(m, 63, w)}Z`).join(''); };
 // line: a name of BLOWS in kinds.js; charge 0..1. { blade: path, way: path or '', turn: for transform, cut }; null for a blow without a sign (shove, net)
 export function sign(line, charge = 0.35) { if (line === 'cut') line = 'cutR'; if (line in TURN) return { blade: blade(charge), way: WAY, turn: TURN[line], cut: true }; if (line in TILT) return { blade: points(charge, TILT[line]), way: '', turn: '', cut: false }; return null; }
+// What became of it. Solid: it went in. A thick empty ring: it was stopped, and the blade springs back. Both: it met the man, and his metal held.
+export const CUT = 'M84 -25C56 -25 28 -13 0 -4.5C-30 4 -62 9 -92 6C-62 16 -28 14.5 2 6C30 -2 60 -14 84 -25Z', STAB = 'M0 -21L6.5 -6.5L21 0L6.5 6.5L0 21L-6.5 6.5L-21 0L-6.5 -6.5Z'; // through the middle and out on the far side; into the middle
 // The same as a finished picture for a page: <svg class="sign-art">. Its size comes from the style sheet; the attributes only set what the sheet leaves open.
 export function signPicture(line, charge = 0.35) {
   const S = (tag, a, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; }, s = sign(line, charge); if (!s) return null;

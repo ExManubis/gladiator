@@ -1,7 +1,7 @@
 import * as kit from './ui/kit.js'; // first: its keys must be heard before those of the walk and of the fight
 import './ui/fonts.js';
 import * as loading from './ui/loading.js';
-import { makeTitle, walkMenu } from './ui/title.js';
+import { makeTitle, walkMenu, walkHint } from './ui/title.js';
 import * as THREE from 'three/webgpu';
 import { build, LAMPS } from './building.js';
 import { geometry, pieces, collision } from './mesh.js';
@@ -54,7 +54,7 @@ async function start() {
   const stone = [], add = async (b, parent) => { for (const [k, g] of Object.entries(b.groups)) { if (k.startsWith('solid:')) continue; for (const q of pieces(geometry(g))) { const m = new THREE.Mesh(q, mats[k]); m.name = k; m.castShadow = !['numeral', 'water', 'earth', 'flame'].includes(k); m.receiveShadow = true; m.matrixAutoUpdate = false; parent.add(m); stone.push(m); } await rest(); } };
   await add(world.main, scene); awning = new THREE.Group(); await add(world.awning, awning); scene.add(awning);
   const ctx = { THREE, scene, camera, renderer, mats, load, world, bytes, light, evidence, awningOn, awning, params, LAMPS, updates: [], picks: [], toggles: {} }; start.ctx = ctx;
-  ctx.setCap = (v) => { pace.most = v; }; // most pictures a second, 0 for no limit
+  ctx.setCap = (v) => { if (!params.has('fps')) pace.most = v; }; // most pictures a second, 0 for no limit; the address (?fps=) goes before the settings
   ctx.setFov = (v) => { const w = v - 6; ctx.fov = w; if (ctx.view) return; /* in a fight view.js sets it */ camera.fov = w; camera.updateProjectionMatrix(); }; // the one setting for both, degrees from top to bottom; buildings bend at the edges sooner than men do, so the walk is a little narrower
   await say('Checking where you can walk', 0.27);
   const c = collision(world.main); bvh = c.bvh; bvhPart = c.part; player = new Player(bvh); world.main = null; // the plain lists are large and no longer needed
@@ -119,7 +119,7 @@ const title = () => { mode = 'menu'; document.body.classList.remove('walking', '
 const api = { places: PLACES.map(([n]) => n), enter: (i) => { if (i !== undefined) go(i); enter(); }, resume: () => enter(), go, title, toggle: (id) => toggle(id), on: (id) => $(id).getAttribute('aria-pressed') === 'true' }; // for src/ui/title.js
 // The buttons fade while you walk and come back when the free pointer moves or a key switches something.
 let quiet = 0; const stir = () => { document.body.classList.remove('quiet'); clearTimeout(quiet); quiet = setTimeout(() => mode === 'walk' && document.body.classList.add('quiet'), 2500); };
-let hinted = false; const hint = () => { if (hinted) return; hinted = true; const h = $('hint'); h.hidden = false; setTimeout(() => { if (mode === 'walk' && !document.pointerLockElement) h.textContent = 'W A S D to walk, hold the mouse button and drag to look, Esc for the menu'; }, 700); h.textContent = 'W A S D to walk, mouse to look, Esc for the menu'; setTimeout(() => h.classList.add('gone'), 7000); };
+let hinted = false; const hint = () => { if (hinted) return; hinted = true; const h = $('hint'); h.hidden = false; setTimeout(() => { if (mode === 'walk' && !document.pointerLockElement) h.replaceChildren(...walkHint(false)); }, 700); h.replaceChildren(...walkHint(true)); setTimeout(() => h.classList.add('gone'), 9000); };
 addEventListener('ui-start', () => { if (mode === 'walk') pause(); }); // Start on the gamepad, from kit.js
 document.addEventListener('visibilitychange', () => { keys.clear(); if (document.hidden && mode === 'walk') pause(); });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'walk') pause(); });
@@ -150,7 +150,8 @@ function move(dt) {
 function aim() {
   ray.origin.copy(camera.position); camera.getWorldDirection(ray.direction); const w = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 160), box = $('info'); let h = w && { distance: w.distance, part: bvhPart[w.faceIndex] };
   for (const p of start.ctx.picks) h = p(ray, h ? h.distance : 160) ?? h;
-  if (!h) { if (!box.hidden) box.hidden = true; return; } const [name, g, note] = PARTS[h.part]; if (box.hidden) box.hidden = false; box.dataset.grade = g; $('name').textContent = name; $('grade').textContent = GRADE_NAME[g]; $('note').textContent = note;
+  const part = h?.part ?? -1; if (part !== aim.next) { aim.next = part; aim.seen = 0; } if (part === aim.on || ++aim.seen < 2) return; aim.on = part; // looked at twice in a row, so that the words do not flicker while the head turns
+  if (part < 0) { box.hidden = true; return; } const [name, g, note] = PARTS[part]; if (box.hidden) box.hidden = false; else if (!kit.calm()) for (const e of box.children) e.animate([{ opacity: 0.15 }, { opacity: 1 }], 260); box.dataset.grade = g; $('name').textContent = name; $('grade').textContent = GRADE_NAME[g]; $('note').textContent = note;
 }
 const LAMP = 0.8; // brightness of the real lights at the nearest flames; the rest of the lamplight is in the baked grid
 const nearest = Array.from({ length: 8 }, () => ({ d: Infinity, p: null }));
