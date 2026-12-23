@@ -69,7 +69,9 @@ class Referee {
     const saw = this.bout.saw?.m; m.wary = 0.2; face(m, mx, mz); m.watch(say ? say.x : saw ? saw.x : mx, 1.3, say ? say.z : saw ? saw.z : mz); if (say) face(m, say.x, say.z); pose(m, say ? 'point' : near < 2.1 || (saw && !this.n) ? 'signal' : 'watch');
   }
   // to a place, eyes on a man
-  go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5; if (d > 3.2) { m.walks = true; face(m, x, z); const k = clamp(1.1 - Math.abs(wrap(m.wantYaw - m.yaw))); m.wantX = Math.sin(m.yaw) * top * k; m.wantZ = Math.cos(m.yaw) * top * k; pose(m, 'staffwalk'); } else { m.walks = false; step(m, x, z, top); face(m, at.x, at.z); pose(m, d < 1.2 || look === 'stepIn' ? look : 'watch', 0.65); }
+  go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5;
+    const far = look !== 'stepIn' && d > (m.walks ? 0.8 : 1.6); if (!far) top = Math.min(top, look === 'stepIn' ? 1.7 : 1.15); else m.accel = 5; // S  a longer way he walks, turned to where he goes; steps to the side are short and slow, or his head runs ahead of his feet
+    if (far) { m.walks = true; face(m, x, z); const k = clamp(1.1 - Math.abs(wrap(m.wantYaw - m.yaw))); m.wantX = Math.sin(m.yaw) * top * k; m.wantZ = Math.cos(m.yaw) * top * k; pose(m, 'staffwalk'); } else { m.walks = false; step(m, x, z, top); face(m, at.x, at.z); pose(m, d < 1.2 || look === 'stepIn' ? look : 'watch', 0.65); }
     if (this.n || !/bar|stepIn|holdBack|holdArm|resume/.test(look)) for (const { man: f } of this.bout.fighters) { const dx = m.x - f.x, dz = m.z - f.z, l = Math.hypot(dx, dz) || 0.01, v = (1.45 - l) * 5, out = (m.wantX * dx + m.wantZ * dz) / l; if (!f.shown || l > 1.45 || out > v) continue; const s = dx * m.wantZ - dz * m.wantX > 0 ? 1 : -1; m.wantX += (dx / l) * (v - out) - (dz / l) * s * 0.7; m.wantZ += (dz / l) * (v - out) + (dx / l) * s * 0.7; } // round a man, not through him
     m.watch(at.x, 1.4, at.z); }
 }

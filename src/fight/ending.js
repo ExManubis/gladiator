@@ -16,7 +16,7 @@ const FREE = { lap: 40, stand: 12, still: 9, walk: 14, gate: 1.4, press: 0.4, mo
 const SLOW = { hurt: 0.55, spent: 0.8, lap: 1.35 };         // S  share of his pace: a wounded man, a beaten one, a winner with his palm
 const CARDS = { first: -4, win: 0.4, most: 6 };             // S  points with the house for a man in his first fight; for each fight won; the most of it
 const CROWN = 88;                                           // S  favour from which a wreath comes with the palm: rare
-const FALLS = ['takeblow', 'collapse', 'collapse2', 'collapse3'];
+const FALLS = ['collapse', 'collapse2', 'collapse3'];
 
 class Ending {
   // ---- what the others may ask
@@ -106,6 +106,7 @@ class Ending {
   refused(dt) {
     const i = this.loser, j = this.winner, f = this.fighters[j], A = f.man, s = this.s, mine = this.you(j); if (s < AFTER.turn && !this.stage) { this.kneel(dt); this.waits(dt, 2.4); this.officials(99); return; }
     const B = this.body(i, dt); halt(B); if (this.stage !== 'dead') { face(B, A.x, A.z); B.watch(A.x, 0.4, A.z); } this.refs.forEach((r) => r.go(...clearOf(this, ...this.beside(B, r.n ? 2.6 : 2.1, r)), B, 'watch', 1.6)); if (this.cue('still', AFTER.turn)) { this.to('refusal'); if (B.modeR) B.release(0); B.finger = false; B.nod = 14; this.settle(B, B.names?.kneelBare ? 'kneelBare' : 'kneel'); }
+    if (/^all\/offer/.test(B.now?.name ?? B.act?.clip?.name ?? '')) B.look = null; // the throat is offered: the wish to look at the other man had drawn the chin down over it
     if (!this.stage && this.cue('offer', AFTER.offer)) { this.to('offer'); B.nod = act(B, 'offer', ['all/offer'], null, 0.4, true) ? 0 : 26; } if (!this.stage && B.names?.offer && s > AFTER.offer + (B.M.clips['all/offer']?.time ?? 1) && this.cue('hold', AFTER.offer)) act(B, 'offerHold', ['all/offerHold'], null, 0.4, true);
     if (this.stage === 'order' && !this.you(j) && this.opts?.promise && this.s - this.since > 1.2) return this.spare(); // they had given each other their hand: src/career
     if (this.stage === '') { this.waits(dt, 1.9); if (s < AFTER.order) return; this.stage = 'order'; this.since = this.s; this.pressed = true; /* a button that is still down from before is no order */ this.fighters[i].gaveUp = false; /* or no blade would meet him */ if (!mine) A.guard(0.5); this.to('order'); return this.tell('order', j, this.text(j, 'Strike once, or stand still and lower your sword.', 'The referee steps aside.')); }
@@ -153,6 +154,7 @@ class Ending {
   after(dt) {
     const men = this.fighters.map((f) => f.man), i = this.loser, killed = !!this.killed; if (killed) { this.lies(); if (this.t > this.died + DEAD.palm && this.staff.mode === 'come') this.staff.mode = 'go'; }
     men.forEach((m, k) => { if (!m.shown) return; if (k === i && !this.draw) { if (killed) this.body(k, dt), halt(m); else this.goes(dt, m, k); } else this.wins(dt, m, k); }); this.lead(dt, men); this.ends();
+    if (this.player !== null && men[this.player].modeL === 1) men[this.player].lean.fill(0, 21, 27); // he carries his board as the clip has it. What the guard of a fight adds to that drew it off his forearm
     if (!this.gone && (men.every((m, k) => !m.shown || (k === i && killed)) && (!killed || this.bier?.state === 'gone') || this.s > 170)) { this.gone = true; this.last(); this.tell('gone', null, null, { result: this.result }); }
   }
   // is it time for the last picture?

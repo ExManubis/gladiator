@@ -10,6 +10,7 @@ const GIVE = { near: 0.95, reach: 1.25, still: 0.5, arm: 0.35, meet: 0.95, next:
 const POLE = 1.16, LOW = 0.08, HIGH = 0.72, SIDE = 0.68; // S  metres: from the middle of the bier to each bearer; its bed on the sand and carried; how far beside the dead man it is set down
 const BED = { high: 0.765, low: 0.13 };               // S  metres: the same with the real clips of the bearers (staff/lift), whose hands are there
 const TIME = { down: 0.9, load: 1.9, back: 1, lift: 1.1 }; // S  seconds
+const SIDE2 = 0.66;                                   // S  metres from hips to hips: he stands beside the man he lifts, not in him (BESIDE in tools/hero/moves_end.py, where his hands are laid on him)
 export const has = (m, clip) => !!m.M?.clips?.[clip];
 // The pose with this name if the clip is there; or else the one there is today. Straight: from the knee he is on, without getting up in between
 // S  Nobody stands between the player and the box while he looks there: such a place moves round him to the nearer side
@@ -75,11 +76,11 @@ export class Attendants {
     const m = this.porter, B = this.bout; if (this.help === 'come') { pose(m, 'stand', 0.4); this.beside(m, B.loser === null ? B.fighters[1].man : B.fighters[B.loser].man, B.loser === null ? 5 : 2.8, 12.5); return; }
     if (B.draw) { pose(m, 'stand', 0.4); return this.w.home(m, 1); } const j = m.job, o = j?.man;
     if (j?.stage === 'help' && !B.out[B.loser].walks) { // he comes to his left side, round him and not over him
-      j.t += dt; m.friend = o; o.friend = m; pose(m, 'walk', 0.4); const l = o.yaw + Math.PI / 2, a = turn(o, m.x, m.z), d = wrap(l - a), n = Math.abs(d) > 0.5 ? a + Math.sign(d) * 0.55 : l, r = Math.abs(d) > 0.5 ? 0.95 : 0.52, x = o.x + Math.sin(n) * r, z = o.z + Math.cos(n) * r, q = Math.hypot(x - m.x, z - m.z); if (gap(m, o) > 1.7) { m.walks = true; walk(this.w, m, x, z, 1.7, 0.05); } else { m.walks = false; step(m, x, z, 1.5, 3.2); m.accel = 6; if (r < 0.9 && q < 0.5) { m.wantYaw = o.yaw; pose(m, 'hold', 0.4); } else face(m, o.x, o.z); } return;
+      j.t += dt; m.friend = o; o.friend = m; pose(m, 'walk', 0.4); const l = o.yaw + Math.PI / 2, a = turn(o, m.x, m.z), d = wrap(l - a), n = Math.abs(d) > 0.5 ? a + Math.sign(d) * 0.55 : l, r = Math.abs(d) > 0.5 ? 1.0 : SIDE2, x = o.x + Math.sin(n) * r, z = o.z + Math.cos(n) * r, q = Math.hypot(x - m.x, z - m.z); if (gap(m, o) > 1.7) { m.walks = true; walk(this.w, m, x, z, 1.7, 0.05); } else { m.walks = false; step(m, x, z, 1.5, 3.2); m.accel = 6; if (r < 0.9 && q < 0.5) { m.wantYaw = o.yaw; if (q < 0.12) this.holds = true; if (!has(m, 'staff/helpUp')) pose(m, 'hold', 0.4); else if (B.out[B.loser].up !== undefined) { pose(m, 'helpUp', 0.3); } else pose(m, 'helpLow', 0.4); } else face(m, o.x, o.z); } return;
     } this.own.carry.call(this.w, dt);
   }
   lifts(o) { this.help = 'help'; this.porter.job = { pair: this.bout.pair, man: o, stage: 'help', t: 0 }; } // from now on he goes to him
-  get beside2() { const j = this.porter.job; return j?.stage === 'help' && gap(this.porter, j.man) < 0.75; }
+  get beside2() { const j = this.porter.job; return j?.stage === 'help' && gap(this.porter, j.man) < 0.75 && (this.holds || !has(this.porter, 'staff/helpUp')); }
   stands(o) { const j = this.porter.job; if (j?.man !== o || j.stage !== 'help' || this.bout.pair.wounded) return; j.stage = 'shield'; j.t = 0; this.porter.friend = o.friend = null; } // he can walk alone
   free() { this.help = 'free'; } // refused: he is needed at the bier
   spared() { if (this.help === 'free') this.help = 'come'; const b = this.bout.bier; if (b.state !== 'wait') { b.state = 'wait'; for (const m of b.men) m.fetch = m.friend = null; } }
