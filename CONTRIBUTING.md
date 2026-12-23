@@ -8,7 +8,7 @@ Main always works. Everybody merges their own small changes; nobody waits for on
     git fetch origin && git merge origin/main        before you push, and at least every hour or two
     git push -u origin HEAD
 
-Then open a pull request. When `check` is green, merge it yourself (squash) and start the next branch from main. If `check` is red on main after your merge, repairing it goes before anything else.
+Then open a pull request against main and run `tools/land.sh <number>`: it waits for `check` and merges when it is green. Never merge a red one or push to main directly. Start the next branch from main. If `check` is red on main after your merge, repairing it goes before anything else.
 
 - **Small and often.** A first useful step within an hour or two beats a finished part next day. Unfinished things may go in when they are switched off (an address flag or a constant).
 - **Only your own part.** Files with one owner are in the table. In a file of another part keep to a few lines and name them in the pull request; talk to its owner before more.
