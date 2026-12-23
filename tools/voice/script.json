@@ -175,105 +175,60 @@
    "often": false,
    "note": "the emperor refuses; his man speaks for him"
   },
-  "train.greet": {
-   "who": "trainer",
-   "often": false,
-   "note": "the player comes to the lesson"
-  },
   "train.ready": {
    "who": "trainer",
    "often": false,
-   "note": "take your stance"
-  },
-  "train.thrust": {
-   "who": "trainer",
-   "often": true,
-   "note": "lesson: the thrust"
+   "note": "the school: Ready?"
   },
   "train.cut": {
    "who": "trainer",
-   "often": true,
-   "note": "lesson: the cut"
+   "often": false,
+   "note": "the school: Now cut. From the right, then from the left."
   },
   "train.high": {
    "who": "trainer",
-   "often": true,
-   "note": "aim high, over the shield"
+   "often": false,
+   "note": "the school: High. There is his face."
   },
   "train.low": {
    "who": "trainer",
-   "often": true,
-   "note": "aim low, under the shield"
+   "often": false,
+   "note": "the school: Low. There are his legs."
   },
   "train.shield": {
    "who": "trainer",
-   "often": true,
-   "note": "cover yourself"
-  },
-  "train.step": {
-   "who": "trainer",
-   "often": true,
-   "note": "go forward"
+   "often": false,
+   "note": "the school: He will strike. Shield up, and wait for it."
   },
   "train.back": {
    "who": "trainer",
-   "often": true,
-   "note": "go back"
+   "often": false,
+   "note": "the school: Strike, and be gone. Spring back."
   },
   "train.again": {
    "who": "trainer",
    "often": true,
-   "note": "do it once more"
+   "note": "the school: Again."
   },
   "train.good": {
    "who": "trainer",
    "often": true,
-   "note": "praise"
-  },
-  "train.bad": {
-   "who": "trainer",
-   "often": true,
-   "note": "correction"
-  },
-  "train.wait": {
-   "who": "trainer",
-   "often": false,
-   "note": "hold still"
-  },
-  "train.breathe": {
-   "who": "trainer",
-   "often": false,
-   "note": "recover breath"
+   "note": "the school: Good."
   },
   "train.feint": {
    "who": "trainer",
    "often": false,
-   "note": "lesson: the feint"
+   "note": "the school: Show him a blow, and keep it. He will jump at nothing."
   },
   "train.net": {
    "who": "trainer",
    "often": false,
-   "note": "lesson: the net; \"to\" says for whom"
-  },
-  "train.post": {
-   "who": "trainer",
-   "often": false,
-   "note": "work at the post"
-  },
-  "train.end": {
-   "who": "trainer",
-   "often": false,
-   "note": "the lesson is over"
-  },
-  "train.oath": {
-   "who": "trainer",
-   "often": false,
-   "note": "the oath of the school; the trainer says it before, the man answers"
+   "note": "the school: Swing it, and throw it over his head when he comes."
   },
   "gate.go": {
    "who": "attendant",
    "often": false,
-   "note": "at the gate, before he goes out"
+   "note": "one word, at the open gate"
   },
   "gate.luck": {
    "who": "attendant",
@@ -304,14 +259,405 @@
    "who": "herald",
    "often": true,
    "note": "piece: wins, genitive"
+  },
+  "train.done": {
+   "who": "trainer",
+   "often": true,
+   "note": "the school: Enough. Rest."
+  },
+  "train.wrong": {
+   "who": "trainer",
+   "often": true,
+   "note": "the school: No."
+  },
+  "train.hit": {
+   "who": "trainer",
+   "often": true,
+   "note": "the school: Hit!"
+  },
+  "train.washit": {
+   "who": "trainer",
+   "often": true,
+   "note": "the school: That one you would feel."
+  },
+  "train.apart": {
+   "who": "trainer",
+   "often": true,
+   "note": "the school: Apart!"
+  },
+  "train.begin": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Begin!"
+  },
+  "train.won": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You may live a while in the arena."
+  },
+  "train.lost": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Better here than there. Again tomorrow."
+  },
+  "train.look": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: This is the post. It does not hit back. Look at it."
+  },
+  "train.look.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.walk": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Go to it. Stop when your weapon can reach it."
+  },
+  "train.walk.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.strike": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Strike. The point goes where your eyes are."
+  },
+  "train.strike.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.cut.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.high.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.low.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.heavy": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Hold your arm back. Now let it go, with all your weight."
+  },
+  "train.heavy.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.back.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.back.remark": {
+   "who": "trainer",
+   "often": false,
+   "note": "short correction"
+  },
+  "train.shield.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.follow": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Now high, now low. Your shield goes where you look."
+  },
+  "train.follow.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.parry": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Do not hide. Raise it only when his blow is on its way."
+  },
+  "train.parry.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.parry.remark": {
+   "who": "trainer",
+   "often": false,
+   "note": "short correction"
+  },
+  "train.ward": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You have no shield. Ward him off with the shaft, left shoulder to him."
+  },
+  "train.ward.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.void": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Better still, be gone before it comes."
+  },
+  "train.void.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.answer": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: When his blow is spent he is open. That is your moment."
+  },
+  "train.answer.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.breath": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You are blown. A man without breath cannot defend himself. Stand off and breathe."
+  },
+  "train.breath.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.behind": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You are a wall with a sword. Strike from behind it."
+  },
+  "train.behind.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.shove": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: He hides. Throw your weight against him."
+  },
+  "train.shove.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.around": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: His shield is small. Go over the rim."
+  },
+  "train.around.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.spar": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Enough of the post. Wooden weapons, three touches. Show me."
+  },
+  "train.round": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Your blade is bent. Bring it round the edge of his shield."
+  },
+  "train.round.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.feint.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.feint.remark": {
+   "who": "trainer",
+   "often": false,
+   "note": "short correction"
+  },
+  "train.hook": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Hook the rim. Pull, and he stands uncovered."
+  },
+  "train.hook.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.press": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You do not wait. Forward, and again, and again."
+  },
+  "train.press.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.inside": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: He is long, you are short. Get past the points and stay there."
+  },
+  "train.inside.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.aside": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: He throws. Step to the side, not back."
+  },
+  "train.aside.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.tear": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: It will have you one day. Do not stand there. Tear it off."
+  },
+  "train.tear.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.stay": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Now you are inside. Finish it before you are out of breath."
+  },
+  "train.stay.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.far": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You have no shield and no helmet. Keep him at the end of your trident."
+  },
+  "train.far.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.far.remark": {
+   "who": "trainer",
+   "often": false,
+   "note": "short correction"
+  },
+  "train.net.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.haul": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: You will miss. Often. Throw it away, and draw it home by the cord."
+  },
+  "train.haul.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "train.caught": {
+   "who": "trainer",
+   "often": false,
+   "note": "the school: Now both. The net, then the points, before he is free."
+  },
+  "train.caught.hint": {
+   "who": "trainer",
+   "often": false,
+   "note": "help when he does not manage it"
+  },
+  "gate.wait": {
+   "who": "attendant",
+   "often": false,
+   "note": "he holds the player back before the gate"
+  },
+  "gate.helmet": {
+   "who": "attendant",
+   "often": false,
+   "note": "the man who ties the helmet, close to the ear"
+  },
+  "career.sword": {
+   "who": "herald",
+   "often": false,
+   "note": "the wooden sword is given"
+  },
+  "career.oath": {
+   "who": "me",
+   "often": false,
+   "note": "the player swears"
+  },
+  "career.eve": {
+   "who": "guest",
+   "often": false,
+   "note": "one voice at the public dinner before the show"
+  },
+  "career.trainer": {
+   "who": "trainer",
+   "often": false,
+   "note": "a word at the post"
+  },
+  "career.doctor": {
+   "who": "doctor",
+   "often": false,
+   "note": "the physician (medicus) after a wound"
+  },
+  "career.died": {
+   "who": "comrade",
+   "often": false,
+   "note": "a comrade at the grave: whole line without a name"
+  },
+  "career.died.before": {
+   "who": "comrade",
+   "often": false,
+   "note": "piece: before the name"
+  },
+  "career.died.after": {
+   "who": "comrade",
+   "often": false,
+   "note": "piece: after the fights"
+  },
+  "career.died.name": {
+   "who": "comrade",
+   "often": false,
+   "note": "piece: name, nominative, in the voice of the comrade"
+  },
+  "career.died.fights": {
+   "who": "comrade",
+   "often": false,
+   "note": "piece: fights including the last one, genitive"
   }
  },
  "assembly": {
-  "present": "herald.pair + [herald.side.first + name + kind + fights + wins] + [herald.side.second + name + kind + fights + wins]. If fights is 0, say only \"tīrō\" and leave wins out. Counts are those before today's fight.",
-  "result": "name + herald.won, herald.mercy or herald.sword line with \"joins\": \"name\".",
+  "present": "herald.pair + [herald.side.first + name + kind + fights + wins] + [herald.side.second + name + kind + fights + wins]. If fights is 0, say only \"tīrō\" and leave wins out. No wins yet: leave wins out too. Counts are those before today's fight.",
+  "result": "name + herald.won, herald.mercy or herald.sword line with \"joins\": \"name\". Never a name that stands in the field \"not\" of that line.",
   "pauses": "about 0.12 s between pieces of one man, 0.5 s before herald.side.second, 0.05 s before a result.",
   "text": "Speak \"say\" where it is given, otherwise \"la\". Subtitles: join \"la\" of the pieces with commas and close with a full stop; no comma after herald.side or before a result.",
-  "example": "Pār gladiātōrum! Hinc Murrānus, murmillō, pugnārum trium, victōriārum duārum. Illinc Pugnāx, Thraex, tīrō. ... Murrānus vīcit!"
+  "example": "Hīc situs est Pugnāx, pugnārum trium. Sit tibi terra levis.",
+  "died": "career.died.before + career.died.name + career.died.fights + career.died.after; without a name: career.died. Pauses 0.05 s before the name, 0.12 s before the fights, 0.5 s before the end."
  },
  "fields": {
   "number": "sg: spoken to one man, pl: to several; missing: fits both",
@@ -321,7 +667,14 @@
   "when": "only in this case",
   "n": "number",
   "doubt": "sound not certain",
-  "M": "[M] in src: from memory, not checked in a text"
+  "M": "[M] in src: from memory, not checked in a text",
+  "text": "the exact English line of the game that this Latin stands for (opts.text)",
+  "who": "speaker for the subtitles, where the cue does not tell",
+  "voice": "who records it",
+  "voices": "recorded by each of these; the game gives a man one of them and keeps to it",
+  "kinds": "only for a man of these types: a scutum is a large shield, a parma a small one",
+  "not": "never after these names",
+  "solo": "one man in the house, not many"
  },
  "lines": [
   {
@@ -365,11 +718,11 @@
    "cue": "ref.ready",
    "voice": "referee",
    "register": "formal",
-   "la": "Lēx est: ad digitum.",
-   "en": "The rule: until the finger.",
+   "la": "Lēx est: ad digitum concurrere.",
+   "en": "The rule: fight until the finger goes up.",
    "tone": "grave, slow, as a rule he has said a hundred times",
    "grade": "R",
-   "src": "composed from Martial, Spect. 29.5 \"lex erat, ad digitum ... concurrere\""
+   "src": "composed from Martial, Spect. 29.5 \"lex erat, ad digitum posita concurrere parma\""
   },
   {
    "id": "ref.begin.1",
@@ -589,8 +942,8 @@
    "cue": "ref.resume",
    "voice": "referee",
    "register": "formal",
-   "la": "Redīte!",
-   "en": "Back to it!",
+   "la": "Redīte ad pugnam!",
+   "en": "Back to the fight!",
    "tone": "loud, brisk",
    "grade": "R",
    "src": "composed; no ancient text gives a referee's words",
@@ -841,8 +1194,8 @@
    "cue": "ref.foul",
    "voice": "referee",
    "register": "formal",
-   "la": "Retinē manum!",
-   "en": "Hold your hand!",
+   "la": "Abstinē manum!",
+   "en": "Keep your hand off!",
    "tone": "loud, grips his arm",
    "grade": "R",
    "src": "composed; no ancient text gives a referee's words",
@@ -864,8 +1217,8 @@
    "cue": "ref.foul",
    "voice": "referee",
    "register": "formal",
-   "la": "Digitum sustulit! Retinē manum!",
-   "en": "He has raised his finger! Hold your hand!",
+   "la": "Digitum sustulit! Abstinē manum!",
+   "en": "He has raised his finger! Keep your hand off!",
    "tone": "very loud, urgent",
    "grade": "R",
    "src": "composed; the raised finger is in Martial, Spect. 29.5",
@@ -895,7 +1248,12 @@
    "grade": "R",
    "src": "composed; no ancient text gives a referee's words",
    "number": "sg",
-   "needs": "shield"
+   "needs": "shield",
+   "kinds": [
+    "murmillo",
+    "secutor",
+    "provocator"
+   ]
   },
   {
    "id": "ref.gear.3",
@@ -922,6 +1280,23 @@
    "src": "composed; no ancient text gives a referee's words",
    "number": "sg",
    "to": "other"
+  },
+  {
+   "id": "ref.gear.5",
+   "cue": "ref.gear",
+   "voice": "referee",
+   "register": "formal",
+   "la": "Parmam tolle.",
+   "en": "Pick up your shield.",
+   "tone": "calm, points at it",
+   "grade": "R",
+   "src": "composed; parma, the small shield, beside parmularius, Suetonius, Dom. 10.1",
+   "number": "sg",
+   "needs": "shield",
+   "kinds": [
+    "thraex",
+    "hoplomachus"
+   ]
   },
   {
    "id": "ref.hold.1",
@@ -1056,19 +1431,6 @@
    "src": "composed; no ancient text gives a referee's words",
    "number": "sg",
    "to": "winner"
-  },
-  {
-   "id": "ref.strike.4",
-   "cue": "ref.strike",
-   "voice": "referee",
-   "register": "formal",
-   "la": "Ferrum recipe.",
-   "en": "Take the steel.",
-   "tone": "quiet, grave",
-   "grade": "R",
-   "src": "composed from Cicero, Tusc. 2.41 \"ferrum recipere iussus\"",
-   "number": "sg",
-   "to": "loser"
   },
   {
    "id": "ref.strike.5",
@@ -1241,7 +1603,7 @@
    "en": "Let him go free!",
    "tone": "pleading, many voices",
    "grade": "R",
-   "src": "composed with the idiom missum facere; composed; missio is what crowds asked for (Martial, Spect. 29.3), the shout itself is not recorded",
+   "src": "composed with the idiom missum facere; missio is what crowds asked for (Martial, Spect. 29.3), the shout itself is not recorded",
    "number": "sg"
   },
   {
@@ -1394,8 +1756,8 @@
    "la": "Quārē tam timidē?",
    "en": "Why so timid?",
    "tone": "mocking, sing-song",
-   "grade": "A",
-   "src": "Seneca, Ep. 7.5, at the midday killings, about AD 64; shortened"
+   "grade": "R",
+   "src": "shortened from Seneca, Ep. 7.5, at the midday killings, about AD 64"
   },
   {
    "id": "crowd.jeer.3",
@@ -1463,8 +1825,9 @@
    "en": "He wants to take him alive!",
    "tone": "a wit; laughter after it",
    "grade": "A",
-   "src": "Quintilian 6.3.61, joke on a murmillo who chased a net-man",
-   "when": "he chases a retiarius and does not strike"
+   "src": "Quintilian 6.3.61, joke of the wit Pedo on a murmillo who chased a net-man; so one voice, not the house",
+   "when": "retiarius runs",
+   "solo": true
   },
   {
    "id": "crowd.praise.1",
@@ -1718,7 +2081,12 @@
    "en": "Am I to take that for an opponent?",
    "tone": "contempt, half to himself, inside the helmet",
    "grade": "A",
-   "src": "Seneca, Prov. 3.4, Fortune speaking as a gladiator"
+   "src": "Seneca, Prov. 3.4, Fortune speaking as a gladiator",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.taunt.2",
@@ -1730,7 +2098,12 @@
    "tone": "low, mocking",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.taunt.3",
@@ -1742,7 +2115,12 @@
    "tone": "loud, short of breath",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.taunt.4",
@@ -1754,30 +2132,45 @@
    "tone": "low, waiting",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.taunt.5",
    "cue": "foe.taunt",
    "voice": "gladiator",
    "register": "everyday",
-   "la": "Etiam stās?",
+   "la": "Adhūc stās?",
    "en": "Still standing?",
    "tone": "surprised respect, breathless",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.hurt.1",
    "cue": "foe.hurt",
    "voice": "gladiator",
    "register": "everyday",
-   "la": "Hercule!",
-   "en": "By Hercules!",
+   "la": "Ei mihi!",
+   "en": "Ah, no!",
    "tone": "through the teeth",
-   "grade": "W",
-   "src": "Petronius 43, oath of men of all ranks"
+   "grade": "R",
+   "src": "composed; ei mihi is the usual cry of pain in verse and comedy [M]",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.hurt.2",
@@ -1788,18 +2181,28 @@
    "en": "It is nothing.",
    "tone": "pressed, denies the pain",
    "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.hurt.3",
    "cue": "foe.hurt",
    "voice": "gladiator",
    "register": "everyday",
-   "la": "Habeō.",
+   "la": "Ictus sum.",
    "en": "I'm hit.",
    "tone": "low, surprised",
    "grade": "R",
-   "src": "composed from habet \"he is hit\""
+   "src": "composed; ordinary Latin, only the third person habet is attested",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.hurt.4",
@@ -1811,7 +2214,12 @@
    "tone": "hoarse, defiant",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.yield.1",
@@ -1823,7 +2231,13 @@
    "tone": "spent, low",
    "grade": "W",
    "src": "Vergil, Aen. 12.936",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3",
+    "me"
+   ]
   },
   {
    "id": "foe.yield.2",
@@ -1833,8 +2247,14 @@
    "la": "Satis.",
    "en": "Enough.",
    "tone": "breath only",
-   "grade": "W",
-   "src": "Plautus, Miles 1406 \"satis sum verberatus\""
+   "grade": "R",
+   "src": "composed from Plautus, Miles 1406 \"satis sum verberatus\"",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3",
+    "me"
+   ]
   },
   {
    "id": "foe.yield.3",
@@ -1846,18 +2266,13 @@
    "tone": "broken by breath",
    "grade": "R",
    "src": "composed from Vergil, Aen. 12.936",
-   "number": "sg"
-  },
-  {
-   "id": "foe.yield.4",
-   "cue": "foe.yield",
-   "voice": "gladiator",
-   "register": "everyday",
-   "la": "Meruī, nec dēprecor.",
-   "en": "I earned it, and I do not beg.",
-   "tone": "proud, quiet; for a brave man",
-   "grade": "W",
-   "src": "Vergil, Aen. 12.931 \"equidem merui nec deprecor\""
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3",
+    "me"
+   ]
   },
   {
    "id": "foe.thanks.1",
@@ -1868,7 +2283,12 @@
    "en": "I am grateful.",
    "tone": "low, to the winner",
    "grade": "W",
-   "src": "Plautus, Capt. 373"
+   "src": "Plautus, Capt. 373",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.thanks.2",
@@ -1879,7 +2299,12 @@
    "en": "I thank you, lord.",
    "tone": "towards the box, hoarse",
    "grade": "R",
-   "src": "composed; dominus of Domitian, Suetonius, Dom. 13"
+   "src": "composed; dominus of Domitian, Suetonius, Dom. 13",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "foe.thanks.3",
@@ -1891,7 +2316,12 @@
    "tone": "man to man, tired",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "voices": [
+    "gladiator",
+    "gladiator2",
+    "gladiator3"
+   ]
   },
   {
    "id": "herald.open.1",
@@ -1997,18 +2427,6 @@
    "number": "pl"
   },
   {
-   "id": "herald.quiet.2",
-   "cue": "herald.quiet",
-   "voice": "herald",
-   "register": "formal",
-   "la": "Silēte et tacēte!",
-   "en": "Hush, be silent!",
-   "tone": "loud, solemn",
-   "grade": "W",
-   "src": "Plautus, Poen. 3 \"sileteque et tacete\"",
-   "number": "pl"
-  },
-  {
    "id": "herald.quiet.3",
    "cue": "herald.quiet",
    "voice": "herald",
@@ -2030,7 +2448,10 @@
    "tone": "full voice, triumphant",
    "grade": "A",
    "src": "the word (v) in the Pompeian lists; speaking it is reconstructed",
-   "joins": "name"
+   "joins": "name",
+   "not": [
+    "Amicus"
+   ]
   },
   {
    "id": "herald.won.2",
@@ -2053,7 +2474,10 @@
    "tone": "full voice, clear",
    "grade": "A",
    "src": "the word (m) in the Pompeian lists; speaking it is reconstructed",
-   "joins": "name"
+   "joins": "name",
+   "not": [
+    "Amicus"
+   ]
   },
   {
    "id": "herald.mercy.2",
@@ -2065,7 +2489,10 @@
    "tone": "full voice",
    "grade": "R",
    "src": "composed from missus in the lists",
-   "joins": "name"
+   "joins": "name",
+   "not": [
+    "Amicus"
+   ]
   },
   {
    "id": "herald.mercy.3",
@@ -2110,7 +2537,11 @@
    "tone": "full voice, slow, moved",
    "grade": "R",
    "src": "composed from Horace, Epist. 1.1.2 \"donatum iam rude\" [M]",
-   "joins": "name"
+   "joins": "name",
+   "not": [
+    "Amicus",
+    "Donatus"
+   ]
   },
   {
    "id": "herald.sword.2",
@@ -2137,6 +2568,21 @@
    "when": "draw"
   },
   {
+   "id": "herald.sword.4",
+   "cue": "herald.sword",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Rudem accipit!",
+   "en": "He receives the wooden sword!",
+   "tone": "full voice, slow, moved",
+   "grade": "R",
+   "src": "composed; rudis, Martial, Spect. 29.9",
+   "joins": "name",
+   "not": [
+    "Amicus"
+   ]
+  },
+  {
    "id": "editor.refuse.1",
    "cue": "editor.refuse",
    "voice": "editor",
@@ -2148,42 +2594,6 @@
    "src": "Suetonius, Dom. 13.2, opening for official letters"
   },
   {
-   "id": "train.greet.1",
-   "cue": "train.greet",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Salvē, tīrō.",
-   "en": "Hello, beginner.",
-   "tone": "dry, not unfriendly",
-   "grade": "R",
-   "src": "composed; tiro for a beginner before AD 79",
-   "number": "sg"
-  },
-  {
-   "id": "train.greet.2",
-   "cue": "train.greet",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Have. Quid agis?",
-   "en": "Hello. How are you?",
-   "tone": "rough, everyday",
-   "grade": "W",
-   "src": "have: Martial 5.51; quid agis: Plautus, Miles 170",
-   "number": "sg"
-  },
-  {
-   "id": "train.greet.3",
-   "cue": "train.greet",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Venī hūc.",
-   "en": "Come here.",
-   "tone": "short, waves him over",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
    "id": "train.ready.1",
    "cue": "train.ready",
    "voice": "trainer",
@@ -2193,300 +2603,93 @@
    "tone": "brisk",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "text": "Ready?"
   },
   {
-   "id": "train.ready.2",
-   "cue": "train.ready",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Stā in gradū!",
-   "en": "Take your stance!",
-   "tone": "order, sharp",
-   "grade": "R",
-   "src": "composed; gradus of a fighter's stance [M]",
-   "number": "sg"
-  },
-  {
-   "id": "train.ready.3",
-   "cue": "train.ready",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Arma sūme.",
-   "en": "Take your arms.",
-   "tone": "calm",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.thrust.1",
-   "cue": "train.thrust",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Pūnctim!",
-   "en": "With the point!",
-   "tone": "short, in time with the blow",
-   "grade": "R",
-   "src": "composed; Vegetius 1.12 \"non caesim sed punctim ferire\""
-  },
-  {
-   "id": "train.thrust.2",
-   "cue": "train.thrust",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Pūnctim, nōn caesim!",
-   "en": "The point, not the edge!",
-   "tone": "drilled, two beats",
-   "grade": "R",
-   "src": "composed; Vegetius 1.12 \"non caesim sed punctim ferire\""
-  },
-  {
-   "id": "train.thrust.3",
-   "cue": "train.thrust",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Pete!",
-   "en": "Thrust!",
-   "tone": "sharp, in time",
-   "grade": "R",
-   "src": "composed; petere, petitio of a thrust, Cicero, Cat. 1.15",
-   "number": "sg"
-  },
-  {
-   "id": "train.thrust.4",
-   "cue": "train.thrust",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Pūnctim ferī!",
-   "en": "Strike with the point!",
-   "tone": "loud",
-   "grade": "R",
-   "src": "composed; Vegetius 1.12 \"non caesim sed punctim ferire\"",
-   "number": "sg"
-  },
-  {
-   "id": "train.cut.1",
+   "id": "train.cut.4",
    "cue": "train.cut",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Caesim!",
-   "en": "With the edge!",
-   "tone": "short, in time with the blow",
+   "la": "Nunc caesim. Ā dextrā, deinde ā sinistrā.",
+   "en": "Now with the edge. From the right, then from the left.",
+   "tone": "shows it with his hand",
    "grade": "R",
-   "src": "composed; Vegetius 1.12 \"non caesim sed punctim ferire\""
+   "src": "composed; caesim, Vegetius 1.12",
+   "number": "sg",
+   "text": "Now cut. From the right, then from the left."
   },
   {
-   "id": "train.cut.2",
-   "cue": "train.cut",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Nunc caesim!",
-   "en": "Now the edge!",
-   "tone": "quick change of order",
-   "grade": "R",
-   "src": "composed; Vegetius 1.12 \"non caesim sed punctim ferire\""
-  },
-  {
-   "id": "train.cut.3",
-   "cue": "train.cut",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Caede!",
-   "en": "Cut!",
-   "tone": "sharp",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.high.1",
+   "id": "train.high.4",
    "cue": "train.high",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Caput pete!",
-   "en": "Go for the head!",
-   "tone": "loud",
+   "la": "Altē. Illīc faciēs est.",
+   "en": "High. There is the face.",
+   "tone": "points up",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "High. There is his face."
   },
   {
-   "id": "train.high.2",
-   "cue": "train.high",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Suprā scūtum!",
-   "en": "Over the shield!",
-   "tone": "quick",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.high.3",
-   "cue": "train.high",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Altius!",
-   "en": "Higher!",
-   "tone": "correcting",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.low.1",
+   "id": "train.low.4",
    "cue": "train.low",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Crūs pete!",
-   "en": "Go for the leg!",
-   "tone": "loud",
+   "la": "Īnfrā. Illīc crūra sunt.",
+   "en": "Down below. There are the legs.",
+   "tone": "points down",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "Low. There are his legs."
   },
   {
-   "id": "train.low.2",
-   "cue": "train.low",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Īnfrā scūtum!",
-   "en": "Under the shield!",
-   "tone": "quick",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.low.3",
-   "cue": "train.low",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Īnferius!",
-   "en": "Lower!",
-   "tone": "correcting",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.shield.1",
+   "id": "train.shield.5",
    "cue": "train.shield",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Scūtum tolle!",
-   "en": "Shield up!",
-   "tone": "loud, warning",
+   "la": "Ille feriet. Scūtum tolle et exspectā.",
+   "en": "He will strike. Raise your shield and wait.",
+   "tone": "calm warning",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
    "number": "sg",
-   "needs": "shield"
+   "text": "He will strike. Shield up, and wait for it.",
+   "kinds": [
+    "murmillo",
+    "secutor",
+    "provocator"
+   ]
   },
   {
-   "id": "train.shield.2",
+   "id": "train.shield.6",
    "cue": "train.shield",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Tege tē!",
-   "en": "Cover yourself!",
-   "tone": "sharp",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.shield.3",
-   "cue": "train.shield",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Scūtō tē tege!",
-   "en": "Cover yourself with the shield!",
-   "tone": "loud, clear",
+   "la": "Ille feriet. Parmam tolle et exspectā.",
+   "en": "He will strike. Raise your shield and wait.",
+   "tone": "calm warning",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
    "number": "sg",
-   "needs": "shield"
+   "text": "He will strike. Shield up, and wait for it.",
+   "kinds": [
+    "thraex",
+    "hoplomachus"
+   ]
   },
   {
-   "id": "train.shield.4",
-   "cue": "train.shield",
+   "id": "train.back.4",
+   "cue": "train.back",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Cavē!",
-   "en": "Watch out!",
-   "tone": "a warning bark",
-   "grade": "R",
-   "src": "composed; cavere of gladiators, Quintilian 5.13.54 (sense read in translation, Latin words [M])",
-   "number": "sg"
-  },
-  {
-   "id": "train.step.1",
-   "cue": "train.step",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Accēde!",
-   "en": "Go in!",
-   "tone": "driving",
+   "la": "Ferī et abī. Resilī.",
+   "en": "Strike and be gone. Spring back.",
+   "tone": "quick",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.step.2",
-   "cue": "train.step",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Prōcēde!",
-   "en": "Forward!",
-   "tone": "even, in time with the step",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.step.3",
-   "cue": "train.step",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Gradum īnfer!",
-   "en": "Step in on him!",
-   "tone": "loud",
-   "grade": "R",
-   "src": "composed with the phrase gradum inferre, Livy [M]",
-   "number": "sg"
-  },
-  {
-   "id": "train.back.1",
-   "cue": "train.back",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Recēde!",
-   "en": "Back!",
-   "tone": "sharp",
-   "grade": "R",
-   "src": "composed; recedere in post training, Vegetius 1.11",
-   "number": "sg"
-  },
-  {
-   "id": "train.back.2",
-   "cue": "train.back",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Retrō!",
-   "en": "Back!",
-   "tone": "bark",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.back.3",
-   "cue": "train.back",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Gradum refer!",
-   "en": "Give ground!",
-   "tone": "loud, calm",
-   "grade": "R",
-   "src": "composed with the phrase gradum referre, Livy [M]",
-   "number": "sg"
+   "number": "sg",
+   "text": "Strike, and be gone. Spring back."
   },
   {
    "id": "train.again.1",
@@ -2497,7 +2700,8 @@
    "en": "Again!",
    "tone": "flat, without mercy",
    "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Again."
   },
   {
    "id": "train.again.2",
@@ -2509,7 +2713,8 @@
    "tone": "sharp",
    "grade": "R",
    "src": "composed; repetere of gladiators, Quintilian 5.13.54 (sense read in translation, Latin words [M])",
-   "number": "sg"
+   "number": "sg",
+   "text": "Once more."
   },
   {
    "id": "train.again.3",
@@ -2520,29 +2725,20 @@
    "en": "Once more!",
    "tone": "even",
    "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Again."
   },
   {
-   "id": "train.again.4",
+   "id": "train.again.6",
    "cue": "train.again",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Ab initiō!",
-   "en": "From the beginning!",
-   "tone": "tired of it",
+   "la": "Dēnuō.",
+   "en": "Afresh.",
+   "tone": "flat",
    "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.again.5",
-   "cue": "train.again",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Ad dictāta!",
-   "en": "By the numbers!",
-   "tone": "drill voice",
-   "grade": "R",
-   "src": "composed from \"ad dictata pugnavit\", Petronius 45"
+   "src": "composed; denuo in everyday speech since Plautus [M]",
+   "text": "Once more."
   },
   {
    "id": "train.good.1",
@@ -2553,7 +2749,8 @@
    "en": "Good!",
    "tone": "short, means it",
    "grade": "W",
-   "src": "ordinary Latin"
+   "src": "ordinary Latin",
+   "text": "Good."
   },
   {
    "id": "train.good.2",
@@ -2564,18 +2761,8 @@
    "en": "Right!",
    "tone": "satisfied nod",
    "grade": "W",
-   "src": "ordinary Latin; Horace, Ars 428 [M]"
-  },
-  {
-   "id": "train.good.3",
-   "cue": "train.good",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Euge!",
-   "en": "Well done!",
-   "tone": "pleased, louder",
-   "grade": "W",
-   "src": "Martial 2.27"
+   "src": "ordinary Latin; Horace, Ars 428 [M]",
+   "text": "Good."
   },
   {
    "id": "train.good.4",
@@ -2586,345 +2773,140 @@
    "en": "That's it! That's it!",
    "tone": "in time with the blows",
    "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "So."
   },
   {
-   "id": "train.good.5",
+   "id": "train.good.7",
    "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Optimē!",
-   "en": "Excellent!",
-   "tone": "rare praise, warm",
+   "la": "Probē.",
+   "en": "Properly done.",
+   "tone": "low, a nod",
    "grade": "W",
-   "src": "ordinary Latin"
+   "src": "ordinary Latin; Plautus, Terence [M]",
+   "text": "Good."
   },
   {
-   "id": "train.good.6",
+   "id": "train.good.8",
    "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Bene fēcistī.",
-   "en": "You did well.",
-   "tone": "quiet, after the exercise",
+   "la": "Sīc.",
+   "en": "Like that.",
+   "tone": "short, in time with the blow",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "So."
   },
   {
-   "id": "train.bad.1",
-   "cue": "train.bad",
+   "id": "train.good.9",
+   "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Nōn sīc!",
-   "en": "Not like that!",
-   "tone": "sharp",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.bad.2",
-   "cue": "train.bad",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Male!",
-   "en": "Bad!",
-   "tone": "flat",
-   "grade": "W",
-   "src": "ordinary Latin"
-  },
-  {
-   "id": "train.bad.3",
-   "cue": "train.bad",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Quid facis?",
-   "en": "What are you doing?",
-   "tone": "disbelief",
+   "la": "Ita.",
+   "en": "That's how.",
+   "tone": "quiet, satisfied",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "So."
   },
   {
-   "id": "train.bad.4",
-   "cue": "train.bad",
+   "id": "train.good.10",
+   "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Nihil agis.",
-   "en": "You're getting nowhere.",
-   "tone": "dry",
-   "grade": "W",
-   "src": "common idiom [M]",
-   "number": "sg"
-  },
-  {
-   "id": "train.bad.5",
-   "cue": "train.bad",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Tardus es!",
-   "en": "You're slow!",
-   "tone": "loud",
+   "la": "Hōc modō.",
+   "en": "In this way.",
+   "tone": "nods",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "Like that."
   },
   {
-   "id": "train.bad.6",
-   "cue": "train.bad",
+   "id": "train.good.11",
+   "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Nōlī properāre.",
-   "en": "Don't rush.",
-   "tone": "calm, low",
+   "la": "Sīc fac.",
+   "en": "Do it like that.",
+   "tone": "plain",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "number": "sg",
+   "text": "Like that."
   },
   {
-   "id": "train.wait.1",
-   "cue": "train.wait",
+   "id": "train.good.12",
+   "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Exspectā.",
-   "en": "Wait.",
-   "tone": "low",
+   "la": "Idem iterum.",
+   "en": "The same again.",
+   "tone": "brisk",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "Again like that."
   },
   {
-   "id": "train.wait.2",
-   "cue": "train.wait",
+   "id": "train.good.13",
+   "cue": "train.good",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Nōndum.",
-   "en": "Not yet.",
-   "tone": "low, stretched",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.wait.3",
-   "cue": "train.wait",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Manē!",
-   "en": "Stay!",
-   "tone": "sharp",
+   "la": "Sīc rūrsus.",
+   "en": "Like that once more.",
+   "tone": "even, encouraging",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
+   "text": "Again like that."
   },
   {
-   "id": "train.breathe.1",
-   "cue": "train.breathe",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Respīrā.",
-   "en": "Breathe.",
-   "tone": "calm",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.breathe.2",
-   "cue": "train.breathe",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Quiēsce paulum.",
-   "en": "Rest a moment.",
-   "tone": "calm, almost kind",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.feint.1",
+   "id": "train.feint.3",
    "cue": "train.feint",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Aliud ostende, aliud pete!",
-   "en": "Show one thing, aim at another!",
-   "tone": "teaching, clear halves",
+   "la": "Ictum ostende, sed retinē. Sine causā saliet.",
+   "en": "Show a blow, but hold it back. He will jump for no reason.",
+   "tone": "sly",
    "grade": "R",
-   "src": "composed from Quintilian 9.1.20 \"aliud ostendisse quam petas artis est\"",
-   "number": "sg"
+   "src": "composed; the idea in Quintilian 9.1.20",
+   "number": "sg",
+   "text": "Show him a blow, and keep it. He will jump at nothing."
   },
   {
-   "id": "train.feint.2",
-   "cue": "train.feint",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Falle illum!",
-   "en": "Fool him!",
-   "tone": "quick, sly",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.net.1",
+   "id": "train.net.4",
    "cue": "train.net",
    "voice": "trainer",
    "register": "everyday",
-   "la": "Rēte iace!",
-   "en": "Throw the net!",
-   "tone": "sharp, on the moment",
+   "la": "Rēte rotā. Cum venit, super caput eius iace.",
+   "en": "Swing the net. When he comes, throw it over his head.",
+   "tone": "shows the swing",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
    "number": "sg",
-   "to": "retiarius"
+   "text": "Swing it, and throw it over his head when he comes."
   },
   {
-   "id": "train.net.2",
-   "cue": "train.net",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Rēte recipe!",
-   "en": "Get the net back!",
-   "tone": "urgent",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg",
-   "to": "retiarius"
-  },
-  {
-   "id": "train.net.3",
-   "cue": "train.net",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Rēte cavē!",
-   "en": "Beware of the net!",
-   "tone": "warning shout",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg",
-   "to": "secutor"
-  },
-  {
-   "id": "train.post.1",
-   "cue": "train.post",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Ad pālum!",
-   "en": "To the post!",
-   "tone": "order across the yard",
-   "grade": "R",
-   "src": "composed from Seneca, Ep. 18.8 \"exerceamur ad palum\""
-  },
-  {
-   "id": "train.post.2",
-   "cue": "train.post",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Pālum pete!",
-   "en": "Attack the post!",
-   "tone": "sharp",
-   "grade": "R",
-   "src": "composed; post drill in Vegetius 1.11",
-   "number": "sg"
-  },
-  {
-   "id": "train.post.3",
-   "cue": "train.post",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Pālus nōn repetit. Ille repetet.",
-   "en": "The post does not strike back. He will.",
-   "tone": "dry humour, nods at the other man",
-   "grade": "R",
-   "src": "composed; repetere as in Quintilian 5.13.54 (sense read in translation, Latin words [M])"
-  },
-  {
-   "id": "train.end.1",
-   "cue": "train.end",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Satis est.",
-   "en": "That is enough.",
-   "tone": "calm",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.end.2",
-   "cue": "train.end",
-   "voice": "trainer",
-   "register": "everyday",
-   "la": "Satis hodiē. Crās iterum.",
-   "en": "Enough today. Tomorrow again.",
-   "tone": "tired, dry",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words"
-  },
-  {
-   "id": "train.oath.call",
-   "cue": "train.oath",
-   "voice": "trainer",
-   "register": "formal",
-   "la": "Dīc mēcum.",
-   "en": "Say it with me.",
-   "tone": "grave, low",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "train.oath.words",
-   "cue": "train.oath",
-   "voice": "trainer",
-   "register": "formal",
-   "la": "Ūrī, vincīrī, verberārī, ferrōque necārī.",
-   "en": "To be burned, bound, beaten, and killed by steel.",
-   "tone": "grave, slow, a stop after each word",
-   "grade": "A",
-   "src": "Seneca, Ep. 37.1 and Petronius 117"
-  },
-  {
-   "id": "train.oath.answer",
-   "cue": "train.oath",
-   "voice": "gladiator",
-   "register": "everyday",
-   "la": "Ūrī, vincīrī, verberārī, ferrōque necārī: iūrō.",
-   "en": "To be burned, bound, beaten, and killed by steel: I swear it.",
-   "tone": "the man himself, low, steady",
-   "grade": "R",
-   "src": "composed: the words from Seneca, Ep. 37.1 and Petronius 117, iuro added"
-  },
-  {
-   "id": "gate.go.1",
+   "id": "gate.go.4",
    "cue": "gate.go",
    "voice": "attendant",
    "register": "everyday",
-   "la": "Tempus est. Prōcēde.",
-   "en": "It is time. Go forward.",
-   "tone": "low, matter of fact",
+   "la": "Exī!",
+   "en": "Go out!",
+   "tone": "low, sharp",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
    "number": "sg"
   },
   {
-   "id": "gate.go.2",
+   "id": "gate.go.5",
    "cue": "gate.go",
    "voice": "attendant",
    "register": "everyday",
-   "la": "Tē vocant.",
-   "en": "They are calling you.",
-   "tone": "quiet, listens to the noise",
-   "grade": "R",
-   "src": "composed; ordinary Latin, no ancient source gives the words",
-   "number": "sg"
-  },
-  {
-   "id": "gate.go.3",
-   "cue": "gate.go",
-   "voice": "attendant",
-   "register": "everyday",
-   "la": "Ī.",
-   "en": "Go.",
-   "tone": "quiet, one breath",
+   "la": "Prōcēde!",
+   "en": "Go forward!",
+   "tone": "low, firm",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
    "number": "sg"
@@ -2982,8 +2964,8 @@
    "cue": "gate.name",
    "voice": "attendant",
    "register": "everyday",
-   "la": "Tū sequeris.",
-   "en": "You are next.",
+   "la": "Tū proximus prōcēdis.",
+   "en": "You are the next to go out.",
    "tone": "flat",
    "grade": "R",
    "src": "composed; ordinary Latin, no ancient source gives the words",
@@ -2998,7 +2980,7 @@
    "en": "Pugnax",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Pugnax",
    "say": "Pugnāx,"
   },
@@ -3011,7 +2993,7 @@
    "en": "Herma",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Herma",
    "say": "Herma,"
   },
@@ -3024,7 +3006,7 @@
    "en": "Atticus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Atticus",
    "say": "Atticus,"
   },
@@ -3037,7 +3019,7 @@
    "en": "Lucius Fabius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Lucius Fabius",
    "say": "Lūcius Fabius,"
   },
@@ -3050,7 +3032,7 @@
    "en": "Murranus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Murranus",
    "say": "Murrānus,"
   },
@@ -3063,7 +3045,7 @@
    "en": "Astus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Astus",
    "say": "Astus,"
   },
@@ -3076,7 +3058,7 @@
    "en": "Quintus Petillius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Quintus Petillius",
    "say": "Quīntus Petīllius,",
    "doubt": "i before ll uncertain"
@@ -3090,7 +3072,7 @@
    "en": "Cycnus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Cycnus",
    "say": "Cycnus,"
   },
@@ -3103,7 +3085,7 @@
    "en": "Scylax",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Scylax",
    "say": "Scylax,"
   },
@@ -3116,7 +3098,7 @@
    "en": "Publius Ostorius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Publius Ostorius",
    "say": "Pūblius Ostōrius,",
    "doubt": "first o may be long"
@@ -3130,7 +3112,7 @@
    "en": "Nobilior",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2508; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2508; the name is attested, the crier's use is reconstructed",
    "name": "Nobilior",
    "say": "Nōbilior,"
   },
@@ -3143,22 +3125,9 @@
    "en": "Hilarus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
    "name": "Hilarus",
    "say": "Hilarus,"
-  },
-  {
-   "id": "herald.name.princeps",
-   "cue": "herald.name",
-   "voice": "herald",
-   "register": "formal",
-   "la": "Prīnceps",
-   "en": "Princeps",
-   "tone": "full voice, even; the last syllable held, as in a list",
-   "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
-   "name": "Princeps",
-   "say": "Prīnceps,"
   },
   {
    "id": "herald.name.creunus",
@@ -3169,7 +3138,7 @@
    "en": "Creunus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
    "name": "Creunus",
    "say": "Creunus,",
    "doubt": "eu may be one sound; lengths unknown"
@@ -3183,7 +3152,7 @@
    "en": "Marcus Attilius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
    "name": "Marcus Attilius",
    "say": "Mārcus Attīlius,",
    "doubt": "i taken from Atilius"
@@ -3197,7 +3166,7 @@
    "en": "Lucius Raecius Felix",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 10236-8; the name is attested, the crier's use is reconstructed",
    "name": "Lucius Raecius Felix",
    "say": "Lūcius Raecius Fēlīx,"
   },
@@ -3210,7 +3179,7 @@
    "en": "Celadus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 4342; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 4342; the name is attested, the crier's use is reconstructed",
    "name": "Celadus",
    "say": "Celadus,"
   },
@@ -3223,7 +3192,7 @@
    "en": "Cresces",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: barracks, Pompeii; the name is attested, the crier's use is reconstructed",
+   "src": "barracks, Pompeii; the name is attested, the crier's use is reconstructed",
    "name": "Cresces",
    "say": "Crēscēs,"
   },
@@ -3236,7 +3205,7 @@
    "en": "Pinna",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2387, 5306; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2387, 5306; the name is attested, the crier's use is reconstructed",
    "name": "Pinna",
    "say": "Pinna,"
   },
@@ -3249,7 +3218,7 @@
    "en": "Columbus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2387, 5306; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2387, 5306; the name is attested, the crier's use is reconstructed",
    "name": "Columbus",
    "say": "Columbus,"
   },
@@ -3262,7 +3231,7 @@
    "en": "Auctus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2387, 5306; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2387, 5306; the name is attested, the crier's use is reconstructed",
    "name": "Auctus",
    "say": "Auctus,"
   },
@@ -3275,7 +3244,7 @@
    "en": "Albanus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Pompeii, CIL IV 8056 and note; the name is attested, the crier's use is reconstructed",
+   "src": "Pompeii, CIL IV 8056 and note; the name is attested, the crier's use is reconstructed",
    "name": "Albanus",
    "say": "Albānus,"
   },
@@ -3288,7 +3257,7 @@
    "en": "Severus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Pompeii, CIL IV 8056 and note; the name is attested, the crier's use is reconstructed",
+   "src": "Pompeii, CIL IV 8056 and note; the name is attested, the crier's use is reconstructed",
    "name": "Severus",
    "say": "Sevērus,"
   },
@@ -3301,7 +3270,7 @@
    "en": "Viriotas",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Viriotas",
    "say": "Viriotās,",
    "doubt": "origin and lengths unknown"
@@ -3315,7 +3284,7 @@
    "en": "Sextius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Sextius",
    "say": "Sextius,"
   },
@@ -3328,7 +3297,7 @@
    "en": "Valerius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Valerius",
    "say": "Valerius,"
   },
@@ -3341,7 +3310,7 @@
    "en": "Amon",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Amon",
    "say": "Amōn,",
    "doubt": "lengths unknown; read as Greek Ammon"
@@ -3355,7 +3324,7 @@
    "en": "Servilius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Servilius",
    "say": "Servīlius,"
   },
@@ -3368,7 +3337,7 @@
    "en": "Sequanus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Sequanus",
    "say": "Sēquanus,"
   },
@@ -3381,7 +3350,7 @@
    "en": "Sedulatus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: CIL IV 2451; the name is attested, the crier's use is reconstructed",
+   "src": "CIL IV 2451; the name is attested, the crier's use is reconstructed",
    "name": "Sedulatus",
    "say": "Sēdulātus,",
    "doubt": "after sedulus"
@@ -3395,7 +3364,7 @@
    "en": "Pardus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: EAOR I 64, Rome; the name is attested, the crier's use is reconstructed",
+   "src": "EAOR I 64, Rome; the name is attested, the crier's use is reconstructed",
    "name": "Pardus",
    "say": "Pardus,"
   },
@@ -3408,7 +3377,7 @@
    "en": "Hermes",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Martial 5.24; the name is attested, the crier's use is reconstructed",
+   "src": "Martial 5.24; the name is attested, the crier's use is reconstructed",
    "name": "Hermes",
    "say": "Hermēs,"
   },
@@ -3421,7 +3390,7 @@
    "en": "Helius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Martial 5.24; the name is attested, the crier's use is reconstructed",
+   "src": "Martial 5.24; the name is attested, the crier's use is reconstructed",
    "name": "Helius",
    "say": "Hēlius,"
   },
@@ -3434,7 +3403,7 @@
    "en": "Advolans",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Martial 5.24; the name is attested, the crier's use is reconstructed",
+   "src": "Martial 5.24; the name is attested, the crier's use is reconstructed",
    "name": "Advolans",
    "say": "Advolāns,"
   },
@@ -3447,7 +3416,7 @@
    "en": "Priscus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Martial, Spect. 29; the name is attested, the crier's use is reconstructed",
+   "src": "Martial, Spect. 29; the name is attested, the crier's use is reconstructed",
    "name": "Priscus",
    "say": "Prīscus,"
   },
@@ -3460,7 +3429,7 @@
    "en": "Verus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "career-1-record.md, table A: Martial, Spect. 29; the name is attested, the crier's use is reconstructed",
+   "src": "Martial, Spect. 29; the name is attested, the crier's use is reconstructed",
    "name": "Verus",
    "say": "Vērus,"
   },
@@ -3473,7 +3442,7 @@
    "en": "Donatus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Donatus",
    "say": "Dōnātus,"
   },
@@ -3486,7 +3455,7 @@
    "en": "Hilario",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Hilario",
    "say": "Hilariō,"
   },
@@ -3499,7 +3468,7 @@
    "en": "Aquila",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Aquila",
    "say": "Aquila,"
   },
@@ -3512,7 +3481,7 @@
    "en": "Quartio",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Quartio",
    "say": "Quārtiō,"
   },
@@ -3525,7 +3494,7 @@
    "en": "Amicus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Amicus",
    "say": "Amīcus,"
   },
@@ -3538,7 +3507,7 @@
    "en": "Eleuther",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Eleuther",
    "say": "Eleuther,",
    "doubt": "eu is one sound here (Greek)"
@@ -3552,7 +3521,7 @@
    "en": "Anteros",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Anteros",
    "say": "Anterōs,"
   },
@@ -3565,7 +3534,7 @@
    "en": "Atlans",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Atlans",
    "say": "Atlāns,"
   },
@@ -3578,7 +3547,7 @@
    "en": "Phaeder",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Phaeder",
    "say": "Phaeder,"
   },
@@ -3591,7 +3560,7 @@
    "en": "Inclutus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Inclutus",
    "say": "Inclutus,"
   },
@@ -3604,7 +3573,7 @@
    "en": "Dorus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Dorus",
    "say": "Dōrus,"
   },
@@ -3613,13 +3582,13 @@
    "cue": "herald.name",
    "voice": "herald",
    "register": "formal",
-   "la": "Mycter",
+   "la": "Myctēr",
    "en": "Mycter",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Mycter",
-   "say": "Mycter,"
+   "say": "Myctēr,"
   },
   {
    "id": "herald.name.strabo",
@@ -3630,7 +3599,7 @@
    "en": "Strabo",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Strabo",
    "say": "Strabō,"
   },
@@ -3643,9 +3612,63 @@
    "en": "Oceanus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "career-1-record.md, table B: Venusia list, CIL IX 466",
+   "src": "Venusia list, CIL IX 466",
    "name": "Oceanus",
    "say": "Ōceanus,"
+  },
+  {
+   "id": "herald.name.crescens",
+   "cue": "herald.name",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Crēscēns",
+   "en": "Crescens",
+   "tone": "full voice, even; the last syllable held, as in a list",
+   "grade": "R",
+   "src": "the full spelling of Cresces [M]",
+   "name": "Crescens",
+   "say": "Crēscēns,"
+  },
+  {
+   "id": "herald.name.diadumenus",
+   "cue": "herald.name",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Diadūmenus",
+   "en": "Diadumenus",
+   "tone": "full voice, even; the last syllable held, as in a list",
+   "grade": "R",
+   "src": "Greek name; Martial has it of a boy, 3.65 [M]",
+   "name": "Diadumenus",
+   "say": "Diadūmenus,"
+  },
+  {
+   "id": "herald.name.pyladio",
+   "cue": "herald.name",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Pyladiō",
+   "en": "Pyladio",
+   "tone": "full voice, even; the last syllable held, as in a list",
+   "grade": "R",
+   "src": "a Roman name; no gladiator of that name checked",
+   "name": "Pyladio",
+   "say": "Pyladiō,",
+   "doubt": "lengths after Pyladēs"
+  },
+  {
+   "id": "herald.name.samus",
+   "cue": "herald.name",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Samus",
+   "en": "Samus",
+   "tone": "full voice, even; the last syllable held, as in a list",
+   "grade": "R",
+   "src": "a Roman name; no gladiator of that name checked",
+   "name": "Samus",
+   "say": "Samus,",
+   "doubt": "a may be long; read as the island"
   },
   {
    "id": "herald.kind.murmillo",
@@ -3656,7 +3679,7 @@
    "en": "murmillo",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "7-combat.md, section 2",
+   "src": "name of the type, docs/KIT.md",
    "kind": "murmillo",
    "say": "murmillō,"
   },
@@ -3669,7 +3692,7 @@
    "en": "thraex",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "7-combat.md, section 2",
+   "src": "name of the type, docs/KIT.md",
    "kind": "thraex",
    "say": "Thraex,"
   },
@@ -3682,7 +3705,7 @@
    "en": "hoplomachus",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "7-combat.md, section 2",
+   "src": "name of the type, docs/KIT.md",
    "kind": "hoplomachus",
    "say": "hoplomachus,"
   },
@@ -3695,7 +3718,7 @@
    "en": "retiarius",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "A",
-   "src": "7-combat.md, section 2",
+   "src": "name of the type, docs/KIT.md",
    "kind": "retiarius",
    "say": "rētiārius,"
   },
@@ -3708,9 +3731,22 @@
    "en": "secutor",
    "tone": "full voice, even; the last syllable held, as in a list",
    "grade": "R",
-   "src": "7-combat.md, section 2",
+   "src": "name of the type, docs/KIT.md",
    "kind": "secutor",
    "say": "secūtor,"
+  },
+  {
+   "id": "herald.kind.provocator",
+   "cue": "herald.kind",
+   "voice": "herald",
+   "register": "formal",
+   "la": "prōvocātor",
+   "en": "provocator",
+   "tone": "full voice, even; the last syllable held, as in a list",
+   "grade": "A",
+   "src": "name of the type, docs/KIT.md",
+   "kind": "provocator",
+   "say": "prōvocātor,"
   },
   {
    "id": "herald.fights.0",
@@ -3986,19 +4022,6 @@
    "say": "pugnārum vīgintī,"
   },
   {
-   "id": "herald.wins.0",
-   "cue": "herald.wins",
-   "voice": "herald",
-   "register": "formal",
-   "la": "victōriae nūllīus",
-   "en": "of no win",
-   "tone": "full voice, falls at the end: it closes the list",
-   "grade": "R",
-   "src": "composed after victoriarum + number in fight records",
-   "n": 0,
-   "say": "victōriae nūllīus."
-  },
-  {
    "id": "herald.wins.1",
    "cue": "herald.wins",
    "voice": "herald",
@@ -4257,6 +4280,2315 @@
    "src": "composed after victoriarum + number in fight records",
    "n": 20,
    "say": "victōriārum vīgintī."
+  },
+  {
+   "id": "train.done.1",
+   "cue": "train.done",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Satis est. Quiēsce.",
+   "en": "That is enough. Rest.",
+   "tone": "calm",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Enough. Rest."
+  },
+  {
+   "id": "train.done.2",
+   "cue": "train.done",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Iam satis. Respīrā.",
+   "en": "Enough now. Breathe.",
+   "tone": "calm, almost kind",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Enough. Rest."
+  },
+  {
+   "id": "train.done.3",
+   "cue": "train.done",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Hoc satis est.",
+   "en": "This is enough.",
+   "tone": "dry",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "That will do."
+  },
+  {
+   "id": "train.done.4",
+   "cue": "train.done",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Sufficit.",
+   "en": "It will do.",
+   "tone": "dry, turns away",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "That will do."
+  },
+  {
+   "id": "train.wrong.1",
+   "cue": "train.wrong",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōn rēctē.",
+   "en": "Not right.",
+   "tone": "flat",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "No."
+  },
+  {
+   "id": "train.wrong.2",
+   "cue": "train.wrong",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Male.",
+   "en": "Badly done.",
+   "tone": "flat, short",
+   "grade": "W",
+   "src": "ordinary Latin",
+   "text": "No."
+  },
+  {
+   "id": "train.wrong.3",
+   "cue": "train.wrong",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Errās.",
+   "en": "You are getting it wrong.",
+   "tone": "dry",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "No."
+  },
+  {
+   "id": "train.wrong.4",
+   "cue": "train.wrong",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōn sīc.",
+   "en": "Not like that.",
+   "tone": "sharp",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Not so."
+  },
+  {
+   "id": "train.wrong.5",
+   "cue": "train.wrong",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōn ita.",
+   "en": "Not that way.",
+   "tone": "tired of it",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Not so."
+  },
+  {
+   "id": "train.hit.1",
+   "cue": "train.hit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Habet!",
+   "en": "He's hit!",
+   "tone": "loud, pleased",
+   "grade": "W",
+   "src": "Terence, Andria 83; Vergil, Aen. 12.296",
+   "text": "Hit!"
+  },
+  {
+   "id": "train.hit.2",
+   "cue": "train.hit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Hoc habet!",
+   "en": "That one got him!",
+   "tone": "loud",
+   "grade": "W",
+   "src": "Plautus, Most. 715",
+   "text": "Hit!"
+  },
+  {
+   "id": "train.hit.3",
+   "cue": "train.hit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Tetigistī!",
+   "en": "You touched him!",
+   "tone": "quick",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Touched!"
+  },
+  {
+   "id": "train.hit.4",
+   "cue": "train.hit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Tāctus est!",
+   "en": "He is touched!",
+   "tone": "loud, clear",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Touched!"
+  },
+  {
+   "id": "train.washit.1",
+   "cue": "train.washit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Hunc ictum sentīrēs.",
+   "en": "That blow you would feel.",
+   "tone": "dry",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "That one you would feel."
+  },
+  {
+   "id": "train.washit.2",
+   "cue": "train.washit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Sī ferrum esset, sentīrēs.",
+   "en": "If it were steel, you would feel it.",
+   "tone": "dry, low",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "That one you would feel."
+  },
+  {
+   "id": "train.washit.3",
+   "cue": "train.washit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Ictus es.",
+   "en": "You're hit.",
+   "tone": "matter of fact",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "He had you."
+  },
+  {
+   "id": "train.washit.4",
+   "cue": "train.washit",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Tetigit tē.",
+   "en": "He touched you.",
+   "tone": "short",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "He had you."
+  },
+  {
+   "id": "train.apart.1",
+   "cue": "train.apart",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Discēdite!",
+   "en": "Move apart!",
+   "tone": "loud, to both",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "pl",
+   "text": "Apart!"
+  },
+  {
+   "id": "train.apart.2",
+   "cue": "train.apart",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Recēdite!",
+   "en": "Step back!",
+   "tone": "loud, to both",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "pl",
+   "text": "Apart!"
+  },
+  {
+   "id": "train.begin.1",
+   "cue": "train.begin",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Incipite!",
+   "en": "Begin, both of you!",
+   "tone": "loud, to both",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "pl",
+   "text": "Begin!"
+  },
+  {
+   "id": "train.won.1",
+   "cue": "train.won",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "In harēnā fortasse aliquamdiū vīvēs.",
+   "en": "In the arena you will perhaps live for some time.",
+   "tone": "dry praise, half a smile",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You may live a while in the arena."
+  },
+  {
+   "id": "train.lost.1",
+   "cue": "train.lost",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Melius hīc quam illīc. Crās iterum.",
+   "en": "Better here than there. Tomorrow again.",
+   "tone": "calm, nods towards the arena",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Better here than there. Again tomorrow."
+  },
+  {
+   "id": "train.look.1",
+   "cue": "train.look",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Hic pālus est. Nōn referit. Aspice.",
+   "en": "This is the post. It does not hit back. Look at it.",
+   "tone": "dry humour, slaps the wood",
+   "grade": "R",
+   "src": "composed; referire \"hit back\", Seneca, De ira 2 [M]; palus, Seneca, Ep. 18.8",
+   "number": "sg",
+   "text": "This is the post. It does not hit back. Look at it."
+  },
+  {
+   "id": "train.look.hint.1",
+   "cue": "train.look.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Illud altum lignum in harēnā. Aspice.",
+   "en": "That tall timber in the sand. Look at it.",
+   "tone": "slow, as to a fool",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "The tall piece of wood in the sand. Look at it."
+  },
+  {
+   "id": "train.walk.1",
+   "cue": "train.walk",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Accēde. Cōnsiste, ubi eum tēlō attingēs.",
+   "en": "Go up. Stop where you will reach it with your weapon.",
+   "tone": "even",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Go to it. Stop when your weapon can reach it."
+  },
+  {
+   "id": "train.walk.hint.1",
+   "cue": "train.walk.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Propius. Vīrēs in ventum effundis.",
+   "en": "Closer. You are pouring your strength into the wind.",
+   "tone": "dry",
+   "grade": "R",
+   "src": "composed after Vergil, Aen. 5.446 \"vires in ventum effudit\", of a boxer who misses [M]",
+   "number": "sg",
+   "text": "Closer. A blow into the air only tires you."
+  },
+  {
+   "id": "train.strike.1",
+   "cue": "train.strike",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Ferī. Quō oculī, eō mūcrō.",
+   "en": "Strike. Where the eyes go, the point goes.",
+   "tone": "a rule, two clear halves",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Strike. The point goes where your eyes are."
+  },
+  {
+   "id": "train.strike.hint.1",
+   "cue": "train.strike.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Longius abes. Accēde, tum ferī.",
+   "en": "You are too far off. Step in, then strike.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You are too far away. Step in, then strike."
+  },
+  {
+   "id": "train.cut.hint.1",
+   "cue": "train.cut.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōn bis ab eādem parte. Cum ferīs, manum in alteram partem dūc.",
+   "en": "Not twice from the same side. As you strike, bring your hand to the other side.",
+   "tone": "patient, only just",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Not the same side twice. Move your hand the other way as you strike."
+  },
+  {
+   "id": "train.high.hint.1",
+   "cue": "train.high.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Prius oculōs tolle, ad summum pālum.",
+   "en": "First raise your eyes, to the top of the post.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Look up first, to the top of the post."
+  },
+  {
+   "id": "train.low.hint.1",
+   "cue": "train.low.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Prius oculōs dēmitte, ad īmum pālum.",
+   "en": "First lower your eyes, to the foot of the post.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Look down first, to the foot of the post."
+  },
+  {
+   "id": "train.heavy.1",
+   "cue": "train.heavy",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Bracchium retrō tenē. Nunc mitte, tōtō pondere.",
+   "en": "Hold your arm back. Now let go, with your whole weight.",
+   "tone": "first half held back, second half hard",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Hold your arm back. Now let it go, with all your weight."
+  },
+  {
+   "id": "train.heavy.hint.1",
+   "cue": "train.heavy.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nimis cito. Tenē, dōnec lacertum bene addūxeris.",
+   "en": "Too soon. Hold it until you have drawn your arm well back.",
+   "tone": "correcting",
+   "grade": "R",
+   "src": "composed; compare \"adducto ... lacerto\", Vergil, Aen. 11.561 [M]",
+   "number": "sg",
+   "text": "You let go too soon. Hold it until your arm is full."
+  },
+  {
+   "id": "train.back.hint.1",
+   "cue": "train.back.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Pālum ferī, deinde ūnō gradū celerī recēde.",
+   "en": "Strike the post, then go back with one quick step.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Strike the post, then one quick step away from it."
+  },
+  {
+   "id": "train.back.remark.1",
+   "cue": "train.back.remark",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Prius ferī, deinde resilī.",
+   "en": "First strike, then spring back.",
+   "tone": "short, correcting",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "First strike, then spring back."
+  },
+  {
+   "id": "train.back.remark.2",
+   "cue": "train.back.remark",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Retrō. Recēde ab illō.",
+   "en": "Back. Get away from it.",
+   "tone": "sharp",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Back, away from it."
+  },
+  {
+   "id": "train.shield.hint.1",
+   "cue": "train.shield.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Scūtum tolle antequam feriat, et illum spectā.",
+   "en": "Raise your shield before he strikes, and look at him.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Shield up before he strikes, and look at him.",
+   "kinds": [
+    "murmillo",
+    "secutor",
+    "provocator"
+   ]
+  },
+  {
+   "id": "train.shield.hint.2",
+   "cue": "train.shield.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Parmam tolle antequam feriat, et illum spectā.",
+   "en": "Raise your shield before he strikes, and look at him.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Shield up before he strikes, and look at him.",
+   "kinds": [
+    "thraex",
+    "hoplomachus"
+   ]
+  },
+  {
+   "id": "train.follow.1",
+   "cue": "train.follow",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Modo altē, modo īnfrā. Scūtum oculōs sequitur.",
+   "en": "Now high, now low. The shield follows the eyes.",
+   "tone": "a rule he has said often",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Now high, now low. Your shield goes where you look.",
+   "kinds": [
+    "murmillo",
+    "secutor",
+    "provocator"
+   ]
+  },
+  {
+   "id": "train.follow.2",
+   "cue": "train.follow",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Modo altē, modo īnfrā. Parma oculōs sequitur.",
+   "en": "Now high, now low. The shield follows the eyes.",
+   "tone": "a rule he has said often",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Now high, now low. Your shield goes where you look.",
+   "kinds": [
+    "thraex",
+    "hoplomachus"
+   ]
+  },
+  {
+   "id": "train.follow.hint.1",
+   "cue": "train.follow.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Bracchium eius observā. Eō spectā, quō ictus veniet.",
+   "en": "Watch his arm. Look where the blow will come.",
+   "tone": "low, intent",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Watch his arm. Look at the place where the blow will come."
+  },
+  {
+   "id": "train.parry.1",
+   "cue": "train.parry",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōlī latēre. Tum dēmum tolle, cum ictus venit.",
+   "en": "Do not hide. Raise it only when the blow is coming.",
+   "tone": "scornful, then teaching",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Do not hide. Raise it only when his blow is on its way."
+  },
+  {
+   "id": "train.parry.hint.1",
+   "cue": "train.parry.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Dum bracchium retrō tenet, scūtum dēmitte. Simul ac mōvit, tolle.",
+   "en": "While he holds his arm back, lower your shield. As soon as he has moved it, raise it.",
+   "tone": "slow, then quick",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Keep your shield down while his arm is back. Raise it the moment the arm moves.",
+   "kinds": [
+    "murmillo",
+    "secutor",
+    "provocator"
+   ]
+  },
+  {
+   "id": "train.parry.hint.2",
+   "cue": "train.parry.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Dum bracchium retrō tenet, parmam dēmitte. Simul ac mōvit, tolle.",
+   "en": "While he holds his arm back, lower your shield. As soon as he has moved it, raise it.",
+   "tone": "slow, then quick",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Keep your shield down while his arm is back. Raise it the moment the arm moves.",
+   "kinds": [
+    "thraex",
+    "hoplomachus"
+   ]
+  },
+  {
+   "id": "train.parry.remark.1",
+   "cue": "train.parry.remark",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Salvus es, sed nimis cito. Paulum exspectā.",
+   "en": "You are safe, but too soon. Wait a little.",
+   "tone": "half satisfied",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Safe, but too early. Wait a little longer."
+  },
+  {
+   "id": "train.parry.remark.2",
+   "cue": "train.parry.remark",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Sērō.",
+   "en": "Too late.",
+   "tone": "flat",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Too late."
+  },
+  {
+   "id": "train.ward.1",
+   "cue": "train.ward",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Scūtum nōn habēs. Hastīlī eum arcē, umerō sinistrō adversō.",
+   "en": "You have no shield. Keep him off with the shaft, left shoulder towards him.",
+   "tone": "teaching, shows it",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You have no shield. Ward him off with the shaft, left shoulder to him."
+  },
+  {
+   "id": "train.ward.hint.1",
+   "cue": "train.ward.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Cum bracchium retrahit, hastīle ante tē tenē.",
+   "en": "When he draws his arm back, hold the shaft before you.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Hold the shaft before you when his arm goes back."
+  },
+  {
+   "id": "train.void.1",
+   "cue": "train.void",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Etiam melius: abī, antequam veniat.",
+   "en": "Better still: be gone before it comes.",
+   "tone": "sly",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Better still, be gone before it comes."
+  },
+  {
+   "id": "train.void.2",
+   "cue": "train.void",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Scūtum nōn habēs. Abī, antequam ictus veniat.",
+   "en": "You have no shield. Be gone before the blow comes.",
+   "tone": "plain warning",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You have no shield. Be gone before his blow comes."
+  },
+  {
+   "id": "train.void.hint.1",
+   "cue": "train.void.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Exspectā, dum bracchium retrahat, tum resilī.",
+   "en": "Wait until he draws his arm back, then spring away.",
+   "tone": "low, then quick",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Wait for his arm to go back, then spring."
+  },
+  {
+   "id": "train.answer.1",
+   "cue": "train.answer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Ubi ictum mīsit, patet. Id tempus tuum est.",
+   "en": "When he has let his blow go, he is open. That is your time.",
+   "tone": "low, intent",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "When his blow is spent he is open. That is your moment."
+  },
+  {
+   "id": "train.answer.hint.1",
+   "cue": "train.answer.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Prius ille, tum tū, statim.",
+   "en": "First he, then you, at once.",
+   "tone": "in three beats",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "First his blow, then yours, at once."
+  },
+  {
+   "id": "train.breath.1",
+   "cue": "train.breath",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Anhēlās. Sine spīritū nēmō sē dēfendit. Recēde et respīrā.",
+   "en": "You are panting. Without breath nobody defends himself. Go back and breathe.",
+   "tone": "calm, slow",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You are blown. A man without breath cannot defend himself. Stand off and breathe."
+  },
+  {
+   "id": "train.breath.hint.1",
+   "cue": "train.breath.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Recēde. Nōlī ferīre, nōlī currere.",
+   "en": "Go back. Do not strike, do not run.",
+   "tone": "calming",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Step back. Do not strike, do not run."
+  },
+  {
+   "id": "train.behind.1",
+   "cue": "train.behind",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Mūrus es cum gladiō. Tēctus ferī.",
+   "en": "You are a wall with a sword. Strike from cover.",
+   "tone": "proud of the picture",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You are a wall with a sword. Strike from behind it."
+  },
+  {
+   "id": "train.behind.hint.1",
+   "cue": "train.behind.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Prius scūtum tolle. Sīc tēctus ferī.",
+   "en": "First raise your shield. Strike covered like that.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Shield up first. Keep it up and strike."
+  },
+  {
+   "id": "train.shove.1",
+   "cue": "train.shove",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Latet. Tōtō pondere in eum incumbe.",
+   "en": "He is hiding. Lean on him with your whole weight.",
+   "tone": "scornful, then hard",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "He hides. Throw your weight against him."
+  },
+  {
+   "id": "train.shove.hint.1",
+   "cue": "train.shove.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Accēde, dum scūtō parmam eius paene tangās.",
+   "en": "Go close, until your shield almost touches his.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Go close, until the shields nearly touch."
+  },
+  {
+   "id": "train.around.1",
+   "cue": "train.around",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Parmam habet. Suprā marginem ferī.",
+   "en": "He has a small shield. Strike over the rim.",
+   "tone": "points",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "His shield is small. Go over the rim."
+  },
+  {
+   "id": "train.around.hint.1",
+   "cue": "train.around.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Pectus tegit. Faciem spectā, deinde ferī. Aut prius eum impelle.",
+   "en": "He covers his breast. Look at his face, then strike. Or push him first.",
+   "tone": "counting off the ways",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "He covers his breast. Look up at his face, then strike. Or shove him first."
+  },
+  {
+   "id": "train.spar.1",
+   "cue": "train.spar",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Satis pālī. Arma lignea, trēs ictūs. Ostende quid possīs.",
+   "en": "Enough post. Wooden weapons, three hits. Show what you can do.",
+   "tone": "brisk, looking forward to it",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Enough of the post. Wooden weapons, three touches. Show me."
+  },
+  {
+   "id": "train.round.1",
+   "cue": "train.round",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Sīca tua curva est. Circum marginem scūtī dūc.",
+   "en": "Your sica is bent. Bring it round the rim of the shield.",
+   "tone": "shows the curve",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Your blade is bent. Bring it round the edge of his shield."
+  },
+  {
+   "id": "train.round.hint.1",
+   "cue": "train.round.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōn rēctā in scūtum. Marginem pete et caede.",
+   "en": "Not straight at the shield. Go for the rim and cut.",
+   "tone": "correcting",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Not straight at the board. Aim at its edge and cut."
+  },
+  {
+   "id": "train.feint.hint.1",
+   "cue": "train.feint.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Ictum incipe, et antequam mittās, parmam tolle.",
+   "en": "Begin a blow, and before you let it go, raise your shield.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Begin a blow, and raise your shield before you let it go."
+  },
+  {
+   "id": "train.feint.remark.1",
+   "cue": "train.feint.remark",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nimis longē. Nē spectat quidem.",
+   "en": "Too far off. He does not even look.",
+   "tone": "dry",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "text": "Too far off. He does not even look."
+  },
+  {
+   "id": "train.hook.1",
+   "cue": "train.hook",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Sīcā marginem prehende. Trahe, et nūdus stābit.",
+   "en": "Catch the rim with the sica. Pull, and he will stand bare.",
+   "tone": "teaching, enjoys it",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Hook the rim. Pull, and he stands uncovered."
+  },
+  {
+   "id": "train.hook.hint.1",
+   "cue": "train.hook.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Accēde, dum scūtum tangere possīs, tum prehende.",
+   "en": "Go close, until you can touch the shield, then catch it.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Close enough to touch his shield, then hook."
+  },
+  {
+   "id": "train.press.1",
+   "cue": "train.press",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Tū nōn exspectās. Prōcēde, iterum atque iterum.",
+   "en": "You do not wait. Forward, again and again.",
+   "tone": "driving",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You do not wait. Forward, and again, and again."
+  },
+  {
+   "id": "train.press.hint.1",
+   "cue": "train.press.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nōlī stāre et spectāre. Accēde, iterum ferī.",
+   "en": "Do not stand and look. Step in, strike again.",
+   "tone": "loud",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Do not stand and look. Step in and strike again."
+  },
+  {
+   "id": "train.inside.1",
+   "cue": "train.inside",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Ille ēminus pugnat, tū comminus. Intrā mūcrōnēs manē.",
+   "en": "He fights from a distance, you hand to hand. Stay inside the points.",
+   "tone": "low, intent",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "He is long, you are short. Get past the points and stay there."
+  },
+  {
+   "id": "train.inside.hint.1",
+   "cue": "train.inside.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Scūtum tolle. Sine feriat, tum incurre.",
+   "en": "Raise your shield. Let him strike, then run in.",
+   "tone": "slow, then quick",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Shield up, let him strike, then run in."
+  },
+  {
+   "id": "train.aside.1",
+   "cue": "train.aside",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Rēte iacit. In latus abī, nōn retrō.",
+   "en": "He throws the net. Go to the side, not back.",
+   "tone": "warning",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "He throws. Step to the side, not back."
+  },
+  {
+   "id": "train.aside.hint.1",
+   "cue": "train.aside.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Bracchium eius observā. Cum mittit, salī.",
+   "en": "Watch his arm. When he lets go, jump.",
+   "tone": "low, then quick",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Watch his arm swing. Spring when it lets go."
+  },
+  {
+   "id": "train.tear.1",
+   "cue": "train.tear",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Aliquandō tē capiet. Nōlī stāre. Āvelle.",
+   "en": "One day it will catch you. Do not stand still. Tear it off.",
+   "tone": "dry, then loud",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "It will have you one day. Do not stand there. Tear it off."
+  },
+  {
+   "id": "train.tear.hint.1",
+   "cue": "train.tear.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Iterum. Valdē trahe. Semel satis est.",
+   "en": "Again. Pull hard. Once is enough.",
+   "tone": "urging",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Press again. One hard pull is enough."
+  },
+  {
+   "id": "train.stay.1",
+   "cue": "train.stay",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Iam intus es. Rem cōnfice, antequam spīritus tē dēficiat.",
+   "en": "Now you are inside. Finish it before your breath fails you.",
+   "tone": "urgent, low",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Now you are inside. Finish it before you are out of breath."
+  },
+  {
+   "id": "train.stay.hint.1",
+   "cue": "train.stay.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Propius. Hīc tridēns nihil valet. Pugiōnem cavē.",
+   "en": "Closer. Here the trident is no use. Beware of the dagger.",
+   "tone": "warning at the end",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Closer. His trident is no use here. Mind the dagger."
+  },
+  {
+   "id": "train.far.1",
+   "cue": "train.far",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nec scūtum nec galeam habēs. Extrēmō tridente illum arcē.",
+   "en": "You have neither shield nor helmet. Keep him off with the tip of the trident.",
+   "tone": "grave",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You have no shield and no helmet. Keep him at the end of your trident."
+  },
+  {
+   "id": "train.far.hint.1",
+   "cue": "train.far.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Procul manē. Cum scūtum dīmovet, ferī.",
+   "en": "Stay at a distance. When he moves his shield aside, strike.",
+   "tone": "patient",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Stay at the end of your trident, and strike when his shield swings aside."
+  },
+  {
+   "id": "train.far.remark.1",
+   "cue": "train.far.remark",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Scūtum obstitit. Exspectā, dum latus ostendat.",
+   "en": "The shield was in the way. Wait until he shows his side.",
+   "tone": "calm",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "His shield stopped it. Wait until he shows you his side."
+  },
+  {
+   "id": "train.net.hint.1",
+   "cue": "train.net.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Duōs aut trēs gradūs abestō. Nec propius, nec longius.",
+   "en": "Be two or three steps away. Neither nearer nor further.",
+   "tone": "measuring",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Two or three steps away from him. Not nearer, not further."
+  },
+  {
+   "id": "train.haul.1",
+   "cue": "train.haul",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Aberrābis. Saepe. Rēte iace, et fūne retrahe.",
+   "en": "You will miss. Often. Throw the net, and pull it back by the cord.",
+   "tone": "dry humour",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "You will miss. Often. Throw it away, and draw it home by the cord."
+  },
+  {
+   "id": "train.haul.hint.1",
+   "cue": "train.haul.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Cum rēte in harēnā iacet, retrahe. Dum trahis, patēs: procul stā.",
+   "en": "When the net lies on the sand, pull it back. While you pull you are open: stand far off.",
+   "tone": "patient, then warning",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Press the net again when it lies on the sand. While you pull you are open, so be far away."
+  },
+  {
+   "id": "train.caught.1",
+   "cue": "train.caught",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Nunc utrumque. Rēte, tum tridēns, antequam sē expediat.",
+   "en": "Now both. The net, then the trident, before he frees himself.",
+   "tone": "driving",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "Now both. The net, then the points, before he is free."
+  },
+  {
+   "id": "train.caught.hint.1",
+   "cue": "train.caught.hint",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Sī aberrāstī, rēte retrahe et iterum iace.",
+   "en": "If you have missed, pull the net back and throw again.",
+   "tone": "plain",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg",
+   "text": "If you miss, draw the net home and throw again."
+  },
+  {
+   "id": "gate.wait.1",
+   "cue": "gate.wait",
+   "voice": "attendant",
+   "register": "everyday",
+   "la": "Manē. Mox tū.",
+   "en": "Stay. Your turn soon.",
+   "tone": "low, matter of fact",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg"
+  },
+  {
+   "id": "gate.wait.2",
+   "cue": "gate.wait",
+   "voice": "attendant",
+   "register": "everyday",
+   "la": "Exspectā. Mox vocāberis.",
+   "en": "Wait. You will soon be called.",
+   "tone": "low, not unkind",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg"
+  },
+  {
+   "id": "gate.wait.3",
+   "cue": "gate.wait",
+   "voice": "attendant",
+   "register": "everyday",
+   "la": "Stā hīc. Nōndum tempus est.",
+   "en": "Stand here. It is not time yet.",
+   "tone": "almost a whisper, listens to the noise",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg"
+  },
+  {
+   "id": "gate.helmet.1",
+   "cue": "gate.helmet",
+   "voice": "attendant",
+   "register": "everyday",
+   "la": "Stā quiētus.",
+   "en": "Stand still.",
+   "tone": "close to the ear, busy",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "number": "sg"
+  },
+  {
+   "id": "gate.helmet.2",
+   "cue": "gate.helmet",
+   "voice": "attendant",
+   "register": "everyday",
+   "la": "Nimis arta est?",
+   "en": "Too tight?",
+   "tone": "close to the ear, pulls the strap; arta: the helmet (galea)",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words"
+  },
+  {
+   "id": "gate.helmet.3",
+   "cue": "gate.helmet",
+   "voice": "attendant",
+   "register": "everyday",
+   "la": "Bene sedet?",
+   "en": "Does it sit well?",
+   "tone": "close to the ear, short",
+   "grade": "R",
+   "src": "composed; sedere of clothes that sit well, Quintilian 11.3 [M]"
+  },
+  {
+   "id": "career.sword.1",
+   "cue": "career.sword",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Satis pugnāvit! Caesar illum rude dōnat!",
+   "en": "He has fought enough! Caesar gives him the wooden sword!",
+   "tone": "full voice, slow, moved",
+   "grade": "R",
+   "src": "composed; rude donatus, Horace, Epist. 1.1.2 [M]; the emperor gives it, Martial, Spect. 29",
+   "who": "herald"
+  },
+  {
+   "id": "career.sword.2",
+   "cue": "career.sword",
+   "voice": "herald",
+   "register": "formal",
+   "la": "Caesar illī rudem dat! Nōn iam pugnābit!",
+   "en": "Caesar gives him the wooden sword! He will fight no more!",
+   "tone": "full voice, the second half slower",
+   "grade": "R",
+   "src": "composed; the emperor gives the rudis, Martial, Spect. 29",
+   "who": "herald"
+  },
+  {
+   "id": "career.oath.1",
+   "cue": "career.oath",
+   "voice": "me",
+   "register": "everyday",
+   "la": "Ūrī, vincīrī, verberārī, ferrōque necārī: iūrō.",
+   "en": "To be burned, bound, beaten, and killed by steel: I swear it.",
+   "tone": "low, steady, a stop after each word",
+   "grade": "R",
+   "src": "composed: the words from Seneca, Ep. 37.1 and Petronius 117 (A), iuro added",
+   "who": "me"
+  },
+  {
+   "id": "career.eve.1",
+   "cue": "career.eve",
+   "voice": "guest",
+   "register": "everyday",
+   "la": "Edite, bibite! Crās pugnandum est.",
+   "en": "Eat, drink! Tomorrow there is fighting to do.",
+   "tone": "loud, cheerful, a cup in his hand",
+   "grade": "R",
+   "src": "composed; the public dinner is named by Tertullian, custom reconstructed for 95",
+   "number": "pl",
+   "who": "guest"
+  },
+  {
+   "id": "career.eve.2",
+   "cue": "career.eve",
+   "voice": "guest",
+   "register": "everyday",
+   "la": "Illum spectā. Crās in harēnā stābit.",
+   "en": "Look at that one. Tomorrow he will stand in the arena.",
+   "tone": "half aloud to his neighbour, curious",
+   "grade": "R",
+   "src": "composed; the public could watch the dinner, reconstructed for 95",
+   "who": "guest"
+  },
+  {
+   "id": "career.trainer.1",
+   "cue": "career.trainer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Pālus tē iam exspectat.",
+   "en": "The post is already waiting for you.",
+   "tone": "dry",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "who": "trainer"
+  },
+  {
+   "id": "career.trainer.2",
+   "cue": "career.trainer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Quid stās? Ad pālum!",
+   "en": "Why are you standing there? To the post!",
+   "tone": "loud across the yard",
+   "grade": "R",
+   "src": "composed; ad palum, Seneca, Ep. 18.8",
+   "who": "trainer",
+   "number": "sg"
+  },
+  {
+   "id": "career.trainer.3",
+   "cue": "career.trainer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Here tardus erās. Hodiē nōn eris.",
+   "en": "Yesterday you were slow. Today you will not be.",
+   "tone": "low, a threat and a hope",
+   "grade": "R",
+   "src": "composed; here for heri as said about AD 95, Quintilian 1.7.22 [M]",
+   "who": "trainer",
+   "number": "sg"
+  },
+  {
+   "id": "career.trainer.4",
+   "cue": "career.trainer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Hīc sūdā, nē illīc sanguinem dēs.",
+   "en": "Sweat here, so that you do not give blood there.",
+   "tone": "a saying, two halves",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "who": "trainer",
+   "number": "sg"
+  },
+  {
+   "id": "career.trainer.5",
+   "cue": "career.trainer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Centum ictūs. Numerā.",
+   "en": "A hundred blows. Count.",
+   "tone": "flat, without mercy",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "who": "trainer",
+   "number": "sg"
+  },
+  {
+   "id": "career.trainer.6",
+   "cue": "career.trainer",
+   "voice": "trainer",
+   "register": "everyday",
+   "la": "Pedēs movē, nōn sōlum bracchia.",
+   "en": "Move your feet, not only your arms.",
+   "tone": "correcting, walks past",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "who": "trainer",
+   "number": "sg"
+  },
+  {
+   "id": "career.doctor.1",
+   "cue": "career.doctor",
+   "voice": "medicus",
+   "register": "everyday",
+   "la": "Nōlī movērī. Vulnus lavō.",
+   "en": "Do not move. I am washing the wound.",
+   "tone": "calm, busy",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "who": "doctor",
+   "number": "sg"
+  },
+  {
+   "id": "career.doctor.2",
+   "cue": "career.doctor",
+   "voice": "medicus",
+   "register": "everyday",
+   "la": "Sānāberis. Sed nōndum pugnābis.",
+   "en": "You will heal. But you will not fight yet.",
+   "tone": "quiet, firm",
+   "grade": "R",
+   "src": "composed; ordinary Latin, no ancient source gives the words",
+   "who": "doctor",
+   "number": "sg"
+  },
+  {
+   "id": "career.died.1",
+   "cue": "career.died",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Bene pugnāstī. Sit tibi terra levis.",
+   "en": "You fought well. May the earth lie light on you.",
+   "tone": "low, slow, at the grave",
+   "grade": "R",
+   "src": "composed; sit tibi terra levis is the common formula of gravestones [M]",
+   "number": "sg",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.before",
+   "cue": "career.died.before",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Hīc situs est",
+   "en": "Here lies",
+   "tone": "low, slow, held open",
+   "grade": "W",
+   "src": "formula of gravestones (hic situs est) [M]; speaking it is reconstructed",
+   "say": "Hīc situs est,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.after",
+   "cue": "career.died.after",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Sit tibi terra levis.",
+   "en": "May the earth lie light on you.",
+   "tone": "low, slow, after a breath",
+   "grade": "W",
+   "src": "formula of gravestones (STTL) [M]; speaking it is reconstructed",
+   "number": "sg",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.pugnax",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Pugnāx",
+   "en": "Pugnax",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Pugnax",
+   "say": "Pugnāx,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.celadus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Celadus",
+   "en": "Celadus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 4342; the name is attested, the comrade's use is reconstructed",
+   "name": "Celadus",
+   "say": "Celadus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.hilarus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Hilarus",
+   "en": "Hilarus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 10236-8; the name is attested, the comrade's use is reconstructed",
+   "name": "Hilarus",
+   "say": "Hilarus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.pardus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Pardus",
+   "en": "Pardus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "EAOR I 64, Rome; the name is attested, the comrade's use is reconstructed",
+   "name": "Pardus",
+   "say": "Pardus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.cycnus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Cycnus",
+   "en": "Cycnus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Cycnus",
+   "say": "Cycnus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.auctus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Auctus",
+   "en": "Auctus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2387, 5306; the name is attested, the comrade's use is reconstructed",
+   "name": "Auctus",
+   "say": "Auctus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.nobilior",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Nōbilior",
+   "en": "Nobilior",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Nobilior",
+   "say": "Nōbilior,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.astus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Astus",
+   "en": "Astus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Astus",
+   "say": "Astus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.columbus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Columbus",
+   "en": "Columbus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2387, 5306; the name is attested, the comrade's use is reconstructed",
+   "name": "Columbus",
+   "say": "Columbus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.murranus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Murrānus",
+   "en": "Murranus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Murranus",
+   "say": "Murrānus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.atticus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Atticus",
+   "en": "Atticus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Atticus",
+   "say": "Atticus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.herma",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Herma",
+   "en": "Herma",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Herma",
+   "say": "Herma,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.creunus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Creunus",
+   "en": "Creunus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 10236-8; the name is attested, the comrade's use is reconstructed",
+   "name": "Creunus",
+   "say": "Creunus,",
+   "doubt": "eu may be one sound; lengths unknown",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.scylax",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Scylax",
+   "en": "Scylax",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2508; the name is attested, the comrade's use is reconstructed",
+   "name": "Scylax",
+   "say": "Scylax,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.crescens",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Crēscēns",
+   "en": "Crescens",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "the full spelling of Cresces [M]",
+   "name": "Crescens",
+   "say": "Crēscēns,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.pinna",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Pinna",
+   "en": "Pinna",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2387, 5306; the name is attested, the comrade's use is reconstructed",
+   "name": "Pinna",
+   "say": "Pinna,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.severus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Sevērus",
+   "en": "Severus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "Pompeii, CIL IV 8056 and note; the name is attested, the comrade's use is reconstructed",
+   "name": "Severus",
+   "say": "Sevērus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.albanus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Albānus",
+   "en": "Albanus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "Pompeii, CIL IV 8056 and note; the name is attested, the comrade's use is reconstructed",
+   "name": "Albanus",
+   "say": "Albānus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.viriotas",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Viriotās",
+   "en": "Viriotas",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Viriotas",
+   "say": "Viriotās,",
+   "doubt": "origin and lengths unknown",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.amon",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Amōn",
+   "en": "Amon",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Amon",
+   "say": "Amōn,",
+   "doubt": "lengths unknown; read as Greek Ammon",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.sequanus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Sēquanus",
+   "en": "Sequanus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Sequanus",
+   "say": "Sēquanus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.sedulatus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Sēdulātus",
+   "en": "Sedulatus",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Sedulatus",
+   "say": "Sēdulātus,",
+   "doubt": "after sedulus",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.helius",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Hēlius",
+   "en": "Helius",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "Martial 5.24; the name is attested, the comrade's use is reconstructed",
+   "name": "Helius",
+   "say": "Hēlius,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.advolans",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Advolāns",
+   "en": "Advolans",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "Martial 5.24; the name is attested, the comrade's use is reconstructed",
+   "name": "Advolans",
+   "say": "Advolāns,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.donatus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Dōnātus",
+   "en": "Donatus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Donatus",
+   "say": "Dōnātus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.hilario",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Hilariō",
+   "en": "Hilario",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Hilario",
+   "say": "Hilariō,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.aquila",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Aquila",
+   "en": "Aquila",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Aquila",
+   "say": "Aquila,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.quartio",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Quārtiō",
+   "en": "Quartio",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Quartio",
+   "say": "Quārtiō,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.amicus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Amīcus",
+   "en": "Amicus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Amicus",
+   "say": "Amīcus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.eleuther",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Eleuther",
+   "en": "Eleuther",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Eleuther",
+   "say": "Eleuther,",
+   "doubt": "eu is one sound here (Greek)",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.anteros",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Anterōs",
+   "en": "Anteros",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Anteros",
+   "say": "Anterōs,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.atlans",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Atlāns",
+   "en": "Atlans",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Atlans",
+   "say": "Atlāns,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.phaeder",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Phaeder",
+   "en": "Phaeder",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Phaeder",
+   "say": "Phaeder,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.inclutus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Inclutus",
+   "en": "Inclutus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Inclutus",
+   "say": "Inclutus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.dorus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Dōrus",
+   "en": "Dorus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Dorus",
+   "say": "Dōrus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.mycter",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Myctēr",
+   "en": "Mycter",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Mycter",
+   "who": "comrade",
+   "say": "Myctēr,"
+  },
+  {
+   "id": "career.died.name.strabo",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Strabō",
+   "en": "Strabo",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Strabo",
+   "say": "Strabō,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.oceanus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Ōceanus",
+   "en": "Oceanus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Venusia list, CIL IX 466",
+   "name": "Oceanus",
+   "say": "Ōceanus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.diadumenus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Diadūmenus",
+   "en": "Diadumenus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "Greek name; Martial has it of a boy, 3.65 [M]",
+   "name": "Diadumenus",
+   "say": "Diadūmenus,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.pyladio",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Pyladiō",
+   "en": "Pyladio",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "a Roman name; no gladiator of that name checked",
+   "name": "Pyladio",
+   "say": "Pyladiō,",
+   "doubt": "lengths after Pyladēs",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.samus",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Samus",
+   "en": "Samus",
+   "tone": "low, even, held open",
+   "grade": "R",
+   "src": "a Roman name; no gladiator of that name checked",
+   "name": "Samus",
+   "say": "Samus,",
+   "doubt": "a may be long; read as the island",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.valerius",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Valerius",
+   "en": "Valerius",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Valerius",
+   "say": "Valerius,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.sextius",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Sextius",
+   "en": "Sextius",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Sextius",
+   "say": "Sextius,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.name.servilius",
+   "cue": "career.died.name",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "Servīlius",
+   "en": "Servilius",
+   "tone": "low, even, held open",
+   "grade": "A",
+   "src": "CIL IV 2451; the name is attested, the comrade's use is reconstructed",
+   "name": "Servilius",
+   "say": "Servīlius,",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.1",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnae ūnīus",
+   "en": "of 1 fight",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 1,
+   "say": "pugnae ūnīus.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.2",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum duārum",
+   "en": "of 2 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 2,
+   "say": "pugnārum duārum.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.3",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum trium",
+   "en": "of 3 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 3,
+   "say": "pugnārum trium.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.4",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum quattuor",
+   "en": "of 4 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 4,
+   "say": "pugnārum quattuor.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.5",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum quīnque",
+   "en": "of 5 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 5,
+   "say": "pugnārum quīnque.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.6",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum sex",
+   "en": "of 6 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 6,
+   "say": "pugnārum sex.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.7",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum septem",
+   "en": "of 7 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 7,
+   "say": "pugnārum septem.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.8",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum octō",
+   "en": "of 8 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 8,
+   "say": "pugnārum octō.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.9",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum novem",
+   "en": "of 9 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 9,
+   "say": "pugnārum novem.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.10",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum decem",
+   "en": "of 10 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 10,
+   "say": "pugnārum decem.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.11",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum ūndecim",
+   "en": "of 11 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 11,
+   "say": "pugnārum ūndecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.12",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum duodecim",
+   "en": "of 12 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 12,
+   "say": "pugnārum duodecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.13",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum trēdecim",
+   "en": "of 13 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 13,
+   "say": "pugnārum trēdecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.14",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum quattuordecim",
+   "en": "of 14 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 14,
+   "say": "pugnārum quattuordecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.15",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum quīndecim",
+   "en": "of 15 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 15,
+   "say": "pugnārum quīndecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.16",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum sēdecim",
+   "en": "of 16 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 16,
+   "say": "pugnārum sēdecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.17",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum septendecim",
+   "en": "of 17 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 17,
+   "say": "pugnārum septendecim.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.18",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum duodēvīgintī",
+   "en": "of 18 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 18,
+   "say": "pugnārum duodēvīgintī.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.19",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum ūndēvīgintī",
+   "en": "of 19 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 19,
+   "say": "pugnārum ūndēvīgintī.",
+   "who": "comrade"
+  },
+  {
+   "id": "career.died.fights.20",
+   "cue": "career.died.fights",
+   "voice": "comrade",
+   "register": "everyday",
+   "la": "pugnārum vīgintī",
+   "en": "of 20 fights",
+   "tone": "low, even, falls at the end",
+   "grade": "R",
+   "src": "composed after pugnarum + number on gravestones",
+   "n": 20,
+   "say": "pugnārum vīgintī.",
+   "who": "comrade"
   }
  ]
 }

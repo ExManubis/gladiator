@@ -3,10 +3,10 @@
 
   python3 -I tools/voice/pack_voice.py TAKES [--script tools/voice/script.json] [--out assets/voice] [--rate 88k] [--minutes 4]
 
-TAKES: a folder of wav files named <id>__<n>.wav, id as in the script. Any rate, one or two channels. Needs ffmpeg and numpy.
+TAKES: a folder of wav files named <id>__<n>.wav, id as in the script. A line with `voices` needs takes of each of them: <id>__<voice>_<n>.wav. Any rate, one or two channels. Needs ffmpeg and numpy.
 Each take is trimmed, brought to -20 dBFS (rms of the parts where he speaks) and joined to others of the same speaker, with silence between.
-Writes v0.mp3 ... and voice.json: { files, lines: { id: { cue, who, la, en, grade, takes: [[file, at, dur], ...] } } }, seconds from the start of
-the file. An encoder puts some silence before everything and not every browser takes it away, so each file has a click at 0.1 s that
+Writes v0.mp3 ... and voice.json: { files, lines: { id: { cue, who, la, en, grade, takes: [[file, at, dur, voice], ...] } } }, seconds from the start of
+the file; voice only for lines with `voices`. An encoder puts some silence before everything and not every browser takes it away, so each file has a click at 0.1 s that
 src/voice/store.js looks for. Macrons stay in the index; the game leaves them out on the screen.
 """
 import argparse, json, re, subprocess, sys
@@ -17,10 +17,10 @@ RATE, CLICK, FIRST, GAP = 44100, 0.1, 0.4, 0.25     # Hz; seconds: the click, th
 LEVEL, PEAK = -20.0, 0.89                           # dBFS rms while he speaks; the highest peak (-1 dBFS)
 QUIET, HEAD, TAIL = -42.0, 0.02, 0.09               # dB under the loud parts that count as silence; seconds kept before and after
 WHO = dict(ref='referee', herald='herald', crowd='crowd', foe='gladiator', me='me', editor='editor', train='trainer', gate='attendant', career='trainer')
-CAREER = dict(doctor='doctor', died='herald', sword='herald')
-ORDER = ['referee', 'gladiator', 'me', 'crowd', 'herald', 'editor', 'attendant', 'trainer', 'doctor']  # in the order in which the game needs them
+CAREER = dict(doctor='doctor', died='comrade', sword='herald', eve='guest', oath='me')
+ORDER = ['referee', 'gladiator', 'me', 'crowd', 'herald', 'editor', 'attendant', 'trainer', 'doctor', 'comrade', 'guest']  # in the order in which the game needs them
 GROUPS = [('fight', r'(ref|crowd|foe|me|editor)\.'), ('herald', r'(herald|gate)\.'), ('school', r'train\.'), ('career', r'career\.')]  # a file holds lines of one group only: src/voice/store.js reads and frees them so
-KEEP = ('cue', 'who', 'text', 'voice', 'number', 'to', 'when', 'needs', 'joins', 'name', 'kind', 'n', 'la', 'en', 'grade')
+KEEP = ('cue', 'who', 'text', 'voice', 'number', 'to', 'when', 'needs', 'kinds', 'joins', 'not', 'solo', 'name', 'kind', 'n', 'la', 'en', 'grade')
 
 
 def read(path):
@@ -51,7 +51,9 @@ def main():
     o = p.parse_args(); script = {l['id']: l for l in json.loads(o.script.read_text('utf-8'))['lines']}; found, strange = {}, []
     for f in sorted(o.takes.glob('*.wav')):
         m = re.fullmatch(r'(.+)__(\w+)', f.stem)
-        if m and m[1] in script: found.setdefault(m[1], []).append(f)
+        voices = script[m[1]].get('voices') if m and m[1] in script else None
+        if voices and m[2].split('_')[0] not in voices: strange.append(f.name)
+        elif m and m[1] in script: found.setdefault(m[1], []).append(f)
         else: strange.append(f.name)
     if not found: sys.exit(f'no takes for the lines of {o.script} in {o.takes}')
     def who(l):
@@ -73,7 +75,7 @@ def main():
             if (group(l), l['who']) != now or at + len(x) / RATE > o.minutes * 60: close(); now = (group(l), l['who'])
             if not piece:
                 start = np.zeros(int(FIRST * RATE)); start[int(CLICK * RATE)] = 0.9; piece.append(start); at = len(start) / RATE
-            takes.append([len(files), round(at, 4), round(len(x) / RATE, 4)]); piece += [x, np.zeros(int(GAP * RATE))]; at += (len(x) + int(GAP * RATE)) / RATE
+            takes.append([len(files), round(at, 4), round(len(x) / RATE, 4)] + ([f.stem.split('__')[-1].split('_')[0]] if l.get('voices') else [])); piece += [x, np.zeros(int(GAP * RATE))]; at += (len(x) + int(GAP * RATE)) / RATE
         if takes: lines[i] = {**{k: l[k] for k in KEEP if l.get(k) is not None}, 'takes': takes}
     close(); o.out.mkdir(parents=True, exist_ok=True)
     for f in o.out.glob('v*.mp3'):
@@ -83,7 +85,7 @@ def main():
     (o.out / 'voice.json').write_text(json.dumps(dict(files=[f'v{k}.mp3' for k in range(len(files))], lines=lines), ensure_ascii=False, separators=(',', ':')), 'utf-8')
     size = sum(f.stat().st_size for f in o.out.iterdir()); secs = sum(len(x) for x in files) / RATE
     print(f'{len(lines)} lines, {sum(len(l["takes"]) for l in lines.values())} takes, {len(files)} files, {secs / 60:.1f} minutes, {size / 1e6:.1f} MB; unpacked in the browser about {secs * 32000 * 4 / 1e6:.0f} MB')
-    for name, l in (('without a take', [i for i in script if i not in lines]), ('not in the script', strange), ('silent', empty)):
+    for name, l in (('without a take', [i for i in script if i not in lines]), ('without a voice', [f'{i} {v}' for i, l in script.items() if i in lines for v in l.get('voices', []) if v not in {t[3] for t in lines[i]['takes']}]), ('not in the script', strange), ('silent', empty)):
         if l: print(f'{name}: {len(l)}: {" ".join(l[:40])}')
 
 
