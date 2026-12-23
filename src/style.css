@@ -163,4 +163,12 @@ body:not(.walking) :is(#info,#cross,#hint),body:not(.walking.evidence) #legend,.
 .career .fights{grid-template-columns:auto auto auto auto 1fr auto}.career .men{grid-template-columns:auto 1fr auto;font-size:2.6rem;gap:.4rem 2rem}.career .men .marks{grid-column:1/-1;margin-bottom:1.4rem}.career .facts li{text-wrap:pretty;margin-bottom:.8rem}
 .career .plot{position:absolute;left:6vw;width:38vw;top:9vh;bottom:9vh;display:grid;place-items:center}.grave.career:not(.bare)::before{background:linear-gradient(90deg,rgb(8 7 6/.68) 40%,rgb(8 7 6/.86) 53%)}
 .career .plot .stone{display:block;width:38vw!important;height:82vh!important;object-fit:contain}
+.career .list:focus{background:linear-gradient(var(--white),var(--white)) .4rem 1.7rem/2.4rem 2px no-repeat} /* the same stroke as before a command; it stands still while the list moves */
+.career.next::before{animation:none} /* the shade stays from one screen to the next, only the words change */
+.career .menu-list .quiet{font-size:2.6rem;font-weight:360;color:var(--off)}.career .menu-list .quiet:is(:hover,:focus){color:var(--white)}.career .menu-list .plain{font-size:3.4rem}
+.even nav .menu-list{gap:1rem}.career.even .menu-list button{font-size:calc(4rem - (var(--text) - 1)*2.6rem);font-weight:var(--big);line-height:1.25;color:var(--white)}
+.career .title .over{flex:0 0 100%;margin-bottom:.8rem}
+.career.eve .column{top:calc((var(--head) - 11.6rem)/var(--text) - (var(--text) - 1)*26rem)}
+/* line by line: --at is set in src/career/screens.js */
+.career.slow>.column{animation:none}.career.slow :is(.plot,header,.told>*,nav){animation:come 1.4s var(--at,0s) ease both}.career.slow:not(.now) nav{pointer-events:none}.slow:is(.grave,.gift) :is(.plot,header,.told>*,nav){animation-duration:2.2s}
 /* === end career === */

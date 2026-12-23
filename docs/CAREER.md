@@ -10,6 +10,7 @@ One man in the emperor's school beside the Colosseum, late summer AD 93 to Decem
 | `src/career/evening.js` | the evening before the games, the choice after the murder, the trace of the last man |
 | `src/career/words.js` | what is said after each part of the weeks |
 | `src/career/screens.js` | the screens, and the way into the bout and back |
+| `src/career/shots.js` | the pictures behind the screens: the evening before, after a win, after a loss, the wooden sword; built by `src/ui/stage.js` |
 | `src/career/stone.js` | the carved gravestone, on a canvas |
 
 Chance is kept in the save, so reloading does not change what comes. No experience points and no loot: he gets better breath, scars, a name, and people.

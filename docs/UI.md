@@ -33,7 +33,7 @@ When a bout ends, a letter is painted beside the names as the ancients wrote it:
 
 ## How they work together
 `open(node, { back, scene, keys, closed, keep })` puts a screen on the pile, `close()` takes it off, `clear()` all. The title is `#intro`, lies under the pile, and is shown and hidden by main.js and play.js (tools hide it too: `document.getElementById('intro').hidden = true` must leave only the 3D picture).
-Every screen names its scene; `src/ui/stage.js` hears the event `ui-scene` and moves the camera. Scenes: `title` {look: 'man'|'way'|'eyes'}, `choose` {man, foe}, `settings` {row, over}: a row that changes the sight shows the arena through his eyes, `pause` {}: he moves to 30 % of the width, `end` {mark}, `walk` (hands off).
+Every screen names its scene; `src/ui/stage.js` hears the event `ui-scene` and moves the camera. Scenes: `title` {look: 'man'|'way'|'eyes'}, `choose` {man, foe}, `settings` {row, over}: a row that changes the sight shows the arena through his eyes, `pause` {}: he moves to 30 % of the width, `end` {mark}, `walk` (hands off), `career` {look: 'eve'|'won'|'lost'|'free', man, foe} (src/career/shots.js).
 `#fight`, `#enter`, `#places`, `#step`, `#bar`, `#size` and the six toggles keep their ids: tools and play.js use them.
 
 Red letters are lighter than `--red`, so that they can be read.
