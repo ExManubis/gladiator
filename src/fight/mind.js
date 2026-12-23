@@ -5,12 +5,16 @@
 // Every number is S (assumed) and was tuned with tools/fight/sim.mjs and tools/fight/mind_check.mjs.
 import { clamp, wrap, rnd } from '../arena_man.js';
 import { BLOWS, PARTS_OF_BODY, AFTER } from './kinds.js';
+import { TUNE } from './fighter.js';
 import { partAt } from './contact.js';
 
 const LATE = [0.41, 0.29], TIRED_LATE = 0.07;    // seconds: how old his picture is at skill 0, how much better at skill 1, and how much worse without breath
 const SHOWS = 0.1;                               // seconds after which an arm that goes back, or turns to another line, shows which line it takes
 const LOOK = 1 / 45, KEEP = 32;                  // he takes a picture this often, and remembers so many
-const HAND = 0.02, RAW = 0.24;                   // seconds that a finger or a wrist needs for a tap; a raw man (skill 0) keeps his arm back so much longer before every blow, and it can be read
+// How long his arm is back before every blow, so that a man with a quarter of a second between eye and hand can read it: seconds at skill 0 and 1, and how much longer for each line. NOW: seconds between the moment that says "now" (Fighter.warn) and the mark of the blow; a board stands before the man, and is met 0.05 to 0.1 s sooner
+const WIND = [0.42, 0.285], SLOWER = { thrust: 1, low: 1.06, over: 1.16, cutR: 1.12, cutL: 1.06, cutD: 1.3, cutU: 1.18, hook: 1.05 }, NOW = [0.45, 0.36];
+const WHIFF = [0.15, 0.55]; // how often he sees that a blow has met nothing and goes in at once: at skill 0, and more at 1
+const HAND = 0.02, RAW = 0.1;                   // seconds that a finger or a wrist needs for a tap; a raw man (skill 0) keeps his arm back so much longer before every blow, and it can be read
 const INSIDE = 2;                                // how much more often a man with a short blade goes in when the other has a long one: at the other's distance he only loses
 const SPREAD = [0.25, 1.25];                     // the lowest level of the game, and how much further than their numbers say the others lie above it
 const WALK = 1.7;                                // seconds after which he stops for a moment, however far he still has to go
@@ -69,6 +73,8 @@ export const IDEAS = {
   sweep: { from: 0.2, steps: () => [{ line: ACROSS2, at: LEGS }, { dash: [rnd(-0.8, 0.8), -1] }] },
   sudden: { from: 0.35, steps: () => [{ dash: [0, 1] }, { line: null, quick: true }] }, // out of a pause
 };
+// S  skill of the other man for each level of the game; and how much less he has against each kind of player, so that the four are about equally hard to play: a beginner (tools/fight/mind_check.mjs play) wins about 70, 30 and 8 fights in a hundred. How long his arm tells the blow, and how long a late shield turns it aside, goes by the level alone
+export const SKILL = [0.25, 0.55, 0.85], EASE = { retiarius: [-0.08, 0.12, 0.18], thraex: [-0.36, -0.4, -0.35], murmillo: [0.03, 0.18, 0.15], secutor: [-0.3, -0.25, -0.15] };
 // Moods of a few seconds. t: seconds. fire: how often he strikes. want: metres beyond the other's reach (bare: beyond his own)
 const MOODS = {
   feel: { t: [2, 5], fire: 1 }, press: { t: [2.5, 5.5], fire: 1.9 }, bait: { t: [1.2, 2.8], fire: 0.12 }, pause: { t: [1.2, 3.4], fire: 0 },
@@ -86,32 +92,35 @@ export const STYLES = {
     ideas: { single: 0.8, heavy: 0.2, rake: 0.6, aside: 0.5, rim: 0.4, highlow: 0.4, sides: 0.2, change: 0.2, flurry: 1.2, onetwo: 0.7, closing: 1.3, hunt: 2, shove: 0.9, sudden: 0.9 }, like: { thrust: 1.15, low: 1.05, over: 0.95, cutR: 1.1, cutL: 0.95, cutD: 1, cutU: 0.8 } },
   // "He sees through me: he shows one thing, does another, and has an answer to all I do twice."
   provocator: { own: 'highlow', talk: { show: 2.2 }, out: 0.3, fire: 0.5, round: 0.3, board: 0.8, void: 0.14, slip: 0.06, hit: 0.1, shove: 0.06, late: 1, guard: 0.6, moods: { feel: 1.2, press: 0.7, bait: 0.7, pause: 0.7 }, rest: 34, retire: 0.4,
-    ideas: { single: 0.8, heavy: 0.4, rake: 0.4, aside: 0.9, rim: 0.7, lift: 0.6, highlow: 1.3, lowhigh: 1.1, sides: 1, change: 0.9, flurry: 0.4, onetwo: 0.9, angle: 0.5, closing: 0.5, shove: 0.2, sudden: 0.4 }, like: { thrust: 1.15, low: 1, over: 0.95, cutR: 1, cutL: 0.9, cutD: 0.95, cutU: 0.85 } },
+    ideas: { single: 0.8, heavy: 0.4, rake: 0.4, aside: 0.45, rim: 0.3, lift: 0.3, highlow: 1.3, lowhigh: 0.8, sides: 0.4, change: 0.4, flurry: 0.15, onetwo: 0.7, angle: 0.3, closing: 1.2, poke: 1, shove: 0.2, sudden: 0.4 }, like: { thrust: 1.15, low: 1, over: 0.95, cutR: 0.6, cutL: 0.5, cutD: 0.55, cutU: 0.5 } },
   // "He goes round me, hooks my shield away and cuts behind it."
   thraex: { own: 'hook', talk: { round: 2.5 }, out: 0.05, fire: 0.62, round: 0.6, board: 0.68, void: 0.15, slip: 0.2, hit: 0.2, shove: 0.02, late: 1, guard: 0.5, moods: { feel: 0.7, press: 2.3, bait: 0.3, pause: 0.4 }, rest: 28, retire: 0.15,
     ideas: { single: 0.7, heavy: 0.4, rake: 0.6, aside: 0.7, rim: 0.6, lift: 0.7, highlow: 0.7, lowhigh: 0.6, sides: 0.8, change: 0.5, flurry: 1.1, angle: 1.4, shove: 0.1, hook: 2.6, sudden: 0.4 }, like: { cutR: 1.35, cutL: 1.2, cutD: 1.1, cutU: 1.1, over: 1, thrust: 0.75, low: 0.75 } },
   // "I cannot get near him: whenever I step in, the point is already there."
   hoplomachus: { own: 'poke', talk: { threat: 1.4, show: 1.6, open: 0.3 }, legs: 1.8, stop: 0.4, out: 0.6, fire: 0.6, round: 0.35, board: 0.45, void: 0.36, slip: 0.12, hit: 0.9, shove: 0.02, late: 0.7, guard: 0.45, moods: { feel: 1.2, press: 0.6, bait: 0.3, pause: 0.6 }, rest: 30, retire: 0.8,
-    ideas: { single: 0.9, poke: 1.7, heavy: 0.2, highlow: 0.9, lowhigh: 0.9, aside: 0.4, beat: 0.6, sweep: 0.12, change: 0.3, onetwo: 0.3 }, like: { over: 1.25, low: 1.2, thrust: 1.2, cutR: 0.5, cutL: 0.42, cutD: 0.5, cutU: 0.4 } },
+    ideas: { single: 0.9, poke: 1.7, heavy: 0.2, highlow: 0.9, lowhigh: 0.9, aside: 0.4, beat: 0.6, sweep: 0.12, change: 0.3, onetwo: 0.3 }, like: { over: 1.25, low: 1.2, thrust: 1.2, cutR: 0.3, cutL: 0.26, cutD: 0.32, cutU: 0.3 } },
   // "He is never where I strike, and I must not forget the net."
-  retiarius: { own: 'poke', talk: { round: 2, show: 1.5 }, shy: 1.3, legs: 1.8, stop: 0.5, out: 0.8, fire: 0.55, round: 0.5, board: 0.12, void: 0.6, slip: 0.35, hit: 1.6, shove: 0, late: 0.4, guard: 0, moods: { feel: 1.4, press: 0.6, bait: 0, pause: 0.6 }, rest: 32, retire: 0.85,
+  retiarius: { own: 'poke', talk: { round: 2, show: 1.5 }, shy: 1.3, legs: 1.8, stop: 0.5, out: 0.8, fire: 0.55, round: 0.5, board: 0.4, void: 0.6, slip: 0.35, hit: 1.6, shove: 0, late: 0.4, guard: 0, moods: { feel: 1.4, press: 0.6, bait: 0, pause: 0.6 }, rest: 32, retire: 0.85,
     ideas: { single: 0.6, poke: 2, heavy: 0.2, highlow: 0.7, lowhigh: 0.6, aside: 0.4, beat: 1.2, sweep: 0.15, change: 0.3 }, like: { low: 1.4, thrust: 1.25, cutR: 0.4, cutL: 0.35, cutD: 0.4 } },
 };
 // The net (src/fight/nets.js). rate: casts a second when the distance is right. haul: how readily he goes to fetch it. safe: metres beyond the other's reach at which he dares to. bold: how much more a man attacks whose foe has no net in his hand.
 const CAST = { rate: 0.3, haul: 1.1, safe: 1.0, bold: 1.5, near: 2.3, far: 3.9, lull: [7, 16] };
 const F3 = () => new Float64Array(3);
-const shot = () => ({ t: -9, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, state: 'free', line: null, high: 1.2, age: 0, cover: 0, reel: false, tired: 0, limp: 0, board: false, net: '', caught: false, c: F3(), n: F3(), ac: F3(), up: F3(), hw: 0, hh: 0, parts: TARGETS.map(F3) });
+const shot = () => ({ t: -9, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, state: 'free', line: null, high: 1.2, age: 0, cover: 0, reel: false, whiff: false, tired: 0, limp: 0, board: false, net: '', caught: false, c: F3(), n: F3(), ac: F3(), up: F3(), hw: 0, hh: 0, parts: TARGETS.map(F3) });
 const HELMET = -9, SURE = { neck: 0.45, head: 0.8, armR: 0.6, armL: 0.75 }, BOARD = 0.3; // how often a blow at so small a mark arrives there; worth of a blow that only shakes the shield
 const V = F3(), pick = (list) => { let s = 0; for (const [, w] of list) s += Math.max(0, w); let r = rnd(s); for (const [n, w] of list) if (w > 0 && (r -= w) <= 0) return n; return list[0][0]; };
 const isCut = (l) => !!l && l.startsWith('cut'), name = (l) => (l === 'cut' ? 'cutR' : l), busy = (st) => st === 'draw' || st === 'hold' || st === 'drive';
 
 export class Mind {
-  // style: a name or an object as in STYLES. mood: 0..1, how loud the house wants blood; the bout may write it at any time. place: [x, z, r] where he would like the fight to stay
-  constructor(fighter, { skill = 0.5, style = null, mood = 0.5, place = null } = {}) {
+  // tell: 0..1, how little his arm gives away (WIND, NOW), as his skill when nothing is said. style: a name or an object as in STYLES. mood: 0..1, how loud the house wants blood; the bout may write it at any time. place: [x, z, r] where he would like the fight to stay
+  constructor(fighter, { skill = 0.5, tell = skill, style = null, mood = 0.5, place = null } = {}) {
     skill = clamp(SPREAD[0] + (skill - SPREAD[0]) * SPREAD[1]); Object.assign(this, { f: fighter, skill, style: typeof style === 'string' ? STYLES[style] : style ?? STYLES[fighter.man.kind] ?? STYLES.murmillo, mood, place });
-    fighter.skill = skill; this.wit = 1 - (1 - skill) ** 1.6; // how well he reads the other man: most of it is learned in the first years
+    fighter.skill = skill; this.tells = fighter.tells = clamp(SPREAD[0] + (tell - SPREAD[0]) * SPREAD[1]); fighter.windup = (l) => this.windup(l); this.wit = 1 - (1 - skill) ** 1.6; // how well he reads the other man: most of it is learned in the first years
     const w = fighter.man.gear.weapon.length; this.from = w > 1 ? FROM.long : fighter.man.kind === 'thraex' ? FROM.bent : FROM.straight; this.reset();
   }
+  // seconds from the first movement of that man's arm to the contact: he has learned how long this one takes
+  comes(line) { const cut = isCut(line); return COMES[cut ? 'cut' : 'thrust'] + Math.max(0, (this.f.foe.windup?.(line) ?? 0) - (cut ? TUNE.cut.draw : TUNE.draw)); }
+  windup(line) { return (WIND[0] + (WIND[1] - WIND[0]) * this.tells) * (SLOWER[line] ?? 1); }
   get far() { return this.from === FROM.long; } // a spear or a trident
   get lines() { const M = this.f.man.kit.moves, L = this.f.lines; if (L) return L.filter((l) => this.from[l]); return Object.keys(this.from).filter((l) => M[l]); }
   reset() {
@@ -127,7 +136,7 @@ export class Mind {
   look(dt) {
     if ((this.lookT -= dt) > 0) return; this.lookT = LOOK; const e = this.f.foe, o = e.man, p = this.pics[(this.last = (this.last + 1) % KEEP)], h = this.shows, on = e.attacking || e.state === 'back', line = on ? name(e.line) : null;
     if (line !== h.line || (e.state === 'draw' && e.t < h.age)) { h.was = on && h.line && busy(e.state) && line !== h.line && this.now > h.at ? h.line : null; h.line = line; h.at = this.now + (e.state === 'draw' || e.state === 'hold' ? SHOWS : 0); } h.age = e.t; // a new line is nobody's to know before the arm shows it
-    p.t = this.now; p.x = o.x; p.z = o.z; p.vx = o.vx; p.vz = o.vz; p.yaw = o.yaw; p.state = e.dashT > 0 ? 'dash' : e.state; p.line = this.now >= h.at ? line : h.was; p.age = e.t; p.cover = e.cover; p.reel = e.reel > 0; p.tired = o.fatigue; p.limp = e.limp; p.board = o.modeL === 1; p.net = e.nets?.state ?? ''; p.caught = !!e.caught;
+    p.t = this.now; p.x = o.x; p.z = o.z; p.vx = o.vx; p.vz = o.vz; p.yaw = o.yaw; p.state = e.dashT > 0 ? 'dash' : e.state; p.line = this.now >= h.at ? line : h.was; p.age = e.t; p.cover = e.cover; p.reel = e.reel > 0; p.whiff = e.state === 'back' && !e.landed; p.tired = o.fatigue; p.limp = e.limp; p.board = o.modeL === 1; p.net = e.nets?.state ?? ''; p.caught = !!e.caught;
     if (p.board) { const b = o.body.plate; p.c.set(o.shieldC); o.toDir(b.n, p.n); o.toDir(b.ac, p.ac); o.toDir(b.up, p.up); p.hw = b.hw; p.hh = b.hh; } TARGETS.forEach((n, i) => partAt(o, n, p.parts[i]));
   }
   see() { const t = this.now - (LATE[0] - LATE[1] * this.skill + TIRED_LATE * this.f.man.fatigue); let best = this.pics[this.last]; for (let i = 0; i < KEEP; i++) { const p = this.pics[(this.last + KEEP - i) % KEEP]; if (p.t < -1) break; best = p; if (p.t <= t) break; } return best; }
@@ -212,7 +221,7 @@ export class Mind {
   }
   rhythm(s, d) { // the same time between blows: he is ready before the arm moves
     const b = this.beat, f = this.f; if (!b || this.now < b.at - 0.12) return; this.beat = null; if (this.plan || f.state !== 'free' || d > f.foe.reach() + 0.7 || f.breath < 15) return; const { line } = this.sureOf(), r = rnd(); f.told = 'beat';
-    if (r < 0.3 && d < f.reach() + 0.2) { const p = this.best(s, d, true); if (p.open > 0.4) { this.drop(); this.start('single', p, 'beat'); return; } } if (r < 0.8 && f.man.modeL === 1) this.late(line, b.at + COMES[isCut(line) ? 'cut' : 'thrust'], 1); else { this.leap = [this.turn * rnd(0.2, 1), -1]; this.set('out', 0.4); this.chance = this.now + 0.9; this.nextT = 0.3; }
+    if (r < 0.3 && d < f.reach() + 0.2) { const p = this.best(s, d, true); if (p.open > 0.4) { this.drop(); this.start('single', p, 'beat'); return; } } if (r < 0.8 && f.man.modeL === 1) this.late(line, b.at + this.comes(line), 1); else { this.leap = [this.turn * rnd(0.2, 1), -1]; this.set('out', 0.4); this.chance = this.now + 0.9; this.nextT = 0.3; }
   }
   watch(s, d) {
     const f = this.f, S = this.style, e = f.foe, k = this.wit, st = s.state, was = this.saw, line = s.line, range = e.reach(line && line !== 'bash' ? line : undefined) + 0.95, near = d < range; this.saw = st;
@@ -229,7 +238,7 @@ export class Mind {
       this.stopT = this.now + 1.8; const shut = S.shy && rnd() < 0.8 * k && this.best(s, d).open < 0.4; /* against a closed board he gives ground instead */ if (!shut && rnd() < S.stop * 1.55 * k) { this.drop(); return this.start(this.knows('sweep') && d < f.reach() - 0.3 && rnd() < 0.6 ? 'sweep' : S.shy ? 'poke' : k > 0.4 ? 'riposte' : 'single', null, 'stop'); } if (d < e.reach() + 0.35 && rnd() < S.void) { this.leap = [this.turn * rnd(0.2, 1), -1]; this.set('out', 0.5); } }
     if (S.shy && this.now > this.fell && !this.plan && f.state === 'free' && f.dashWait <= 0 && f.breath > 28 && d < e.reach() + 0.2 && st !== 'back' && !s.reel && rnd() < (0.02 + 0.1 * k) * 60 * this.dt * S.shy) { this.drop(); this.leap = [this.turn * rnd(0.1, 0.9), -1]; this.set('out', 0.5); this.chance = this.now + 0.9; this.nextT = 0.25; } // a long weapon is of no use so near
     // he sees an opening: the other's blow is spent, or he reels
-    const reel = s.reel && !this.sawReel; this.sawReel = s.reel; if ((reel || (st === 'drive' && was !== 'drive' && this.guard) || (st === 'back' && was !== 'back')) && !this.plan && f.breath > 12 && rnd() < (reel ? 0.1 + 0.9 * k : 0.34 - 0.2 * k + (line === 'bash' ? 0.4 : 0) + (this.temper === 'bait' ? 0.35 * k : 0))) { this.nextT = Math.min(this.nextT, st === 'drive' ? 0.1 : rnd(0, 0.06)); this.chance = this.now + (reel ? 0.7 : 0.45); }
+    const reel = s.reel && !this.sawReel; this.sawReel = s.reel; if ((reel || (st === 'drive' && was !== 'drive' && this.guard) || (st === 'back' && was !== 'back')) && !this.plan && f.breath > 12 && rnd() < (reel ? 0.1 + 0.9 * k : s.whiff ? WHIFF[0] + WHIFF[1] * k : 0.34 - 0.2 * k + (line === 'bash' ? 0.4 : 0) + (this.temper === 'bait' ? 0.35 * k : 0))) { this.nextT = Math.min(this.nextT, st === 'drive' ? 0.1 : rnd(0, 0.06)); this.chance = this.now + (reel ? 0.7 : 0.45); }
   }
   raise(line, t, o = {}) { if (this.now < this.gape) return; const j = (1 - this.skill) * 0.3, g = this.guard; this.guard = { from: g && !o.fresh ? Math.min(g.from, this.now) : this.now, until: this.now + t, pitch: this.high(line) + rnd(-j, j), side: line === 'low' && this.f.foe.man.fork ? ACROSS : this.at(line) + rnd(-j, j), patience: rnd(0.25, 0.5) + 0.55 * this.wit, line, ...o }; }
   // a small board far to the side leaves its own arm bare
@@ -240,8 +249,8 @@ export class Mind {
   // The arm moves and he does not know yet where to: he goes by what this man usually does
   expect(s) { const f = this.f, k = this.wit, sees = this.wise; if (sees && !this.guard?.late) { // the same again: he was waiting for it
       const q = rnd(); if (f.man.modeL !== 1 || (q < 0.12 && this.d < f.reach() + 0.25)) { if (q < 0.4 && this.d < f.reach() + 0.25) { this.drop(); return this.start('riposte', this.best(s, this.d, true), 'wise'); } if (f.dashWait <= 0 && f.breath > 20) { this.leap = [isCut(sees) ? rnd(-0.3, 0.3) : this.turn, -1]; this.set('wait', 0.4); this.chance = this.now + 1; this.nextT = 0.22; } return; }
-      this.drop(); if (rnd() < 0.15 + 0.4 * k) this.late(sees, s.t + COMES[isCut(sees) ? 'cut' : 'thrust'] - (f.kind.shieldWeight < 5 ? 0.06 : 0.02), 1.6); else this.raise(sees, 0.5, { fresh: true }); if (this.guard) this.guard.guess = this.guard.wise = true; return; }
-    if (f.man.modeL !== 1 || this.guard?.late) return; const { line, sure } = this.sureOf(); if (sure > 0.42 && rnd() < k * 0.65) { this.late(line, s.t + COMES[isCut(line) ? 'cut' : 'thrust'], 1); if (this.guard) this.guard.guess = true; return; } if (rnd() < 0.15 + 0.55 * k * clamp((sure - 0.2) * 2.5) + (s.t - this.lastAt < 1 ? 0.25 : 0)) this.raise(sure > 0.3 ? line : 'thrust', 0.35, { guess: true }); }
+      this.drop(); if (rnd() < 0.15 + 0.4 * k) this.late(sees, s.t + this.comes(sees) - (f.kind.shieldWeight < 5 ? 0.06 : 0.02), 1.6); else this.raise(sees, 0.5, { fresh: true }); if (this.guard) this.guard.guess = this.guard.wise = true; return; }
+    if (f.man.modeL !== 1 || this.guard?.late) return; const { line, sure } = this.sureOf(); if (sure > 0.42 && rnd() < k * 0.65) { this.late(line, s.t + this.comes(line), 1); if (this.guard) this.guard.guess = true; return; } if (rnd() < 0.15 + 0.55 * k * clamp((sure - 0.2) * 2.5) + (s.t - this.lastAt < 1 ? 0.25 : 0)) this.raise(sure > 0.3 ? line : 'thrust', 0.35, { guess: true }); }
   // he knows the line: board, ground, or a blow of his own
   answer(s, d) {
     if (this.guard?.wise && this.guard.line === s.line) return;
@@ -254,7 +263,7 @@ export class Mind {
     else if (n === 'hit') this.start('riposte', this.best(s, d, true), 'hit'); else this.start('shove', null, 'close');
   }
   board(line, s, usual, offered) { // up at once, or held back until the blade comes
-    if (this.guard?.late && this.guard.line === line) return; const k = this.wit, p = this.style.late * (0.03 + 0.22 * k * k + (usual ? 0.55 * k * k + 0.08 : 0) + (offered ? 0.35 : 0)); if (rnd() > p) return this.raise(line, 0.45); const hold = s.state === 'hold', at = s.t - s.age + (s.t - this.lastAt < 0.05 && this.beats.length > 1 && s.t - this.beats[this.beats.length - 2] < 0.75 ? COMES.flow : COMES[isCut(line) ? 'cut' : 'thrust']);
+    if (this.guard?.late && this.guard.line === line) return; const k = this.wit, p = this.style.late * (0.03 + 0.6 * k ** 3 + (usual ? 0.55 * k * k + 0.08 : 0) + (offered ? 0.35 : 0)); if (rnd() > p) return this.raise(line, 0.45); const hold = s.state === 'hold', at = s.t - s.age + (s.t - this.lastAt < 0.05 && this.beats.length > 1 && s.t - this.beats[this.beats.length - 2] < 0.75 ? Math.max(COMES.flow, this.f.foe.windup ? this.comes(line) : 0) : this.comes(line));
     if (hold && this.lag < 0.2) return this.raise(line, 0.9, { fresh: true, wait: true, from: Infinity, late: true }); this.late(line, hold ? this.now : at, usual ? 1 : 0);
   }
 
@@ -272,7 +281,7 @@ export class Mind {
     const f = this.f, K = f.foe.kind, S = this.style, mine = this.lines; let L = lines ? mine.filter((l) => lines.includes(l)) : mine; if (on && f.flows) L = L.filter((l) => f.flows(l) || !f.window); if (!L.length) L = mine; let best = null, top = -1; const gap = !this.far && (this.now < this.wide || s.reel);
     for (const line of L) { const r = f.reach(line) + 0.35, [lo, hi] = HEIGHT[line], harm = BLOWS[line]?.harm ?? 34; for (let i = 0; i < TARGETS.length; i++) {
       const n = TARGETS[i], high = s.parts[i][1] - f.man.y; if (high < lo || high > hi) continue; const g = this.gap(s, line, i), open = clamp((g + 0.02) / 0.06), fits = !parts || parts === 'board' || parts.includes(i) ? 1 : 0.25;
-      const v = fits * ((line === 'over' || isCut(line)) && (s.state === 'back' || s.state === 'drive') ? 1.1 : 1) * (g === HELMET ? 1 - (K.armour.head ?? 0) : 1) * harm * PLACE[n] * (1 - (K.armour[n] ?? 0)) * (isCut(line) ? 1 : SURE[n] ?? 1) * (BOARD + open) * (S.like[line] ?? 1) * (high < 0.75 ? S.legs ?? 1 : 1) * (d > r ? 0.6 : 1) * (this.said?.line === line && !gap ? 0.75 : 1) * (gap ? 1 + ((GAPE_AT[line] ?? 0.8) - 1) * this.skill : 1) * rnd(0.15 + 0.6 * this.skill, 1); if (v > top) { top = v; best = { line, i, open: g === HELMET ? 0 : open, v, g }; } } }
+      const v = fits * ((line === 'over' || isCut(line)) && (s.state === 'back' || s.state === 'drive') ? 1.1 : 1) * (g === HELMET ? 1 - (K.armour.head ?? 0) : 1) * harm * PLACE[n] * (1 - Math.max(K.armour[n] ?? 0, K.galerus && /^(head|neck|armL)$/.test(n) && !/left|down/.test(BLOWS[line]?.from) ? 0.5 : 0)) * (isCut(line) ? 1 : SURE[n] ?? 1) * (BOARD + open) * (S.like[line] ?? 1) * (high < 0.75 ? S.legs ?? 1 : 1) * (d > r ? 0.6 : 1) * (this.said?.line === line && !gap ? 0.75 : 1) * (gap ? 1 + ((GAPE_AT[line] ?? 0.8) - 1) * this.skill : 1) * rnd(0.15 + 0.6 * this.skill, 1); if (v > top) { top = v; best = { line, i, open: g === HELMET ? 0 : open, v, g }; } } }
     best ??= { line: L[0], i: 1, open: 0, v: 0 }; if (quick) best.quick = true; return best;
   }
   mine(d) { const n = this.style.own; return !this.knows(n) || (IDEAS[n].covered && this.f.man.modeL !== 1) || (n === 'hunt' && d > this.f.least() + 1) ? (this.knows('onetwo') ? 'onetwo' : 'poke') : n; }
@@ -292,7 +301,7 @@ export class Mind {
     if (p.dash) { if (f.state !== 'free' || f.busy > 0) return; this.leap = p.dash; I.i++; I.t = 0; I.by = 0.8; if (p.dash[1] < 0) { this.idea = null; this.set('out', 0.5); this.settle(0.5); } return; }
     if (p.walk) { if (f.state !== 'free' || f.busy > 0) return; if (!p.going) { p.going = true; this.set('round', p.walk[2] + 0.2); this.path.push([...p.walk]); this.stand = 0; I.by += p.walk[2]; } else if (!this.path.length) { I.i++; I.t = 0.2; I.lead = 0; } return; }
     if (p.shove) { if (d < f.least() + 0.42) { if (f.state !== 'free' || f.busy > 0) return; this.bash = true; this.quiet = 0; I.i++; I.t = 0; I.by = 0.9; this.chance = 0; } else if (this.mode !== 'in') this.set('in', 1.2); return; }
-    const line = p.line, r = p.pick ? f.reach(p.pick.line) : Math.max(...(line ?? this.lines).filter((l) => this.lines.includes(l)).concat(f.lines ? [] : this.lines).map((l) => f.reach(l)), f.reach() - 0.1); if (d > r + (p.wide ? 0.4 : p.see ? 0.06 : 0.26) + 0.1 * (1 - k) + clamp(I.t - 0.5, 0, 1.5) * 0.16) { if (this.mode !== 'in') this.set('in', 1.4); if (I.t > 0.7 && !I.leapt && d > r + 0.4 && d < r + 1.2 && f.breath > 45 && f.state === 'free' && f.busy <= 0 && !this.guard) { I.leapt = true; if (rnd() < 0.3 + 0.3 * this.scent + (this.temper === 'press' ? 0.2 : 0) + (this.quiet > 3 ? 0.4 : 0)) this.leap = [0, 1]; } return; } // not there yet; the last piece at one bound
+    const line = p.line, r = p.pick ? f.reach(p.pick.line) : Math.max(...(line ?? this.lines).filter((l) => this.lines.includes(l)).concat(f.lines ? [] : this.lines).map((l) => f.reach(l)), f.reach() - 0.1); const hot = this.style.own === 'hunt'; /* only the hunter strikes at a man he may not reach */ if (d > r + (p.wide ? (hot ? 0.4 : 0.26) : p.see ? 0.06 : hot ? 0.26 : 0.15) + (hot ? 0.1 : 0.05) * (1 - k) + clamp(I.t - 0.5, 0, 1.5) * (hot ? 0.16 : 0.08)) { if (this.mode !== 'in') this.set('in', 1.4); if (I.t > 0.7 && !I.leapt && d > r + 0.4 && d < r + 1.2 && f.breath > 45 && f.state === 'free' && f.busy <= 0 && !this.guard) { I.leapt = true; if (rnd() < 0.3 + 0.3 * this.scent + (this.temper === 'press' ? 0.2 : 0) + (this.quiet > 3 ? 0.4 : 0)) this.leap = [0, 1]; } return; } // not there yet; the last piece at one bound
     if (!I.i && !I.sharp && I.t < (I.lead ??= rnd(0, 0.18))) return; const b = p.pick && I.t < 0.3 ? p.pick : this.best(s, d, false, line, p.at); if (!I.sharp && !I.i && !p.feint && p.at !== 'board' && !p.again && b.open < 0.4 && (I.watch = (I.watch ?? rnd(0.2, 0.9) * k) - dt) > 0) return; this.begin(b, p, I); // he waits a little for the gap
   }
   // his exchange is over: often he steps off and looks the other man over before the next one
@@ -307,10 +316,10 @@ export class Mind {
   // one blow of an idea begins
   begin(b, p, I) {
     const k = this.skill, f = this.f, e = (0.015 + 0.11 * (1 - k)) * (1 + f.man.fatigue); f.aimed = p.at === 'board' ? 'board' : TARGETS[b.i]; f.beside = b.g; f.reason = I.why; this.said = { line: b.line, idea: I.n, hold: p.hold ?? 0, far: !!(p.wide || p.flow) }; f.artful = p.feint ? ' feint' : p.lurk ? ' lurk' : p.hold ? ' hold' : p.turn ? ' turn' : p.behind ? ' behind' : p.flow ? ' flow' : ' quick';
-    this.plan = { line: b.line, i: p.at === 'board' && this.s.board ? ONBOARD : b.i, hold: p.hold ?? 0, feint: !!p.feint, lurk: !!p.lurk, turn: p.turn?.some((l) => this.lines.includes(l)) ? p.turn : null, to: p.to ?? null, see: !!p.see, turnAt: p.see ? rnd(0.38, 0.46) : rnd(0.1, 0.16), behind: !!p.behind && f.man.modeL === 1, up: 0, flow: !!p.flow, slip: rnd(0, 0.12) * (1 - k), t: 0, stage: 0 }; this.err = [rnd(-e, e), rnd(-e, e)]; this.guard = null; if (this.mode === 'wait') this.modeT = 0.3; I.i++; I.t = 0; I.by = 0.9;
+    this.plan = { line: b.line, line0: b.line, i: p.at === 'board' && this.s.board ? ONBOARD : b.i, hold: p.hold ?? 0, feint: !!p.feint, lurk: !!p.lurk, turn: p.turn?.some((l) => this.lines.includes(l)) ? p.turn : null, to: p.to ?? null, see: !!p.see, turnAt: p.see ? rnd(0.38, 0.46) : rnd(0.1, 0.16), behind: !!p.behind && f.man.modeL === 1, up: 0, flow: !!p.flow, slip: rnd(0, 0.12) * (1 - k), t: 0, stage: 0 }; this.err = [rnd(-e, e), rnd(-e, e)]; this.guard = null; if (this.mode === 'wait') this.modeT = 0.3; I.i++; I.t = 0; I.by = 0.9;
   }
   strike(dt, o) {
-    const p = this.plan, f = this.f, k = this.skill; if (this.cut) { this.cut = false; if (f.state === 'draw' || f.state === 'hold') o.cover = true; } if (!p) return; p.t += dt; o.line = p.line; const st = f.state;
+    const p = this.plan, f = this.f, k = this.skill; if (this.cut) { this.cut = false; if ((f.state === 'draw' || f.state === 'hold') && !f.warned) o.cover = true; } if (!p) { if ((f.state === 'draw' || f.state === 'hold') && !f.warned) o.cover = true; return; } /* he breaks off: no blow comes that he has not told */ p.t += dt; o.line = p.line; const st = f.state;
     if (p.stage === 0) {
       if (st === 'draw' && p.pressed) { p.stage = 1; p.t = 0; o.strike = true; o.cover = p.behind; return; } if (p.t > 0.9) return this.drop();
       if (p.behind && (p.up += dt) < 0.12) { o.cover = true; return; } o.cover = p.behind; // the shield is up before the arm goes
@@ -321,8 +330,10 @@ export class Mind {
       if (p.turn && p.see && p.t > 0.32 && this.s.cover > 0.5) p.turnAt = Math.min(p.turnAt, p.t); // the board has answered
       if (p.turn && p.t > p.turnAt && f.breath > 8) { const b = this.best(this.s, this.d, false, p.turn, p.to); p.line = o.line = b.line; f.turned = (f.turned ?? 0) + 1; p.i = b.i; f.aimed = TARGETS[b.i]; p.turn = null; this.said.line = p.line; p.t = 0; } if (p.turn && f.breath > 8) { o.strike = true; return; }
       if (p.lurk) { // the arm stays back until he sees the shield sink again, or until he can wait no longer
-        if (p.t > 0.3 + this.lag) { const s = this.s, [lo, hi] = HEIGHT[p.line]; let i = -1, top = 0.02; for (const j of [p.i, 1, 2, 0, 3, 4, 5, 6]) { if (j < 0) continue; const h = s.parts[j][1] - f.man.y; if (h < lo || h > hi || (f.foe.kind.armour[TARGETS[j]] ?? 0) > 0.5) continue; const g = this.gap(s, p.line, j); if (g > top) { top = g; i = j; } } if (i >= 0) { p.i = i; p.lurk = false; p.hold = 0; } } o.strike = p.lurk && p.t < 0.95; return; }
-      o.strike = p.t < HAND + RAW * (1 - k) ** 2 * (p.flow ? 0.4 : 1) + (p.hold ? 0.2 + p.hold : 0); return;
+        if (p.t > 0.3 + this.lag) { const s = this.s, [lo, hi] = HEIGHT[p.line]; let i = -1, top = 0.02; for (const j of [p.i, 1, 2, 0, 3, 4, 5, 6]) { if (j < 0) continue; const h = s.parts[j][1] - f.man.y; if (h < lo || h > hi || (f.foe.kind.armour[TARGETS[j]] ?? 0) > 0.5) continue; const g = this.gap(s, p.line, j); if (g > top) { top = g; i = j; } } if (i >= 0) { p.i = i; p.lurk = false; p.hold = 0; } } if (p.t > 0.95) { p.lurk = false; p.hold = 0; } o.strike = true; return; }
+      if (p.due === undefined) { // he makes up his mind a moment before the arm goes, and his body tells it
+        const m = f.man, lead = Math.max(0.03, NOW[0] + (NOW[1] - NOW[0]) * this.tells - (BLOWS[p.line]?.cut ? TUNE.cut.drive : TUNE.drive)), left = Math.max(st === 'draw' ? (f.top - m.t) / Math.max(0.2, m.speed) : 0, HAND + RAW * (1 - k) ** 2 * (p.flow ? 0.4 : 1) + (p.hold ? 0.2 + p.hold : 0) - p.t); if (left > lead) { o.strike = true; return; } p.due = p.t + lead; f.warn(lead); }
+      o.strike = p.t < p.due; return;
     }
     if (st === 'drive') return; const I = this.idea; if (I && !I.steps[I.i] && !I.more && k > 0.4 && st === 'back' && f.breath > 38 && f.window > 0 && AFTER[f.line] && !(this.said?.hold > HEAVY) && this.now - this.lost > 0.3 && rnd() < 0.35 + 0.4 * k) { I.more = true; I.steps[I.i] = { line: AFTER[f.line], flow: true }; } // the blade lies well for another one
     const next = I?.steps[I.i]; this.plan = null; if (!next) { this.idea = null; if (st === 'back') this.spent2(); return; } // it is over: hit, stopped, or beaten off
