@@ -134,7 +134,7 @@ async function growth() {
   return out;
 }
 
-// ---- the run. One place in the queue of the shared machine, as /tmp/ui/shot.mjs
+// ---- the run. At most three of these at once on one machine
 let slot; for (;;) { for (const n of [1, 2, 3]) { const p = `/tmp/ui-slot-${n}`; try { mkdirSync(p); slot = p; break; } catch { try { if (Date.now() - statSync(p).mtimeMs > 90000) rmdirSync(p); } catch { /* taken */ } } } if (slot) break; await sleep(400); }
 const beat = setInterval(() => { try { utimesSync(slot, new Date(), new Date()); } catch { /* gone */ } }, 5000); process.on('exit', () => { try { rmdirSync(slot); } catch { /* gone */ } }); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(1));
 const browser = await chromium.launch({ executablePath: env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-frame-rate-limit', '--disable-gpu-vsync'] }), fresh = async () => { page?.close().catch(() => {}); page = await browser.newPage({ deviceScaleFactor: 0.25 }); /* few pixels: only the layout counts */ page.setDefaultTimeout(15000); await page.addInitScript(before); }; await fresh(); const t0 = Date.now(); let wrong = 0;
