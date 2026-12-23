@@ -41,6 +41,7 @@ The last blow (S): the winner goes round to the sword side of the kneeling man, 
 | src/ending/house.js | what the audience does: reactions of ctx.crowd, waving cloths by `bout.share`, answer to the lap | |
 | src/ending/things.js | palm, purse, crown, wooden sword in hands; the bier and the man on it | |
 | src/ending/voices.js | sound of the ending, through ctx.sound only | |
+| src/ending/words.js | what is spoken in the ending, through ctx.voice only: who, when, how long at most. `node tools/voice/voice_check.mjs` tries it | |
 | tools/hero/moves_end.py, assets/hero/end.bin, end.json | movements for it | |
 | tools/ending/film.mjs | pictures of every ending: his eyes and an onlooker | |
 
