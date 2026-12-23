@@ -60,10 +60,10 @@ How to test.
 - `node tools/ending/sound_check.mjs` for the sound.
 
 Open, the worst first.
-1. The palm: after a killing the bearer comes from behind, and the winner's own board fills the picture while the palm is handed over (`palm` in `src/ending/eyes.js`, `brings` and `waits` in `attend.js`). He should come into view from the front, and the board should hang low until it is taken.
+1. The winner's own board covers the whole picture for a moment when he looks from the emperor back to the man who is let go (seen with the secutor, beat `mercy`), and again at the palm. `aside` in `ending.js` holds it low only in `order`, `blow` and `dead` (`pose` in `src/ending/eyes.js`); it should do so until the board is taken from him, without spoiling the movement in which it is handed over. The palm: after a killing the bearer comes from behind, and the winner's own board fills the picture while the palm is handed over (`palm` in `src/ending/eyes.js`, `brings` and `waits` in `attend.js`). He should come into view from the front, and the board should hang low until it is taken.
 2. When the winner is told to strike, the kneeling man is at the edge of the picture for about 3 s (`offer`, `order` in `eyes.js`).
 3. At the start of the lap a referee may stand right before the winner (`lead` in `ending.js`). While the beaten man raises his finger, a referee stands close at his left.
-4. Seen in the real arena after round two: only win with a killing, and loss with a killing. Not yet: mercy for either side, the refused order, the draw, the wooden sword (all pass the checks without a picture).
+4. Seen in the real arena after round two: only win with a killing, and loss with a killing. On the light stage also a win with mercy. Not yet in the arena: mercy for either side, the refused order, the draw, the wooden sword (all pass the checks without a picture).
 5. `sound_check` has not been run since the seconds of the beats changed, `voices.js` may be a little early or late, and `crier` has no trumpet. Nobody has listened to the ending.
 6. No new verdict from independent critics after round two. Round one got 3 to 4.5 of 10 against the best games.
 7. Small: helper's hand 0.2 m from the beaten man's eyes; a referee's head low in the picture at a draw; one foot 24 cm in the air in `collapse3`; the calf of a man on his knee 3 to 6 cm in the sand for a second; reactions to the lap are hard to see; no test on a real graphics card.
