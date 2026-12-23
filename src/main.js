@@ -14,17 +14,20 @@ import { makeEye } from './exposure.js';
 import { CENTRE, point, locate, radius, ARENA } from './plan.js';
 import { D, BOX_Y, LEVEL } from './seating.js';
 import { PARTS, PART, GRADE_NAME, L1, FACADE, HYPO, ARENA_Y } from './spec.js';
-import { loadPicture, freePictures, prefetch, progress } from './assets.js';
+import { loadPicture, freePictures, prefetch, progress, sendWith, sent } from './assets.js';
+import * as guard from './touch/guard.js';
+import { addTouch, touch } from './touch/index.js';
 import { pacer } from './pace.js';
 import { params, state, tell, limits, watch, done, visible, fallBack } from './safety.js';
 
 const $ = (id) => document.getElementById(id), V = (...a) => new THREE.Vector3(...a), rest = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 loading.show();
-const say = (t, f) => { $('step').textContent = t; $('bar').style.width = `${f * 100}%`; say.at = f; return rest(30); };
+const say = (t, f) => { $('step').textContent = t; $('bar').style.width = `${f * 100}%`; say.at = f; guard.at(t); return rest(30); };
 let shownAt = 0; progress.change = () => { const now = performance.now(); if (now - shownAt < 150) return; shownAt = now; $('size').textContent = `${Math.round(progress.bytes / 1e6)}${progress.total ? ` of ${Math.round(progress.total / 1e6)}` : ''} MB loaded`; };
 const still = params.has('still');
 
 // ---- renderer
+await guard.check(); // did the system end the last visit? Then nothing starts before a tap
 prefetch(); // the files come in while the building is worked out
 const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: params.has('webgl'), powerPreference: 'high-performance', requiredLimits: await limits() });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -43,7 +46,8 @@ async function start() {
   const world = build();
   await say('Cutting stone', 0.2);
   const pictures = {}, load = (n, srgb) => (pictures[n + !!srgb] ??= (() => { const t = loadPicture(`assets/${n}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
-  const [bytes] = await Promise.all([loadLight('assets/light.bin'), renderer.init()]); watch(renderer);
+  const [bytes] = await Promise.all([loadLight('assets/light.bin'), renderer.init()]); watch(renderer); sendWith((t) => renderer.initTexture(t));
+  guard.about(() => `${Math.round(progress.bytes / 1e6)} MB loaded, ${sent.pictures} pictures sent, ${(renderer.info.memory.total / 1e9).toFixed(1)} GB on the graphics card, ${state.webgpu ? 'WebGPU' : 'WebGL 2'}, ${innerWidth} x ${innerHeight}.`);
   light = lightGrid(bytes); const mats = makeMaterials(load, light);
   const add = async (b, parent) => { for (const [k, g] of Object.entries(b.groups)) { if (k.startsWith('solid:')) continue; for (const q of pieces(geometry(g))) { const m = new THREE.Mesh(q, mats[k]); m.name = k; m.castShadow = !['numeral', 'water', 'earth', 'flame'].includes(k); m.receiveShadow = true; m.matrixAutoUpdate = false; parent.add(m); } await rest(); } };
   await add(world.main, scene); awning = new THREE.Group(); await add(world.awning, awning); scene.add(awning);
@@ -66,6 +70,8 @@ async function start() {
   go(0); await warm(ctx); start.freed = tidy(); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
   await say('Ready', 1); await menus(ctx); state.ready = true; document.body.classList.add('ready');
   if (missing.length) tell(`This could not be loaded and is missing: ${missing.join(', ')}.`, 12);
+  addTouch(ctx, { keys, on: () => mode === 'walk', turn: (x, y) => { yaw -= x; pitch = Math.max(-1.5, Math.min(1.5, pitch - y)); } });
+  guard.at('the title'); setInterval(() => { if (!document.hidden) guard.at(ctx.fight?.mode === 'bout' ? 'a fight' : mode === 'walk' ? 'the walk' : 'the menus'); }, 5000);
   if (!still) renderer.setAnimationLoop(frame);
 }
 
@@ -111,7 +117,7 @@ function go(i) { const s = PLACES[i][1](); player.place(...s.p); player.fly = fa
 
 // ---- input
 const canvas = renderer.domElement; let drag = false;
-const enter = () => { mode = 'walk'; kit.clear(); $('intro').hidden = true; kit.scene('walk'); if (!still) start.ctx.setFov(kit.prefs().fov); document.body.classList.add('walking'); stir(); hint(); try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch { /* dragging still turns the view */ } };
+const enter = () => { mode = 'walk'; kit.clear(); $('intro').hidden = true; kit.scene('walk'); if (!still) start.ctx.setFov(kit.prefs().fov); document.body.classList.add('walking'); stir(); hint(); if (!touch.on) try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch { /* dragging still turns the view */ } };
 const pause = () => { mode = 'menu'; document.body.classList.remove('walking', 'quiet'); $('hint').classList.add('gone'); keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); walkMenu(api); };
 const title = () => { mode = 'menu'; document.body.classList.remove('walking', 'quiet'); kit.clear(); $('intro').hidden = false; };
 const api = { places: PLACES.map(([n]) => n), enter: (i) => { if (i !== undefined) go(i); enter(); }, resume: () => enter(), go, title, toggle: (id) => toggle(id), on: (id) => $(id).getAttribute('aria-pressed') === 'true' }; // for src/ui/title.js
