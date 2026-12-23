@@ -26,7 +26,7 @@ export class OwnArm {
   // the bones as the figure was drawn. Called again without a new drawing, it takes back what it did
   restore() {
     const { up, low, hand, hold, raw } = this; if (up.quaternion.equals(this.put)) { up.quaternion.copy(raw.up); low.quaternion.copy(raw.low); hand.quaternion.copy(raw.hand); hold.o.matrix.copy(raw.gun); } else { raw.up.copy(up.quaternion); raw.low.copy(low.quaternion); raw.hand.copy(hand.quaternion); raw.gun.copy(hold.o.matrix); }
-    up.position.copy(this.upAt); low.position.copy(this.lowAt);
+    up.position.copy(this.upAt); if (this.hero.b.slip) up.position.add(this.hero.b.slip.r); low.position.copy(this.lowAt); // slip: look.js has moved his trunk and this shoulder a little
   }
   off() { const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.restore(); this.put.set(9, 9, 9, 9); this.turn.turn(); this.hold.o.matrixWorldNeedsUpdate = true; this.on = this.onV = this.w = this.wV = 0; this.slow = null; }
   // does he fight now, with the weapon in his hand? Falling, kneeling and giving in are seen as they are

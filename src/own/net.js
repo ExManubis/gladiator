@@ -23,7 +23,7 @@ export class OwnNet {
   constructor(hero, view) {
     const { b } = hero; Object.assign(this, { hero, view, man: hero.man, on: false, fresh: false, w: new Float64Array(5), v: new Float64Array(5), gone: v3(), fly: 0, dl: v3(), dr: v3() }); // w: [the place at rest, along the shaft, lift, left fist, haul], v: their speeds
     this.bones = ['l', 'r'].flatMap((q) => [b.B[`upperarm_${q}`], b.B[`lowerarm_${q}`], b.B[`hand_${q}`], ...hero.fists[q].joints]); this.was = this.bones.map(() => ({ q: q4(), p: v3() })); this.shaft = new THREE.Matrix4(); this.back = hero.hold.weapon.local.clone().invert(); this.long = hero.man.gear.weapon.length; this.net = { at: v3(), ring: null };
-    this.up = ['l', 'r'].map((q) => b.B[`upperarm_${q}`]); const draw = hero.draw; hero.draw = (...a) => { if (this.kept) this.up.forEach((x, i) => x.position.copy(this.was[i * this.bones.length / 2].p)); draw.apply(hero, a); this.fresh = true; }; // from now on the bones are the true ones again
+    this.up = ['l', 'r'].map((q) => b.B[`upperarm_${q}`]); this.upAt = this.up.map((x) => x.position.clone()); const draw = hero.draw; hero.draw = (...a) => { if (this.kept) this.up.forEach((x, i) => x.position.copy(this.upAt[i])); draw.apply(hero, a); this.fresh = true; }; // from now on the bones are the true ones again
   }
   static of(hero, view) { const o = (hero.own ??= new OwnNet(hero, view)); o.off(); o.view = view; return o; } // one for each figure: a new bout has a new View
   // the true pose: kept after each draw, given back before the next change and when somebody else looks

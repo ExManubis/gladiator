@@ -14,6 +14,7 @@ const RIM = [0.11, 0.56];                 // S  tangent of the angle below his l
 const STRIKE = [0.07, -0.05, -0.05, 6, 3, -3]; // S  what a blow adds: the board sinks and goes a little to his left
 const SHOVE = [-0.12, 0.07, 0.16, -6, 2, 0]; // S  and a shove with the board
 const LOOK = { down: [0.1, 0.11], up: [0.8, 0.85] }; // S  for each radian that he looks down: metres to his left and down, so that he sees what he strikes at; up: share by which the board follows a look upwards, in guard and while he covers himself
+const ASIDE = { big: [0.74, -0.42, 0.12, 62, 6, -14], small: [0.68, -0.42, 0.16, 58, 6, -14] }; // S  where the board goes when he bends his head to look at himself: aside to his left, or it hides his legs. Not while he covers himself or strikes
 const QUICK = { up: 17, down: 10, on: 7 }; // S  how quickly the board comes and goes, and how quickly this whole correction does when the fight begins or ends
 const LIVE = { share: 0.35, most: 0.045, turn: 0.4, tip: 0.1, slow: 0.14 }; // S  share of the true movement that is kept, metres at most; of the turning, radians at most; seconds after which a change is no movement any more
 const TIGHT = [0.85, 0.34];               // S  breast to breast: share of what the arm gives way in the fight, metres before the eye at least
@@ -24,13 +25,14 @@ const N = 6, V = Array.from({ length: 9 }, () => new THREE.Vector3()), Q = Array
 
 export class OwnShield {
   constructor(hero) {
-    const h = hero.hold.shield, b = hero.b.B; Object.assign(this, { hero, piece: h.o, local: h.local, back: h.local.clone().invert(), top: h.box.max.y, front: h.box.max.z, how: h.box.max.y > 0.4 ? HOLD.big : HOLD.small, on: 0, onV: 0, ready: false, at: new Float64Array(N), v: new Float64Array(N), goal: new Float64Array(N), slow: new Float64Array(5), live: new Float64Array(5), gone: 0, goneV: 0 }); this.tip = [0, 0, 0];
+    const h = hero.hold.shield, b = hero.b.B; Object.assign(this, { hero, piece: h.o, local: h.local, back: h.local.clone().invert(), top: h.box.max.y, front: h.box.max.z, how: h.box.max.y > 0.4 ? HOLD.big : HOLD.small, aside: h.box.max.y > 0.4 ? ASIDE.big : ASIDE.small, on: 0, onV: 0, ready: false, at: new Float64Array(N), v: new Float64Array(N), goal: new Float64Array(N), slow: new Float64Array(5), live: new Float64Array(5), gone: 0, goneV: 0 }); this.tip = [0, 0, 0];
     this.legs = ['l', 'r'].flatMap((q) => LEGS.map(([n, k, r]) => ({ a: b[`${n}_${q}`], b: b[n === 'thigh' ? `calf_${q}` : `foot_${q}`], k, r }))); this.plate = hero.man.body.plate; this.arm = [b.upperarm_l, b.lowerarm_l, b.hand_l]; this.kept = { m: new THREE.Matrix4(), put: new THREE.Matrix4(), q: this.arm.map(() => new THREE.Quaternion()), p: new THREE.Vector3(), set: false };
   }
   // where he would like to see it now
   want(view, me) {
     const g = this.goal, net = me.caught ? 1 : 0, { rest, cover, side } = this.how, c = me.cover, half = tan(clamp(view.fov, 50, 110) * D * 0.5), pitch = view.pitch, dip = clamp(-pitch, 0, 0.9), bash = me.line === 'bash' && me.state === 'drive', blow = me.line !== 'bash' && me.attacking ? 1 : me.state === 'back' ? 0.8 : 0;
     for (let i = 0; i < N; i++) g[i] = rest[i]; g[1] = -g[2] * (RIM[0] + RIM[1] * half); g[1] -= LOOK.down[1] * dip; g[0] += LOOK.down[0] * dip; g[1] -= 0.04 * me.sag + 0.05 * net; g[0] += 0.04 * net;
+    { const k = view.look.dive * (1 - blow) * (bash ? 0 : 1); for (let i = 0; i < N; i++) g[i] += (this.aside[i] - g[i]) * k; }
     for (let i = 0; i < N; i++) g[i] += (cover[i] - g[i]) * c; const s = clamp(me.order.side, -1, 1); g[0] += s * side * (0.3 + 0.7 * c); g[3] += s * 9 * c; if (pitch < 0) g[1] -= 0.3 * min(-pitch, 0.5) * c; // a low cover for a low look
     for (let i = 0; i < N; i++) g[i] += blow * STRIKE[i] * (i === 1 ? half : 1) + (bash ? SHOVE[i] : 0);
     const give = view.ctx.fight?.given?.[0] ?? 0; if (give > 0) g[2] = max(min(g[2], TIGHT[1]), g[2] - TIGHT[0] * give); return g;
