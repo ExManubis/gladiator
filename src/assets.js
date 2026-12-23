@@ -41,13 +41,13 @@ export async function prefetch() { if (!PACKED) return; try { index ??= await (i
 const free = []; // pictures whose copy in ordinary memory can go once the graphics card has them
 // Unpacked pictures are large: 90 MB for one of 4096 x 4096. So only a few are unpacked at a time, and each goes to the graphics card at once and is closed.
 // All of them together took 1.4 GB while the page loaded, and phones end a page for that.
-//   sendWith(fn)   main.js, once the renderer is there: fn(texture) sends it to the graphics card
+//   sendWith(fn)   main.js, once the renderer is there: fn(texture) sends it to the graphics card, and may return a promise: the next picture waits for it
 //   texture.hold   somebody still reads the picture: it is sent, and closed when letGo(texture) is called
 let send = null; const ATONCE = 2, queue = []; let busy = 0; export const sent = { bytes: 0, pictures: 0 };
 export const sendWith = (fn) => { send = fn; };
 const turn = () => { while (busy < ATONCE && queue.length) { busy++; queue.shift()(); } }, myTurn = () => new Promise((r) => { queue.push(r); turn(); }), next = () => { busy--; turn(); };
 function closeUp(t) { const b = t.image; if (!b?.close || t.keep || t.hold) return; const size = { width: b.width, height: b.height }; b.close(); t.source.data = size; const i = free.indexOf(t); if (i >= 0) free.splice(i, 1); }
-function hand(t) { if (!send || t.keep || !t.image) return; try { send(t); sent.pictures++; sent.bytes += t.image.width * t.image.height * 16 / 3; } catch (e) { console.warn('Not sent early:', t.name, e?.message); return; } t.sent = true; closeUp(t); }
+async function hand(t) { if (!send || t.keep || !t.image) return; let done; try { done = send(t); sent.pictures++; sent.bytes += t.image.width * t.image.height * 16 / 3; } catch (e) { console.warn('Not sent early:', t.name, e?.message); return; } t.sent = true; closeUp(t); await done; }
 export const letGo = (t) => { t.hold = false; if (t.sent) closeUp(t); };
 export function loadPicture(path, done, failed) {
   const t = new Texture(); t.name = nameOf(path).split('/').pop();
@@ -55,7 +55,7 @@ export function loadPicture(path, done, failed) {
     await myTurn(); let waits = true; try {
     // Bitmaps cannot be turned while they are sent to the graphics card in every browser, so they are turned here.
     const flip = t.flipY; t.image = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' }); t.flipY = false; t.needsUpdate = true; t.generateMipmaps ??= true;
-    free.push(t); done?.(t); waits = false; setTimeout(() => { hand(t); next(); }); return t; // a moment later: who waited for it may still set its colours
+    free.push(t); done?.(t); waits = false; setTimeout(() => hand(t).finally(next)); return t; // a moment later: who waited for it may still set its colours
     } finally { if (waits) next(); }
   }).catch((e) => { console.error('Picture left out:', e?.message ?? e); failed?.(e); return t; });
   return t;
