@@ -27,13 +27,11 @@ Each has a title and a choice. All other screens still have the old look, and al
 | `menus/painted-wall` | The interface is Roman wall painting: red and black plaster, brushed names, small paintings of our own men | Most our own, and close to the time | The choice is flatter than the title; painted faces coarse; the figure is evenly lit |
 | `menus/face-to-face` | On the sand against a low sun, two men on guard, a board of bronze and wood | Best way to show an opponent | One golden hue, crowd lost in haze, name looks like bark; costs two to three times as much per picture; a loincloth burst into spikes once |
 
-## Recommended
+## Chosen
 
-**Build on `menus/below-the-arena`.** It is the only one with real depth in both pictures, and its room can carry title, choice, settings, career and pause. Take from the others:
+**Build on `menus/below-the-arena`.** The owner of the game chose it on 2026-12-23. It is the only one with real depth in both pictures, and its room can carry title, choice, settings, career and pause. Take from the others:
 - the red brush and painted letters of `painted-wall`, for results and the mark of what is chosen;
 - the two men facing each other of `face-to-face`, for the moment after the choice, when the opponent is shown.
-
-The owner of the game has not chosen yet. Show the pictures first.
 
 ## Order of work
 
