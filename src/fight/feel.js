@@ -154,6 +154,7 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
     // the net: a rush of cord, lead weights on helmet and shield, the house wakes up
     cast(q) { q.worked += 0.03; voice(q, 'effort', 0.7, 1); play('whoosh', chest(q), 0.9, 0.72); stir(0.12); if (q === me) push(-0.15, -0.1, -0.1); },
     netted(q, d) { const by = who(d.by), mine = mineIn(q, by); contact(); stir(0.3); play('armour', chest(q), 1.2, 0.8); play('body', chest(q), 0.4, 0.7, 0.03); kit(q, 0.8, 0.05); if (mine > 0) { push(0, -0.6, 0.3); shake(0.35); pulse = Math.max(pulse, 0.3); } small('c_whoop', 1, q, 'cheer', 0.45); },
+    tug(q, d) { voice(q, 'effort', 0.45, 1.05); kit(q, 0.4 + 0.4 * (d?.loose ?? 0)); },
     tear(q) { voice(q, 'effort', 0.8, 0.92); kit(q, 0.8); },
     untangled(q) { play('whoosh', chest(q), 0.7, 0.8); play('armour', feet(q), 0.8, 0.75, 0.25); dust(q.m.x, q.m.z, 0, 0, 3, 0.2); stir(0.1); small('c_cheer', 0.8, q); },
     astray(q) { const n = q.f.nets?.n; if (n) { play('armour', at(n.P[0], n.P[1], n.P[2]), 0.9, 0.75); dust(n.P[0], n.P[2], 0, 0, 3, 0.25); } stir(0.1); small(Math.random() < 0.5 ? 'c_ooh' : 'c_laugh', 0.8, q, 'groan', 0.25); },

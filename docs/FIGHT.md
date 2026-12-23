@@ -4,6 +4,45 @@ Goal: a historically accurate fight at the level of a big-budget game. The playe
 Accuracy beats spectacle. About AD 95. Evidence: the research notes on combat and life, kept outside this repository. Anything we guess is graded S.
 No film cliches: no salute "morituri", no thumbs down, no automatic deaths, no spins, leaps, or blade-on-blade fencing. Losers mostly live.
 
+## Start here: the state of the fight and what is open (2026-12-23)
+For whoever takes over. The wish behind this work: a first-person duel that answers at once, with Kingdom Come: Deliverance 2 as the yardstick but a flavour of its own: the big shield is half the fight, the pairs are uneven, net and trident, the bent sword round the rim, a referee and a crowd. All numbers of damage, breath and time are assumed (S); no ancient source gives them.
+
+**How it works.** Keys, mouse, pad and touch write into `Input`; `Hands` (hands.js) turns that into the `order` of a `Fighter`, `gesture.js` reads the way of the mouse round a press, `controls.js` says which key does what. Both men obey the same orders through the same `Fighter` (fighter.js); `Mind` (mind.js) writes the orders of the other man. A blow is draw, hold, drive, back. Lines: `cutR cutL cutD cutU thrust low over hook bash`. The geometry of blade, board and body decides every hit (contact.js), never dice. body.js gives weight to hips and spine, feel.js sound, stop on contact and push, glint.js the sign that a blow comes, nets.js the net. What each blow is good for: docs/BLOWS.md. What the player sees of himself (src/own) is placed for his eye after the fight has moved the man, so **a quick fighter can still look slow**: measure both.
+
+**Numbers of other games**, with sources and 16 targets: docs/MELEE-STUDY.md. The main ones: something moves on the next picture and is clear by 50 ms; a light draw 125 to 225 ms; a chain of two blows 600 to 700 ms; a stop on contact 50 to 80 ms; an answer after a perfect parry 500 ms.
+
+**From the press to the picture**, `node tools/fight/press_check.mjs [man] [action]`, ms at 60 pictures a second, on a screen 1080 high: first = 6 points of difference, clear = 40. The picture that reads the press counts as 17. The screen and the browser add their own delay, which the check cannot see.
+
+| murmillo | first | clear before | clear now |
+|---|---|---|---|
+| cuts | 17 to 33 | 67 to 117 | 50 |
+| thrust | 33 | 100 | 50 |
+| let go of a held blow | 17 | 17 | 17 |
+| shield up / down | 17 | 50 / 67 | 50 / 50 |
+| shove | 17 | 50 | 33 |
+| quick step | 17 | 350 | 67 |
+| look | 17 | 67 | 67 (it is the speed of the hand in the check) |
+| second cut out of the first | 33 | 117 | 133 |
+| shield straight after a cut | 17 | 50 | 167 |
+| walking: forward, back, right | 67, 100, 83 | none, 300, 250 | the same |
+| stop, turn about | 217, 67 | none, 183 | the same |
+
+The gain came from src/own/arm.js, which showed next to nothing of the draw, and src/own/shield.js, whose springs were slow. `first` for walking is too strict where he walks straight at the point that is measured: read it beside `delay_check.mjs`.
+
+**Open, by how much a player feels it**
+1. Walking, stopping and turning about are the slowest answers left (table). In play: `walk()` and `STEP` in fighter.js, and the smoothing of the eye in view.js (`SHARE`, `GENTLE`, `LEAD`). Response wins over weight for the player's own man.
+2. Shield straight after a cut, and the second cut: the arm comes back before it answers. Look at `BLOW.home` in own/arm.js and at `back` in fighter.js. The thraex is slowest (150 ms).
+3. Not measured, because no browser here has a real screen: frames queued for the graphics card, the wait of the 60 cap on a screen of 120 (pace.js: up to one call, about 8 ms), raw mouse input (`requestPointerLock({ unadjustedMovement: true })` is not used), and up to 120 ms in which a cut may still change its line by the flick (`GESTURE.after`; the arm starts before that).
+4. The net. Each press under it (blow, quick step, shove, shield) now pulls: 0.16 s sooner free, event `tug` with `loose` 0 to 1, a jerk of the eye and a sound. `fighter.caught.loose` is there for a prompt on the screen; at 1 the next press throws the net off, `fighter.caught.tearing` means it is coming off. Open: the prompt itself, the same on touch, the net seen to slip a little with each pull (src/net.js), and walking keys or a shaken mouse as pulls.
+5. The passing cut and some second blows leave the picture (`tools/hero/eye_check.mjs`, 6 of 18 good). The foot of cutD and cutU comes late.
+6. On the way back long weapons still pass through boards.
+7. The other man: he answers 2 to 16 % of plain blocks and hits after 56 to 73 % of misses; he does not yet choose a line for its job.
+8. Balance: a scripted player wins about 90, 70 and 45 % on the three levels. The pairs were last measured before the final numbers; a secutor beats a retiarius too often on hard. Run `sim.mjs` again after every change of clips.
+9. Once, in the full page as thraex, the loincloth was seen torn into long spikes at the lower left. Not seen again in measured bouts; cause unknown.
+10. Buttons of a gamepad are ignored after a pause until they are let go. No person has judged pad or trident at length.
+
+**Checks**: `npm test` (all), and beside it `delay_check` (the man himself), `press_check` (the picture), `body_check`, `hands_check`, `gesture_check`, `mind_check`, `own_check` (what he sees of himself) in tools/fight. `cuts.bin` comes from `tools/hero/moves_cuts.py`; `moves.bin` is built by GitHub and is never committed.
+
 ## Ideas that everything serves
 1. **Shapes decide, not dice.** A blow wounds when the blade really gets past the shield (src/fight/contact.js). Openings come from distance, a shield drawn aside or sagging, a feint, a shove, a flank.
 2. **Same rules for both.** Player and opponent give the same `order` to a `Fighter`; the mind may not cheat.
