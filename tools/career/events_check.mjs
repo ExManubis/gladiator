@@ -12,7 +12,7 @@ function sound(S, k) { // is the life still whole after an answer
 for (let i = 0; i < N; i++) {
   const o = Object.keys(L.ORIGINS)[i % 3]; let S = L.born({ origin: o, kind: Object.keys(L.KINDS)[(i >> 2) % 4], name: L.NAMES[i % L.NAMES.length], seed: i * 6007 + 3 }), guard = 0; const had = new Set(), lucky = i % 5 === 0;
   while (!S.end && guard++ < 60) {
-    if (L.murdered(S)) { L.mourn(S); continue; }
+    if (L.murdered(S)) { L.afterMurder(S)[rnd() < 0.5 ? 'a' : 'b'][2](S); L.mourn(S); continue; }
     while (S.third < 3) {
       if (S.third === 1 && !S.event) { if (!old) choose(S); const k = L.happens(S); gaps++; if (k === 'none') none++; else {
         const before = JSON.stringify(S), t = E[k].text(S); n[k] = (n[k] ?? 0) + 1; had.add(k); if (S.next < 3) early[k] = (early[k] ?? 0) + 1; if (t.length >= 320) fail(k, `text has ${t.length}`); longest[k] = Math.max(longest[k] ?? 0, t.length); if (banned.test(t)) fail(k, `word: ${t}`);

@@ -10,7 +10,8 @@
 import { EVENTS } from './events.js';
 import { said } from './words.js';
 export { EVENTS };
-export { nights, night } from './evening.js';
+import { teaches } from './evening.js';
+export { nights, night, afterMurder, before } from './evening.js';
 
 const KEEP = 'colosseum career', clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const DAY = 864e5, date = (d) => Date.UTC(...((y, m, t) => [y + 2000, m - 1, t])(...d)); // two thousand years on, because Date reads 95 as 1995
@@ -64,11 +65,12 @@ export function save(all) { try { localStorage.setItem(KEEP, JSON.stringify(all)
 
 // ---- a new life
 export function other(S, kind, fights) {
-  const used = new Set([S.name, ...S.men.filter((m) => m.alive || m.met.length).map((m) => m.name)]), dead = new Set(S.men.map((m) => m.name)), free = NAMES.filter((n) => !used.has(n)), fresh = free.filter((n) => !dead.has(n)), wins = Math.min(fights, Math.round(fights * (0.45 + roll(S) * 0.4)));
+  const used = new Set([S.name, S.before, ...S.men.filter((m) => m.alive || m.met.length).map((m) => m.name)]), dead = new Set(S.men.map((m) => m.name)), free = NAMES.filter((n) => !used.has(n)), fresh = free.filter((n) => !dead.has(n)), wins = Math.min(fights, Math.round(fights * (0.45 + roll(S) * 0.4)));
   const m = { id: S.men.length, name: pick(S, fresh.length ? fresh : free), kind, fights, wins, ours: roll(S) < 0.45, habit: pick(S, Object.keys(HABITS).filter((h) => !HABITS[h].not?.includes(kind))), gift: roll(S) * 0.16 - 0.08, alive: true, met: [], known: false }; S.men.push(m); return m;
 }
-export function born({ origin, kind, name, seed = Math.floor(Math.random() * 4e9) }) {
-  const S = { seed: seed >>> 0, origin, kind, name, from: '', age: 0, t: BEGIN, next: 0, third: 0, trained: 0.5, money: ORIGINS[origin].money, fame: 8, comrades: 1, partner: null, club: false, fights: [], wounds: [], scars: [], men: [], foe: null, promise: false, stake: 0, event: null, seen: [], sword: 0, last: false, end: null, news: [] };
+export function born({ origin, kind, name, seed = Math.floor(Math.random() * 4e9), last = load().past.at(-1) }) { // last: the man before him
+  const S = { seed: seed >>> 0, origin, kind, name, from: '', age: 0, t: BEGIN, next: 0, third: 0, trained: 0.5, money: ORIGINS[origin].money, fame: 8, comrades: 1, partner: null, club: false, fights: [], wounds: [], scars: [], men: [], foe: null, promise: false, stake: 0, event: null, seen: [], sword: 0, last: false, end: null, news: [], before: last?.name ?? null, teacher: null };
+  if (teaches(last)) { S.teacher = last.name; S.trained += last.kind === kind ? 0.05 : 0.03; }
   S.from = pick(S, ORIGINS[origin].from); S.age = 19 + Math.floor(roll(S) * 5); for (const k of ['murmillo', 'thraex', 'hoplomachus', 'secutor', 'retiarius']) for (const n of KINDS[kind].includes(k) ? [0, 0, 1, 3, 6, 9, 14] : [1, 6]) other(S, k, n); /* few of the kinds he never meets, or the names run out and the dead come back */ 
   const r = other(S, KINDS[kind][0], 0); Object.assign(r, { ours: true, rival: true, gift: 0.05 + roll(S) * 0.06 }); S.rival = r.id;
   draw(S); return S;
@@ -93,7 +95,7 @@ const DUE = [0, 3, 7]; // S  after so many fights he is written against him for 
 function draw(S) {
   S.night = S.tonight = null;
   if (meets(S)) { S.foe = S.rival; S.promise = S.last = S.sword = false; return; }
-  const mine = S.fights.length, kinds = KINDS[S.kind], up = S.refused || roll(S) < 1 / 6 ? 7 : 0 /* who fights on for pay gets the best */, last = S.fights.at(-1)?.foe, kind = kinds.length > 1 && roll(S) < 0.35 ? kinds[1] : kinds[0];
+  const mine = S.fights.length, kinds = KINDS[S.kind], up = S.refused || roll(S) < 1 / 6 ? 7 : S.flags?.ladder ? 4 : 0 /* who fights on for pay gets the best; the ladder: evening.js */, last = S.fights.at(-1)?.foe, kind = kinds.length > 1 && roll(S) < 0.35 ? kinds[1] : kinds[0];
   let l = S.men.filter((m) => m.alive && m.kind === kind && m.id !== last && !m.rival); if (!l.length) l = [other(S, kind, mine)];
   S.foe = weighed(S, l.map((m) => [m.id, Math.exp(-(((m.fights - mine - up) / 2.6) ** 2)) + 0.004 + (m.met.length || m.pupil ? 0.8 : 0)])); S.promise = false; S.last = false; /* the last pair is offered: events.js */ S.sword = false;
 }
@@ -126,7 +128,7 @@ export function answer(S, yes) { const e = EVENTS[S.event]; if (!e) return ''; c
 
 // ---- the murder: the games fall away
 export function murdered(S) { const g = games(S); return !!g?.murder && S.t < date(g.at); }
-export function mourn(S) { const g = games(S), t = date(g.murder) + 5 * 7 * DAY; mend(S, (t - S.t) / DAY / 7); unbet(S); S.t = t; S.next++; S.third = 0; S.event = null; draw(S); }
+export function mourn(S) { const g = games(S), t = date(g.murder) + 5 * 7 * DAY; mend(S, (t - S.t) / DAY / 7); unbet(S); S.t = t; S.next++; S.third = 0; S.event = null; draw(S); if (S.flags?.stayed) man(S).known = true; }
 
 // ---- held back by the doctor, only for a man who is badly hurt. The games go by without him
 const BEDS = 1; // S  so often in a life the school feeds a man who does not fight. With two the best life was to train hurt and never go in
