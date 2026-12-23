@@ -123,7 +123,7 @@ export class Hud {
     this.left = this.noteLeft = this.helpLeft = 0; this.shown = {}; this.plays = {}; this.flash = [0, 0]; this.share = [0, 0]; this.hand = 'mouse'; this.net = false; this.ways = false; this.reset();
     try { const t = JSON.parse(localStorage.getItem(TAUGHT) ?? '{}'); this.taught = t && typeof t === 'object' ? t : {}; } catch { this.taught = {}; } addEventListener('ui-pref', () => this.apply()); adopt(settings, act.change);
   }
-  reset() { this.subtitle(null); this.saidAt = -9; this.flash[0] = this.flash[1] = this.share[0] = this.share[1] = 0; this.was = 'free'; this.fading = 0; this.time = 0; this.due = null; this.dueLeft = 0; this.prompt = null; this.next = {}; this.held = {}; this.begun = false; this.near = 0; this.full = false; this.quick = this.hides = this.gathered = 0; this.count = this.seen = null; this.since = 0; this.answered = false; this.told = 0; this.unanswer(); }
+  reset() { this.subtitle(null); this.saidKind = null; this.flash[0] = this.flash[1] = this.share[0] = this.share[1] = 0; this.was = 'free'; this.fading = 0; this.time = 0; this.due = null; this.dueLeft = 0; this.prompt = null; this.next = {}; this.held = {}; this.begun = false; this.near = 0; this.full = false; this.quick = this.hides = this.gathered = 0; this.count = this.seen = null; this.since = 0; this.answered = false; this.told = 0; this.unanswer(); }
 
   // ---- during the bout
   open(kind) { // the pictures of the edges come from prepare(). If somebody opens without it they are painted now, in slices, and appear a moment later: this never blocks
@@ -135,7 +135,7 @@ export class Hud {
     const G = DONE[`glow ${k}`]; if (G && !this.glowL.firstChild) { const c = el('canvas', { width: G.width, height: G.height }); c.getContext('2d').drawImage(G, 0, 0); this.glowL.append(c); }
     const edges = [put(this.veil, DONE.veil), put(this.woundL, W), put(this.woundR, this.other)]; return edges.every(Boolean) && (!metal(k) || [put(this.metal, DONE[`rim ${k}`]), put(this.glowR, G), put(this.drops, DONE[`drops ${k}`])].every(Boolean));
   }
-  close() { this.subtitle(null); clearTimeout(this.away); this.root.hidden = true; clear(); }
+  close() { this.unlisten(); clearTimeout(this.away); this.root.hidden = true; clear(); }
   apply() { const h = this.set.helmet; this.still = calm(); this.root.classList.toggle('still', this.still); this.rim.style.opacity = Math.min(1, h / 0.6); this.rim.style.setProperty('--grow', 1.3 - 0.3 * Math.min(1, h / 0.7)); }
   // One text at a time. A voice pushes everything else away; a prompt waits for it; the line for a blow gives way to both. kind, mine: see the list above. quiet, small: the old way to say it is only about a blow. who: the speaker, when he is not to be guessed
   say(text, { kind = null, mine = false, hold = 1.8, quiet = false, small = false, who = null } = {}) {
@@ -146,13 +146,14 @@ export class Hud {
       if (BLOW.test(kind) && !this.set.words) return; if (kind === 'breath' && this.set.signs && !this.set.words) return; if (this.noteLeft > 0 && this.note.said === text) { this.noteLeft = hold; return; }
       if (kind !== 'yield' && (this.left > 0 || this.prompt)) return; if (kind === 'yield') { this.hush(); this.unprompt(); } text = text.replace(KEYS_IN_TEXT, '$1').replace(/\.$/, '');
     } else { if (this.left > 0 && this.line.said === text) { this.left = hold; return; } if (this.noteLeft > 0) { this.note.classList.remove('on'); this.noteLeft = 0; } if (this.prompt) { const p = this.prompt; this.unprompt(); this.next[p] = this.time; if (TEACH[p].now) this.ask(p, 3); } if (!who && HIS.test(kind) && !TOLD.test(text)) who = 'Referee'; }
-    const now = low ? this.note : this.line, list = low ? this.notes : this.voices, p = list[now === list[0] ? 1 : 0]; now.classList.remove('on'); p.said = text; p.replaceChildren(...(who ? [el('small', { textContent: who }), ' '] : []), text); p.classList.toggle('word', !low && text.length < 9); p.classList.add('on'); if (low) { this.note = p; this.noteLeft = hold; } else { this.line = p; this.left = hold; this.saidKind = kind; this.saidAt = this.time; }
+    const now = low ? this.note : this.line, list = low ? this.notes : this.voices, p = list[now === list[0] ? 1 : 0]; now.classList.remove('on'); p.said = text; p.replaceChildren(...(who ? [el('small', { textContent: who }), ' '] : []), text); p.classList.toggle('word', !low && text.length < 9); p.classList.add('on'); if (low) { this.note = p; this.noteLeft = hold; } else { this.line = p; this.left = hold; this.saidKind = kind; }
   }
-  // ---- subtitles: what src/voice.js speaks, at the foot. The setting `subtitles`: both, en, off. Without a voice nothing of this happens
-  listen() { const v = game()?.voice; if (!v?.listen || v === this.heard) return; this.heard = v; try { v.listen((l) => this.subtitle(l)); } catch (e) { console.error('Subtitles:', e); } }
+  // ---- subtitles: what src/voice/voice.js speaks, at the foot. The setting `subtitles`: both, en, off. Only while the bout is on: at other times src/voice/voice.js writes a line of its own
+  listen() { const v = game()?.voice; if (!v?.listen || v === this.heard) return; this.heard = v; try { this.leaveVoice = v.listen((l) => this.subtitle(l)); } catch (e) { console.error('Subtitles:', e); } }
+  unlisten() { this.subtitle(null); this.heard = null; const f = this.leaveVoice; this.leaveVoice = null; if (typeof f === 'function') f(); }
   subtitle(l) { // { la, en, time, shown, replaces }, null at the end. shown: these words stand on the screen already. replaces: the kind of the event whose text this line stands for
     const how = this.set.subtitles, en = l && String(l.en ?? ''), la = l && how !== 'en' ? String(l.la ?? '') : ''; if (!l || how === 'off' || l.shown || this.done || !(en || la)) l = null; this.speaks = l; this.spoken.classList.toggle('on', !!l); this.root.classList.toggle('subtitled', !!l); if (!l) return;
-    this.spokenAt = this.time; this.spokenLeft = (+l.time || 3) + 1; /* should the end never be told */ this.spoken.replaceChildren(...(en ? [en] : []), ...(la ? [' ', el('small', { lang: 'la', textContent: la })] : [])); if (this.left > 0 && l.replaces && l.replaces === this.saidKind && this.time - this.saidAt < 0.5) { this.line.classList.remove('on'); this.left = 0; }
+    this.spokenAt = this.time; this.spokenLeft = (+l.time || 3) + 1; /* should the end never be told */ this.spoken.replaceChildren(...(en ? [en] : []), ...(la ? [' ', el('small', { lang: 'la', textContent: la })] : [])); if (this.left > 0 && l.replaces && l.replaces === this.saidKind) { this.line.classList.remove('on'); this.left = 0; }
   }
   hush() { if (this.left > 0) this.line.classList.remove('on'); if (this.noteLeft > 0) this.note.classList.remove('on'); this.left = this.noteLeft = 0; }
   // play.js: at the start of a bout, and when the browser does or does not hand over the mouse; null: no more teaching in this bout
@@ -233,5 +234,5 @@ export class Hud {
   hide() { clear(); }
   menu(kind, level, off) { prepare(kind); for (const k in MEN) prepare(k); prepare(kind); chooseScreen({ kind, level, off }, this.act); }
   pause() { pauseScreen(this.act); }
-  over(o) { this.subtitle(null); this.unprompt(); this.asking = false; this.hush(); this.done = true; this.root.classList.add('over'); clearTimeout(this.away); this.away = setTimeout(() => { this.root.hidden = true; }, 500); overScreen(o, this.act); }
+  over(o) { this.unlisten(); this.unprompt(); this.asking = false; this.hush(); this.done = true; this.root.classList.add('over'); clearTimeout(this.away); this.away = setTimeout(() => { this.root.hidden = true; }, 500); overScreen(o, this.act); }
 }

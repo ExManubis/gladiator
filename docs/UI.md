@@ -52,6 +52,6 @@ Checks: tools/ui/record_check.mjs, gallery.mjs (pictures of all screens), flow_c
 - `hud.hit(k)` without a side finds it from `me.wounds` (names of limbs ending in L or R).
 - The light on the inside of the helmet follows `fight.view.yaw` against the sun.
 - One text at a time: a voice (top) before a prompt before the line for a blow (88 % down). `say(text, { kind, mine })`; the kinds stand in a comment in hud.js.
-- Subtitles: once `ctx.voice.listen` exists, `hud.subtitle(line)` writes what is spoken at the foot (setting `subtitles`: both, en, off). `line.replaces` names the kind of event whose own text then stays away; with `line.shown` nothing is written. Volume `voice` goes to `ctx.sound.setVolumes`.
+- Subtitles: during a bout `hud.subtitle(line)` hears `ctx.voice.listen` and writes what is spoken at the foot; at other times voice.js writes its own line (setting `subtitles`: both, en, off). `line.replaces` names the kind of event whose own text then stays away; with `line.shown` nothing is written. Volume `voice` goes to `ctx.sound.setVolumes`.
 - `prepare(kind)` paints the edges in idle moments; `open()` never waits for them.
 - With `calm()` nothing of it moves. When the bout is over nothing of it stays.
