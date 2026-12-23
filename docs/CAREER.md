@@ -7,6 +7,7 @@ One man in the emperor's school beside the Colosseum, late summer AD 93 to Decem
 | `src/career/life.js` | rules, calendar, other men, record, store (`localStorage`, key `colosseum career`). No DOM, no three.js |
 | `src/career/events.js` | what happens in the school: `{ test, text, a: [button, line, run], b, again, weight, at }` |
 | `src/career/screens.js` | the screens, and the way into the bout and back |
+| `src/career/shots.js` | the pictures behind the screens: the evening before, after a win, after a loss, the wooden sword; built by `src/ui/stage.js` |
 | `src/career/stone.js` | the carved gravestone, on a canvas |
 
 Chance is kept in the save, so reloading does not change what comes. No experience points and no loot: he gets better breath, scars, a name, and people.

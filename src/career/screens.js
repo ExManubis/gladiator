@@ -116,7 +116,7 @@ function eve() {
   const tonight = nights.map((n) => [n.words, () => { told = L.night(s, n.id) ?? ''; s.night ??= n.id; keep(); eve(); }, {}, n.about ?? '']);
   const ways = [['Into the arena', fight, {}, `${s.wounds.length ? `${body(s)} ` : ''}${go} ${wind(s)}`], stay ? ['Show the doctor how bad it is', () => { const n = g.name; s.news = []; L.stay(s); keep(); told = `He keeps you in bed. You hear ${n} through the wall.`; school(); }, {}, `You miss ${g.name}, and some in the rows forget you.`] : null, ['Your record', () => record(eve), { className: 'quiet' }, `${big(tally(s.fights.length, L.wins(s)))}.`]];
   screen(m.name, { label: 'The evening before the games', over: `The evening before ${g.name}`, className: 'eve', beside: `${a(m.kind)}, ${record1(m)}`, scene: career('eve'), slow, silent: slow ? 4 : 0, even: asks, ask: asks ? 'What do you do tonight?' : '', acts: asks ? tonight : ways,
-    parts: [line(told, s.night ? 'line' : 'small', s.night ? 0 : 4), el('div', {}, history(s, `Tomorrow you meet him${again(s) ? ' again' : ''}.`)), m.known ? line(L.HABITS[m.habit].tell, 'line knows') : null, s.night ? null : table, hand, rows] }); told = '';
+    parts: [line(told, s.night ? 'line' : 'small', s.night ? 0 : 4), el('div', {}, history(s, `Tomorrow you meet him${again(s) ? ' again' : ''}.`)), m.known && !told.includes(L.HABITS[m.habit].tell) ? line(L.HABITS[m.habit].tell, 'line knows') : null, s.night ? null : table, hand, rows] }); told = '';
 }
 function fight() {
   const s = S(), F = game()?.fight, b = L.bout(s); if (!F) return; let out = null; const o = { ...b, done(r) { // called by play.js when the bout is over; what it gives back goes to the end screen

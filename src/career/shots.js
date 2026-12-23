@@ -6,7 +6,7 @@ export const CAREER = { // bare: without arms; open: without his helmet; toSun: 
   eve: { at: [-35.6, 0.5], dir: 90, bare: true, open: true, men: [['foe', 0, 0, 30, 'stand', [1.8, 1.2, 2.2]]], cam: [0, 1.12, 4.7, 0, 28], cx: 0.3, push: 0.05, light: 1.1, lamps: [[-1.0, 1.95, 0.75, 9, FIRE, 3.2], [2.6, 3.4, -1.9, 2.4, FIRE, 6]] },
   won: { at: [-35.4, 1.2], dir: 90, open: true, men: [['man', 0, 0, 26, 'lower', [0.3, 1.6, 4]]], cam: [0, 1.33, 2.5, 0, 32], cx: 0.3, push: 0.06, light: 1.1, lamps: [[-0.7, 2.3, 1.3, 12, FIRE, 3.2], [0.8, 2.2, -0.9, 3, FIRE, 1.9], [2.6, 3.8, -2, 6, FIRE, 8]] },
   lost: { at: [-35.4, 1.2], dir: 90, bare: true, open: true, men: [['man', 0, 0, 58, 'tired', [1.4, 0.3, 1.2]]], cam: [0, 1.12, 3.3, 0, 32], cx: 0.3, push: 0.04, light: 0.95, lamps: [[1.1, 1.8, 0.5, 6, FIRE, 2.8], [-1.2, 2.4, -0.6, 1.6, COOL, 3], [2.6, 3.4, -2, 2, FIRE, 6]] },
-  free: { sand: true, bare: true, open: true, at: [-7, -1.5], toSun: 62, men: [['man', 0.1, -1.1, 6, 'stand', [-0.1, 0.1, 0.7]]], sword: [-0.2, 0.4, 66], cam: [0, 0.8, 3, 0, 38], cx: 0.3, push: 0.05, light: 0.14, lamps: [] },
+  free: { sand: true, bare: true, open: true, at: [-9, 2], toSun: 55, men: [['man', 0.1, -1.1, 6, 'stand', [-0.1, 0.1, 0.7]]], sword: [-0.2, 0.4, 66], cam: [0, 0.8, 3, 0, 38], cx: 0.3, push: 0.05, light: 0.24, lamps: [] },
 };
 export const inCareer = (look) => Object.hasOwn(CAREER, look);
 
