@@ -3,6 +3,8 @@
 //     at: [x, y, z], or a function that gives it, so that the voice follows a man who walks; missing or null: the usual place of the speaker, or the listener's own head
 //     text: the English line that already stands on the screen. The Latin of exactly that line is said (its field `text` in the script), or nothing
 //     to: who is spoken to, where it matters (winner, loser, other, a kind of gladiator). when: what is special (draw, yielded, run, win, 'grave wound', 'last pair of the day'). needs: what he has (shield, net). n: a number
+//     max: seconds it may last at most; only versions that fit are taken, or nothing. For the crowd that is until the last stand is silent. words: how many words at most
+//     near: for the crowd, a list of [x, y, z]; the stands closest to them say it. crowd.count without n: counts from one for as long as max allows
 //     fill, for herald.pair, .won, .mercy, .sword and career.died: { names, kinds, cards }, each { me, foe } or [first, second], a card [fights, wins] before today; or { name, kind, card } for one man
 //   ctx.voice.time(cue, { text, fill })   the longest version in seconds, before it is said
 //   ctx.voice.prepare(group)   reads the lines of 'fight', 'herald', 'school' or 'career' into memory a little before they are needed; the first word of a group asked for without that may come late or not at all
@@ -18,7 +20,7 @@ import { makeCourse, most } from './course.js';
 
 const GAIN = { speak: 1.25, shout: 1.6, crowd: 1.3 }, REF = { speak: 6, shout: 12, crowd: 26 }, ORDER = 1.58; // the clips have -20 dBFS; metres of full strength; an order of the referee is 4 dB louder
 const DULL = { secutor: 3200, murmillo: 5200, provocator: 5200, thraex: 5600, hoplomachus: 5600, retiarius: 18000 }; // S  Hz above which his helmet keeps the voice in: small round holes, a grille, no helmet
-const CROWD = { wait: [0.2, 0.5], stands: [2, 3], rate: 0.04, spread: [9, 8] }; // seconds after the roar of the house, from so many stands, how much their speed differs, metres round the middle of a stand
+const CROWD = { wait: [0.2, 0.5], stands: [2, 3], rate: 0.04, spread: [9, 8], over: 0.8, count: 0.15, together: 0.35 }; // seconds after the roar of the house, from so many stands, how much their speed differs, metres round the middle of a stand; over: how much longer than its recording a call of theirs may sound, all that together; count: between two numbers; together: when they count they keep time, and wait only so much of this
 const HERALD = [0, 1.72, -20.5], BOX = [0, 9.6, -29]; // S  he stands below the emperor's box, at the north side of the sand; the mouth of the emperor or his man
 const JOIN = { piece: 0.12, man: 0.5, result: 0.05, most: 4.5 }; // seconds between the pieces of what the herald calls out, before the second man, and between a name and what became of him; the longest he may speak about one man
 const NEARBY = 12, CUT = 0.09, SOUND = 343, LATE = 2; // metres; seconds in which a voice that is cut off fades; metres a second; seconds a line on the screen waits for its recording
@@ -43,11 +45,12 @@ export function makeVoice(ctx) {
     const list = lines(cue).filter((l) => ready(l) && fits(l)); if (!list.length) return null; const was = wasLine[cue], ok = (l) => fits(l) && ready(l) && (l.la !== was || list.every((q) => q.la === was));
     let b = (bags[bag] ??= []), i = b.findIndex(ok); if (i < 0) { b = bags[bag] = shuffle(list.slice()); i = b.findIndex(ok); } const l = b.splice(i, 1)[0]; wasLine[cue] = l.la; return l;
   }
-  const take = (l, not = []) => { const list = l.takes.filter((t) => store.sound(t[0]) && !not.includes(t)); if (!list.length) return null; const fresh = list.filter((t) => t !== wasTake[l.id]), t = any(fresh.length ? fresh : list); wasTake[l.id] = t; return t; };
+  const room = (cue, o) => (o.max ?? Infinity) - (cue === 'crowd.count' ? CROWD.over * 0.6 : cue.startsWith('crowd.') ? CROWD.over : 0); // for the recording itself
+  const take = (l, not = [], most = Infinity) => { const list = l.takes.filter((t) => store.sound(t[0]) && t[2] <= most && !not.includes(t)); if (!list.length) return null; const fresh = list.filter((t) => t !== wasTake[l.id]), t = any(fresh.length ? fresh : list); wasTake[l.id] = t; return t; };
   // What the script says a line is for. A line that needs something special is only taken when that is so; for a draw, and for a man who runs, only those made for it, if there are any.
   function suitsMoment(cue, o) {
-    const when = [o.when ?? []].flat(), only = when.find((w) => (w === 'draw' || (w === 'run' && cue === 'foe.taunt')) && lines(cue).some((l) => whenOf(l) === w && ready(l))), kind = ctx.fight?.me?.man.kind;
-    return (l) => { const w = whenOf(l); return (only ? w === only : !w || when.includes(w)) && (!l.needs || l.needs === o.needs) && (!l.to || (o.to ? l.to === o.to : l.to === 'winner' || l.to === kind)) && (o.n === undefined || l.n === undefined || l.n === o.n); };
+    const when = [o.when ?? []].flat(), only = when.find((w) => (w === 'draw' || (w === 'run' && cue === 'foe.taunt')) && lines(cue).some((l) => whenOf(l) === w && ready(l))), kind = ctx.fight?.me?.man.kind, most = room(cue, o);
+    return (l) => { const w = whenOf(l); if (!l.takes.some((t) => t[2] <= most) || (o.words && l.la.trim().split(/\s+/).length > o.words)) return false; return (only ? w === only : !w || when.includes(w)) && (!l.needs || l.needs === o.needs) && (!l.to || (o.to ? l.to === o.to : l.to === 'winner' || l.to === kind)) && (o.n === undefined || l.n === undefined || l.n === o.n); };
   }
   // A man keeps his voice for a whole bout. as: foe, me, a kind of gladiator, or the voice itself
   function suits(cue, as) {
@@ -66,10 +69,10 @@ export function makeVoice(ctx) {
   function start(cue, l, parts, o) { // parts: [[line, seconds of silence before it]]
     const m = mixer(), who = o.as === 'me' && l.who === 'gladiator' ? 'me' : l.who, crowd = who === 'crowd', me = { cue, who, speaker: crowd ? 'crowd' : who === 'gladiator' ? `gladiator ${o.as ?? 'foe'}` : who, rank: RANK[who] ?? 1, handles: [], line: null }, force = o.force ?? !!o.text; // the words on the screen have changed, so the old ones end
     for (const q of live) if (clash(me, q) && !(force && q.speaker === me.speaker) && (me.rank <= q.rank || (o.polite && OVER.has(q.who)))) return null;
-    const list = []; let t = Math.max(0, o.delay ?? 0); for (const [q, gap] of parts) { const k = take(q); if (!k) continue; t += list.length ? gap : 0; list.push([k, t]); t += k[2]; } if (!list.length) return null;
+    const list = []; let t = Math.max(0, o.delay ?? 0); for (const [q, gap] of parts) { const k = take(q, [], room(cue, o)); if (!k) continue; t += list.length ? gap : 0; list.push([k, t, q]); t += k[2]; } if (!list.length) return null;
     for (const q of [...live]) if (clash(me, q)) end(q, q.who === 'crowd' ? 0.4 : CUT);
     const at0 = m.ac.currentTime, far = (p) => Math.hypot(p[0] - m.head.x, p[1] - m.head.y, p[2] - m.head.z), fire = ([f, at, dur], pos, gain, rate, delay, ref, dull) => { const s = store.sound(f); return m.fire(s.b, pos, gain, rate, delay, Math.max(0, at + s.shift), dur, ref, dull, 'voice'); }; let lag;
-    if (crowd) lag = choir(m, l, list, fire, me, far); else {
+    if (crowd) lag = choir(m, list, fire, me, far, o); else {
       const at = (me.at = place(who, o.at, cue)), p = at(), loud = who === 'herald' && groupOf(cue) !== 'career' ? 'shout' : 'speak'; lag = far(p) / SOUND;
       for (const [k, d] of list) me.handles.push(fire(k, p, GAIN[loud] * (ORDERS.test(cue) ? ORDER : 1), 1, d, REF[loud], helmet(who, o.as)));
     }
@@ -77,12 +80,13 @@ export function makeVoice(ctx) {
     me.line = { id: l.id, cue, who, name, la: plain(o.say?.la ?? l.la), en: o.text ?? o.say?.en ?? l.en, time: t - (o.delay ?? 0), near: !!p && far(p) < NEARBY, shown: !!o.text, replaces: o.replaces ?? null };
     live.add(me); spoken.push(clock); return { id: l.id, la: me.line.la, en: me.line.en, time: t + lag, stop: () => end(me) };
   }
-  // The same words from two or three stands, each another recording of them, a little apart in time.
-  function choir(m, l, list, fire, me, far) {
-    const [k, t] = list[0], used = [k], stands = shuffle(m.place.stands.map((s, i) => i)).sort((a, b) => (m.place.stands[b].open > 0) - (m.place.stands[a].open > 0)), n = CROWD.stands[0] + ((Math.random() * (CROWD.stands[1] - CROWD.stands[0] + 1)) | 0); let first = 9, last = 0;
+  // The same words from two or three stands, each another recording of them, a little apart in time. list: one line, or several in a row (counting)
+  function choir(m, list, fire, me, far, o) {
+    const off = (i) => Math.min(...o.near.map((p) => Math.hypot(p[0] - m.stands[i].at.x, p[2] - m.stands[i].at.z))), most = room(me.cue, o);
+    const used = list.map(([k]) => k), stands = shuffle(m.place.stands.map((s, i) => i)).sort((a, b) => (m.place.stands[b].open > 0) - (m.place.stands[a].open > 0) || (o.near ? off(a) - off(b) : 0)), n = CROWD.stands[0] + ((Math.random() * (CROWD.stands[1] - CROWD.stands[0] + 1)) | 0); let first = 9, last = 0;
     for (let i = 0; i < n; i++) {
-      const q = i ? take(l, used) : k; if (!q) break; used.push(q); const c = m.stands[stands[i]].at, p = [c.x + rand(-1, 1) * CROWD.spread[0], c.y + rand(-0.4, 1) * CROWD.spread[1], c.z + rand(-1, 1) * CROWD.spread[0]], d = t + rand(...CROWD.wait) + 0.12 * i, lag = far(p) / SOUND;
-      first = Math.min(first, d - t + lag); last = Math.max(last, d + q[2] * (1 + CROWD.rate) + lag); me.handles.push(fire(q, p, GAIN.crowd / Math.sqrt(n) * rand(0.85, 1.1), 1 + rand(-1, 1) * CROWD.rate, d, REF.crowd, 18000));
+      const c = m.stands[stands[i]].at, p = [c.x + rand(-1, 1) * CROWD.spread[0], c.y + rand(-0.4, 1) * CROWD.spread[1], c.z + rand(-1, 1) * CROWD.spread[0]], wait = (rand(...CROWD.wait) + 0.12 * i) * (list.length > 1 ? CROWD.together : 1), lag = far(p) / SOUND, gain = GAIN.crowd / Math.sqrt(n) * rand(0.85, 1.1), rate = 1 + rand(-1, 1) * CROWD.rate;
+      for (const [k, t, l] of list) { const q = i ? take(l, used, most) : k; if (!q) continue; used.push(q); first = Math.min(first, wait + lag); last = Math.max(last, t + wait + q[2] * (1 + CROWD.rate) + lag); me.handles.push(fire(q, p, gain, rate, t + wait, REF.crowd, 18000)); }
     }
     me.last = last; return first;
   }
@@ -97,8 +101,15 @@ export function makeVoice(ctx) {
     } catch (e) { console.warn('voice:', cue, e); return null; }
   }
   function speak(cue, o) {
+    if (cue === 'crowd.count' && o.n === undefined) return count(cue, o);
     if (o.fill && cue === 'career.died') return died(cue, o); if (o.fill && cue.startsWith('herald.')) return announce(cue, o);
     const own = suits(cue, o.as ?? (STAYS.test(cue) ? cue.split('.')[0] : null)), fit = o.text ? (l) => says(l, o.text) : suitsMoment(cue, o), l = draw(cue, (q) => (o.text || own(q)) && fit(q)); return l ? start(cue, l, [[l, 0]], o) : null;
+  }
+
+  // "Unus! Duo! Tres!"
+  function count(cue, o) {
+    const all = [], most = room(cue, o); for (let n = 1, t = 0; ; n++) { const l = lines(cue).find((q) => q.n === n && ready(q)); if (!l || (t += longest(l) + (n > 1 ? CROWD.count : 0)) > most) break; all.push([l, n > 1 ? CROWD.count : 0]); }
+    return all.length ? start(cue, all[0][0], all, { ...o, say: { la: all.map(([l]) => l.la).join(' '), en: all.map(([l]) => l.en).join(' ') } }) : null;
   }
 
   // ---- what is put together from pieces, each a line of its own
@@ -117,7 +128,7 @@ export function makeVoice(ctx) {
       for (const [q, k] of [[a, 'first'], [b, 'second']]) { const side = piece('herald.side', k), him = about(q, side); if (!him.length) continue; n++; [side, ...him].filter(Boolean).forEach((x, i) => all.push([x, i ? JOIN.piece : JOIN.man])); for (const [out, w] of [[la, 'la'], [en, 'en']]) out.push(`${side ? `${bare(side[w])} ` : ''}${him.map((x) => bare(x[w])).join(', ')}.`); }
       if (n) return start(cue, l ?? { ...all[0][0], id: cue }, all, { ...o, say: { la: la.join(' '), en: en.join(' ') } });
     }
-    if (!l) return null; const who = l.joins === 'name' ? piece('herald.name', a.name) ?? piece('herald.kind', a.kind) : null; if (!who) return start(cue, l, [[l, 0]], o);
+    if (!l) return null; const who = l.joins === 'name' ? piece('herald.name', a.name) ?? piece('herald.kind', a.kind) : null; if (!who || longest(who) + JOIN.result + longest(l) > room(cue, o)) return start(cue, l, [[l, 0]], o);
     return start(cue, l, [[who, 0], [l, JOIN.result]], { ...o, say: { la: `${big(bare(who.la))} ${small(l.la)}`, en: who.cue === 'herald.name' ? `${who.en}: ${small(l.en)}` : `The ${bare(who.en)}: ${small(l.en)}` } });
   }
   // A man is dead: his name, what he was and what he had done, then a line of career.died that joins a name. A name nobody has recorded is not left out in silence: then only a line that needs none is said.

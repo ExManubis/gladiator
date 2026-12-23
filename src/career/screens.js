@@ -118,6 +118,7 @@ function seat(s, m) { // where he sits, by what has been between the two
   return m.ours ? ['sits at your own table and eats nothing', 'sits beside you, as on every evening, and has nothing to say', 'eats for two at your own table'][n] : ['sits three tables away and does not look up', 'lets a boy feel his arm', 'laughs too loudly at the far table'][n];
 }
 function eve() {
+  for (const g of ['fight', 'herald']) game()?.voice?.prepare?.(g); // the voices of tomorrow are read tonight
   const s = S(), m = L.man(s), g = L.games(s), str = L.strength(s), b = L.bout(s), stay = L.mayStay(s), go = str < 80 ? 'You go in with much less than your full strength.' : str < 97 ? 'You go in with not quite your full strength.' : 'You go in with your full strength.';
   const nights = (!s.night && L.nights?.(s)) || [], asks = nights.length > 0, key = `${s.name} ${s.next}`, slow = played === key ? 0 : 1.3; played = key; // the lines come slowly once, not again after the record
   const table = line(`${s.fights.length ? 'Tonight they dine in public again.' : 'Tonight the school dines in public, and people walk between the tables to look at you.'} ${m.name} ${seat(s, m)}.`, 'line', 1), hand = s.promise ? line('You have given him your hand: whoever wins holds back.') : null, rows = line(b.day.sword ? 'They say the emperor has had a wooden sword brought.' : s.last ? 'The crowd has asked for you. You fight last.' : FAME[L.fame(s)], 'small', b.day.sword || s.last ? 0 : 3);

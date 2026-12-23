@@ -7,10 +7,11 @@ import { makeBox } from './box.js';
 import { makeHouse } from './house.js';
 import { makeThings } from './things.js';
 import { makeVoices } from './voices.js';
+import { makeWords } from './words.js';
 
 export function addEnding(ctx) {
   const parts = [], E = { bout: null, view: null, me: null, foe: null, player: 0, input: null, camera: ctx.camera, t: -1, beat: '' };
-  for (const [name, make] of Object.entries({ eyes: makeEyes, box: makeBox, house: makeHouse, things: makeThings, voices: makeVoices })) try { const p = make(ctx); if (p) parts.push(Object.assign(p, { name })); } catch (e) { console.warn('ending:', name, e); }
+  for (const [name, make] of Object.entries({ eyes: makeEyes, box: makeBox, house: makeHouse, things: makeThings, voices: makeVoices, words: makeWords })) try { const p = make(ctx); if (p) parts.push(Object.assign(p, { name })); } catch (e) { console.warn('ending:', name, e); }
   const all = (what, ...a) => { for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (!p[what]) continue; try { p[what](...a); } catch (e) { console.warn('ending:', p.name, what, e); try { p.stop?.(); } catch { /* it is gone */ } parts.splice(i, 1); } } };
   const F = { E, get on() { return !!E.bout; }, get slow() { let s = 1; for (const p of parts) s = Math.min(s, p.slow ?? 1); return s; }, part: (n) => parts.find((p) => p.name === n),
     start(o) { F.stop(); Object.assign(E, o, { t: -1, beat: '' }); all('start', E); },

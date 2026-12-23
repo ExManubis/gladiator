@@ -60,6 +60,11 @@
    "often": false,
    "note": "all wait for the emperor; to the winner"
   },
+  "ref.free": {
+   "who": "referee",
+   "often": false,
+   "note": "the beaten man may live; the referee lets him go, in a second at most"
+  },
   "ref.strike": {
    "who": "referee",
    "often": false,
@@ -1014,6 +1019,30 @@
    "la": "Stā quiētus.",
    "en": "Stand quiet.",
    "tone": "almost a whisper",
+   "grade": "R",
+   "src": "composed; no ancient text gives a referee's words",
+   "number": "sg"
+  },
+  {
+   "id": "ref.free.1",
+   "cue": "ref.free",
+   "voice": "referee",
+   "register": "formal",
+   "la": "Missus es.",
+   "en": "You are released.",
+   "tone": "quiet, warm, to him alone",
+   "grade": "R",
+   "src": "composed from missus in the Pompeian lists; no ancient text gives a referee's words",
+   "number": "sg"
+  },
+  {
+   "id": "ref.free.2",
+   "cue": "ref.free",
+   "voice": "referee",
+   "register": "formal",
+   "la": "Surge.",
+   "en": "Get up.",
+   "tone": "quiet, not unkind",
    "grade": "R",
    "src": "composed; no ancient text gives a referee's words",
    "number": "sg"
