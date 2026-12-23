@@ -68,7 +68,7 @@ const SIGN = Object.fromEntries(['cutR', 'cutL', 'cutD', 'cutU', 'thrust', 'over
 
 // ---- teaching. do: the action in controls.js, tell(hud): the words before and after the key. Shown until he has done it twice. now: may push away another prompt
 const TAUGHT = 'colosseum taught', ENOUGH = 2, SHOW = 6, AGAIN = 14; // times; seconds a prompt stays; seconds before the same one may come back
-const wayOf = (h) => (h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
+const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
 const TEACH = {
   net: { do: () => 'dash', now: true, tell: () => ['', 'throws the net off'] },
   haul: { do: () => 'net', now: true, tell: () => ['', 'draws the net back'] },
@@ -81,7 +81,7 @@ const TEACH = {
   move: { do: () => 'move', tell: (h) => ['', h.net ? 'to walk. Stay far off, your trident is longer' : 'to walk. Step in to strike, out to make him miss'] },
 };
 const MOUSE = { Left: 'Left button', Right: 'Right button', Middle: 'Wheel button', Side: 'Side button', WheelUp: 'Wheel up', WheelDown: 'Wheel down' }, KEY = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc' };
-export function keyName(action, hand) { const c = CONTROLS.find((x) => x.action === action); if (!c) return ''; if (hand === 'pad') return c.pad[0].toUpperCase() + c.pad.slice(1); if (action === 'move') return 'W A S D'; const k = (hand === 'keys' && c.keys.find((x) => !MOUSE[x])) || c.keys[0] || ''; return MOUSE[k] ?? KEY[k] ?? k.replace(/^Key|^Digit/, ''); }
+export function keyName(action, hand) { const c = CONTROLS.find((x) => x.action === action); if (!c) return ''; if (hand === 'touch') return c.touch; if (hand === 'pad') return c.pad[0].toUpperCase() + c.pad.slice(1); if (action === 'move') return 'W A S D'; const k = (hand === 'keys' && c.keys.find((x) => !MOUSE[x])) || c.keys[0] || ''; return MOUSE[k] ?? KEY[k] ?? k.replace(/^Key|^Digit/, ''); }
 
 // ---- the kinds of a line: say(text, { kind, mine }). They are the names of the events of bout.js, so play.js can hand its own `kind` on. mine: it happened to the player himself.
 //   voices, large, at the top:  enter word ready begin resume warn stop foul appeal hush clamour box verdict order blow spared end palm; any name not listed here is a voice too
@@ -148,7 +148,7 @@ export class Hud {
     const low = signs ? clamp((0.8 - strength) / 0.8) : 0, sum = q[0] + q[1], base = low * 0.85; for (let i = 0; i < 2; i++) this.put(i ? this.woundR : this.woundL, i ? 'wr' : 'wl', signs ? Math.min(1, base * (sum > 0 ? 0.35 + 0.65 * Math.min(1, (q[i] / sum) * 1.6) : 0.7) + f[i] * 0.9) : 0);
     this.put(this.drops, 'drops', signs && this.set.blood !== 'off' ? clamp((0.9 - strength) * 1.7 + (f[0] + f[1]) * 0.5) : 0); const x = still ? 0 : Math.round(sway[0] * 4) / 4, y = still ? 0 : Math.round(sway[1] * 4) / 4; if (x !== this.sx || y !== this.sy) { this.sx = x; this.sy = y; this.rim.style.translate = `${x}px ${y}px`; }
     this.mark(dt, aim, charge); this.teach(dt, breath, aim, charge);
-    const now = game()?.fight?.bout?.beat, on = now === 'way' || now === 'lap'; if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : 'Enter' }), ' ', 'Go on'); } this.tip.classList.toggle('on', on); } // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
+    const now = game()?.fight?.bout?.beat, on = now === 'way' || now === 'lap'; if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Go on'); } this.tip.classList.toggle('on', on); } // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
   }
 
   // ---- the mark
@@ -173,7 +173,7 @@ export class Hud {
     const busy = this.left > 0 || this.noteLeft > 0; if (this.prompt && (this.helpLeft -= dt) <= 0) this.unprompt(); if (this.due && !busy && (this.dueLeft -= dt) <= 0) this.due = null; if (!this.asking || this.lessons === false) return;
     const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught; let step = false, dash = false, left = false, cover = a?.state === 'cover';
     if (K) { for (const k of K) { if (k === 'KeyW' || k === 'KeyA' || k === 'KeyS' || k === 'KeyD') step = true; else if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'PadA') dash = true; else if (k === 'KeyF' || k === 'KeyL' || k === 'Middle' || k === 'PadX') left = true; else if (k === 'Right' || k === 'KeyK' || k === 'PadLT') cover = true; if (k.startsWith('Pad')) this.hand = 'pad'; else if (k === 'Left' || k === 'Right') this.hand = 'mouse'; else if (k === 'KeyJ' || k === 'KeyK' || k === 'KeyL') this.hand = 'keys'; } const p = input.pad; if (p && (p.x || p.y || p.rx || p.ry)) { this.hand = 'pad'; if (p.x || p.y) step = true; } }
-    if (this.rose('move', step)) this.did('move'); if (a && (a.state === 'draw' || a.state === 'hold')) this.gathered = a.charge;
+    if (input?.touch) this.hand = 'touch'; if (this.rose('move', step)) this.did('move'); if (a && (a.state === 'draw' || a.state === 'hold')) this.gathered = a.charge;
     if (this.rose('strike', a ? a.state === 'drive' : charge >= 0)) { const l = this.last; this.did('strike'); if (l === 'over' || l === 'low') this.did('high'); if (a && this.gathered > 0.6) this.did('gather'); else if (a && ++this.quick >= 2 && this.due === null) { this.quick = 0; this.ask('gather', 4); } this.gathered = 0; }
     const e = F?.foe; this.hides = e && e.cover > 0.7 && e.man?.modeL === 1 && a?.reach ? this.hides + dt : 0; if (this.hides > 0.9 && this.due === null && a.lines?.includes('over')) { this.hides = 0; this.ask('high', 4); } // he only hides behind his shield
     if (this.rose('cover', cover)) this.did('cover'); if (this.rose('dash', dash)) { if (this.due === 'net' || this.prompt === 'net') this.did('net'); else if (breath < 0.35 || this.prompt === 'back') this.did('back'); } if (this.rose('left', left) && this.net) this.did(this.due === 'haul' || this.prompt === 'haul' ? 'haul' : 'cast');

@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, If, attribute, cameraPosition, clamp, color, float, mix, modelWorldMatrixInverse, mx_fractal_noise_float, mx_noise_float, normalLocal, normalMap, normalView, normalViewGeometry, normalWorld, pmremTexture, positionGeometry, positionLocal, positionView, positionViewDirection, positionWorld, reflectVector, smoothstep, step, texture, uniform, userData, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadGlb } from './hero_glb.js';
-import { getFile, loadPicture } from './assets.js';
+import { getFile, loadPicture, letGo } from './assets.js';
 import { locks, lockMaterial } from './hero_hair.js';
 import { SUNLIGHT } from './lightgrid.js';
 import { netOf, Loincloth } from './hero_cloth.js';
@@ -57,7 +57,7 @@ const tiles = {}; function tile(kind) {
 const rough3 = (map, d, k) => normalMap(vec3(map.xy.add(d.xy.sub(0.5).mul(k)), map.z), vec2(1, -1)); // a normal map with the slopes of a tile added
 
 const files = new Map();
-export const picture = (url, colour = false) => { if (!files.has(url)) { const t = loadPicture(url); t.flipY = false; t.anisotropy = 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; files.set(url, t.ready); }; return files.get(url); };
+export const picture = (url, colour = false, repeat = false, hold = false) => { if (!files.has(url)) { const t = loadPicture(url); t.flipY = false; t.hold = hold; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; /* now: it goes to the graphics card as soon as it is there */ t.anisotropy = 8; if (colour) t.colorSpace = THREE.SRGBColorSpace; files.set(url, t.ready); }; return files.get(url); };
 
 // fine: the pores between the texels of the scan. sweat, dust: 0 to 1.
 const skins = new Map(), eyesOf = new Map(), one = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
@@ -236,7 +236,7 @@ const SWAY = {
 };
 // The thrown net (net.js): the same knotted cord, uv in metres, 4 meshes to a picture.
 export async function netMaterials(base = 'assets/hero/', mesh = 0.07) { // mesh: S  side of one mesh of the net, metres
-  const [c, n] = await Promise.all([picture(`${base}kit_net_c.webp`, true), picture(`${base}kit_net_n.webp`)]); for (const t of [c, n]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const [c, n] = await Promise.all([picture(`${base}kit_net_c.webp`, true, true), picture(`${base}kit_net_n.webp`, false, true)]); for (const t of [c, n]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   const cord = new THREE.MeshStandardNodeMaterial(), col = attribute('color', 'vec3'); cord.colorNode = col; cord.roughness = 0.75; const net = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), at = uv().mul(0.25 / mesh), t = texture(c, at), worn = mix(color(0x9c8258), t.rgb, smoothstep(0.6, 0.95, t.a)).mul(vec3(0.42, 0.38, 0.34)); // between the cords the picture is black. Tanned dark, so that it shows on the sand: S
   net.normalNode = normalMap(texture(n, at), vec2(1, -1)); net.opacityNode = t.a.mul(mix(1.3, 2.6, smoothstep(3, 14, positionView.z.negate()))).clamp(0, 1); net.alphaToCoverage = true; net.maskShadowNode = texture(c, at).level(0).a.greaterThan(0.5); // far away it is a haze, not a cloth
   return { net: inPlace(net, worn, { rough: float(0.75), shine: 0.4 }), cord: inPlace(cord, col, { rough: float(0.7), shine: 0.4 }) };
@@ -278,6 +278,7 @@ function uncovered(g, H, cover, id) {
 }
 // Where the kit is linen, which drinks blood, and not leather or bronze: 128 x 128, 0 to 255. Read while the picture is still in memory. The same rule is in the shader of gore_kit.js
 export const LINEN = { light: [0.1, 0.26], metal: [0.25, 0.02], size: 128 };
+const linens = new Map(), linen = (key, c, m) => { if (!linens.has(key)) { linens.set(key, linenOf(c, m)); letGo(c); letGo(m); } return linens.get(key); }; // once for each picture: afterwards it is closed
 function linenOf(c, m) { try { const N = LINEN.size, read = (t) => { const k = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true }); k.drawImage(t.image, 0, 0, N, N); return k.getImageData(0, 0, N, N).data; }, a = read(c), b = read(m), o = new Uint8Array(N * N), S = THREE.MathUtils.smoothstep, lin = (v) => (v / 255) ** 2.2; for (let i = 0; i < o.length; i++) { const l = (lin(a[i * 4]) + lin(a[i * 4 + 1]) + lin(a[i * 4 + 2])) * 0.33; o[i] = 255 * S(l, ...LINEN.light) * (1 - S(b[i * 4 + 2] / 255, LINEN.metal[1], LINEN.metal[0])); } return o; } catch { return null; } }
 // The pieces of a loincloth are found by their place: between belt and thigh, across the middle. They hang in the net of hero_cloth.js
 function wrapHips(o, names) {
@@ -313,7 +314,7 @@ function lining(o, names, cover) {
 const RING = 0.2; // S  what the collar bone holds of that edge
 const kits = new Map();
 export function loadKit(kind, base = 'assets/hero/', lod = '') { const id = kind + lod; if (!kits.has(id)) kits.set(id, (async () => {
-  const f = `kit_${kind}${lod}`, j = (await (kits.json ??= getFile(`${base}kit.json`).then((r) => r.json()))).files[f], M = {}; for (const [k, s] of Object.entries(j.materials)) { const [c, n, m] = await Promise.all([picture(`${base}${s.map}_c.webp`, true), picture(`${base}${s.map}_n.webp`), s.alpha ? null : picture(`${base}${s.map}_m.webp`)]); if (s.repeat) for (const t of [c, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...s.repeat); } M[k] = kitMaterial(c, n, m, s.repeat, s.alpha ? (k === 'net' ? 'net' : 'hair') : '', false, k === 'board'); if (m) Object.assign(M[k].userData, { kit: k, map: c, pack: m, drinks: k === 'worn' ? linenOf(c, m) : null }); /* for the blood on it: src/gore_kit.js */ if (kind === 'musician') M[k].side = THREE.DoubleSide; if (k === 'worn') { if (TUNIC.has(kind)) { M.cloth = kitMaterial(c, n, m, s.repeat, 'skirt', true); Object.assign(M.cloth.userData, M[k].userData); M.cloth.side = THREE.DoubleSide; } } }
+  const f = `kit_${kind}${lod}`, j = (await (kits.json ??= getFile(`${base}kit.json`).then((r) => r.json()))).files[f], M = {}; for (const [k, s] of Object.entries(j.materials)) { const [c, n, m] = await Promise.all([picture(`${base}${s.map}_c.webp`, true, !!s.repeat, k === 'worn' && !s.alpha), picture(`${base}${s.map}_n.webp`, false, !!s.repeat), s.alpha ? null : picture(`${base}${s.map}_m.webp`, false, false, k === 'worn')]); if (s.repeat) for (const t of [c, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...s.repeat); } M[k] = kitMaterial(c, n, m, s.repeat, s.alpha ? (k === 'net' ? 'net' : 'hair') : '', false, k === 'board'); if (m) Object.assign(M[k].userData, { kit: k, map: c, pack: m, drinks: k === 'worn' ? linen(s.map, c, m) : null }); /* for the blood on it: src/gore_kit.js */ if (kind === 'musician') M[k].side = THREE.DoubleSide; if (k === 'worn') { if (TUNIC.has(kind)) { M.cloth = kitMaterial(c, n, m, s.repeat, 'skirt', true); Object.assign(M.cloth.userData, M[k].userData); M.cloth.side = THREE.DoubleSide; } } }
   const root = await loadGlb(THREE, `${base}${f}.glb.z`, (n) => M[n]), soft = [], rigid = []; root.traverse((o) => { if (o.isSkinnedMesh) soft.push(o); if (o.isMesh && !o.isSkinnedMesh && o.material === M.net) { const b = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox), h = b.max.y - b.min.y; o.userData.net = [b.max.y / h, -1 / h]; } });
   root.updateMatrixWorld(true); { const e = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, h = new Float32Array(P.count); for (let i = 0; i < h.length; i++) { e.fromBufferAttribute(P, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, e); else e.applyMatrix4(o.matrixWorld); h[i] = e.y; } o.geometry.setAttribute('high', new THREE.BufferAttribute(h, 1)); }); }
   for (const o of soft) { const I = o.skeleton.boneInverses, g = o.geometry, w8 = g.attributes.skinWeight; g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(w8.count * 4).map((_, i) => w8.getComponent(i >> 2, i & 3)), 4)); /* in steps of 1/255 the shares would no longer add up to one */ evenForearm(o.skeleton.bones.map((b) => b.name), (i) => new THREE.Vector3().setFromMatrixPosition(I[i].clone().invert()), g.attributes.position.count, (p, i) => o.applyBoneTransform(i, p.fromBufferAttribute(g.attributes.position, i)), g.attributes.skinIndex, g.attributes.skinWeight); }
