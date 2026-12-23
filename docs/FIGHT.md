@@ -38,7 +38,7 @@ The gain came from src/own/arm.js, which showed next to nothing of the draw, and
 6. On the way back long weapons still pass through boards.
 7. The other man: he answers 2 to 16 % of plain blocks and hits after 56 to 73 % of misses; he does not yet choose a line for its job.
 8. Balance: a scripted player wins about 90, 70 and 45 % on the three levels. The pairs were last measured before the final numbers; a secutor beats a retiarius too often on hard. Run `sim.mjs` again after every change of clips.
-9. Once, in the full page as thraex, the loincloth was seen torn into long spikes at the lower left. Not seen again in measured bouts; cause unknown.
+9. In the full packed page as thraex the loincloth (`kit soft`) shows torn into long spikes at the lower left, the same points each time, when a script steps the page by hand and draws with no time passed. Bouts at 6, 15 and 60 pictures a second in the stage never tore it. So it may be the script and not the game; not settled, nor whether it is older than the last changes of the fight.
 10. Buttons of a gamepad are ignored after a pause until they are let go. No person has judged pad or trident at length.
 
 **Checks**: `npm test` (all), and beside it `delay_check` (the man himself), `press_check` (the picture), `body_check`, `hands_check`, `gesture_check`, `mind_check`, `own_check` (what he sees of himself) in tools/fight. `cuts.bin` comes from `tools/hero/moves_cuts.py`; `moves.bin` is built by GitHub and is never committed.
