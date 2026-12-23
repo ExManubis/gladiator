@@ -128,7 +128,7 @@ export class Hud {
   // ---- during the bout
   open(kind) { // the pictures of the edges come from prepare(). If somebody opens without it they are painted now, in slices, and appear a moment later: this never blocks
     clearTimeout(this.away); this.done = false; this.root.classList.remove('over', 'dark'); if (this.kind !== kind) { this.kind = kind; for (const e of [this.metal, this.drops, this.glowL, this.glowR]) e.replaceChildren(); } if (!this.dress()) { prepare(kind).then(() => this.dress()); hurry = true; }
-    this.root.classList.toggle('holes', kind === 'secutor'); this.root.hidden = false; this.say(''); this.unprompt(); this.tip.classList.remove('on'); this.onward = false; this.reset(); this.apply(); this.sign.classList.remove('go', 'full'); this.mark(0, null);
+    this.root.classList.toggle('holes', kind === 'secutor'); this.root.hidden = false; this.say(''); this.unprompt(); this.netting = null; this.tip.classList.remove('on', 'net'); this.onward = false; this.reset(); this.apply(); this.sign.classList.remove('go', 'full'); this.mark(0, null);
   }
   dress() { // hangs up what is painted; true when nothing is missing
     const k = this.kind, put = (box, c) => { if (c && box.firstChild !== c) box.replaceChildren(c); return !!c; }, W = DONE.wound; if (W && !this.other) { this.other = el('canvas', { width: W.width, height: W.height }); this.other.getContext('2d').drawImage(W, 0, 0); }
@@ -140,8 +140,9 @@ export class Hud {
   // One text at a time. A voice pushes everything else away; a prompt waits for it; the line for a blow gives way to both. kind, mine: see the list above. quiet, small: the old way to say it is only about a blow. who: the speaker, when he is not to be guessed
   say(text, { kind = null, mine = false, hold = 1.8, quiet = false, small = false, who = null } = {}) {
     if (!text) { this.hush(); return; } const given = !!kind; kind ??= guess(text, quiet, small); const low = quiet || LOW.test(kind) || BLOW.test(kind);
-    if (kind === 'begin') this.begun = true; else if (kind === 'netted') { if ((given ? mine : true) && this.ask('net', 3)) return; } else if (this.net && (kind === 'astray' ? !given || mine : kind === 'untangled' && given && !mine) && this.ask('haul', 5)) return; // the prompt says it better, and one text at a time
+    if (kind === 'begin') this.begun = true; else if (kind === 'netted') { if ((given ? mine : true) && this.lessons !== false) return; } else if (this.net && (kind === 'astray' ? !given || mine : kind === 'untangled' && given && !mine) && this.ask('haul', 5)) return; // the prompt says it better, and one text at a time
     if (!low && this.speaks?.replaces === kind && this.time - this.spokenAt < 0.5) return; // the same event, already at the foot of the display
+    if (low && this.netting) return; // the way out of the net stands there
     if (low) {
       if (BLOW.test(kind) && !this.set.words) return; if (kind === 'breath' && this.set.signs && !this.set.words) return; if (this.noteLeft > 0 && this.note.said === text) { this.noteLeft = hold; return; }
       if (kind !== 'yield' && (this.left > 0 || this.prompt)) return; if (kind === 'yield') { this.hush(); this.unprompt(); } text = text.replace(KEYS_IN_TEXT, '$1').replace(/\.$/, '');
@@ -188,7 +189,8 @@ export class Hud {
     const grow = still ? 1.1 : Math.round((1.42 - tired * (0.33 + 0.09 * wave)) * 400) / 400; if (grow !== this.shown.grow) { this.shown.grow = grow; this.veil.style.scale = grow; } // the dark comes in with each breath; never under 1, or the edge of the picture shows
     const low = signs ? clamp((0.8 - strength) / 0.8) : 0, sum = q[0] + q[1], base = low * 0.85; for (let i = 0; i < 2; i++) this.put(i ? this.woundR : this.woundL, i ? 'wr' : 'wl', signs ? Math.min(1, base * (sum > 0 ? 0.35 + 0.65 * Math.min(1, (q[i] / sum) * 1.6) : 0.7) + f[i] * 0.9) : 0);
     this.put(this.drops, 'drops', signs && this.set.blood !== 'off' ? clamp((0.9 - strength) * 1.7 + (f[0] + f[1]) * 0.5) : 0); const x = still ? 0 : Math.round(sway[0] * 4) / 4, y = still ? 0 : Math.round(sway[1] * 4) / 4; if (x !== this.sx || y !== this.sy) { this.sx = x; this.sy = y; this.rim.style.translate = `${x}px ${y}px`; }
-    this.shine(); this.watch(); this.mark(dt, aim, charge); this.teach(dt, breath, aim, charge);
+    this.shine(); this.watch(); this.mark(dt, aim, charge);
+    if (!this.bound()) this.teach(dt, breath, aim, charge);
     const now = game()?.fight?.bout?.beat, on = (now === 'way' || now === 'lap') && !(this.left > 0); if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Go on'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
   }
 
@@ -217,6 +219,17 @@ export class Hud {
   did(what) { const n = this.taught[what] ?? 0; if (this.prompt === what) this.helpLeft = Math.min(this.helpLeft, 0.5); if (this.due === what) this.due = null; if (n >= ENOUGH) return; this.taught[what] = n + 1; try { localStorage.setItem(TAUGHT, JSON.stringify(this.taught)); } catch { /* no memory in this frame */ } }
   rose(k, now) { const e = now && !this.held[k]; this.held[k] = now; return e; }
   unprompt() { this.helpLeft = 0; if (!this.prompt) return; this.prompt = null; this.tip.classList.remove('on'); }
+  // Under the net he is stuck until he knows what to press: this stays as long as the net does, in every bout, with a line that fills as it comes loose (caught.loose in nets.js)
+  bound() {
+    const F = game()?.fight, c = this.lessons === false || this.done ? null : F?.me?.caught;
+    if (!c) { if (this.netting) { this.netting = null; this.tip.classList.remove('on', 'net'); } return false; }
+    const input = F.input; if (input?.touch) this.hand = 'touch'; else if (input?.keys) for (const k of input.keys) this.hand = k.startsWith('Pad') ? 'pad' : k === 'Left' || k === 'Right' ? 'mouse' : this.hand;
+    if (this.netting !== this.hand) {
+      this.unprompt(); this.due = null; this.noteLeft = 0; for (const n of this.notes) n.classList.remove('on');
+      this.netting = this.hand; this.pull ??= el('i', { 'aria-hidden': 'true' }); this.tip.replaceChildren(`You are in the net. ${this.hand === 'touch' ? 'Tap' : 'Press'} `, el('b', { textContent: keyName('dash', this.hand) }), ' again and again to throw it off', el('span', { className: 'fight-loose' }, this.pull)); this.tip.classList.add('on', 'net');
+    }
+    const l = Math.round(c.loose * 50) / 50; if (l !== this.loose) { this.loose = l; this.pull.style.scale = `${l} 1`; } return true;
+  }
   teach(dt, breath, a, charge) {
     const busy = this.left > 0 || this.noteLeft > 0; if (this.prompt && (this.helpLeft -= dt) <= 0) this.unprompt(); if (this.prompt === 'cast' && game()?.fight?.me?.nets?.ready === false) this.unprompt(); /* it is in the air */ if (this.due && !busy && (this.dueLeft -= dt) <= 0) this.due = null; if (!this.asking || this.lessons === false) return;
     const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught; let step = false, dash = false, left = false, cover = a?.state === 'cover';
@@ -234,5 +247,5 @@ export class Hud {
   hide() { clear(); }
   menu(kind, level, off) { prepare(kind); for (const k in MEN) prepare(k); prepare(kind); chooseScreen({ kind, level, off }, this.act); }
   pause() { pauseScreen(this.act); }
-  over(o) { this.unlisten(); this.unprompt(); this.asking = false; this.hush(); this.done = true; this.root.classList.add('over'); clearTimeout(this.away); this.away = setTimeout(() => { this.root.hidden = true; }, 500); overScreen(o, this.act); }
+  over(o) { this.unlisten(); this.unprompt(); this.netting = null; this.tip.classList.remove('on', 'net'); this.asking = false; this.hush(); this.done = true; this.root.classList.add('over'); clearTimeout(this.away); this.away = setTimeout(() => { this.root.hidden = true; }, 500); overScreen(o, this.act); }
 }

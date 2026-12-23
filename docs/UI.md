@@ -1,5 +1,7 @@
 # The presentation: menus, loading, the display of the fight
 
+**The look is to be replaced: read `MENUS-NEXT.md` first.** How the parts work together, below, still holds.
+
 Idea: **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
 When a bout ends, a letter is painted beside the names as the ancients wrote it: V (vicit), M (missus), P (periit). A draw has no letter there: the brush writes STANTES MISSI once for both (known from later inscriptions), ST in a row of results; 'S' is a value in the code only. It is the only red the interface has, the only brush, and the only thing that is written before your eyes.
 

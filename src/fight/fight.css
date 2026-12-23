@@ -36,3 +36,4 @@
 .fight-over #fight-hud,#fight-hud.over{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 /* calm: nothing here moves; what comes and goes only fades */
 #fight-hud.still .edge{animation:none!important}#fight-hud.still .go{opacity:0!important}#fight-hud.still .sign{transition:none}
+.fight-tip.net{font-size:3.4rem}.fight-loose{display:block;width:32rem;height:.7rem;margin:1.2rem auto 0;background:rgb(244 236 220/.28)}.fight-loose i{display:block;height:100%;background:#f4ecdc;transform-origin:left}
