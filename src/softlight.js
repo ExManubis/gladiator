@@ -42,7 +42,7 @@ export function yardShade(day, n, height = positionWorld.y.sub(ARENA_Y)) {
 // rule let the light from below die within a man's height, as if only the sand between his feet were lit; belly and chest fell dark. The sand reaches to the wall, so it
 // hardly weakens; only right at the ground does the man's own shade take part of it. sunny: how much of the sand near him lies in the sun, as the grid knows it. In the shade the rule of the yard stays.
 const LOW = [1.27, 0.965, 0.55], STANDS = [1.07, 0.985, 0.88], OUT = [-0.995, -0.105], MEN = { low: 2.5, stands: 1.1, sky: 1.65, own: 0.7, tall: 0.55, shade: 0.4 }; // S  colours of about equal brightness; OUT: x, z  level, away from the sun; shares by eye: more than the sun would give by the numbers, because the film curve presses the dark half together
-const HIGH = [0.8, 0.99, 1.4]; // S  the open sky over the arena, bluer than the mean
+const HIGH = [0.89, 0.995, 1.21]; // S  the open sky over the arena, a little bluer than the mean; as blue as it is, tanned skin went mauve
 export function manShade(day, n) {
   const l = day.dot(vec3(0.21, 0.72, 0.07)).toVar(), sunny = smoothstep(0.8, 1.7, l).toVar(), up = n.y.mul(0.5).add(0.5).toVar(), h = positionWorld.y.sub(ARENA_Y).max(0), level = n.xz.dot(vec2(...OUT)).mul(0.5).add(0.5);
   // Each of the three falls off quickly from its own side, or belly, chest and shoulder come out alike and the body is flat. On the side away from the sun a man's own shadow lies on the sand before him: there the light from below is weak at the shins and the foot of the shield, and grows with the height.
