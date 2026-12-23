@@ -8,7 +8,7 @@
 import { registerHooks } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { deflateSync, crc32 } from 'node:zlib';
 const E = process.env, any = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? undefined : k === 'then' ? undefined : (t[k] ??= any())), set: (t, k, v) => { t[k] = v; return true; }, apply: () => any(), construct: () => any() });
 const code = (s) => `data:text/javascript,${encodeURIComponent(s)}`; globalThis.ANY = any;
-const HUD = code('export const SETTINGS = { mouse: 1, fov: 86, assist: true, helmet: true, look: 2 }, MEN = {}; export const Hud = function () { return globalThis.ANY(); };'), MARKS = code('export const makeMarks = () => globalThis.ANY(), bloodOf = () => null;'); // no words and no blood here
+const HUD = code('export const SETTINGS = { intro: "off", mouse: 1, fov: 86, assist: true, helmet: true, look: 2 }, MEN = {}; export const Hud = function () { return globalThis.ANY(); };'), MARKS = code('export const makeMarks = () => globalThis.ANY(), bloodOf = () => null;'); // no words and no blood here
 registerHooks({ resolve: (n, at, next) => (n === './hud.js' ? { url: HUD, format: 'module', shortCircuit: true } : n === './marks.js' ? { url: MARKS, format: 'module', shortCircuit: true } : next(n, at)) });
 let seed = 5; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 Object.assign(globalThis, { addEventListener() {}, innerWidth: 1600, innerHeight: 1000, localStorage: { getItem: () => null, setItem() {} } });

@@ -5,7 +5,7 @@
 import { touch } from '../touch/index.js';
 
 const WAY_CSS = `
-.way{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;user-select:none;color:#fff6e2;font:400 16px/1.35 Optima,Candara,"Palatino Linotype",Palatino,"P052",Georgia,serif;text-shadow:0 0 2px rgba(24,13,6,.85),0 1px 5px rgba(24,13,6,.8),0 0 14px rgba(24,13,6,.6),0 0 30px rgba(24,13,6,.5);transition:opacity .35s}
+.way{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;user-select:none;color:#fff6e2;font:400 16px/1.35 Ysabeau,Optima,Candara,"Gill Sans",sans-serif;text-shadow:0 0 2px rgba(24,13,6,.85),0 1px 5px rgba(24,13,6,.8),0 0 14px rgba(24,13,6,.6),0 0 30px rgba(24,13,6,.5);transition:opacity .35s}
 .way.way-gone{opacity:0}
 .way p{margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .way p:empty{display:none}

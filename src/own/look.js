@@ -5,29 +5,69 @@
 import * as THREE from 'three/webgpu';
 import { MOVING } from '../shadows.js';
 
-export const LOOK = { from: 0.3, to: 0.95, out: 0.11, up: 0.05, neck: 0.2, deep: 0.3, spare: 0.04, quick: 0.045, slow: 0.16, least: 0, most: 0.5, under: -0.04, shift: 0.32 }; // S  radians below the horizon at which it starts and is complete; metres before the breast and above the level eye; the most that the hole of the neck asks for, how far it lies below the eyes, and a little more: in a blow the breast turns away under it; seconds over which the eyes make way for it, and over which they follow the breast; limits of the way forward from the joint of the head; metres by which the belly stays behind the breast, and the most by which the hips move
+// S  from, to: radians below the horizon at which it starts and is complete. out, up: metres before the breast and above the level eye. slow: seconds over which the eyes follow the breast. least, most: limits of the way forward from the joint of the head
+// under: metres by which the belly may stand before the breast, shift: the most by which the hips move for that. bend: seconds in which he bends his head
+export const LOOK = { from: 0.3, to: 0.95, out: 0.06, up: 0.05, slow: 0.16, least: 0, most: 0.5, under: 0.06, shift: 0.26, bend: 0.09 };
+// S  his feet while he looks at himself: metres by which both come forward under him, how far each stands to its side of his middle, and the share of their distance from the hips that is left while he stands still. calm: metres a second at which he counts as walking, slow: seconds of the change
+const FEET = { on: 0.31, near: 0.35, wide: 0.13, calm: 0.35, slow: 0.25 };
+// S  what must stay out of the picture at a level look: metres before the lower edge that stay free, a soft start, the most that his trunk goes back
+const AWAY = { spare: 0.02, soft: 0.03, most: 0.24 };
+const HELD = { l: true, r: true }, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), v3 = () => new THREE.Vector3(), q4 = () => new THREE.Quaternion();
+const [S, E, U, N, K, L] = Array.from({ length: 6 }, v3), [QP, QU, QL, QE, QT] = Array.from({ length: 5 }, q4);
 const BAND = [0.04, 0.24], WIDE = 0.17, RAYS = 7, V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), CHAIN = ['spine_01', 'spine_02', 'spine_03'], BEND = [0, 0, 1]; // which share of the way each joint takes back: none at the belt, or a gap opened above it
 
 export class Look {
   constructor(hero) {
     const { b } = hero, at = (n) => b.joints[b.bones.indexOf(b.B[n])], P = b.body.geometry.attributes.position, ring = (n, lo, hi) => { const J = at(n), far = Array.from({ length: RAYS }, () => ({ d: -9, p: new THREE.Vector3() })); for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).sub(J); if (V.y < lo || V.y > hi || Math.abs(V.x) > WIDE) continue; far.forEach((f, k) => { const a = (k / (RAYS - 1) - 0.5) * 2.4, d = V.x * Math.sin(a) + V.z * Math.cos(a); if (d > f.d) { f.d = d; f.p.copy(V); } }); } return far.map((f) => f.p); }; // the furthest points in a few directions, at rest, from a joint
-    Object.assign(this, { b, breast: ring('spine_03', ...BAND), hips: ring('pelvis', 0, 0.12), rest: CHAIN.map((n) => b.B[n].position.clone()), last: new THREE.Vector3(9, 9, 9), front: null, speed: 0, neck: 0, neckV: 0, way: 0, dive: 0 });
+    Object.assign(this, { b, breast: ring('spine_03', ...BAND), hips: ring('pelvis', 0, 0.12), rest: CHAIN.map((n) => b.B[n].position.clone()), last: new THREE.Vector3(9, 9, 9), front: null, speed: 0, way: 0, dive: 0, diveV: 0, still: 1, fresh: false, hero });
+    this.trunk = ['spine_03', 'clavicle_l', 'clavicle_r'].map((n) => ({ n, points: edge(b, n) }));
+    this.limbs = ['l', 'r'].map((q) => ({ up: b.B[`upperarm_${q}`], low: b.B[`lowerarm_${q}`], end: b.B[`hand_${q}`], slip: v3(), at: b.B[`upperarm_${q}`].position.clone(), to: v3() })); b.slip = { l: this.limbs[0].slip, r: this.limbs[1].slip };
+    this.legs = ['l', 'r'].map((q) => ({ up: b.B[`thigh_${q}`], low: b.B[`calf_${q}`], end: b.B[`foot_${q}`], to: v3() }));
   }
   far(bone, points, x, z, dx, dz) { const M = this.b.B[bone].matrixWorld; let s = -9; for (const p of points) { V.copy(p).applyMatrix4(M); s = Math.max(s, (V.x - x) * dx + (V.z - z) * dz); } return s; } // metres from x, z along a direction
+  // how far he has bent his head, 0..1. A quick hand on the mouse may not throw the eyes forward
+  bow(to, dt) { if (this.front === null) { this.dive = to; this.diveV = 0; } const q = 1 / LOOK.bend; for (let n = Math.ceil(dt / 0.01), h = dt / n; n > 0; n--) { this.diveV += (q * q * (to - this.dive) - 2 * q * this.diveV) * h; this.dive += this.diveV * h; } return (this.dive = clamp(this.dive)); }
   // metres by which the eyes stand before the joint of the head, along the look. x, z: that joint in the world; level: the same for a level look; fov: degrees from top to bottom
   ahead(yaw, pitch, fov, x, z, level, dt) {
-    const { B } = this.b, t = Math.min(1, Math.max(0, (-pitch - LOOK.from) / (LOOK.to - LOOK.from))), dive = (this.dive = t * t * (3 - 2 * t)), dx = -Math.sin(yaw), dz = -Math.cos(yaw), k = this.front === null ? 1 : 1 - Math.exp(-dt / LOOK.slow), rim = this.b.apart?.lid?.userData.rim; B.neck_01.updateWorldMatrix(true, false); let s = this.far('spine_03', this.breast, x, z, dx, dz);
+    const { B } = this.b, t = Math.min(1, Math.max(0, (-pitch - LOOK.from) / (LOOK.to - LOOK.from))), dive = this.bow(t * t * (3 - 2 * t), dt), dx = -Math.sin(yaw), dz = -Math.cos(yaw), k = this.front === null ? 1 : 1 - Math.exp(-dt / LOOK.slow);
+    B.neck_01.updateWorldMatrix(true, false); let s = this.far('spine_03', this.breast, x, z, dx, dz);
     if (B.pelvis.position.distanceToSquared(this.last) > 1e-12) { // drawn anew since the last time: the hips stand where the fight has them
       const need = Math.min(LOOK.shift, Math.max(0, s - LOOK.under - this.far('pelvis', this.hips, x, z, dx, dz))); this.way += (need - this.way) * k; const m = this.way * dive; CHAIN.forEach((n, i) => B[n].position.copy(this.rest[i]));
       if (m > 1e-4) { for (const [i, n] of CHAIN.entries()) { const step = -m * BEND[i]; if (!step) continue; B[n].parent.getWorldQuaternion(Q).invert(); B[n].position.add(W.set(dx * step, 0, dz * step).applyQuaternion(Q)); } B.pelvis.position.add(W.set(dx * m, 0, dz * m).applyQuaternion(B.pelvis.parent ? B.pelvis.parent.getWorldQuaternion(Q).invert() : Q.identity())); this.b.root.updateMatrixWorld(true); for (const l of this.b.loin?.bones ?? []) { l.matrixWorld.elements[12] += dx * m; l.matrixWorld.elements[14] += dz * m; } }
-      this.last.copy(B.pelvis.position);
+      if (dive > 1e-3) this.step(dx, dz, dive, dt);
+      this.last.copy(B.pelvis.position); this.fresh = true;
     }
-    if (this.front === null) { this.front = s; this.speed = this.neck = this.neckV = 0; }
-    const least = rim ? this.far('neck_01', rim, x, z, dx, dz) + Math.min(LOOK.neck, LOOK.deep * Math.tan(Math.min(1.2, Math.max(-1.2, -pitch + fov * Math.PI / 360 - Math.PI / 2))) + LOOK.spare) : -9; // so far the lower edge of the picture stays clear of the hole
+    if (this.front === null) { this.front = s; this.speed = 0; }
     for (let n = Math.ceil(dt / 0.01), h = dt / n; n > 0; n--) { const q = 1 / LOOK.slow; this.speed += (q * q * (s - this.front) - 2 * q * this.speed) * h; this.front += this.speed * h; }
-    const want = level + (Math.min(LOOK.most, Math.max(LOOK.least, this.front + LOOK.out)) - level) * dive, more = Math.max(0, least - want); for (let n = Math.ceil(dt / 0.01), h = dt / n; n > 0; n--) { const q = 1 / (more > this.neck ? LOOK.quick : LOOK.slow); this.neckV += (q * q * (more - this.neck) - 2 * q * this.neckV) * h; this.neck += this.neckV * h; } return want + this.neck;
+    return level + (clamp(this.front + LOOK.out, LOOK.least, LOOK.most) - level) * dive;
   }
-  clear() { CHAIN.forEach((n, i) => this.b.B[n].position.copy(this.rest[i])); } // the onlookers see him as he stands
+  // both feet come forward under him, on the sand where they were high. While he walks their distance stays, or they would slide
+  step(dx, dz, dive, dt) {
+    const m = this.hero.man, B = this.b.B, go = Math.hypot(m.vx, m.vz) / FEET.calm; this.still += (Math.exp(-go * go) - this.still) * (1 - Math.exp(-dt / FEET.slow)); const share = (1 - FEET.near) * this.still; V.setFromMatrixPosition(B.pelvis.matrixWorld);
+    for (const [i, l] of this.legs.entries()) { l.to.setFromMatrixPosition(l.end.matrixWorld); const f = (l.to.x - V.x) * dx + (l.to.z - V.z) * dz, go = (FEET.on - f * share) * dive; const side = ((i ? FEET.wide : -FEET.wide) - (l.to.x - V.x) * -dz - (l.to.z - V.z) * dx) * dive * this.still * 0.8; l.to.x += dx * go - dz * side; l.to.z += dz * go + dx * side; bend(l, l.to); } this.b.twist(HELD); this.b.root.updateMatrixWorld(true);
+  }
+  // At a level look nothing of breast, shoulders and neck may stand before his eye. In a thrust they came in from below, a hand's breadth away. Not the eye makes way, which would jerk, but his trunk goes back under it; both fists stay where they are.
+  // Called when the camera stands, before shield and arms are placed
+  back(camera, yaw, pitch, fov) { // pitch: with the nod of a kick
+    if (!this.fresh) return; this.fresh = false; const { b } = this, B = b.B, e = camera.position, dx = -Math.sin(yaw), dz = -Math.cos(yaw), T = Math.tan(clamp(Math.PI / 2 + pitch - (fov * Math.PI) / 360, -1.2, 1.2)), rim = b.apart?.lid?.userData.rim; let far = -9; // T: how far before him the lower edge of the picture lies, for each metre below his eye
+    const see = (n, points, less) => { const M = B[n].matrixWorld; for (const p of points) { V.copy(p).applyMatrix4(M).sub(e); far = Math.max(far, V.x * dx + V.z * dz + V.y * T - less); } }; if (rim) see('neck_01', rim, 0); for (const t of this.trunk) see(t.n, t.points, this.dive * 0.6);
+    const x = far + AWAY.spare, go = Math.min(AWAY.most, x > AWAY.soft ? x : x > -AWAY.soft ? (x + AWAY.soft) ** 2 / (4 * AWAY.soft) : 0); for (const l of this.limbs) l.slip.set(0, 0, 0); this.gone = go; if (go < 1e-4) return;
+    for (const l of this.limbs) l.to.setFromMatrixPosition(l.end.matrixWorld); const P = B.pelvis; P.position.add(W.set(-dx * go, 0, -dz * go).applyQuaternion(P.parent ? P.parent.getWorldQuaternion(Q).invert() : Q.identity())); b.root.updateMatrixWorld(true); for (const l of b.loin?.bones ?? []) { l.matrixWorld.elements[12] -= dx * go; l.matrixWorld.elements[14] -= dz * go; }
+    for (const l of this.limbs) bend(l, l.to, l.slip); b.twist(HELD); this.last.copy(P.position);
+  }
+  clear() { CHAIN.forEach((n, i) => this.b.B[n].position.copy(this.rest[i])); for (const l of this.limbs) { l.slip.set(0, 0, 0); l.up.position.copy(l.at); } } // the onlookers see him as he stands
+}
+
+// a limb of two bones to a new place of its end. The end keeps its turn in the world, the joint between stays on its side. slip: takes up what the limb is too short for, by which its root moves
+function bend({ up, low, end }, to, slip = null) {
+  S.setFromMatrixPosition(up.matrixWorld); E.setFromMatrixPosition(low.matrixWorld); W.setFromMatrixPosition(end.matrixWorld); up.getWorldQuaternion(QU); low.getWorldQuaternion(QL); end.getWorldQuaternion(QE); up.parent.getWorldQuaternion(QP).invert(); const a = S.distanceTo(E), c = E.distanceTo(W), most = Math.max(S.distanceTo(W), (a + c) * 0.985); U.subVectors(to, S); let l = U.length(); U.divideScalar(l || 1); N.subVectors(E, S); K.subVectors(W, E).normalize();
+  if (l > most) { if (slip) { S.addScaledVector(U, l - most); up.position.add(slip.copy(U).multiplyScalar(l - most).applyQuaternion(QP)); } l = most; } l = Math.max(l, Math.abs(a - c) + 0.02); const x = (a * a + l * l - c * c) / (2 * l), h = Math.sqrt(Math.max(0, a * a - x * x)); L.copy(N).normalize(); N.addScaledVector(U, -N.dot(U)).normalize(); N.multiplyScalar(h).addScaledVector(U, x); // N: from the root to the new joint
+  QT.setFromUnitVectors(L, V.copy(N).normalize()); QU.premultiply(QT); QL.premultiply(QT); K.applyQuaternion(QT); L.copy(U).multiplyScalar(l).sub(N).normalize(); QL.premultiply(QT.setFromUnitVectors(K, L)); up.quaternion.copy(QP).multiply(QU); low.quaternion.copy(QU.invert()).multiply(QL); end.quaternion.copy(QL.invert()).multiply(QE); up.updateWorldMatrix(false, true);
+}
+// the outermost points of the skin that hangs on a bone, forward and up, at rest and from its joint: enough to know when any of it crosses a plane
+function edge(b, name) {
+  const { position: P, skinIndex: I, skinWeight: G } = (b.whole ?? b.body.geometry).attributes, k = b.bones.indexOf(b.B[name]), J = b.joints[k], best = []; for (const x of [-0.6, -0.3, 0, 0.3, 0.6]) for (const y of [0.1, 0.5, 0.9, 1.4]) best.push({ d: -9, w: new THREE.Vector3(x, y, 1 - y / 2), p: v3() });
+  for (let i = 0; i < P.count; i++) { let s = 0; for (let c = 0; c < 4; c++) if (I.getComponent(i, c) === k) s += G.getComponent(i, c); if (s < 0.4) continue; V.fromBufferAttribute(P, i).sub(J); for (const o of best) { const d = V.dot(o.w); if (d > o.d) { o.d = d; o.p.copy(V); } } } return best.filter((o) => o.d > -9).map((o) => o.p);
 }
 
 // The skin ends at the neck, because his head is only in his shadow. Over the hole lies a lid in the tone of the skin beside it, a little hollow. trunk, head: the two lists of triangles
