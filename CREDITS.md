@@ -32,7 +32,7 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
 - People, photographed skins, eyes, lashes, brows, teeth and hair pictures: MakeHuman, by Data Collection AB, Joel Palmius and Jonas Hauquier, CC0; two hairstyles from the pack hair01 by culturalibre and RehmanPolanski, CC0. Taken from the npm package ara3d-data 1.4.0, https://www.npmjs.com/package/ara3d-data (changed). Its motion capture is not used
 - People, clothes, armour and movement: made for this project
 - Sounds, all CC0, cut, layered and mixed for this project. Each recording with its number and title is in docs/SOUND.md:
-  - 269 clips from Freesound (https://freesound.org) by way of FSD50K (https://huggingface.co/datasets/Fhrozen/FSD50k), CC0, by: 000600, 14FPanskaSilovsky_Petr, _stubb, _vk, Abyssmal,
+  - 292 clips from Freesound (https://freesound.org) by way of FSD50K (https://huggingface.co/datasets/Fhrozen/FSD50k), CC0, by: 000600, 14FPanskaSilovsky_Petr, _stubb, _vk, Abyssmal,
     Adam_N, adcbicycle, Aeonemi, aerror, akennedybrewer, AlineAudio, altfuture, andrebola, ani_music, Anthousai, AslakHostaker, Avantdebris, BeeProductive, benjaminharveydesign, Bidone,
     black_trillium, blaukreuz, Braleven, BuddyGuyTrask, burkay, cafity, Caitlin_100, CastIronCarousel, cognito perceptu, davilca, deleted_user_6479820, djnicke, dmunk, Drkvixn91, DrMaysta,
     editor_adp, eeease, efsdcnveoi, Equality_X12, Ev-Dawg, Fantozzi, felix.blume, FoolBoyMedia, foxen10, ghaelen, gieltman, giovannapaludetto, gpag1, guamorims, Halgrimm, harrietniamh,
@@ -40,7 +40,8 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
     Kinoton, Kodack, krnash, Kubuzz, kupper, kylepyke, kyles, LampEight, ldezem, lipalearning, lmbubec, Mafon2, martats, memuse, metaepitome, Michael Klier, moai15, monte32, morganveilleux,
     mw_1984, nc3studios08, neilsher, ohmypro, ojosdedurazno, Pinball_Wiz, Pipe98x, PorkMuncher, Pól, qubodup, ra_gun, Rhulk, rightpurdy, roman_cgr, rombart, romulofs, RoofDog, RutgerMuller,
     s9ames, sagetyrtle, SAMAMM101, schafferdavid, Sclolex, sinewave1kHz, snowflakes, SoundEffEcks, SoundsAreGr8, SoundsExciting, SoundsForHim, SpliceSound, stomachache, swiftoid, Timmeh515,
-    trettfilms, TylerAM, Under7dude, Vehicle, VKProduktion, wrc4all, xenognosis, Yoyodaman234, ZerOcarina.
+    trettfilms, TylerAM, Under7dude, Vehicle, VKProduktion, wrc4all, xenognosis, Yoyodaman234, ZerOcarina,
+    and for the ending of a bout: ActiveObjectX, ecfike, Fedor_Ogon, Godowan, HowardV, jankisjes, jbeetle, Josethehedgehog, misjoc, monosfera, nitsuga94, Reitanna, spookymodem, Stevedrums, tec studios, TheWah.
   - Versilian Community Sample Library, CC0, https://github.com/sgossner/VCSL (organ)
   - VSCO 2 Community Edition by Versilian Studios, CC0, https://github.com/sgossner/VSCO-2-CE (trumpet, horn, chain)
 

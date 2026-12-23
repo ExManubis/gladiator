@@ -36,7 +36,7 @@ class SkinMaterial extends THREE.MeshPhysicalNodeMaterial {
 
 // In the arena these surfaces take the baked soft light of the building and mirror the ring of the seats. Without heroLight() they use the light of the scene (tools/hero/kit_view.js).
 let place = null; export const heroLight = (grid, env) => { place = { grid, env }; };
-function inPlace(m, base, { rough = float(0.6), metal = float(0), open = float(1), skin = 0, shine = 1 } = {}) {
+export function inPlace(m, base, { rough = float(0.6), metal = float(0), open = float(1), skin = 0, shine = 1 } = {}) {
   if (!place) return m; const c = mix(base, color(GRADE[1]).mul(base.dot(vec3(0.33)).mul(0.7).add(0.45)), evidence.mul(0.82)), L = softLight(place.grid, 0.3, normalWorld).light.div(Math.PI), nv = normalWorld.dot(cameraPosition.sub(positionWorld).normalize()).clamp(0, 1), o = open.clamp(0.05, 1), bounce = o.div(c.mul(o.oneMinus()).oneMinus());
   const F = c.mul(metal).add(metal.oneMinus().mul(nv.oneMinus().pow(5).mul(rough.oneMinus()).mul(0.6).add(0.03)).mul(shine)); m.colorNode = c; m.aoNode = null; m.envMapIntensity = 0;
   m.emissiveNode = c.mul(L).mul(bounce).mul(metal.oneMinus()).mul(skin ? vec3(1.1, 0.98, 0.94) : vec3(1)).add(pmremTexture(place.env, reflectVector, rough).rgb.mul(F).mul(o).mul(L.g.mul(2.5).clamp(0, 1))); return m;
