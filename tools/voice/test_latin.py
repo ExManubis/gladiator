@@ -96,6 +96,7 @@ WORDS = [
     ('tū es', 'ˈtuːs', 'ˈtuːs', 'es after a vowel'),
     ('hoc habet', 'ˈhɔkk ˈhabɛt', 'ˈɔkk ˈabɛt', 'hoc has a double k before a vowel'),
     ('in campō', 'ɪŋ ˈkampoː', 'ɪŋ ˈkampoː', 'in is weak and takes the place of c'),
+    ('Eleuther', 'ɛˈlɛu̯tʰɛr', 'ɛˈlɛu̯tɛr', 'eu is one sound in a Greek name'),
     ('Avē, imperātor', 'ˈaweː | ˌɪmpɛˈraːtɔr', 'ˈaβeː | ˌɪmpɛˈɾaːtɔr', 'no elision over a pause'),
 ]
 
