@@ -121,6 +121,89 @@ Fight sounds had fists on concrete and a banged door in a room beneath them. Dry
 
 `python tools/sound/analyse.py file ...` prints spectrum, modulation and peaks.
 
+## The way in
+
+`assets/sound/intro.mp3` holds the sounds before a bout (docs/INTRO.md), `tools/sound/intro.json` the list name -> [[start, seconds], ...]. A click at 0.1 s gives the decoder's delay, as in fx.mp3. `make.sh intro` builds only these two. Nobody has listened to them either.
+All are dry: the place must give the echo. Only `end_call` is dulled already, as if behind the gate.
+The four loops (`inhelm`, `stamp`, `coal`, `murmur`) carry a quarter of a second of themselves round both ends, so [start, seconds] can be looped exactly as it stands.
+
+| Name | Seconds | What | Grade |
+|---|---|---|---|
+| pompa | 18.4 | Two cornua call and answer, a tuba beats a rhythm on one pitch, then all three | R instruments, tube and partials; S notes, rhythm and that they play together |
+| call | 4.5 | One cornu, partials 3 4 6 4 | R tone, S notes |
+| end_call | 2.6 | Second cornu, far off | S |
+| whet | 5 of about 1.2 | Single strokes of a blade on a stone | S |
+| whet_run | 5.5, 6.5 | Six and eight strokes, to and fro | S |
+| bar | 2.2, 2.4 | A timber bar lifted out (0 to 1 s) and put down on stone (1.6 and 1.9 s) | S |
+| leaf | 4.2, 3.5 | A heavy leaf turning on its pins | S |
+| boom | 1.0, 1.0 | The two leaves meet the walls, 0.31 and 0.21 s apart | S |
+| buckle | 0.7, 1.2, 1.7 | In this order: helmet set down on wood; cheek pieces close; it is tied and patted | S |
+| inhelm | 12.0 loop | Three calm breaths through the nose, in a helmet | S |
+| stamp | 16.0 loop | Feet and voices of the house through a vault. No common beat, so that it is not a drum | S |
+| coal | 12.0 loop | Fire crackling | S |
+| cough | 4 of about 1 | Three coughs and a cleared throat, men | S |
+| murmur | 9.0 loop | A few people talking low, too dull for words | S |
+
+**Horns.** No recording of a real cornu that is free to use was found. The cornua are an old trombone blown hard (VSCO-2-CE, "OldTrombone"): a trombone is a tube of nearly the length of the Pompeii cornu and its bell is free. Every note lies on a partial of 49 Hz and is moved by less than half a semitone. The tuba is a modern trumpet on partial 3 of a tube of about 131 Hz. The trombone notes in the library had been tuned to within 1 cent, so a slow wander (about 8 cents), a start from below and a sinking end were put back; the second horn is 11 cents flat, the tuba 13 sharp. All these numbers are S. No drums, no choir.
+
+**Checks on the decoded mp3.** Highest peak 0.82 after the click, no flat tops, no step at the loop joins, held notes of the horns within about 28 cents of their pure partial. Centre of the sound of `whet` 5.6 to 7.9 kHz; six plain recordings of sharpening 6.3 to 10.2 kHz.
+**Not judged, or weak.** Whether the horns sound like men outdoors or like a trombone section. Whetstone: knife on steel and a steel disc on concrete, not a blade on a whetstone. Leaves: a chair and doors, slowed; no bronze pivot was found. Breath: a dust mask. `coal` is wood in a hearth. `murmur` was recorded indoors and may hold women's voices.
+
+Instruments: sgossner/VSCO-2-CE (old trombone, trumpet), CC0. Freesound clips by way of FSD50K, CC0:
+
+| Freesound id | Title | Uploader | Used in |
+|---|---|---|---|
+| 13871 | 19.wav | adcbicycle | bar, boom |
+| 13888 | 36.wav | adcbicycle | bar, boom |
+| 33925 | lid08.wav | Necrosensual | buckle, inhelm |
+| 33932 | pot2.wav | Necrosensual | buckle |
+| 33933 | pot3.wav | Necrosensual | buckle |
+| 51136 | Coughing Young Man (me).wav | RutgerMuller | cough |
+| 65621 | Inhale_10115b.wav | otherthings | breath of the horn players |
+| 97167 | Skinnjacka.wav | Ryding | buckle |
+| 98676 | distant cough.mp3 | TheWah | cough |
+| 104008 | Wood_Scraping_Close_1.aif | RutgerMuller | bar |
+| 127555 | Leather.wav | romulofs | buckle |
+| 155905 | Cough.wav | tiptoe84 | cough |
+| 164471 | Crackle (fire).wav | Adam_N | coal |
+| 164582 | Thump 4.wav | Adam_N | bar, boom |
+| 188204 | Wooden chair, slide scrape on wood floor.wav | SpliceSound | bar, leaf |
+| 203086 | Two thumps | Mafon2 | bar, boom |
+| 213392 | LargeWoodDoorCloseScrape.wav | chewiesmissus | boom, leaf |
+| 260121 | Indoor adult murmur, small group.wav | SpliceSound | murmur |
+| 260124 | Indoor adult murmur, couple.wav | SpliceSound | murmur |
+| 265754 | creaky_Stairs.wav | vacuumfan7072 | stamp |
+| 273112 | paving_07c_leathersandals_run.wav | sturmankin | stamp |
+| 273398 | wood_07c_leathersandals_run.wav | sturmankin | stamp |
+| 273466 | Big door creak.wav | jemburyturner | leaf |
+| 325888 | Particle Mask Breath Through Nose.wav | PapercutterJohn | inhelm |
+| 331965 | Copper Teaspoons.wav | dmunk | buckle |
+| 336587 | knife sharpen - slow 03.wav | Anthousai | whet |
+| 336588 | knife sharpen - slow 02.wav | Anthousai | whet |
+| 336589 | knife sharpen - slow 01.wav | Anthousai | whet |
+| 340510 | Steel_Disk_Scraping_Concrete_Fast_2.wav | mickyman5000 | whet |
+| 340512 | Steel_Disk_Scraping_Concrete_Fast_1.wav | mickyman5000 | whet |
+| 340928 | Generic Crowd Noise | SoundsAreGr8 | stamp |
+| 345459 | Male_Slow_Breathing_01 | Artmasterrich | breath of the horn players |
+| 349263 | Clatter wood_04.wav | Adam_N | bar, boom |
+| 349266 | Clatter wood_01.wav | Adam_N | bar, boom, buckle |
+| 349267 | Clatter wood_08.wav | Adam_N | bar, boom |
+| 349268 | Clatter wood_07.wav | Adam_N | bar, boom |
+| 349273 | Clatter wood_11.wav | Adam_N | bar, boom |
+| 354057 | Crowd5.wav | eeease | stamp |
+| 354058 | Crowd4.wav | eeease | stamp |
+| 361869 | breathing.wav | Unstoppable0 | breath of the horn players |
+| 376477 | Opening old door in Spain | askeseverin | leaf |
+| 390858 | RockScrape03.wav | nickyg11p | leaf |
+| 392483 | Footsteps boots.wav | gpag1 | stamp |
+| 396429 | ClothingEquip.mp3 | SoundEffEcks | buckle |
+| 399618 | Clearing throat #2.MP3 | SoundsForHim | cough |
+| 401041 | GateShutThumps.wav | eardeer | boom |
+| 402464 | Door Open Close Heavy Wooden Medium Creak Seal Theatre | LampEight | boom |
+| 402465 | Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre | LampEight | boom |
+| 418274 | Fire_Wood_Crackle_Dry.WAV | 29chaza | coal |
+| 426317 | Knife Sharpen.wav | MTJohnson | whet |
+
 ## Not judged
 
 - Whether the arena now sounds like open air. The numbers say so; no ear has.

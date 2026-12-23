@@ -5,6 +5,7 @@ import { Loop, cameraPosition, float, faceDirection, int, min, mix, normalWorld,
 import { GRID, SKY, SUNLIGHT, RANGE, LAMP_COLOUR } from './lightgrid.js';
 import { ARENA_Y, RING } from './spec.js';
 import { ringAt } from './oval.js';
+import { gateLight } from './intro/set.js';
 
 export const lampPower = uniform(3.2);
 const V = (c, k = 1) => vec3(c[0] * k, c[1] * k, c[2] * k);
@@ -63,7 +64,7 @@ export function softLight(grid, off = GRID.off, n = normalWorld, away = null) {
   if (grid.men) away ??= vec3(0, positionWorld.y.negate().add(ARENA_Y + 1.35).clamp(0, 1.35), 0); // the lowest cell lies half in the ground and holds half the light: legs were twice as dark as chests. Men read above it
   const front = normalWorldGeometry.mul(faceDirection), at = (away ? positionWorld.add(away) : positionWorld).add(front.mul(Math.min(off, GRID.off))).sub(vec3(...GRID.min)).div(GRID.cell).add(0.5).div(vec3(...GRID.size)).toVar();
   const a = texture3D(grid.sky, at), b = texture3D(grid.bounce, at), c = texture3D(grid.dir, at), open = (v) => v.sub(128 / 255).mul(255 / 120);
-  const sky = a.a.mul(a.a).mul(a.a).mul(RANGE.sky * Math.PI).mul(towards(open(a.rgb), n)), bounce = b.rgb.mul(b.rgb).mul(b.rgb).mul(RANGE.bounce * Math.PI).mul(towards(open(c.rgb), n)), lamp = b.a.mul(b.a).mul(b.a).mul(RANGE.lamp).mul(lampPower);
+  const shut = gateLight().toVar(), sky = a.a.mul(a.a).mul(a.a).mul(RANGE.sky * Math.PI).mul(shut).mul(towards(open(a.rgb), n)), bounce = b.rgb.mul(b.rgb).mul(b.rgb).mul(RANGE.bounce * Math.PI).mul(shut).mul(towards(open(c.rgb), n)), lamp = b.a.mul(b.a).mul(b.a).mul(RANGE.lamp).mul(lampPower);
   let day = V(SKY.colour).mul(sky).add(bounce); if (grid.men) day = manShade(day, n); else if (grid.yard) day = yardShade(day, n); const inside = day.add(V(LAMP_COLOUR).mul(lamp));
   // beyond the grid: open sky above, sunlit ground below
   const up = n.y.mul(0.5).add(0.5), outside = V(SKY.colour, SKY.power).mul(up).add(V([0.44, 0.38, 0.3], SUNLIGHT.power * 0.42).mul(up.oneMinus()).mul(0.8));
