@@ -19,7 +19,7 @@ export class RefereeGaze {
       z = instruction.z;
       y = instruction.head?.[1] ?? y;
       speed = 14;
-    } else if (age < hit?.hold) {
+    } else if (hit && age < hit.hold) {
       const after = Math.max(0, Math.min(1, (age - .16) * 4.5));
       const target = hit.man;
       x = hit.at[0] + (target.x - hit.at[0]) * after;
