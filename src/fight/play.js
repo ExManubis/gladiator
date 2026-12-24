@@ -41,7 +41,7 @@ export async function addFight(ctx) {
   const ending = addEnding(ctx); // from the fall of a man to the last picture: src/ending
   const hud = new Hud(settings, { begin(kind, l) { settings.kind = kind; settings.level = l; keep(); more = 0; return start(kind, l); }, resume, leave, again, next, choose() { leave(); menu(); }, change() { ctx.setFov?.(settings.fov); if (view) view.fov = settings.fov; keep(); } }); F.hud = hud; hud.keys = true;
 
-  function again() { if (opts.done) return leave(); if (opts.again) return opts.again(); if (F.on || mode === 'pause') start(played, level, { ...opts, intro: 'off' }); } function next() { more++; if (F.on || mode === 'pause') start(played, level, { ...opts, intro: undefined }); }
+  function again() { if (opts.done) return leave(); if (opts.again) return opts.again(); if (F.on || mode === 'pause') start(played, level, { ...opts }); } function next() { more++; if (F.on || mode === 'pause') start(played, level, { ...opts }); }
 
   // ---- into the arena
   const heroOf = (m) => arena.actors.find((a) => a.man === m), pairs = () => games.rosters.flat(), find = (kind, other = null) => { const list = pairs().filter(([a, b]) => (a.kind === kind && (other ? b.kind === other : FOES[kind].includes(b.kind))) || (b.kind === kind && (other ? a.kind === other : FOES[kind].includes(a.kind)))); if (other) return list[0] ?? null; if (!list.length) return null; const order = FOES[kind].map((k) => list.find(([a, b]) => a.kind === k || b.kind === k)).filter(Boolean); return order[more % order.length]; };
@@ -56,10 +56,10 @@ export async function addFight(ctx) {
     opponent = null;
     follow.x = follow.y = follow.roll = 0;
     way?.end(); ending.stop(); view.inside(false); if (bout.held) pair.held = bout.held; /* end() looks for its own */ try { bout.end?.(); } catch (e) { console.warn('fight:', e); } for (const f of [me, foe]) f.free(); me.man.lean.fill(0); feel?.clear(); jolted(null); feel = null; glint?.clear(); glint = null; given[0] = given[1] = 0; ctx.sound?.excitement?.(0.2); bout = null; hands = null; me = foe = null; view = null; ctx.view = null; }
-  // o: { intro: 'full' 'short' 'off', else by itself; place: [x, z] of the middle, look: which way he looks, course(args of a Bout): another course of things in place of a Bout (src/school), pause(): another screen for the pause, again(), left(): called once when he leaves,
+  // o: { place: [x, z] of the middle, look: which way he looks, course(args of a Bout): another course of things in place of a Bout (src/school), pause(): another screen for the pause, again(), left(): called once when he leaves,
   // foe: kind of the other man, skill: his, 0..1, in place of the level, trained, style, strength and wounds that the player brings with him, yielded(): he has given in, promise, names, cards, day, done(report): called once when the bout is over (src/career) }
   function start(kind = settings.kind, l = settings.level, o = {}) {
-    if (o.course) more = 0; const two = find(kind, o.foe); /* the career names its man: nobody else comes in his place */ if (!two) return false; played = kind; const come = o.course || o.place ? null : way?.plan(kind, o) ?? null; if (document.getElementById('games')?.getAttribute('aria-pressed') === 'false') document.getElementById('games').click(); stop(); clear(); level = l; opts = o; told_ = false; let cards = o.cards, names = o.names; const AT = o.place ?? PLACE, p = games.pairs[0], a = two[0].kind === kind ? 0 : 1; mine = a;
+    if (o.course) more = 0; const two = find(kind, o.foe); /* the career names its man: nobody else comes in his place */ if (!two) return false; played = kind; const come = o.course || o.place ? null : way?.plan() ?? null; if (document.getElementById('games')?.getAttribute('aria-pressed') === 'false') document.getElementById('games').click(); stop(); clear(); level = l; opts = o; told_ = false; let cards = o.cards, names = o.names; const AT = o.place ?? PLACE, p = games.pairs[0], a = two[0].kind === kind ? 0 : 1; mine = a;
     // Read the same card the player saw. Keep these records out of the career-only favour calculation.
     if (!o.course && !o.names) {
       const other = opponentRecord(kind, l, two[1 - a].kind), player = of(kind);

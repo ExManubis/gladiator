@@ -14,7 +14,7 @@ const LEAD = [1.6, 5], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
 const STUCK = { wave: 9, go: 20, alone: 6 };                                                    // S  seconds without a step: he is waved on; his body goes by itself; the other man stops waiting
 const LOOK = { rest: 1.4, pull: 0.7, top: 0.38 }, NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
-const HOLD = 0.7, FADE = 2.2, CUT = 0.55, KEEP = 'colosseum intro';                             // S  seconds of holding that lead to the sand; from black, first and after a jump
+const HOLD = 0.7, FADE = 2.2, CUT = 0.55;                             // S  seconds of holding that lead to the sand; from black, first and after a jump
 const SKIP = ['Space', 'Enter', 'NumpadEnter', 'PadA'], RUN = ['ShiftLeft', 'ShiftRight', 'PadB'];
 const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum seconds
   ['wait', 0.65, 'gate.name', 'near', true, 2.95],
@@ -30,17 +30,16 @@ const HIS = [[28, 1.4], [19, 3.4], [5, 3.4], [-6.8, 2.6], [-9.6, 0.4]], MINE = [
 const ease = (k) => k * k * (3 - 2 * k), halt = (m) => { m.wantX = m.wantZ = 0; };
 
 export async function addIntro(ctx) {
-  const parts = {}, all = []; let I = null, veil = null, seen = {};
+  const parts = {}, all = []; let I = null, veil = null;
   for (const [name, [make, load]] of Object.entries(PARTS)) { // a part that is missing or broken is left out
     try { parts[name] = (await (ctx.introParts?.[name] ?? load)())[make](ctx); if (parts[name]?.then) parts[name] = await parts[name]; all.push(parts[name]); } catch (e) { delete parts[name]; console.info('intro without', name, '-', e.message); }
   }
-  try { seen = JSON.parse(localStorage.getItem(KEEP) ?? '{}') ?? {}; } catch { /* no memory in this frame */ }
   const call = (what, ...a) => { for (let i = 0; i < all.length; i++) try { all[i][what]?.(...a); } catch (e) { console.warn('intro:', what, e); all.splice(i--, 1).forEach((p) => { for (const k in parts) if (parts[k] === p) delete parts[k]; // what stands in for it may work
       try { p.end?.(); } catch { /* it is gone */ } }); } };
   const black = (k) => { if (typeof document === 'undefined') return; if (!veil) { if (k <= 0) return; veil = document.createElement('div'); veil.id = 'intro-veil'; veil.style.cssText = 'position:fixed;inset:0;background:#000;pointer-events:none;z-index:3'; document.body.append(veil); } if (veil.shown === k) return; veil.shown = k; veil.style.transition = 'none'; veil.style.opacity = k; veil.hidden = k <= 0; };
 
-  // Which way in: 'full' the first time with each man, 'short' later, null: he stands on the sand at once.
-  function plan(kind, opts = {}) { const w = opts.intro ?? (ctx.fight?.settings.intro || 'auto'); return w === 'off' || w === false ? null : w === 'full' || w === 'short' ? w : seen[kind] ? 'short' : 'full'; }
+  // Start every bout with the full ceremony. The player can advance or skip it.
+  function plan() { return 'full'; }
 
   // o: { way, bout, view, input, player, me, foe, hero, foeHero, opts, done }
   function begin(o) {
@@ -54,7 +53,7 @@ export async function addIntro(ctx) {
     ctx.voice?.prepare?.('herald');
     bout.enter = tick; parts.set?.gate?.(0); parts.props?.bar?.(short ? 1 : 0); black(1); call('begin', S); go(short ? 'call' : 'dark'); return S;
   }
-  function go(name) { const S = I.S; if (S.beat === name) return; S.beat = name; S.t = 0; if (/walk|sand/.test(name)) { S.gate = 1; parts.set?.gate?.(1); parts.props?.bar?.(1); S.helmet = 1; } if (name === 'call') { S.helmet = 1; if (!parts.threshold) I.bout.world.say('enter', 0, 0, 0); } if (name === 'walk' && !I.short && !seen[I.a.kind]) { seen[I.a.kind] = 1; try { localStorage.setItem(KEEP, JSON.stringify(seen)); } catch { /* as above */ } }
+  function go(name) { const S = I.S; if (S.beat === name) return; S.beat = name; S.t = 0; if (/walk|sand/.test(name)) { S.gate = 1; parts.set?.gate?.(1); parts.props?.bar?.(1); S.helmet = 1; } if (name === 'call') { S.helmet = 1; if (!parts.threshold) I.bout.world.say('enter', 0, 0, 0); }
     for (const m of [I.a, I.b]) if (name === 'walk' || (name === 'sand' && !m.walks)) { m.walks = true; m.setBase(m.fork ? 'carryFork' : 'carry', 0.4); } call('beat', name, S); if (name === 'walk') I.bout.tell('way', I.i, null); }
   // The next beat, or with `sand` a jump to the marks. A jump is a blink in the dark, never a view from outside.
   function skip(sand = false) {
