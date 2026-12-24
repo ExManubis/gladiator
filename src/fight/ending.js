@@ -89,7 +89,18 @@ class Ending {
   guards(look = 'watch') {
     const A = this.fighters[this.winner].man, B = this.fighters[this.loser].man, [r, q] = this.refs, side = (x, z) => (x - B.x) * (A.z - B.z) - (z - B.z) * (A.x - B.x), l = gap(A, B) || 1, mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2; if (this.sideR === undefined) { const a = side(r.m.x, r.m.z), b = q ? side(q.m.x, q.m.z) : -a; this.sideR = a * b < 0 || Math.abs(a) > Math.abs(b) ? (a < 0 ? -1 : 1) : (b < 0 ? 1 : -1); }
     this.refs.forEach((e, n) => { const s = n ? -this.sideR : this.sideR; const [x, z] = place(this, e.m, [1.6, 1.9, 2.3, 2.8, 3.4], (x, z) => 1.1 * Math.abs(Math.hypot(x - mx, z - mz) - 1.8) + 9 * Math.max(0, 1.55 - Math.hypot(x - A.x, z - A.z)) + 9 * Math.max(0, 1.55 - Math.hypot(x - B.x, z - B.z)) + 4 * Math.max(0, 0.9 - (s * side(x, z)) / l)); const to = round(this, e.m, x, z, this.s > T.box || this.state !== 'appeal') ?? [e.m.x, e.m.z]; e.go(...to, B, n ? 'watch' : look, 1.7); if (this.beat === 'box' || this.beat === 'answer' || this.stage === 'spared') e.m.watch(...BOX); });
-    if (q) { const l = gap(q.m, r.m) || 1; if (l < 1.6) { q.m.wantX += ((q.m.x - r.m.x) / l) * (1.6 - l) * 3; q.m.wantZ += ((q.m.z - r.m.z) / l) * (1.6 - l) * 3; } } // the first one has the right of way
+    // Give the lead referee the right of way. Brake the second official
+    // before they meet, preserving the sideways part of his step.
+    if (q) {
+      const a = r.m, b = q.m, d = gap(b, a);
+      if (d < 2.4) {
+        const x = d ? (b.x - a.x) / d : 1, z = d ? (b.z - a.z) / d : 0;
+        const apart = (b.wantX - a.wantX) * x + (b.wantZ - a.wantZ) * z;
+        const correction = Math.max(0, (1.72 - d) * 3 - apart);
+        b.wantX += x * correction;
+        b.wantZ += z * correction;
+      }
+    }
   }
   guardLoser(share) { const s = this.s; this.between(this.winner, this.loser, s < 1.3 && this.state === 'appeal' ? 'stepIn' : this.state === 'appeal' ? 'holdBack' : 'bar', s < 1.4 ? 0.8 : 0.5, share); }
   // a place beside m, seen from the other man: 1 on that man's right, -1 on his left
