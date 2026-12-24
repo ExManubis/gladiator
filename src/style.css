@@ -246,4 +246,4 @@ body:not(.walking) :is(#info,#cross,#hint),body:not(.walking.evidence) #legend,.
 .career.slow>.column{animation:none}.career.slow :is(.plot,header,.told>*,nav){animation:come 1.4s var(--at,0s) ease both}.career.slow:not(.now) nav{pointer-events:none}.slow:is(.grave,.gift) :is(.plot,header,.told>*,nav){animation-duration:2.2s}
 /* === end career === */
 .pick .men label :is(img,span,canvas){pointer-events:none}
-@media(max-height:460px){.pick :is(.arms,.rates){display:none}}
+@media(max-height:460px){.pick .sheet .kit{display:none}}

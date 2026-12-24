@@ -239,13 +239,23 @@ export class HeroMan extends Man {
       if (F2[0].on && F2[1].on) { let best = -1, worst = 0.8; for (let i = 0; i < 2; i++) { const f = F2[i]; if (f.since < 0.06) continue; this.want(i, 0.12, V); const e = hypot(V[0] - f.x, V[1] - f.z) * (this.last2 === i ? 0.8 : 1); if (e > worst) { worst = e; best = i; } } if (best >= 0) { this.begin(F2[best], best, 0.3, 0.09); F2[best].clip = null; } } }
     // Exact critically damped spring. Euler integration rang at 30 Hz and diverged at 15 Hz.
     const tip2 = (f, w, k) => {
+      // Entrance attendants have authored steps timed to the 60 Hz toe spring.
+      // Substep it at low frame rates so a late frame cannot overshoot.
+      if (!this.fighter) {
+        const n = Math.max(1, Math.ceil(dt * 60)), h = dt / n;
+        for (let j = 0; j < n; j++) {
+          f.tipV += (k * k * (w - f.tip) - 2 * k * f.tipV) * h;
+          f.tip += f.tipV * h;
+        }
+        return;
+      }
       const offset = f.tip - w, impulse = f.tipV + k * offset, decay = exp(-k * dt);
       f.tip = w + (offset + impulse * dt) * decay;
       f.tipV = (f.tipV - k * impulse * dt) * decay;
     };
     for (let i = 0; i < 2; i++) { const f = F2[i], c = this.f.foot, tip = c[i * 5 + 4]; if (f.on) { f.since += dt; f.y = 0; f.strike = 0; let w = tip; if (!this.gait && tip < 0.03) w = 0; if (!this.gait && !this.act && this.fighter) w = min(w, 0.35);
         if (f.piv > 0) { f.piv = max(0, f.piv - dt / f.pT); const e = ease3(1 - f.piv); f.yaw = f.py + wrap(f.pg - f.py) * e; w = max(w, 0.10 * sin(PI * (1 - f.piv)) + (i ? 0.06 : 0)); } tip2(f, w, this.gait ? 34 : 22); continue; }
-      if (f.plan) { f.t += dt; const p = clamp(f.t / f.T); if (p < 0.8) { this.aim(i, f.T - f.t, f.lead, V); if (f.goal) { V[0] = f.goal[0]; V[1] = f.goal[1]; } const k = (1 - exp(-dt * 18)) * (1 - ease(clamp((p - 0.42) / 0.38))); f.tx += (V[0] - f.tx) * k; f.tz += (V[1] - f.tz) * k; f.ty += wrap(V[2] - f.ty) * k; } const e = ease3(p); f.x = f.sx + (f.tx - f.sx) * e; f.z = f.sz + (f.tz - f.sz) * e; f.yaw = f.sy + wrap(f.ty - f.sy) * e; f.y = f.high * sin(PI * p ** 0.9) ** 2 + f.y0 * (1 - e); tip2(f, p < 0.4 ? f.st + f.peel : i && this.fighter ? 0.14 : 0.0, 26); if (p >= 1) this.land(f, i, v); continue; }
+      if (f.plan) { f.t += dt; const p = clamp(f.t / f.T); if (p < 0.8) { this.aim(i, f.T - f.t, f.lead, V); if (f.goal) { V[0] = f.goal[0]; V[1] = f.goal[1]; } const k = !this.fighter ? 1 - exp(-dt * 14) : (1 - exp(-dt * 18)) * (1 - ease(clamp((p - 0.42) / 0.38))); f.tx += (V[0] - f.tx) * k; f.tz += (V[1] - f.tz) * k; f.ty += wrap(V[2] - f.ty) * k; } const e = ease3(p); f.x = f.sx + (f.tx - f.sx) * e; f.z = f.sz + (f.tz - f.sz) * e; f.yaw = f.sy + wrap(f.ty - f.sy) * e; f.y = f.high * sin(PI * p ** 0.9) ** 2 + f.y0 * (1 - e); tip2(f, p < 0.4 ? f.st + f.peel : i && this.fighter ? 0.14 : 0.0, 26); if (p >= 1) this.land(f, i, v); continue; }
       if (f.clip && f.clip === this.moving && f.len) { const q = f.t / f.T; f.T = max(0.12, f.len / this.rate); f.t = q * f.T; f.lead = ((f.clip.time / this.rate - f.T) / 2) * (this.gait ? LEAD : 1); } f.t += dt; const p = clamp(f.t / f.T); this.want(i, max(0, f.T - f.t), V, f.lead); this.beside(V); const k = 1 - exp(-dt * 16); f.tx += (V[0] - f.tx) * k; f.tz += (V[1] - f.tz) * k; f.ty += wrap(V[2] - f.ty) * k; const e = ease3(p), g = f.gw ? 0.35 * p + 0.65 * ease(p) : e, h = sin(PI * p), y9 = f.y; f.x = f.sx + (f.tx - f.sx) * g; f.z = f.sz + (f.tz - f.sz) * g; f.yaw = f.sy + wrap(f.ty - f.sy) * e; const mine = f.clip && f.clip === this.now; f.y = mine ? max(c[i * 5 + 2], 0.012 * h) * ease(min(p, 1 - p) * 6) : f.high * h; f.y += f.y0 * (1 - e); if (f.y - y9 > 1.6 * dt) f.y = y9 + 1.6 * dt; else if (p < 0.97 && y9 - f.y > 1.6 * dt) f.y = y9 - 1.6 * dt; if (mine) tip2(f, tip, 34); else tip2(f, 0.2 * h, 26);
       if (p >= 1) this.land(f, i, v); }
     // where his weight is: 0 on the left foot, 1 on the right. It goes over to the standing foot before the other one lifts, and on to the new foot as it lands
