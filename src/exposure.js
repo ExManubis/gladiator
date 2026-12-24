@@ -49,6 +49,7 @@ export function makeEye({ camera, bvh, light, awningOn, ground, balance }) {
       const room = Math.max(0, PEAK * 1.16 / Math.exp(sorted[N - 1]) - want);
       want = Math.min(MAX, want + Math.min(room, want * .24 * glare));
     }
+    if (held?.[5]) want *= 1 - .18 * held[5];
     const rate = want < now ? 2.6 - 1.3 * glare : 1.1 + .8 * glare;
     return now && !all ? now * Math.exp(Math.log(want / now) * (1 - Math.exp(-dt * rate))) : want;
   };

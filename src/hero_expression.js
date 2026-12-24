@@ -40,7 +40,12 @@ export class Expression {
       : signal ? .23+.08*Math.sin(m.ct*17) : (.03+.05*speed)*exhale;
     this.jaw = follow(this.jaw, Math.min(.48,force+(cue?.air ?? 0)*(.55+.45*exhale)), dt, 23, 9);
     const lift = .5+.5*Math.sin(this.phase+t*1.52+.45*Math.sin(this.phase+3.1*t));
-    if (t>this.next) {
+    // Give a directed blink the whole gesture. Otherwise a random blink
+    // can land just after it, or interrupt eye contact as he seats the rim.
+    if (cue?.blink>0) {
+      this.lid = 0;
+      this.next = t+1.65;
+    } else if (t>this.next && (this.lid || !cue || cue.effort<.26)) {
       this.lid += dt;
       if (this.lid>.174) {
         this.lid=0;
@@ -59,7 +64,7 @@ export class Expression {
     this.convergence = follow(this.convergence,.014+.044*near,dt,16,10);
     if (helper) b.look(m.eyes[0],-m.eyes[1],this.convergence);
     const down = unit(-m.eyes[1]*3)*(helper ? .35 : .22)+.055*near;
-    const closed = Math.max(blink,down,.36*hurt);
+    const closed = Math.max(blink,down+(1-down)*(cue?.lid ?? 0),.36*hurt);
     b.face({
       blink:.5+.5*closed,
       brow:live*unit(.16*(+ref)+(helper ? .16 : .24)*focus+(helper ? .34 : .51)*effort+.27*hurt),

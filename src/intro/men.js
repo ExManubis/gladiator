@@ -147,8 +147,14 @@ function way(keys, t, out) {
   const n = keys.length, w = keys[0].length - 1; if (t <= keys[0][0]) { for (let j = 0; j < w; j++) out[j] = keys[0][j + 1]; return out; } if (t >= keys[n - 1][0]) { for (let j = 0; j < w; j++) out[j] = keys[n - 1][j + 1]; return out; }
   let i = 0; while (keys[i + 1][0] <= t) i++; const a = keys[i], b = keys[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, u2 = u * u, u3 = u2 * u; for (let j = 1; j <= w; j++) { const s = (b[j] - a[j]) / h, l = i ? (a[j] - keys[i - 1][j]) / (a[0] - keys[i - 1][0]) : 0, r = i < n - 2 ? (keys[i + 2][j] - b[j]) / (keys[i + 2][0] - b[0]) : 0, ta = l * s > 0 ? (2 * l * s) / (l + s) : 0, tb = r * s > 0 ? (2 * r * s) / (r + s) : 0; out[j - 1] = (2 * u3 - 3 * u2 + 1) * a[j] + (u3 - 2 * u2 + u) * h * ta + (3 * u2 - 2 * u3) * b[j] + (u3 - u2) * h * tb; } return out;
 }
-// The helmet comes: [second, how far before the wearer's face, how high over his eyes, half the way between the hands], metres. The seconds are those of docs/INTRO.md, 0.1 s early because a hand has weight
-const HELMET_PATH = [[1.1, 0.41, -0.35], [1.7, 0.31, -0.12], [2.1, 0.25, 0.04], [3.05, 0.085, 0.195], [3.35, 0.06, 0.18], [3.98, 0.024, -0.048], [4.25, 0.093, -0.17]], TIE = [0.093, -0.17]; // the middle of the palm: on the cheek pieces when it sits
+// [seconds, distance ahead of the brow, height above the eyes]. Leave
+// room for the lower edge to pass the face before bringing it over the
+// crown. Lead the helmet by the palm spring's ~0.1s response time.
+const HELMET_PATH = [
+  [1.1, .41, -.35], [1.7, .345, -.12], [2.1, .315, .064],
+  [2.53, .25, .199], [2.97, .119, .263], [3.34, .019, .233],
+  [3.98, .024, -.048], [4.25, .093, -.17],
+], TIE = [.093, -.17];
 const CARRY = [0.157, 1.06, 0.35];                                               // the helmet before his chest: palms to the left and right, up, forward
 
 export function makeMen(ctx) {
@@ -176,7 +182,7 @@ export function makeMen(ctx) {
     const e = wearer(m, o);
     const load = beatWindow(t, .44, 1.03, 1.18, 1.62);
     const settle = beatWindow(t, 3.64, 4.12, 4.27, 4.64);
-    let close = NEAR.far + (NEAR.close - NEAR.far) * (0.24 * ease((t - 0.7) / 1.0) + 0.76 * ease((t - 1.95) / 1.05)); if (bare) close = max(close, 0.64); else close += 0.09 * ease((t - 3.3) / 0.8); /* clear of the brim */ if (t > 5) close += 0.16 * ease((t - 5) / 0.6); const p = stands(m, close, bare ? 0.02 : NEAR.aside + (NEAR.late - NEAR.aside) * ease((t - 2.2) / 0.9)), yaw = atan2(m.x + e.fx * 0.05 - p[0], m.z + e.fz * 0.05 - p[2]); h.go(p[0], p[2], yaw, 1.25);
+    let close = NEAR.far + (NEAR.close - NEAR.far) * (0.24 * ease((t - 0.7) / 1.0) + 0.76 * ease((t - 2.12) / .95)); if (bare) close = max(close, 0.64); else close += 0.09 * ease((t - 3.3) / 0.8); /* clear of the brim */ if (t > 5) close += 0.16 * ease((t - 5) / 0.6); const p = stands(m, close, bare ? 0.02 : NEAR.aside + (NEAR.late - NEAR.aside) * ease((t - 2.2) / 0.9)), yaw = atan2(m.x + e.fx * 0.05 - p[0], m.z + e.fz * 0.05 - p[2]); h.go(p[0], p[2], yaw, 1.25);
     if (bare) { // the net goes into his left hand, low; for the other man: a last pull at the strap of the shoulder guard
       const u = ease((t - 1.1) / 1.6), v = ease((t - 4.4) / 0.6), offset = h === tend ? .16 : .24, x = e.x + e.lx * offset * u + e.fx * (0.42 - 0.18 * u), z = e.z + e.lz * offset * u + e.fz * (0.42 - 0.18 * u), y = m.y + 1.12 - 0.08 * u; h.bend(-0.04 * u, 0, 3 * u, 19 * u); h.see(x, y, z);
       if (t < 1.1) carry(h);
@@ -210,14 +216,14 @@ export function makeMen(ctx) {
       // Cup the rim from below. Keep the fingers tangent to the cheeks,
       // then slide down the outside before pinching the strap below the jaw.
       for (const q of h.hands) {
-        const span = CARRY[0] + (w-CARRY[0])*ease((t-1.1)/.4) + .015*underRim;
+        const span = CARRY[0] + (w-CARRY[0])*ease((t-1.1)/.4) - .01*underRim;
         const s = -q.m * (span + (HELM.tie-w)*ease((t-4.1)/.15));
         const lead = q.m * .017 * beatWindow(t, 1.1, 1.58, 1.82, 2.64);
         const along = .94 - .78*u + .72*slide;
         h.hold(q.s, true, e.x + e.fx*f + wx*s - e.lx*centre, y + lead, e.z + e.fz*f + wz*s - e.lz*centre,
           wx*q.m*(.6+.4*u), .8-.65*u, wz*q.m*(.6+.4*u),
           -e.fx*along - wx*q.m*.06, .23+.74*u-1.42*slide, -e.fz*along - wz*q.m*.06,
-          .32+.08*u-.19*settle-.12*underRim, 17, .35+.2*u);
+          .32+.08*u-.19*settle+.24*underRim, 17, .35+.2*u);
       }
       h.see(e.x, t < 3.3 ? y+.02 : e.y-.11*slide, e.z);
     }
@@ -249,6 +255,25 @@ export function makeMen(ctx) {
   };
   const wallMan = (h, x, z, S, back = 0) => { // at the wall, out of the way, looking after the pair
     { const p = S.me?.man; if (p && abs(z) > 1.5 && p.z * z > 0 && abs(p.z) > 1 && abs(p.x - h.m.x) < 1.6) z = z > 0 ? 1.7 : -1.7; } /* the player comes close along the wall: flat against it */ h.base = back ? 'stand2' : 'stand'; h.go(x, z, z > 0 ? PI : 0, 1.45); h.rest(); h.bend(0, 0, 0, 0); const o = S.me?.man, q = S.foe?.man; if (o) { const a = o.x + 0.6 < h.m.x && q && q.x > o.x ? q : o; const near = h.at(x, z, 0.4) ? 0.5 : 1.2; h.goal.yaw = clamp(wrap(atan2(a.x - h.m.x, a.z - h.m.z) - h.goal.yaw), -near, near) + h.goal.yaw; h.see(a.head[0], a.head[1], a.head[2]); } else h.looks = false;
+    // The attendant nearest the rack watches the load all the way down.
+    // His partner follows the sound, then checks the other fighter.
+    if (S.beat === 'call' && !S.short && (h === tend || h === bring) && h.at(x,z,.38)) {
+      const t = S.t, rackSide = h === tend;
+      const watch = rackSide ? beatWindow(t,1.08,1.92,REST+.17,REST+.97)
+        : beatWindow(t,2.1,2.85,3.8,4.7);
+      const knock = beatWindow(t,LAND+.055,LAND+.21,LAND+.24,REST+.61);
+      const open = ease((t-CRACK+(rackSide ? .3 : -.12))/.86);
+      const interest = max(watch,open), load = timber(t);
+      const target = rackSide ? q : o;
+      if (target) {
+        const [ax,ay,az] = target.head;
+        const gx = load.x+(44.37-load.x)*open, gz = load.z*(1-open);
+        h.see(ax+(gx-ax)*interest,ay+(load.y-ay)*interest-.08*knock,az+(gz-az)*interest);
+      }
+      const side = z > 0 ? 1 : -1;
+      h.goal.yaw = (z > 0 ? PI : 0) + side*(.41*interest-.34*(1-interest));
+      h.bend(-.012*knock,.014*watch,0,2*watch+3.2*knock,side*8*interest);
+    }
   };
   function whet(h, t) { // on one knee at the block, a small stone in his left hand: long strokes away from him along the edge, shorter ones back, the grip held down with the right; between two rounds he looks along it
     h.base = 'kneel'; h.go(AT_STONE[0], AT_STONE[1], AT_STONE[2], 1.2); const round = 3.6, u = t % round, looks = u > 2.8, v = (u / 0.7) % 1, s = looks ? -1 : v < 0.62 ? -cos((v / 0.62) * PI) : cos(((v - 0.62) / 0.38) * PI), [bx, bz, dx, dz] = BLADE, y = FLOOR_Y + STONE_HIGH;
@@ -262,10 +287,12 @@ export function makeMen(ctx) {
       const dx = STAND[0] - AT_STAND[0], dz = STAND[1] - AT_STAND[1], l = hypot(dx, dz), fx = dx/l, fz = dz/l;
       // Lift clear of the peg before drawing in. Keep both hands on the
       // same path all the way to the carry height as the shoulders rise.
-      const clear = ease((h.took-.7)/.24), draw = ease((h.took-.83)/.42);
-      const y = h.m.y + (S.bare ? .86+.2*draw : RACK_HIGH+.075*clear+(CARRY[1]-RACK_HIGH-.075)*draw);
+      const clear = ease((h.took-.68)/.25), draw = ease((h.took-.85)/.4);
+      const lower = S.bare ? draw : ease((h.took-1.02)/.32);
+      const y = h.m.y + (S.bare ? .86+.2*draw : RACK_HIGH+.133*clear+(CARRY[1]-RACK_HIGH-.133)*lower);
       const inset = (l-CARRY[2])*draw + (S.bare ? .045*(1-draw) : 0);
-      h.bend(-.03*(1-draw), 0, 4*(1-draw), (S.bare ? 34 : 17)*(1-draw));
+      const load = beatWindow(h.took,.42,.67,.72,.95);
+      h.bend(-.03*(1-draw)-.021*load, .011*load, 4*(1-draw), (S.bare ? 34 : 17)*(1-draw)+2*load);
       for (const q of h.hands) {
         const open = 1-ease((h.took-.36-.06*q.s)/.24);
         const side = q.m*(CARRY[0]+.048*open);

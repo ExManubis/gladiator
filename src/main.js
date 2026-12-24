@@ -160,7 +160,7 @@ const nearest = Array.from({ length: 8 }, () => ({ d: Infinity, p: null }));
 function lampsNear() {
   for (const n of nearest) n.d = Infinity; const c = camera.position;
   for (const p of LAMPS) { const d = (p[0] - c.x) ** 2 + (p[2] - c.z) ** 2 + 4 * (p[1] - c.y) ** 2; if (d >= nearest[7].d) continue; let i = 7; const last = nearest[7]; while (i > 0 && nearest[i - 1].d > d) { nearest[i] = nearest[i - 1]; i--; } nearest[i] = last; last.d = d; last.p = p; }
-  lights.forEach((l, i) => { const n = nearest[i]; if (n.p) l.position.set(n.p[0], n.p[1], n.p[2]); l.userData.base = n.d < 2500 ? LAMP : 0; });
+  lights.forEach((l, i) => { const n = nearest[i]; if (n.p) l.position.set(n.p[0], n.p[1], n.p[2]); l.userData.base = n.d < 2500 ? LAMP * (n.p?.intensity ?? 1) : 0; });
 }
 // Moving things (crowd, fighters, sound) register ctx.updates.push((dt, t) => ...) and, for the label under
 // the crosshair, ctx.picks.push((ray, far) => null or { distance, part }).
@@ -168,7 +168,9 @@ function stand() { if (start.ctx.view) return start.ctx.view(); /* a fight: src/
 function render(t, dt = 0) {
   const U = start.ctx.updates; for (let i = 0; i < U.length; i++) try { U[i](dt, t / 1000); } catch (e) { console.error('A moving part has stopped:', e); U.splice(i--, 1); }
   stand();
-  if (--lampTimer < 0) { lampsNear(); lampTimer = 20; } for (let i = 0; i < lights.length; i++) { const l = lights[i]; l.intensity = l.userData.base * (1 + 0.1 * Math.sin(t * 0.011 + i * 2) + 0.06 * Math.sin(t * 0.027 + i)); }
+  // The gate crew brings its own lights into range on the very first
+  // frame. Follow the moving flames and release them at the cut.
+  if (start.ctx.intro?.on || --lampTimer < 0) { lampsNear(); lampTimer = start.ctx.intro?.on ? 0 : 20; } for (let i = 0; i < lights.length; i++) { const l = lights[i]; l.intensity = l.userData.base * (1 + 0.1 * Math.sin(t * 0.011 + i * 2) + 0.06 * Math.sin(t * 0.027 + i)); }
   if (rate.on) rate.submitting = performance.now();
   renderer.setRenderTarget(target); const r = start.ctx.draw ? start.ctx.draw() : renderer.render(scene, camera); renderer.setRenderTarget(null); return r;
 }

@@ -173,7 +173,7 @@ export async function addIntro(ctx) {
   }
   function finish() { const { bout, done, a, b } = I; for (const m of [a, b]) { m.walks = m.through = false; } end(); ctx.crowd?.react?.('hush', 1); bout.go('ready'); done?.(); }
   // Everything back as it was. Safe at any time.
-  function end() { if (!I) return; const { bout, from } = I, p = ctx.player?.pos; if (bout.enter === tick) delete bout.enter; delete I.a.ceremony; delete I.b.ceremony; for (const h of parts.men?.men ?? []) delete h.m.ceremony; I = null; call('end'); parts.set?.gate?.(1); if (veil && !veil.hidden) { veil.shown = null; veil.style.transition = `opacity ${CUT}s`; veil.style.opacity = 0; } if (p && from && from[1] > -5) p.set(...from); }
+  function end() { if (!I) return; const { bout, from } = I, p = ctx.player?.pos; if (bout.enter === tick) delete bout.enter; I.view.entranceFocus = 0; delete I.a.ceremony; delete I.b.ceremony; for (const h of parts.men?.men ?? []) delete h.m.ceremony; I = null; call('end'); parts.set?.gate?.(1); if (veil && !veil.hidden) { veil.shown = null; veil.style.transition = `opacity ${CUT}s`; veil.style.opacity = 0; } if (p && from && from[1] > -5) p.set(...from); }
   // Once for every picture, after the men have moved.
   // Follow the planted foot. The sword arm swings with the opposite leg,
   // while the shield takes longer to reverse and settles after the last step.
@@ -205,5 +205,10 @@ export async function addIntro(ctx) {
   // What was pressed in this picture, before play.js forgets it: a tap shorter than a picture counts too, and a key that does nothing brings the hint.
   function taps(set) { if (!I) return; for (const k of set) if (SKIP.includes(k)) { if (!I.input.keys.has(k)) I.tap = true; } else if (!(/walk|sand/.test(I.S.beat) && /^(Key[WASD]|Arrow|Shift|Pad)/.test(k))) parts.words?.need?.(); }
   ctx.updates?.push(frame);
-  return (ctx.intro = { plan, begin, end, skip, taps, frame, parts, get on() { return !!I; }, get beat() { return I?.S.beat ?? ''; }, get low() { return !I ? 0 : /walk|sand/.test(I.S.beat) ? 0.5 : 1.6; } /* how far his board sinks: see carry() in view.js */, get S() { return I?.S ?? null; }, get state() { return I; } });
+  return (ctx.intro = { plan, begin, end, skip, taps, frame, parts, get on() { return !!I; }, get beat() { return I?.S.beat ?? ''; }, get low() { if (!I) return 0;
+      const { beat, t } = I.S;
+      if (beat === 'walk') return 1.6 - .42*ease(clamp(t/1.1));
+      if (beat === 'sand') return 1.18 - .68*ease(clamp(t/2.4));
+      if (beat === 'helmet') return 1.6 + .34*ease(clamp(t/.9))*(1-ease(clamp((t-4.5)/1.4)));
+      return 1.6; } /* how far his board sinks: see carry() in view.js */, get S() { return I?.S ?? null; }, get state() { return I; } });
 }

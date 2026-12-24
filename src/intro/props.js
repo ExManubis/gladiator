@@ -21,7 +21,7 @@ const LOOKS = {
   oak: [[0.215, 0.15, 0.092], 0.72, 0, 1, S], old: [[0.135, 0.093, 0.06], 0.62, 0, 1, S], pale: [[0.31, 0.225, 0.145], 0.7, 0, 1, S], end: [[0.27, 0.175, 0.1], 0.86, 0, 4, S],
   iron: [[0.085, 0.076, 0.07], 0.56, 0.75, 0, S], brazier: [[0.075, 0.066, 0.06], 0.6, 0.72, 0, A], steel: [[0.52, 0.53, 0.54], 0.27, 1, 0, A], edge: [[0.74, 0.75, 0.76], 0.17, 1, 0, A], bronze: [[0.55, 0.35, 0.15], 0.38, 0.95, 0, A], bone: [[0.55, 0.47, 0.33], 0.45, 0, 0, A],
   stone: [[0.2, 0.205, 0.19], 0.62, 0, 0, A], wet: [[0.075, 0.08, 0.075], 0.13, 0, 0, A], water: [[0.02, 0.022, 0.02], 0.04, 0, 0, A], clay: [[0.42, 0.2, 0.105], 0.84, 0, 5, A], pale_clay: [[0.5, 0.36, 0.22], 0.86, 0, 5, A],
-  wick: [[.85,.56,.14], .9, 0, 7, S],
+  wick: [[.015,.009,.003], .9, 0, 7, S],
   ash: [[0.055, 0.051, 0.047], 0.98, 0, 0, A], ember: [[0.012, 0.0105, 0.01], 0.95, 0, 3, A], hot: [[0.09, 0.075, 0.068], 0.7, 0.5, 6, S], cord: [[0.36, 0.27, 0.16], 0.92, 0, 2, S], linen: [[0.42, 0.36, 0.27], 0.94, 0, 2, S], dark: [[0.1, 0.075, 0.066], 0.95, 0, 2, S], leather: [[0.17, 0.075, 0.035], 0.6, 0, 0, S],
 };
 const { add, sub, mul, cross, unit } = V3, T = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
@@ -152,6 +152,12 @@ function bar(m) { // squared beam, worn round where hands and hooks hold it; alo
   m.look('old', SLOT.bar).bevelBox('timber', 0, [0, 0, 0], [0, 0, BAR.long / 2], [0, BAR.high / 2, 0], [BAR.thick / 2, 0, 0], 0.014); m.look('iron', SLOT.bar); for (const s of [-1, 1]) m.bevelBox('m', 0, [0, 0, s * (BAR.long / 2 - 0.09)], [BAR.thick / 2 + 0.004, 0, 0], [0, BAR.high / 2 + 0.004, 0], [0, 0, 0.022], 0.005);
 }
 function hooks(m, s) { // iron hooks nailed to one leaf. Hinge at 0, the leaf shut runs along -s z, its inner face at x = LEAF
+  // The door mesh has 6 mm of daylight between each pair of planks.
+  // Sink a dark lining into the boards behind the bevels. Leave the
+  // stiles free, so it remains concealed even as the leaf shortens.
+  const sill = ramp(PLAN.arenaLong/2 + 4.95, 0) + .02;
+  m.look('old', s < 0 ? SLOT.left : SLOT.right)
+    .box([0, sill+1.5, -s*.976], .014, 1.486, .87, .003);
   // A lap on the sand face of the slower leaf lets the other swing
   // inward first without showing a strip of sky through the joint.
   if (s < 0) {
@@ -172,7 +178,11 @@ function sconce(m) {
   m.look('bronze').turn([0,0,0], [[0,-.053],[.068,-.053],[.078,-.041],[.049,-.032],
     [.109,.006],[.112,.022],[.104,.028],[.092,.022],[.053,.008],[0,.008]], 18);
   m.look('dark').rod([[0,.008,0],[0,.041,-.015]],.009);
-  m.look('wick').turn([0,.034,-.015],[[0,0],[.016,.009],[.019,.025],[.013,.047],[0,.091]],9);
+  // A small flame, rounded at the fuel and drawn toward the passage.
+  m.look('wick').skin((u,v) => {
+    const radius = .019*Math.sqrt(Math.max(.0001, v*(1-v))) * (2.9-2.7*v);
+    return [radius*Math.cos(T*u)+.006*v*v, .032+.076*v, -.015+radius*Math.sin(T*u)-.007*v];
+  }, 10, 7, 1, 1, true);
 }
 
 // All groups into one shape. pattern and slot of each corner stand in its attributes.
@@ -203,7 +213,10 @@ function propsMaterial(ctx, rows, fire) {
   const F = mix(vec3(0.04), m.colorNode, kind.y).mul(smoothstep(0.9, 0.2, rough)); if (env) glow = glow.add(pmremTexture(env, reflectVector, rough).rgb.dot(vec3(0.21, 0.72, 0.07)).mul(L.div(L.g.max(1e-3)).clamp(0, 1.6)).mul(F).mul(L.g.mul(1.2).clamp(0, 0.7))); // how bright from the sky, in the colour of the light down here
   // embers: bright where one looks down between them, dark and ashy on top; slow waves of heat run through them
   const wave = mx_noise_float(vec3(vP.xz.mul(9), fire.y.mul(0.35))).mul(0.5).add(0.62), deep = N0.y.mul(-0.75).add(0.62).add(mid.mul(0.55)).add(fine.mul(0.2)).clamp(0, 1), heat = deep.mul(wave).mul(ash.mul(0.6).oneMinus()).mul(smoothstep(0.27, 0.12, vP.xz.sub(vec2(PROP_SPOTS.brazier[0], PROP_SPOTS.brazier[2])).mul(vec2(1, 1.3)).length()).mul(0.75).add(0.25)).toVar();
-  glow = glow.add(mix(vec3(0.55, 0.035, 0.004), vec3(1.5, 0.42, 0.07), heat).mul(heat.mul(heat)).mul(17).mul(ember).mul(fire.x)); const tip = smoothstep(0.17, 0.03, at.x).mul(hot); glow = glow.add(vec3(1.1, 0.13, 0.015).mul(tip.mul(tip)).mul(0.8).mul(fire.x)); m.emissiveNode = glow.add(vec3(6,2.6,.46).mul(is(7)).mul(fire.x)); return m;
+  glow = glow.add(mix(vec3(0.55, 0.035, 0.004), vec3(1.5, 0.42, 0.07), heat).mul(heat.mul(heat)).mul(17).mul(ember).mul(fire.x)); const tip = smoothstep(0.17, 0.03, at.x).mul(hot); glow = glow.add(vec3(1.1, 0.13, 0.015).mul(tip.mul(tip)).mul(0.8).mul(fire.x)); // Keep the brightest part at the wick. The surrounding air is drawn
+  // separately so a tiny hot source cannot dominate the indirect glow.
+  const flame = mix(vec3(1.04,.63,.24), vec3(.61,.17,.03), smoothstep(.18,.93,at.y));
+  m.emissiveNode = glow.add(flame.mul(is(7)).mul(fire.x)); return m;
 }
 
 // Soft dark under things, and the warm light that the walls throw about. Flat pieces a few millimetres off the stone.
@@ -267,6 +280,9 @@ export function makeProps(ctx) {
   flat(P.whet, .49, .45, .26); flat(P.bench, .9, .38, .22);
   for (const [x,y,z] of sconces) {
     const sign = Math.sign(z);
+    // A soft glow at the flame itself, seen down the vault. The
+    // floor and wall still take their light from the bronze bowl.
+    warm.add([x,y+.067,z-sign*.015], [0,0,.135], [0,.16,0], 4.3);
     warm.add([x,y-.1,sign*(WALL-.025)], [.94,0,0], [0,.82,0], .87);
     warm.add([x,F+.002,z*.77], [1.32,0,0], [0,0,.92], .32);
   }
@@ -275,7 +291,7 @@ export function makeProps(ctx) {
   const daylight = movingCards(warm, 3);
   const u = uv(), force = attribute('force', 'float'), cloud = mx_noise_float(positionLocal.mul(3)).mul(0.2).add(0.95), off = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide };
   const shade = new THREE.MeshBasicNodeMaterial(off), light = new THREE.MeshBasicNodeMaterial({ ...off, blending: THREE.AdditiveBlending }), e = smoothstep(1, 0.25, u.x.abs()).mul(smoothstep(1, 0.2, u.y.abs())); shade.colorNode = vec3(0.004, 0.003, 0.002); shade.opacityNode = e.mul(force);
-  light.colorNode = vec3(0); light.emissiveNode = vec3(1, 0.36, 0.09).mul(u.dot(u).mul(-3.2).exp().sub(0.041).max(0)).mul(smoothstep(1, 0.6, u.length())).mul(force).mul(cloud).mul(0.028).mul(fire.x);
+  light.colorNode = vec3(0); light.emissiveNode = vec3(1, 0.36, 0.09).mul(u.dot(u).mul(-3.2).exp().sub(0.041).max(0)).mul(smoothstep(1, 0.6, u.length())).mul(force).mul(mix(cloud, 1, step(2,force))).mul(0.028).mul(fire.x);
   // Negative force marks the moving wash from the gate. The coals
   // keep their own colour and pulse, well away from this light.
   const wash = smoothstep(1, .32, u.x.abs()).mul(smoothstep(1, .36, u.y.abs()))
@@ -365,8 +381,10 @@ export function makeProps(ctx) {
     set(s < 0 ? SLOT.left : SLOT.right, Math.cos(w), -s * Math.sin(w), leaf?.x ?? HINGE[0], 0, leaf?.z ?? s * HINGE[1]);
   } };
   const blade = (here) => (here ? set(SLOT.blade, Math.cos(Math.PI + 0.37), Math.sin(Math.PI + 0.37), P.whet[0] + 0.21, FLOOR + 0.519, P.whet[2] - 0.061) : set(SLOT.blade, 1, 0, 0, -50, 0));
-  // Use the existing pool of eight nearest flames for the coals and both lamps.
-  const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], ...sconces.map(([x,y,z]) => [x,y+.115,z*.84])], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
+  // Warm spill from the side passage grazes the carriers as they turn.
+  // Keep the source off the walking line and let daylight take over.
+  const spill = Object.assign([46.44,2.52,-1.34], { intensity: .76 });
+  const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], ...sconces.map(([x,y,z]) => Object.assign([x,y+.085,z*.735], { intensity: z < 0 ? .84 : .94 })), spill], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
   let clock = 0; lift(0); swing(0); blade(true); show(); ctx.scene?.add(all);
   return {
     spots: P, ready, mesh: main, group: all, triangles: main.geometry.index.count / 3, barEnds: ends, get barFree() { return last.k >= 0.62; }, // barEnds: where two hands go under it; barFree: the leaves may swing
@@ -376,9 +394,10 @@ export function makeProps(ctx) {
     update(dt, q) { if (!on) return; clock += dt; fire.value.set(1 + 0.07 * Math.sin(clock * 5.1) * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 11.3 + 1), clock); // The hot spot wanders through the coals. The draught from
       // the opening briefly pushes the flame along the vault.
       const wind = Math.sin(Math.PI * (q?.gate ?? 0));
+      spill.intensity = .76 - .59 * (q?.gate ?? 0);
       flames[0][0] = bx + .052 * Math.sin(clock*3.1) + wind*.09;
       flames[1][1] = FLOOR + 1.02 + .062 * Math.sin(clock*5.1) + wind*.085;
-      flames[2][1] = sconces[0][1] + .115 + .017 * Math.sin(clock*2.7 + 1);
+      flames[2][1] = sconces[0][1] + .085 + .017 * Math.sin(clock*2.7 + 1);
       fire.value.x *= 1 + .18*wind;
       if (q?.gate !== undefined) swing(q.gate);
       contact(q); },

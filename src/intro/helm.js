@@ -17,7 +17,7 @@ const WAY = [
   [0, .26,-.62,-.62, 1, -.06], [.7,.06,-.33,-.52, 1,-.12],
   [1.2,0,-.17,-.46, 1,-.15], [1.6,0,-.08,-.43, .96,-.21],
   [2,-.005,.02,-.40, .86,-.33], [2.4,0,.16,-.34, .68,-.50],
-  [3.05,0,.35,-.12, .21,-.42], [3.45,0,.31,0, 0,-.12],
+  [3.05,0,.29,-.12, .21,-.42], [3.45,0,.26,0, 0,-.12],
   [4.12,0,.028,.075, 0,0], [6,0,.028,.075, 0,0]];
 const NET_WAY = [[0, 0.3, -0.7, -0.75, 0, 0], [0.7, 0.05, -0.34, -0.66, 0, 0], [1.3, -0.04, -0.26, -0.6, 0, 0], [2, -0.1, -0.3, -0.52, 0, 0], [6, -0.1, -0.3, -0.52, 0, 0]]; // S  the same for the folded net: the place of its loop before it is in his hand
 const HELD = [3, 3.5], TAKEN = [1.7, 2.75];  // S  between these times the hands of the attendant let go of the way: of the helmet, of the net
@@ -189,7 +189,7 @@ export function makeHelm(ctx) {
     const lean = roll*(1-soft(2.95,3.8,t)) + .019*jar - .024*tug;
     R.premultiply(q.setFromAxisAngle(Z,lean));
     v.copy(MIDDLE).sub(EYE).applyQuaternion(R); c.lerp(v, down); c.y += 0.009 * jar - 0.004 * jerk(t, TUGS[1]);
-    const s = 1 + (LARGE - 1) * soft(.29, .145, c.length()); copy.quaternion.copy(U).multiply(R); copy.scale.setScalar(s);
+    const s = 1 + (LARGE - 1) * soft(3.55, SEAT, t) * soft(.24, .145, c.length()); copy.quaternion.copy(U).multiply(R); copy.scale.setScalar(s);
     fitting?.move(t,copy.quaternion);
     v.copy(c).applyQuaternion(U).add(eye); for (let i = 0; i < 2; i++) { const g = grips[i], x = i ? HALF : -HALF; q.copy(U); X_.set(x, x*sin(lean), 0).applyQuaternion(q).add(v); g[0] = X_.x; g[1] = X_.y; g[2] = X_.z; } at.copy(v);
     X_.copy(MIDDLE).applyQuaternion(copy.quaternion); copy.position.copy(v).sub(X_).sub(eye).multiplyScalar(s).add(eye);

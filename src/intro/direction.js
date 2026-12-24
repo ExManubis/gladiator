@@ -11,6 +11,15 @@ export function direct(I, parts, dt) {
   const walking = beat === 'walk' || beat === 'sand';
   const fitting = beat === 'helmet';
   const weight = phase(input.idle, fitting ? .48 : 1.35, fitting ? 1 : 2.15);
+  // Ease into a tighter field while the carriers take the load.
+  // Relax it before the doors part. Manual look releases the framing.
+  const gate = beat === 'call' && !S.short;
+  const focus = gate ? phase(t,0,2.4)*(1-phase(t,REST+.17,CRACK+.55)) : 0;
+  const exchange = beat === 'wait' ? phase(t,1.3,3.55)*(1-phase(t,4.6,6.45)) : 0;
+  const narrow = Math.min(1,view.camera.aspect/1.35);
+  const lens = weight*narrow*(focus*.31+exchange*.115);
+  view.entranceFocus = (view.entranceFocus ?? 0)
+    + (lens-(view.entranceFocus ?? 0))*(1-Math.exp(-dt*5));
   if (!weight || (walking && !I.auto && (I.me.order.forward || I.me.order.right))) {
     I.pan = I.tilt = 0;
     return;
@@ -41,8 +50,10 @@ export function direct(I, parts, dt) {
     pitch -= .075*pulse(t,3.08,4.12,5.46);
   } else if (beat === 'call' && !S.short) {
     const bar = timber(t);
-    see(bar.x,bar.y+.21,bar.z*.84,1-phase(t,REST+.16,CRACK-.55));
-    see(44.37,1.52,0,phase(t,REST+.16,CRACK-.55));
+    // Lead the turn slightly and follow the outside man back to his door.
+    const action = timber(t+.26), back = phase(t,REST+.22,CRACK-.25);
+    see(action.x,bar.y+.07,action.z*.90,1-back);
+    see(44.37,1.26,0,back);
   } else if (walking) {
     const ref = bout.refs[0].m;
     // Keep the rival on the left third as the lanes separate.
@@ -96,6 +107,7 @@ export function acting(S, parts) {
     const blink = dressing ? Math.max(pulse(t,.73,.81,.97),pulse(t,4.76,4.84,5.02))
       : call && carrier ? pulse(u,LAND-.07,LAND+.03,LAND+.2) : 0;
     h.m.ceremony = { wind: wind(h.m), effort: Math.max(lift,.75*set,.88*push,.45*fit),
+      lid: dressing ? .13*phase(t,.15,.65)*(1-phase(t,4.2,5)) + .07*focus : 0,
       eyes: glare*.22+.09*fit+.10*focus, air:.2*lift+.15*set+.09*fit, blink };
   }
 }

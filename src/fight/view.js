@@ -72,7 +72,8 @@ export class View {
     cam.rotation.set(this.pitch + kickScale*(k[3]+(q?.y ?? 0)*.6) + calmScale*br*(.0006+.0032*f) + neck.pitch,
       this.yaw + kickScale*(k[4]-(q?.x ?? 0)*.6),
       calmScale*this.roll + kickScale*(k[5]-(q?.roll ?? 0)*.6) + neck.roll);
-    const fov = this.fov * (1 - 0.05 * this.zoom); if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== NEAR) { cam.fov = fov; cam.near = NEAR; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
+    const baseFov = this.fov * (1 - 0.05 * this.zoom);
+    const fov = baseFov - Math.min(Math.max(0,baseFov-54),baseFov*(this.entranceFocus ?? 0)); if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== NEAR) { cam.fov = fov; cam.near = NEAR; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
     if (this.on) {
       this.weight.update(me,dt,this.yaw,this.pitch);
       this.look.back(cam, this.yaw, cam.rotation.x, fov);
@@ -84,7 +85,10 @@ export class View {
   }
   // How he carries his weapon while nothing happens: a hand higher and further forward than in the recordings, so that he has the point in his eye. ready: 0..1
   carry(ready, pitch, low = 0) { // low: the shield sinks and goes a little to his left while he strikes over it, or he would see nothing but its boards
-    const L = this.man.lean, q = CARRY[this.man.kind]; if (!q) return; const up = clamp(pitch, -0.6, 0.4); L[12] = q[0] * ready; L[13] = (q[1] + up * 0.18) * ready; L[14] = q[2] * ready; L[15] = q[3] * ready; L[16] = (q[4] + up * 34) * ready; L[17] = 0; if (this.man.modeL === 1 && low > 0.01) { const under = pitch < -0.2 ? 1.6 : 1; L[21] += q[5] * under * low; L[22] -= q[5] * under * low; }
+    const L = this.man.lean, q = CARRY[this.man.kind]; if (!q) return; const up = clamp(pitch, -0.6, 0.4); L[12] = q[0] * ready; L[13] = (q[1] + up * 0.18) * ready; L[14] = q[2] * ready; L[15] = q[3] * ready; L[16] = (q[4] + up * 34) * ready; L[17] = 0; if (this.man.modeL === 1 && low > 0.01) { // A hard threshold here made the shield jump as the player
+      // glanced from the porter’s face to the helmet in his hands.
+      const dip = clamp((-pitch-.1)/.23);
+      const under = this.man.ceremony ? 1 + .6*dip*dip*(3-2*dip) : pitch < -.2 ? 1.6 : 1; L[21] += q[5] * under * low; L[22] -= q[5] * under * low; }
   }
 }
 // S  shift of the right hand from the recorded guard: [outwards, up, forward] in arm lengths, then turn of the weapon to his left and up in degrees, then how far the shield sinks when he strikes, metres

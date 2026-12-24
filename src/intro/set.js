@@ -91,6 +91,10 @@ export function makeSet(ctx) {
       const forward = ctx.camera?.matrixWorld?.elements?.[8] ?? 1;
       const facing = ease(.25, .92, forward);
       const arch = ease(.34, .54, out) * (1 - ease(.57, .81, out));
+      // Once both leaves clear, meter the stands before reaching the arch.
+      // Release the bias on the sand or when looking back at the crew.
+      const x = ctx.camera?.position?.x ?? 53;
+      ctx.light.eye[5] = facing * ease(.46,.96,now) * ease(26,35,x);
       ctx.light.eye[3] = (slit * (1 - ease(.35, .63, out)) + .44 * arch * now) * facing;
       ctx.light.eye[4] = now * ease(.05, .72, out);
     }

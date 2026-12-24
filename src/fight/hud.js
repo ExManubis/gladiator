@@ -231,8 +231,10 @@ export class Hud {
     this.put(this.drops, 'drops', signs && this.set.blood !== 'off' ? clamp((0.9 - strength) * 1.7 + (f[0] + f[1]) * 0.5) : 0); const x = still ? 0 : Math.round(sway[0] * 4) / 4, y = still ? 0 : Math.round(sway[1] * 4) / 4; if (x !== this.sx || y !== this.sy) { this.sx = x; this.sy = y; this.rim.style.translate = `${x}px ${y}px`; }
     this.meters(dt,fighting,strength,breath,wounds);
     this.shine(); this.watch(); this.mark(dt, aim, charge);
-    if (!this.bound()) this.teach(dt, breath, aim, charge);
-    const now = game()?.fight?.bout?.beat, on = (now === 'way' || now === 'lap') && !(this.left > 0); if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Advance'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
+    // Entrance prompts belong to the ceremony, which handles its own skips.
+    const entering = game()?.intro?.on;
+    if (!entering && !this.bound()) this.teach(dt, breath, aim, charge);
+    const now = game()?.fight?.bout?.beat, on = !entering && (now === 'way' || now === 'lap') && !(this.left > 0); if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Advance'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
   }
 
   shine() { // the light in his helmet goes round as he turns

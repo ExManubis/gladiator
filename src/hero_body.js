@@ -313,7 +313,15 @@ const SWAY = {
       const slack = r0.length().sub(hull(mid0.xz, q.y, d0, 0)), now = hull(mid.xz, h.y, d, '').toVar(), free = l.sub(l.sub(now).sub(0.035).max(0).mul(0.33)), near = now.add(slack.mul(0.6).clamp(0.004, 0.04)), e = free.sub(near), l2 = near.add(e.add(e.mul(e).add(0.0002).sqrt()).mul(0.5)), k = mix(l, l2, on); return vec3(mid.x.add(d.x.mul(k)), h.y, mid.z.add(d.y.mul(k))); };
     // The sleeve is half the chest's and half the arm's, so a raised arm came through it. What would lie inside the upper arm is put on it, on the side of the arm where it was draped. Only cloth that hung near the arm: the elbow at his waist pushed the pouch in under the belt.
     const p = positionLocal.toVar(), q = positionGeometry, n = normalLocal.normalize().toVar(), arm = (e) => { const V3 = (k) => U(`sleeve${k}${e}`), F = V3('From'), w = V3('To').sub(F), ww = w.dot(w), turn = (d) => V3('X').mul(d.x).add(V3('Y').mul(d.y)).add(V3('Z').mul(d.z)), t0 = q.sub(F).dot(w).div(ww).clamp(0, 1.2), r0 = q.sub(F.add(w.mul(t0))), H = turn(F).add(V3('O')), W = turn(w), side = turn(r0.div(r0.length().max(0.01))).toVar(), near = () => { const t = p.sub(H).dot(W).div(ww).clamp(0, 1.2).toVar(), c = H.add(W.mul(t)).toVar(); return [c, p.sub(c).toVar(), mix(float(0.035), float(0.071), smoothstep(0, 0.3, t)).min(r0.length().add(0.002)).toVar()]; };
-      { const [c, r, need] = near(), l = r.length().toVar(), deep = need.sub(l).max(0).mul(smoothstep(0.22, 0.15, r0.length())).toVar(), d = r.add(side.mul(deep.mul(3))).normalize().toVar(); p.assign(mix(p, c.add(d.mul(l.add(deep))), step(0.0001, deep))); n.assign(mix(n, d, smoothstep(0, 0.03, deep).mul(0.8)).normalize()); } };
+      { const [c, r, need] = near(), l = r.length().toVar(), deep = need.sub(l).max(0).mul(smoothstep(0.22, 0.15, r0.length())).toVar(), d = r.add(side.mul(deep.mul(3))).normalize().toVar(); p.assign(mix(p, c.add(d.mul(l.add(deep))), step(0.0001, deep))); n.assign(mix(n, d, smoothstep(0, 0.03, deep).mul(0.8)).normalize());
+        // As the elbow rises the sleeve is pulled taut around the upper
+        // arm. Blend out the hanging folds only along that part of the tube.
+        const raised = smoothstep(-.35,.3,W.y.div(ww.sqrt().max(.01)));
+        const sleeve = smoothstep(.08,.38,t0).mul(smoothstep(.165,.095,r0.length()));
+        const taut = raised.mul(sleeve).mul(smoothstep(.15,.65,n.dot(d))).mul(.68);
+        n.assign(mix(n,d,taut).normalize());
+      }
+    };
     // The tunic rises with the ribs. Stop at the collar and side seams.
     const rib = smoothstep(.08,.22,q.y.sub(top.x)).mul(smoothstep(.42,.28,q.y.sub(top.x)))
       .mul(smoothstep(.19,.095,q.x.abs())).mul(smoothstep(.025,.12,q.z));
@@ -434,10 +442,14 @@ function underarm(o) {
   const pivot = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[shoulder].clone().invert());
   const arm = names.map(name => /^(upperarm|lowerarm|clavicle)/.test(name));
   const point = new THREE.Vector3(), fade = THREE.MathUtils.smoothstep;
+  const folds = new Float32Array(P.count);
   for (let i=0; i<P.count; i++) {
     o.applyBoneTransform(i, point.fromBufferAttribute(P,i));
     const across = Math.abs(point.x)-Math.abs(pivot.x);
-    const hold = .82*fade(pivot.y-point.y,.054,.21)*(1-fade(across,-.018,.117));
+    const depth = pivot.y-point.y;
+    folds[i] = fade(depth,.035,.13)*(1-fade(depth,.31,.43))
+      *fade(across,-.12,-.025)*(1-fade(across,.082,.155));
+    const hold = .82*fade(depth,.054,.21)*(1-fade(across,-.018,.117));
     if (!hold) continue;
     let transfer=0, anchor=-1, least=0;
     for (let k=0; k<4; k++) {
@@ -470,6 +482,40 @@ function underarm(o) {
     }
     W.setComponent(i,anchor,W.getComponent(i,anchor)+transfer);
   }
+  relaxFolds(o.geometry,folds);
+}
+
+// The old drape has deep, narrow pleats exaggerated for the distant
+// stands. As they open out below the arm, smooth the shading across the
+// cloth by a couple of thread rows. Keep rolled hems and seams separate.
+function relaxFolds(g, folds) {
+  const N=g.attributes.normal, I=g.index.array;
+  const original=new Float32Array(N.count*3);
+  const a=new THREE.Vector3(), b=new THREE.Vector3();
+  for (let i=0;i<N.count;i++) a.fromBufferAttribute(N,i).toArray(original,3*i);
+  let src=original.slice(), dst=new Float32Array(src.length);
+  for (let pass=0;pass<4;pass++) {
+    dst.fill(0);
+    for (let f=0;f<I.length;f+=3) {
+      const x=I[f], y=I[f+1], z=I[f+2];
+      if (!(folds[x] || folds[y] || folds[z])) continue;
+      for (let k=0;k<3;k++) {
+        const v=src[3*x+k]+src[3*y+k]+src[3*z+k];
+        dst[3*x+k]+=v;
+        dst[3*y+k]+=v;
+        dst[3*z+k]+=v;
+      }
+    }
+    for (let i=0;i<N.count;i++) {
+      if (folds[i]) a.fromArray(dst,3*i).normalize().toArray(dst,3*i);
+      else a.fromArray(original,3*i).toArray(dst,3*i);
+    }
+    const last=src; src=dst; dst=last;
+  }
+  for (let i=0;i<N.count;i++) if (folds[i]) {
+    a.fromArray(original,3*i).lerp(b.fromArray(src,3*i),.76*folds[i]).normalize().toArray(original,3*i);
+  }
+  g.setAttribute('normal',new THREE.BufferAttribute(original,3));
 }
 const SEAM = 0.0026; // S  metres between two edges that are sewn together
 // The upper edge of the arm guard was held by arm and breast point by point, each as the skin beneath it: a raised arm crumpled it in the armpit and tore holes. What the arm does not hold there goes with
