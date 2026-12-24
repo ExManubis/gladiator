@@ -43,6 +43,14 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
       assert.ok(side*(draw.elbow.x-follow.elbow.x)>.24, label+' elbow sweeps across');
       assert.ok(side*(draw.wrist.x-follow.wrist.x)>.35, label+' follows through');
       assert.ok(draw.wrist.z-Math.min(...arm.slice(16,24).map(p=>p.wrist.z))>.05, label+' extends into contact');
+      if (line==='cutL') {
+        // The return loads across the chest and opens out before the strike.
+        const lift=arm.slice(11,18);
+        assert.ok(draw.wrist.x<0 && draw.wrist.z>-.34, label+' draws close on the left');
+        assert.ok(Math.max(...lift.map(p=>p.wrist.y))>draw.wrist.y+.055, label+' lifts the grip');
+        assert.ok(draw.wrist.z-arm[22].wrist.z>.16, label+' drives the forearm forward');
+        assert.ok(follow.wrist.x>.38, label+' clears to the right');
+      }
       for (const [i,p] of arm.entries()) {
         assert.ok(p.shoulder.distanceTo(p.elbow)<.34, label+' upper arm length at '+i);
         if (i) assert.ok(p.wrist.distanceTo(arm[i-1].wrist)<.14, label+' wrist continuity at '+i);

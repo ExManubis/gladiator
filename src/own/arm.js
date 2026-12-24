@@ -18,6 +18,33 @@ const LOOK = [0.8, 0.15];                    // the fist goes with the look: les
 
 const turnX = (v, a) => { const c = Math.cos(a), s = Math.sin(a), y = v.y, z = v.z; v.y = y * c - z * s; v.z = y * s + z * c; return v; }, top = (a, b, r) => (a + b + Math.sqrt((a - b) * (a - b) + r * r)) / 2; // top: the larger of two, with a round corner
 
+// Return cut. The arm folds across the chest, rises close to the eye,
+// then opens out. The grip leads the edge until the arm clears the target.
+// Samples every 50 ms from ready to follow-through. Contact is sample 4.
+const track = (...points) => new THREE.CatmullRomCurve3(points.map(p => V().fromArray(p)), false, 'catmullrom');
+const grip = track(
+  [-.198, -.14, -.24], [-.178, -.034, -.205], [-.10, .061, -.235],
+  [.045, -.08, -.405], [.22, -.30, -.56], [.394, -.405, -.53],
+  [.51, -.395, -.406], [.55, -.415, -.35]
+);
+const edge = track(
+  [-.75, .12, -.46], [-.74, .36, -.42], [-.65, .61, -.37],
+  [-.62, .46, -.51], [-.46, -.14, -.78], [.22, -.18, -.9],
+  [.67, -.04, -.76], [.79, .10, -.69]
+);
+function returnCut(m, rise, length, on, age) {
+  const { ready, hit } = m.act;
+  const t = m.t - hit;
+  const phase = t < 0 ? 4 * clamp((m.t - ready) / (hit - ready)) : 4 + 3 * clamp(t / .15);
+  const load = smooth(Math.min(m.t / ready, age / .16));
+  const weight = on * load * (1 - smooth((t - .105) / .205));
+  const hilt = turnX(grip.getPoint(phase / 7, A), rise);
+  const path = turnX(edge.getPoint(phase / 7, N), rise).normalize();
+  const alignment = smooth((t + .10) / .10) * (1 - smooth(t / .105));
+  aim(hilt, path, length, alignment, weight);
+  return weight * (2 * smooth((phase + .3) / 5.7) - 1);
+}
+
 // First-person sword strokes. Move the hilt around the shoulder rather than
 // pivoting the sword around a fixed point at the lower right of the screen.
 // In the contact window, intersect the blade-length sphere around the fist
@@ -25,13 +52,13 @@ const turnX = (v, a) => { const c = Math.cos(a), s = Math.sin(a), y = v.y, z = v
 function sweep(m, rise, wide, length, on, age) {
   const a = m.act;
 
-  const side = a.name === 'cutL' ? -1 : 1;
+  if (a.name === 'cutL') return returnCut(m, rise, length, on, age);
   const t = m.t - a.hit, windup = a.hit - a.ready;
   const load = smooth(Math.min(m.t / a.ready, age / .16));
   const weight = on * load * (1 - smooth((t - .12) / .19));
   const swing = smooth((t + windup) / (windup + .16));
   const lead = smooth((t + windup + .055) / (windup + .15));
-  const across = side * (1 - 2 * swing);
+  const across = 1 - 2 * swing;
   const extension = 4 * swing * (1 - swing);
   const width = Math.min(1, wide / 1.05);
   // A bent elbow on the draw, an extended arm at contact, then fold back.
@@ -39,13 +66,17 @@ function sweep(m, rise, wide, length, on, age) {
     -.105 - .145 * swing, -.43 - .18 * extension), rise);
   const alignment = smooth((t + .085) / .07) * (1 - smooth((t - .018) / .09));
   const path = turnX(N.set(.58 * across, .46 - .68 * swing, -.82), rise).normalize();
+  aim(hilt, path, length, alignment, weight);
+  return weight * (1 - 2 * lead);
+}
+
+function aim(hilt, path, length, alignment, weight) {
   const ray = B1.copy(TIP).normalize(), along = ray.dot(hilt);
   const depth = along + Math.sqrt(Math.max(0, length * length - hilt.lengthSq() + along * along));
   ray.multiplyScalar(depth).sub(hilt).normalize();
   path.lerp(ray, alignment).normalize();
   FIST.lerp(hilt, weight);
   DIR.lerp(path, weight).normalize();
-  return weight * side * (1 - 2 * lead);
 }
 
 export class OwnArm {
@@ -106,12 +137,14 @@ export class OwnArm {
     this.prevGrip.copy(FIST);
     // ---- the arm to it. The hand keeps its hold: hand and weapon are moved as one piece
     const S = into(P0.setFromMatrixPosition(up.matrixWorld)), E = into(P1.setFromMatrixPosition(low.matrixWorld)), W = into(P2.setFromMatrixPosition(hand.matrixWorld)), u = E.distanceTo(S), f = W.distanceTo(E); hand.getWorldQuaternion(H0).premultiply(FI); low.getWorldQuaternion(L0).premultiply(FI); up.getWorldQuaternion(U0).premultiply(FI); up.parent.getWorldQuaternion(PQ).premultiply(FI);
+    const fold = slash && stroke.name === 'cutL' ? Math.max(0, -shoulder) : 0;
     A.fromArray(ARM.shoulder);
+    A.y += .09 * fold;
     A.x += shoulder * .075;
     A.z += shoulder * .08;
     A.sub(S).clampLength(0, ARM.most).multiplyScalar(on); const S1 = P3.copy(S).add(A); TURN.setFromUnitVectors(dir0, DIR); const elbow = (n) => { // n: the elbow for this turn of the hand; then the hand rolls about the blade until it lies in the line of the forearm
       const wrist = W1.subVectors(W, fist0).applyQuaternion(TURN).add(FIST); A.subVectors(wrist, S1); let d = A.length(), long = u; const reach = (u + f) * ARM.straight; if (d > reach) { const more = d - reach; S1.addScaledVector(A, Math.min(0.06, more) / d); A.subVectors(wrist, S1); d = A.length(); if (d > reach) long = u + d - reach; } A.divideScalar(d); const x = clamp((long * long - f * f + d * d) / (2 * d), -long, long), h = Math.sqrt(Math.max(0, long * long - x * x));
-      N.crossVectors(B1.subVectors(E, S), B2.subVectors(W, E)); B2.crossVectors(N, B1.subVectors(W, S)).negate().normalize(); /* where the clip has his elbow */ N.set(ARM.pole[0] + .40 * shoulder, ARM.pole[1] + .26 * shoulder, ARM.pole[2]).normalize().multiplyScalar(on).addScaledVector(B2, 1 - on); N.addScaledVector(A, -N.dot(A)).normalize(); E1.copy(S1).addScaledVector(A, x).addScaledVector(N, h); this.stretch = long / u; void n; return wrist; };
+      N.crossVectors(B1.subVectors(E, S), B2.subVectors(W, E)); B2.crossVectors(N, B1.subVectors(W, S)).negate().normalize(); /* where the clip has his elbow */ N.set(ARM.pole[0] + .40 * shoulder, ARM.pole[1] + .26 * shoulder + .62 * fold, ARM.pole[2] - .88 * fold).normalize().multiplyScalar(on).addScaledVector(B2, 1 - on); N.addScaledVector(A, -N.dot(A)).normalize(); E1.copy(S1).addScaledVector(A, x).addScaledVector(N, h); this.stretch = long / u; void n; return wrist; };
     let wrist = elbow(0); for (let n = 0; n < 2; n++) { B1.subVectors(wrist, E1).normalize(); B1.addScaledVector(DIR, -B1.dot(DIR)); B2.copy(this.along).applyQuaternion(H0).applyQuaternion(TURN); B2.addScaledVector(DIR, -B2.dot(DIR)); const x = B1.length() * B2.length(); if (x > 1e-4) { const a = Math.atan2(N.crossVectors(B2, B1).dot(DIR), B1.dot(B2)) * on * (1 - 0.3 * w) * clamp(x / 0.2); TURN.premultiply(Q1.setFromAxisAngle(DIR, clamp(a, -1.6, 1.6))); } wrist = elbow(n + 1); }
     // Carry the previous wrist around with the blade. Near a straight arm
     // the forearm projection can reverse, asking for half a turn in one frame.
