@@ -24,13 +24,21 @@ const KEEP = 20;                                  // seconds
 const ROOM = { mid: 170, far: 620, cast: 260 };   // most people of one dress at each level
 const WAVE = 85, SHIFT = [0.18, 0.42];            // S a reaction runs through the crowd at this speed, m/s; pictures stand this far in front of the hips, seen from behind and from the front
 const LAYER = 5;                                  // seen by the still shadow maps only, see shadows.js
-const CODE = { idle: 0, talk: 1, lean: 2, clap: 3, cheer: 4, stand: 5, wait: 6 }, KIND = { cheer: 1, groan: 2, clap: 3, stand: 4, hush: 5 };
+const CODE = { idle: 0, talk: 1, lean: 2, clap: 3, cheer: 4, stand: 5, wait: 6, recoil: 7 }, KIND = { cheer: 1, groan: 2, clap: 3, stand: 4, hush: 5 };
 const MOODS = [0, 0, 2, 0, 1, 0, 2, 0, 0, 1, 0, 2, 0, 0, 1, 0, /* talkers */ 1, 1, 0, 1, 1, 2, 1, 1, 1, 0, 1, 1, 1, 1, 2, 1, /* leaning */ 2, 2, 0, 2, 2, 1, 2, 2, 0, 2, 2, 2, 1, 2, 2, 0, /* on their feet */ 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6];
 const LINE = { senator: 'senator', knight: 'knight', citizen: 'citizen', boy: 'boy', tutor: 'tutor', soldier: 'soldier', poor: 'poor', woman: 'woman', attendant: 'attendant', guard: 'guard', vestal: 'vestal', emperor: 'emperor', court: 'court', visitor: 'visitor' };
 const PIVOT = 0.925;                                // m, the height the far pictures are taken at and turn about
 const ARENA_REACH = 6, FRONT_FALL = [3, 7];       // the first two rows are full figures up to FAR and this much more for a visitor on the sand; the gain goes as he climbs between these heights
 const SKIN = [0.43, 0.25, 0.155];
 const BIT = 1 / 1024, fr = (v) => v - Math.floor(v), clamp1 = (v) => Math.max(0, Math.min(1, v)), smooth = (a, b, v) => { const x = clamp1((v - a) / (b - a)); return x * x * (3 - 2 * x); };
+// The four low bits are the seat flags. The rest store a common reaction
+// seed for a few neighbours, not a row. Exact in a float, also used by the
+// cloth shader during the verdict. One seed per person, computed only once.
+const partyOf = (p) => {
+  const x = Math.floor((p.x + .26 * p.z) / 3.25);
+  const z = Math.floor((p.z - .26 * p.x) / 3.25);
+  return ((x * 727 + z * 439 + Math.floor(p.y / 1.7) * 317) & 1023);
+};
 const packTint = (r, g, b) => Math.round(clamp1(r / 2) * 255) * 65536 + Math.round(clamp1(g / 2) * 255) * 256 + Math.round(clamp1(b / 2) * 255), NOTINT = packTint(1, 1, 1);
 const unpackTint = (f) => vec3(floor(f.div(65536)), floor(f.div(256)).mod(256), f.mod(256)).div(255).mul(2);
 // Darkness between the bodies: h is the height above the feet. cover: how much stands before and beside somebody, 0 to 1. line: up to here
@@ -61,29 +69,35 @@ export async function addCrowd(ctx) {
   // ---- one record of 16 numbers a person, read by the far pictures and the contact shade, and by near() below
   const A = new Float32Array(N * 16), H1 = new Uint16Array(N), H2 = new Uint16Array(N), who = new Uint8Array(N), out = new Uint8Array(N), dye = new Float32Array(N), shade = shades(people), c = new THREE.Color(), own = OUTFITS.map((n) => new THREE.Color(lib.outfits[n].hair));
   const far = OUTFITS.map((n) => IMP.outfits.indexOf(n)), tintTo = (hex, b, most = 2, light = 1) => { if (!hex || !b) return NOTINT; c.setHex(hex).multiplyScalar(light); return packTint(Math.min(most, c.r / b[0]), Math.min(most, c.g / b[1]), Math.min(most, c.b / b[2])); };
-  people.forEach((p, i) => { const n = OUTFITS[p.outfit], b = base[n]; H1[i] = p.h1; H2[i] = p.h2; who[i] = p.who; out[i] = p.outfit; const w = c.setHex(p.hair || own[p.outfit].getHex()), o = own[p.outfit], hair = packTint(w.r / IMP.hair, w.g / IMP.hair, w.b / IMP.hair); dye[i] = packHair([w.r / o.r, w.g / o.g, w.b / o.b]); A.set([p.x, p.y, p.z, p.yaw, far[p.outfit], p.scale, p.mood * 16 + p.beat + p.step * 64, p.period, p.phase, p.h1 * 1024 + p.h2, tintTo(p.c1, b.cloth, 2, (WHO[p.who] === 'poor' ? 0.95 : 0.68) + 0.4 * p.like), tintTo(p.c2, b.other, 1.35), p.skin, p.flags, hair, shade[i] + p.cut * 1024], i * 16); });
+  people.forEach((p, i) => { const n = OUTFITS[p.outfit], b = base[n]; H1[i] = p.h1; H2[i] = p.h2; who[i] = p.who; out[i] = p.outfit; const w = c.setHex(p.hair || own[p.outfit].getHex()), o = own[p.outfit], hair = packTint(w.r / IMP.hair, w.g / IMP.hair, w.b / IMP.hair); dye[i] = packHair([w.r / o.r, w.g / o.g, w.b / o.b]); A.set([p.x, p.y, p.z, p.yaw, far[p.outfit], p.scale, p.mood * 16 + p.beat + p.step * 64, p.period, p.phase, p.h1 * 1024 + p.h2, tintTo(p.c1, b.cloth, 2, (WHO[p.who] === 'poor' ? 0.95 : 0.68) + 0.4 * p.like), tintTo(p.c2, b.other, 1.35), p.skin, p.flags + 16 * partyOf(p), hair, shade[i] + p.cut * 1024], i * 16); });
   const ib = new THREE.InstancedInterleavedBuffer(A, 16), J = [0, 1, 2, 3].map((k) => attribute(`j${k}`, 'vec4')), instanced = (g) => { for (let k = 0; k < 4; k++) g.setAttribute(`j${k}`, new THREE.InterleavedBufferAttribute(ib, 4, k * 4)); g.instanceCount = N; return g; };
 
   // ---- reactions: four at a time, the newest last. a: x, z, start, speed. b: kind, strength, radius, length. s: three random numbers
   const V4 = () => new THREE.Vector4(0, 0, -1e5, 1), wa = [V4(), V4(), V4(), V4()], wb = wa.map(() => new THREE.Vector4(0, 0, 1, 1)), ws = wa.map(() => new THREE.Vector4()), WA = uniformArray(wa, 'vec4'), WB = uniformArray(wb, 'vec4'), WS = uniformArray(ws, 'vec4'), MOOD = uniformArray(MOODS, 'float');
-  const poseNode = Fn(([j0, j1, j2, j3]) => {
+  const readPose = Fn(([j0, j1, j2, j3]) => {
+    const age = float(9).toVar();
     const step1 = floor(j1.z.div(64)), row = j1.z.mod(64), mood = floor(row.div(16)), beat = row.mod(16), h1 = floor(j2.y.div(1024)).mul(BIT), h2 = j2.y.mod(1024).mul(BIT), flags = j3.y;
+    // Some follow their neighbours, others start the noise. Keep a faster
+    // individual response inside each small wave so the rows don't salute.
+    const party = floor(flags.div(16)).mul(BIT).toVar();
+    const threshold = h2.lessThan(.52).select(party, h1).toVar();
     const slot = floor(clock.add(j2.x).div(j1.w)), code = MOOD.element(int(mood.mul(16).add(slot.mul(step1).add(beat).mod(16)).add(0.5))).toVar();
     If(mood.lessThan(2.5), () => { Loop(4, ({ i }) => {
-      const a = WA.element(i), b = WB.element(i), s = WS.element(i), d = j0.xz.sub(a.xy).length(), r1 = fract(h1.add(s.x)), r2 = fract(h2.add(s.y)), r3 = fract(h1.mul(7).add(h2.mul(3)).add(s.z)), from = a.z.add(d.div(a.w)).add(r3.mul(1.4)), on = r1.lessThan(b.y.mul(smoothstep(0.5, 1, d.div(b.z)).oneMinus())).and(clock.greaterThanEqual(from)).and(clock.lessThan(from.add(b.w.mul(r2.mul(0.9).add(0.55))))), r4 = fract(h2.mul(5).add(s.x));
-      If(on, () => { If(b.x.lessThan(1.5), () => { code.assign(r4.lessThan(0.38).select(5, r4.lessThan(0.8).select(4, 3))); }).ElseIf(b.x.lessThan(2.5), () => { code.assign(r4.lessThan(0.55).select(2, r4.lessThan(0.75).select(1, r4.lessThan(0.87).select(4, 0)))); }).ElseIf(b.x.lessThan(3.5), () => { code.assign(3); }).ElseIf(b.x.lessThan(4.5), () => { code.assign(r4.lessThan(0.85).select(5, 4)); }).Else(() => { code.assign(r4.lessThan(0.3).select(2, 0)); }); });
+      const a = WA.element(i), b = WB.element(i), s = WS.element(i), d = j0.xz.sub(a.xy).length(), r1 = fract(threshold.add(s.x)), r2 = fract(h2.add(s.y)), r3 = fract(h1.mul(7).add(h2.mul(3)).add(s.z)), from = a.z.add(d.div(a.w)).add(fract(party.add(s.z)).mul(.72)).add(r3.mul(.42)), on = r1.lessThan(b.y.mul(smoothstep(0.5, 1, d.div(b.z)).oneMinus())).and(clock.greaterThanEqual(from)).and(clock.lessThan(from.add(b.w.mul(r2.mul(0.9).add(0.55))))), r4 = fract(h2.mul(5).add(s.x));
+      If(on, () => { age.assign(clock.sub(from)); If(b.x.lessThan(1.5), () => { code.assign(r4.lessThan(0.38).select(5, r4.lessThan(0.8).select(4, 3))); }).ElseIf(b.x.lessThan(2.5), () => { code.assign(r4.lessThan(.53).select(7, r4.lessThan(.82).select(2, 0))); }).ElseIf(b.x.lessThan(3.5), () => { code.assign(3); }).ElseIf(b.x.lessThan(4.5), () => { code.assign(r4.lessThan(0.85).select(5, 4)); }).Else(() => { code.assign(r4.lessThan(0.3).select(2, 0)); }); });
     }); });
-    If(code.sub(5).abs().lessThan(0.5).and(floor(flags.div(2)).mod(2).greaterThan(0.5)), () => { code.assign(4); }); return code;
+    If(code.sub(5).abs().lessThan(0.5).and(floor(flags.div(2)).mod(2).greaterThan(0.5)), () => { code.assign(4); }); return vec2(code, age);
   });
+  const poseNode = Fn(([a, b, c, d]) => readPose(a, b, c, d).x);
   // The same on the processor, for the few people who stand near. Leaves the time the pose began in `since`.
   const further = uniform(0); // metres that the first rows stay bodies beyond FAR
   let since = 0; const o4 = (i) => i * 16;
   function pose(i, t) {
     const k = o4(i), z = A[k + 6], row = z % 64, mood = Math.floor(row / 16), beat = row % 16, period = A[k + 7], phase = A[k + 8], slot = Math.floor((t + phase) / period), flags = A[k + 13]; let code = MOODS[mood * 16 + ((slot * Math.floor(z / 64) + beat) % 16)]; since = slot * period - phase; if (mood > 2.5) return code;
-    const h1 = H1[i] * BIT, h2 = H2[i] * BIT;
-    for (let w = 0; w < 4; w++) { const a = wa[w], b = wb[w]; if (t > a.z + 60 || t < a.z) continue; const s = ws[w], d = Math.hypot(A[k] - a.x, A[k + 2] - a.y), r1 = fr(h1 + s.x), r2 = fr(h2 + s.y), from = a.z + d / a.w + fr(h1 * 7 + h2 * 3 + s.z) * 1.4, end = from + b.w * (r2 * 0.9 + 0.55), r4 = fr(h2 * 5 + s.x);
+    const h1 = H1[i] * BIT, h2 = H2[i] * BIT, party = (flags >> 4) * BIT;
+    for (let w = 0; w < 4; w++) { const a = wa[w], b = wb[w]; if (t > a.z + 60 || t < a.z) continue; const s = ws[w], d = Math.hypot(A[k] - a.x, A[k + 2] - a.y), r1 = fr((h2 < .52 ? party : h1) + s.x), r2 = fr(h2 + s.y), from = a.z + d / a.w + fr(party + s.z) * .72 + fr(h1 * 7 + h2 * 3 + s.z) * .42, end = from + b.w * (r2 * 0.9 + 0.55), r4 = fr(h2 * 5 + s.x);
       if (r1 >= b.y * (1 - smooth(0.5, 1, d / b.z)) || t < from) continue; if (t >= end) { since = Math.max(since, end); continue; } since = from;
-      code = b.x < 1.5 ? (r4 < 0.38 ? 5 : r4 < 0.8 ? 4 : 3) : b.x < 2.5 ? (r4 < 0.55 ? 2 : r4 < 0.75 ? 1 : r4 < 0.87 ? 4 : 0) : b.x < 3.5 ? 3 : b.x < 4.5 ? (r4 < 0.85 ? 5 : 4) : r4 < 0.3 ? 2 : 0; }
+      code = b.x < 1.5 ? (r4 < 0.38 ? 5 : r4 < 0.8 ? 4 : 3) : b.x < 2.5 ? (r4 < .53 ? 7 : r4 < .82 ? 2 : 0) : b.x < 3.5 ? 3 : b.x < 4.5 ? (r4 < 0.85 ? 5 : 4) : r4 < 0.3 ? 2 : 0; }
     return code === 5 && flags & FLAG.noRise ? 4 : code;
   }
 
@@ -92,19 +106,33 @@ export async function addCrowd(ctx) {
   const farMesh = (() => {
     const g = instanced(new THREE.InstancedBufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, side: THREE.DoubleSide }), [j0, j1, j2, j3] = J, [w, h] = IMP.size, pad = IMP.pad; m.name = 'crowd far';
-    const states = uniformArray(Object.keys(CODE).map((n) => { const s = IMP.states[n] ?? IMP.states.idle; return new THREE.Vector4(s[0], s[1], n === 'stand' ? 0.04 : n === 'cheer' ? 0.03 : 0, IMP.zoom[s[0]]); }), 'vec4');
+    const states = uniformArray(Object.keys(CODE).map((n) => { const s = n === 'recoil' ? IMP.states.lean : IMP.states[n] ?? IMP.states.idle; return new THREE.Vector4(s[0], s[1], n === 'stand' ? 0.04 : n === 'cheer' ? 0.03 : 0, IMP.zoom[s[0]]); }), 'vec4');
     const vR = varying(vec3(0), 'cR'), vU = varying(vec3(0), 'cU'), vF = varying(vec3(0), 'cF'), vC = varying(vec2(0), 'cC'), vT = varying(vec3(1), 'cT'), vO = varying(vec3(1), 'cO'), vD = varying(vec4(0), 'cD'), vL = varying(vec4(0), 'cL'), vH = varying(vec4(0), 'cH'), S = sunDirection();
     m.positionNode = Fn(() => {
       const mid = headOf(j0.xyz), to = cameraPosition.sub(mid).toVar(), dist = to.length().toVar(), f = to.div(dist).toVar(), r = vec3(f.z, 0, f.x.negate()).normalize().toVar(), u = f.cross(r).toVar(), k = j1.y;
       const az = f.x.atan(f.z).sub(j0.w).div(Math.PI * 2).mul(IMP.az), view = az.add(IMP.az * 4 + 0.5).floor().mod(IMP.az), row = step((IMP.el[0] + IMP.el[1]) / 2, f.y.asin());
-      const code = poseNode(j0, j1, j2, j3), st = states.element(int(code.add(0.5))), h1 = floor(j2.y.div(1024)).mul(BIT), h2 = j2.y.mod(1024).mul(BIT), beat = clock.mul(st.y).mul(h1.mul(0.2).add(0.9)).add(h2), picture = st.x.add(step(0.5, fract(beat)).mul(step(0.01, st.y)));
+      // A distant figure folds over his knees, then straightens. Use
+      // only the existing pictures, with the same timing as the near mesh.
+      const reaction = readPose(j0, j1, j2, j3).toVar();
+      const elapsed = reaction.y.mul(floor(j2.y.div(1024)).mod(32).mul(.009).add(.86)).toVar();
+      const rising = reaction.x.equal(5), flinch = reaction.x.equal(7);
+      const code = rising.and(elapsed.lessThan(.72)).select(2, flinch.and(elapsed.lessThan(.94)).select(0, reaction.x)).toVar();
+      const st = states.element(int(code.add(0.5))), h1 = floor(j2.y.div(1024)).mul(BIT), h2 = j2.y.mod(1024).mul(BIT), beat = clock.mul(st.y).mul(h1.mul(0.2).add(0.9)).add(h2), picture = st.x.add(step(0.5, fract(beat)).mul(step(0.01, st.y)));
       const cell = j1.x.mul(IMP.poses).add(picture).mul(IMP.az * 2).add(row.mul(IMP.az)).add(view).toVar(), cx = cell.mod(IMP.cols), cy = floor(cell.div(IMP.cols)), p = positionLocal.xy.toVar();
       vC.assign(vec2(cx.add(p.x.add(0.5).mul(1 - 2 * pad)).add(pad).div(IMP.cols), cy.add(1).sub(p.y.mul(1 - 2 * pad).add(pad)).div(IMP.rows))); vR.assign(r); vU.assign(u); vF.assign(f); vT.assign(unpackTint(j2.z)); vO.assign(unpackTint(j2.w));
-      const live = clock.mul(h2.mul(0.7).add(0.6)).add(h1.mul(6.28)).sin(), sway = live.mul(0.018), bob = clock.mul(h1.mul(1.5).add(5)).add(h2.mul(6.28)).sin().mul(st.z), up = p.y.mul(h * (1 - 2 * pad)).add(h * pad).mul(st.w).add(IMP.base).add(bob), cut = floor(j3.w.div(1024)), packed = j3.w.mod(1024), front = isFlag(j3.y, FLAG.front);
-      vH.assign(vec4(unpackTint(j3.z), cut.lessThan(1.5).select(9, cut.greaterThan(2.5).select(-9, code.greaterThan(4.5).select(1.6, 1.19))))); vL.assign(vec4(floor(packed.div(16)).div(LINES), r.x.mul(S[0]).add(r.z.mul(S[2])).mul(-0.7), packed.mod(16).div(COVERS), 0)); const seen = dist.sub(front.mul(further)); vD.assign(vec4(seen, up, p.x.mul(w).mul(st.w), j3.x));
+      const live = clock.mul(h2.mul(.7).add(.6)).add(h1.mul(6.28)).sin();
+      const sway = live.mul(st.z.add(.023));
+      const bob = clock.mul(h1.mul(1.5).add(5)).add(h2.mul(6.28)).sin().mul(st.z).add(live.mul(.012));
+      const fold = smoothstep(.36, .72, elapsed).mul(.16).sub(step(.72, elapsed).mul(smoothstep(.72, 1.15, elapsed).oneMinus().mul(.29).add(.16)));
+      const startle = smoothstep(.03, .38, elapsed).mul(smoothstep(.46, 1.2, elapsed).oneMinus()).mul(.065);
+      const chest = bob.add(rising.select(fold, flinch.select(startle, 0)));
+      const height = p.y.mul(h * (1 - 2 * pad)).add(h * pad).mul(st.w).add(IMP.base);
+      const up = height.add(height.mul(.64).mul(chest));
+      const cut = floor(j3.w.div(1024)), packed = j3.w.mod(1024), front = isFlag(j3.y, FLAG.front);
+      vH.assign(vec4(unpackTint(j3.z), cut.lessThan(1.5).select(9, cut.greaterThan(2.5).select(-9, code.sub(5).abs().lessThan(.5).select(1.6, 1.19))))); vL.assign(vec4(floor(packed.div(16)).div(LINES), r.x.mul(S[0]).add(r.z.mul(S[2])).mul(-0.7), packed.mod(16).div(COVERS), 0)); const seen = dist.sub(front.mul(further)); vD.assign(vec4(seen, up, p.x.mul(w).mul(st.w), j3.x));
       const gone = step(seen, swapAtFar(j0)).add(isFlag(j3.y, 1)).min(1).oneMinus(), size = k.mul(gone), facing = f.x.mul(j0.w.sin()).add(f.z.mul(j0.w.cos())); normalLocal.assign(f);
       // Tilted towards the eye and moved a little nearer, along the line of sight, so that knees and feet come before the seat's edge.
-      return j0.xyz.add(vec3(0, PIVOT, 0).mul(size)).add(r.mul(p.x.mul(w * (1 - 2 * pad)).mul(st.w).add(sway.mul(p.y))).mul(size)).add(u.mul(up.sub(PIVOT)).mul(size)).add(f.mul(mix(SHIFT[0], SHIFT[1], smoothstep(-0.2, 0.5, facing))));
+      return j0.xyz.add(vec3(0, PIVOT, 0).mul(size)).add(r.mul(p.x.mul(w * (1 - 2 * pad)).mul(st.w).add(sway.mul(height.mul(.64)))).mul(size)).add(u.mul(up.sub(PIVOT)).mul(size)).add(f.mul(mix(SHIFT[0], SHIFT[1], smoothstep(-0.2, 0.5, facing))));
     })();
     const q = texture(tc, vC), d = texture(tn, vC), nx = d.r.mul(2).sub(1), ny = d.g.mul(2).sub(1), nz = float(1).sub(nx.mul(nx)).sub(ny.mul(ny)).max(0.02).sqrt(), n = vR.mul(nx).add(vU.mul(ny)).add(vF.mul(nz)).normalize(), skin = smoothstep(0.25, 0.5, d.b).mul(smoothstep(1, 0.75, d.b)), cloth = smoothstep(0.7, 0.95, d.b), hair = smoothstep(0.1, 0.2, d.b).mul(smoothstep(0.42, 0.32, d.b)), other = smoothstep(0.2, 0.1, d.b);
     m.opacityNode = q.a; m.alphaTest = 0.42; m.normalNode = cameraViewMatrix.mul(vec4(n, 0)).xyz.normalize();
@@ -133,19 +161,26 @@ export async function addCrowd(ctx) {
     const lies = swapAtFar(i0), near = varying(vec4(i1.sub(2).abs().lessThan(0.5).select(away.min(FAR / 2), step(7.5, i4.x.abs()).greaterThan(0.5).select(max(away.sub(further), away.min(FAR / 2)), away).add(float(FAR).sub(lies).mul(step(FAR / 2, away)))), i1.lessThan(0.5).select(9, i1.sub(3).abs().lessThan(0.5).select(p, i1.sub(4).abs().lessThan(0.5).select(p.negate().sub(0.001), 2))), i0.y, i4.z.mul(4).add(i2.y).mul(step(0, i4.x).mul(2).sub(1))), `crowd${lod}`), packed = near.w.abs(), cover = floor(packed.div(4)).mod(16).div(COVERS), line = floor(packed.div(64)).div(LINES), h = positionWorld.y.sub(near.z).div(packed.mod(4)), n = noise(), n1 = n.add(0.5), ours = step(near.y, 8), deep = step(0, near.w).mul(ours);
     m.maskNode = near.y.greaterThan(8).or(near.x.greaterThan(n.mul(0.16).add(TOUCH)).and(near.x.lessThanEqual(FAR)).and(near.y.greaterThanEqual(0).select(n1.lessThan(near.y), n1.greaterThanEqual(near.y.negate())))); m.maskShadowNode = bool(true); m.colorNode = m.colorNode.mul(mix(1, deepSun(h, line), deep)); m.emissiveNode = m.emissiveNode.mul(mix(1, deepSoft(h, cover), deep)); m.receivedShadowPositionNode = positionWorld.add(sunTo.mul(ours.mul(0.22))); m.needsUpdate = true;
   };
-  const sets = { mid: [], far: [], cast: [] }, CLIPS = OUTFITS.map((n) => { const o = lib.outfits[n], id = (...l) => { for (const c of l) { const i = o.clipNames.indexOf(c); if (i >= 0) return i; } return 0; }, wrapped = o.toga || o.cloak; return { idle: id('sit_idle'), talk: id('sit_talk'), lean: id('sit_lean'), clap: id(wrapped ? 'sit_fist' : 'sit_clap', 'sit_clap'), cheer: [id('sit_cheer'), id('sit_wave'), id('sit_fist')], up: [id('up_cheer'), id(wrapped ? 'up_cheer' : 'up_clap')], rise: id('stand_up'), sit: id('sit_down'), wait: id('stand_idle') }; });
+  const sets = { mid: [], far: [], cast: [] }, CLIPS = OUTFITS.map((n) => { const o = lib.outfits[n], id = (...l) => { for (const c of l) { const i = o.clipNames.indexOf(c); if (i >= 0) return i; } return 0; }, wrapped = o.toga || o.cloak; return { idle: ['sit_idle', 'sit_look', 'sit_idle2', 'sit_idle3'].map(n => id(n,'sit_idle')), recoil: id('sit_recoil', 'sit_lean'), talk: id('sit_talk'), lean: id('sit_lean'), clap: id(wrapped ? 'sit_fist' : 'sit_clap', 'sit_clap'), cheer: [id('sit_cheer'), id('sit_wave'), id('sit_fist')], up: [id('up_cheer'), id(wrapped ? 'up_cheer' : 'up_clap')], rise: id('stand_up'), sit: id('sit_down'), wait: [id('stand_idle'),id('stand_idle2','stand_idle')] }; });
   const make = async (o, kind) => { sets[kind][o] = null; const lod = kind === 'mid' ? 'mid' : 'far', r = await lib.get(OUTFITS[o], lod); prepare(r.mat, lod); const m = await lib.makeInstanced(OUTFITS[o], lod, ROOM[kind]); m.castShadow = kind === 'cast'; if (kind === 'cast') m.layers.set(LAYER); m.visible = false; m.count = 0; m.touch(0, 1); if (kind !== 'cast') await ctx.warm?.(m); group.add(m); sets[kind][o] = m; m.pictures = r.tex; };
   const used = [...new Set(out)]; await Promise.all(used.map((o) => make(o, 'far')));
 
   let snap = false, ahead = Promise.resolve(); for (const o of used) ahead = ahead.then(() => (sets.mid[o] === undefined ? make(o, 'mid').then(() => { was.t = -9; snap = true; }) : 0)); ahead.then(() => { was.t = -9; snap = true; }); // the rest arrives while the visitor reads the first page
 
-  const clipOf = (o, code, i) => { const c = CLIPS[o]; return code === 0 ? c.idle : code === 1 ? c.talk : code === 2 ? c.lean : code === 3 ? c.clap : code === 4 ? c.cheer[H2[i] % 3] : code === 5 ? c.up[H1[i] % 4 === 0 ? 1 : 0] : c.wait; };
+  const clipOf = (o, code, i) => { const c = CLIPS[o]; return code === 0 ? c.idle[H2[i] % 4] : code === 7 ? c.recoil : code === 1 ? c.talk : code === 2 ? c.lean : code === 3 ? c.clap : code === 4 ? c.cheer[H2[i] % 3] : code === 5 ? c.up[H1[i] % 4 === 0 ? 1 : 0] : c.wait[H1[i] % 2]; };
   const AHEAD = 0.2; // seconds: near people are looked at a few times a second, a change is written down before it is due
   // mode: 0 only a shadow, 1 plain, 2 solid at any distance, 3 arriving, 4 leaving
   function put(m, i, t, mode, swap = 0) {
     const n = m.count; if (n >= m.data.length / 16) return; m.count = n + 1; let q = n * 16; const k = o4(i), a = m.data, o = out[i], now = pose(i, t + AHEAD), at = since, was = pose(i, at - 0.02), s = t + AHEAD - at; let from = clipOf(o, was, i), to = clipOf(o, now, i), start = at;
-    if (now === 5 && was !== 5) { if (s < 1.25) to = CLIPS[o].rise; else { from = CLIPS[o].rise; start = at + 1.05; } } else if (was === 5 && now !== 5) { if (s < 1.6) to = CLIPS[o].sit; else { from = CLIPS[o].sit; start = at + 1.4; } }
-    a[q] = A[k]; a[q + 1] = A[k + 1]; a[q + 2] = A[k + 2]; a[q + 3] = A[k + 3]; a[q + 4] = from; a[q + 5] = to; a[q + 6] = start; a[q + 7] = A[k + 8]; a[q + 8] = 0.86 + (H1[i] % 32) * 0.009; a[q + 9] = A[k + 5]; a[q + 10] = A[k + 12]; a[q + 11] = dye[i]; a[q + 12] = A[k + 10]; a[q + 13] = A[k + 11]; a[q + 14] = people[i].like; a[q + 15] = people[i].grime; const m2 = mode && A[k + 13] & FLAG.front ? mode + 8 : mode; q = n * 4; const x = m.more; x[q] = A[k + 13] & FLAG.stand ? -m2 : m2; x[q + 1] = swap; x[q + 2] = shade[i]; x[q + 3] = people[i].cut;
+    const rate = .86 + (H1[i] % 32) * .009;
+    if ((now === 5) !== (was === 5)) {
+      // Finish the actual 1.5 s rise (or its reverse) at this person's
+      // playback rate. Switching early snaps a slower actor to the last row.
+      const duration = 1.5 / rate, bridge = now === 5 ? CLIPS[o].rise : CLIPS[o].sit;
+      if (s < duration + AHEAD) to = bridge;
+      else { from = bridge; start = at + duration; }
+    }
+    a[q] = A[k]; a[q + 1] = A[k + 1]; a[q + 2] = A[k + 2]; a[q + 3] = A[k + 3]; a[q + 4] = from; a[q + 5] = to; a[q + 6] = start; a[q + 7] = A[k + 8]; a[q + 8] = rate; a[q + 9] = A[k + 5]; a[q + 10] = A[k + 12]; a[q + 11] = dye[i]; a[q + 12] = A[k + 10]; a[q + 13] = A[k + 11]; a[q + 14] = people[i].like; a[q + 15] = people[i].grime; const m2 = mode && A[k + 13] & FLAG.front ? mode + 8 : mode; q = n * 4; const x = m.more; x[q] = A[k + 13] & FLAG.stand ? -m2 : m2; x[q + 1] = swap; x[q + 2] = shade[i]; x[q + 3] = people[i].cut;
   }
   const begin = (l) => { for (let o = 0; o < OUTFITS.length; o++) if (l[o]) l[o].count = 0; }, end = (l) => { let n = 0; for (let o = 0; o < OUTFITS.length; o++) { const m = l[o]; if (!m) continue; if (m.count && l !== sets.cast) count.draws++; m.visible = m.count > 0; m.geometry.instanceCount = Math.max(1, m.count); if (m.count) { m.touch(0, m.count); n += m.count; } } return n; };
 

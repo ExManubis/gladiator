@@ -49,14 +49,44 @@ export async function addPassers(ctx, look, places, posts) {
   const blob = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), spot = new Float32Array(folk.length * 4), sb = new THREE.InstancedBufferAttribute(spot, 4); blob.index = quad.index; blob.setAttribute('position', quad.attributes.position); blob.setAttribute('normal', quad.attributes.normal); blob.setAttribute('uv', quad.attributes.uv); blob.setAttribute('spot', sb); blob.instanceCount = 0;
   { const d = look.sun, l = Math.hypot(d[0], d[2]), ux = -d[0] / l, uz = -d[2] / l, L = (1.55 * l) / d[1], a = attribute('spot', 'vec4'), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), t = positionLocal.x.add(0.5).mul(L + 0.3).sub(0.15), w = positionLocal.z.mul(0.62); m.positionNode = vec3(a.x.add(t.mul(ux)).sub(w.mul(uz)), a.y.add(0.03), a.z.add(t.mul(uz)).add(w.mul(ux))); const e = uv().sub(0.5).mul(2); m.colorNode = vec3(0.012, 0.014, 0.02); m.opacityNode = smoothstep(1, 0.45, e.mul(e).mul(e.mul(e)).dot(vec3(1, 1, 0).xy).sqrt()).mul(a.w).mul(look.sunOr(float(1)).mul(0.62).add(0.12)); const s = new THREE.Mesh(blob, m); s.frustumCulled = false; s.renderOrder = 1; s.name = 'passers shade'; ctx.scene.add(s); }
 
-  const cam = ctx.camera.position, WALK = lib.clips.walk.speed; let timer = 0;
-  const step = (f, dt) => { // along the path; waits when the visitor stands in the way
-    const p = f.path, dx = cam.x - f.x, dz = cam.z - f.z, d2 = dx * dx + dz * dz, ahead = d2 < 4 && Math.abs(cam.y - f.y - 1.6) < 1.5 && (dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw) > -0.3); if (ahead !== f.hold) { f.hold = ahead; f.clip = ahead ? 'stand_idle' : 'walk'; if (f.pool) f.pool.mesh.play(f.slot, f.clip); }
-    if (!f.hold) f.s = (f.s + WALK * f.speed * f.scale * dt) % p.length; let i = Math.min(p.P.length - 1, Math.floor((f.s / p.length) * p.P.length)); while (i > 0 && p.at[i] > f.s) i--; while (i + 1 < p.P.length && p.at[i + 1] <= f.s) i++;
+  const cam = ctx.camera.position; let timer = 0;
+  // Walking companions keep pace, but the shorter one takes more steps.
+  // Match path travel to the actual scaled stride in the baked clip.
+  for (const f of folk) if (f.path) {
+    f.travel = 1.06 * f.speed;
+    f.speed = f.travel / (lib.outfits[OUTFITS[f.outfit]].clips.walk.speed * f.scale);
+    f.walk = 1;
+    f.changed = -Infinity;
+  }
+  const step = (f, dt) => {
+    const p = f.path, dx = cam.x - f.x, dz = cam.z - f.z, s = Math.sin(f.yaw), cy = Math.cos(f.yaw);
+    // Keep walking past someone alongside. Leave a little more space
+    // before setting off again to avoid shuffling at the boundary.
+    const forward = dx * s + dz * cy, beside = Math.abs(dx * cy - dz * s);
+    const ahead = dt === 0 ? f.hold : forward > -.25 && forward < (f.hold ? 1.75 : 1.5)
+      && beside < (f.hold ? .79 : .61) && Math.abs(cam.y - f.y - 1.6) < 1.5;
+    if (ahead !== f.hold && lib.clock.value - f.changed >= lib.blend) {
+      f.hold = ahead; f.changed = lib.clock.value;
+      f.was = f.clip; f.clip = ahead ? 'stand_idle' : 'walk';
+      f.pool?.mesh.play(f.slot, f.clip);
+    }
+    const before = f.walk, u = Math.min(1, (lib.clock.value - f.changed) / lib.blend);
+    const fade = u * u * (3 - 2 * u);
+    f.walk = f.hold ? 1 - fade : fade;
+    f.s = (f.s + f.travel * dt * .5 * (before + f.walk)) % p.length;
+    let i = Math.min(p.P.length - 1, Math.floor((f.s / p.length) * p.P.length)); while (i > 0 && p.at[i] > f.s) i--; while (i + 1 < p.P.length && p.at[i + 1] <= f.s) i++;
     const n = p.P.length, a = p.P[i], b = p.P[(i + 1) % n], c = p.P[(i + 2) % n], t = (f.s - p.at[i]) / (p.at[i + 1] - p.at[i]), ux = (b[0] - a[0]) * (1 - t) + (c[0] - b[0]) * t, uz = (b[2] - a[2]) * (1 - t) + (c[2] - b[2]) * t, l = Math.hypot(ux, uz) || 1; f.yaw = Math.atan2(ux, uz); f.x = a[0] + (b[0] - a[0]) * t - (uz / l) * f.aside; f.z = a[2] + (b[2] - a[2]) * t + (ux / l) * f.aside; f.y = a[1] + (b[1] - a[1]) * t;
   };
   const sort = () => { let k = 0; for (const pair of pools) for (const q of pair) q.n = 0;
-    for (const f of folk) { const d = Math.hypot(f.x - cam.x, f.z - cam.z), q = pools[f.outfit][d < NEAR + (f.pool === pools[f.outfit][0] ? 1.5 : 0) ? 0 : 1], i = q.n++; if (q.who[i] !== f || f.pool !== q) { q.who[i] = f; f.pool = q; f.slot = i; q.mesh.setPerson(i, f); } f.slot = i; if (d > SHADE_FROM && d < SHADE_TO) { f.shade = k; spot[k * 4 + 3] = Math.min(1, (d - SHADE_FROM) / 5); spot[k * 4] = f.x; spot[k * 4 + 1] = f.y; spot[k * 4 + 2] = f.z; k++; } else f.shade = -1; }
+    for (const f of folk) { const d = Math.hypot(f.x - cam.x, f.z - cam.z), q = pools[f.outfit][d < NEAR + (f.pool === pools[f.outfit][0] ? 1.5 : 0) ? 0 : 1], i = q.n++;
+      if (q.who[i] !== f || f.pool !== q) {
+        q.who[i] = f; f.pool = q;
+        // A person can move to another slot or level of detail mid-blend.
+        if (f.path && lib.clock.value - f.changed < lib.blend) {
+          q.mesh.setPerson(i, { ...f, clip: f.was }); q.mesh.play(i, f.clip, f.changed);
+        } else q.mesh.setPerson(i, f);
+      }
+      f.slot = i; if (d > SHADE_FROM && d < SHADE_TO) { f.shade = k; spot[k * 4 + 3] = Math.min(1, (d - SHADE_FROM) / 5); spot[k * 4] = f.x; spot[k * 4 + 1] = f.y; spot[k * 4 + 2] = f.z; k++; } else f.shade = -1; }
     for (const pair of pools) for (const q of pair) { q.who.length = q.n; q.mesh.geometry.instanceCount = q.n; q.mesh.visible = q.n > 0; q.mesh.touch(0, Math.max(1, q.n)); } blob.instanceCount = k; sb.needsUpdate = true; };
   const tick = (dt) => { for (const f of folk) if (f.path) { step(f, dt); if (f.pool) { const k = f.slot * 16, a = f.pool.mesh.data; a[k] = f.x; a[k + 1] = f.y; a[k + 2] = f.z; a[k + 3] = f.yaw; } if (f.shade >= 0) { const k = f.shade * 4; spot[k] = f.x; spot[k + 1] = f.y; spot[k + 2] = f.z; } }
     timer -= dt; if (timer <= 0) { timer = 0.3; sort(); return; } for (const pair of pools) for (const q of pair) if (q.n) q.mesh.touch(0, q.n); sb.needsUpdate = true; };

@@ -68,6 +68,46 @@ const GUARD = { ...BASE, root: [0, -0.10, 0], pelvis: [4, -32, 0], spine: [10, 1
 const POLE = { hand_l: [-0.05, -0.30, 0.70], hand_r: [0.10, -0.62, 0.05], palm_l: [-0.3, 1, 0], palm_r: [-0.4, -1, 0], fingers_r: null }; // trident in both hands
 const s = Math.sin, c = Math.cos, T2 = Math.PI * 2, bump = (t, a, b) => { const x = (t - a) / (b - a); return x <= 0 || x >= 1 ? 0 : s(x * Math.PI) ** 2; };
 
+// The full step is measured between contacts of the same leg. The
+// supported part of the arc is linear, so a scaled body can travel at
+// the exact opposite speed. Match the fractional clip to the baked rows.
+const WALK = { stance: .61, half: .33, len: 1.125 };
+function walk(t, p, L) {
+  const w = (t / L) % 1, angle = w * T2, { stance, half } = WALK;
+  // Sink as the legs split, then carry the pelvis over the loaded leg.
+  // Arms follow the ribs with a lag. The neck steadies the gaze.
+  const shift = s(angle - .21), split = c(2 * angle - .51);
+  const twist = c(angle - .31), arm = c(angle - .49);
+  p.root = [.032 * shift, -.044 - .028 * split, 0];
+  p.pelvis = [3 + .8 * split, -7.5 * twist, 2.7 * shift];
+  p.spine = [3 - 1.6 * split, 13 * twist, -4.5 * shift];
+  p.neck = [-3 + .7 * split, -5 * twist, 1.2 * shift];
+  for (const [k, o, sign] of [['l', 0, 1], ['r', .5, -1]]) {
+    const q = (w + o) % 1;
+    let x = .075, z, y = 0, tip;
+    if (q < stance) {
+      const u = q / stance;
+      z = half - 2 * half * u;
+      tip = u < .16 ? -14 * (1 - u / .16) ** 2 : u > .63 ? 37 * ((u - .63) / .37) ** 1.55 : 0;
+      // The ankle is higher when the heel reaches the ground.
+      y = Math.max(0, -tip * .00085);
+    } else {
+      const u = (q - stance) / (1 - stance), arc = s(u * Math.PI);
+      // The foot trails briefly past toe-off and reaches ahead just
+      // before contact, already travelling back as the heel settles.
+      z = -half + 2 * half * (u * u * (3 - 2 * u) - (1 - stance) / stance * u * (1 - u) * (1 - 2 * u));
+      x += .017 * arc;
+      y = .095 * arc ** 1.2 * (1 - .52 * u) + .0119 * u ** 3;
+      tip = 37 * (1 - u) ** 2 - 14 * u ** 3;
+    }
+    p[`foot_${k}`] = [x, y, z];
+    p[`tip_${k}`] = tip;
+    const reach = -sign * arm;
+    p[`hand_${k}`] = [.135 - .025 * reach, -.923 + .106 * reach ** 2 + .03 * reach, .14 + .335 * reach];
+    p[`grip_${k}`] = .28 + .07 * reach;
+  }
+}
+
 // name: { len seconds, loop, keys: [[time, changes]], live: (t, p) => extra movement }
 export const CLIPS = {
   sit_idle: { group: 'seat', base: SIT, len: 9, loop: true, keys: [[0, {}], [2.2, { neck: [0, 16, 2], spine: [13, 4, 1] }], [4.0, { neck: [1, 14, 1], spine: [14, 3, 2] }], [5.4, { neck: [-3, -20, -2], spine: [11, -5, -1] }], [7.6, { neck: [2, -4, 0], spine: [15, 0, 0], hand_r: [-0.02, -0.63, 0.59] }]] },
@@ -81,13 +121,29 @@ export const CLIPS = {
   up_cheer: { group: 'seat', base: { ...BASE, root: [0, 0, 0.26], foot_l: [0.14, 0, 0.28], foot_r: [0.14, 0, 0.24], spine: [-2, 0, 0], neck: [-8, 0, 0], hand_l: [0.26, 0.70, 0.32], hand_r: [0.24, 0.74, 0.34], elbow_l: [1, -0.4, 0.1], elbow_r: [1, -0.4, 0.1], palm_l: [-0.4, 0, 1], palm_r: [-0.4, 0, 1], grip_l: 0.4, grip_r: 0.8 }, len: 4, loop: true, keys: [[0, {}], [1.3, { neck: [-10, 10, 0], spine: [1, 6, 2] }], [2.7, { neck: [-9, -10, 0], spine: [-1, -5, -2] }]], live: (t, p) => { p.mouth = 0.65 + 0.35 * s(t * T2 * 0.75 + 1); const o = s(t * T2 * 1.5); p.hand_r[1] += 0.12 * o; p.hand_l[1] += 0.10 * s(t * T2 * 1.5 + 0.8); p.root[1] += 0.008 * s(t * T2 * 1.5 - 0.5) - 0.012; } },
   up_clap: { group: 'seat', toga: { base: { hand_r: [-0.44, -0.50, 0.55], palm_r: [-0.9, -0.2, 0], fingers_r: [-0.1, 0.35, 0.9], grip_r: 0.05 }, live: (t, p) => { const o = (0.5 - 0.5 * c(t * T2 * 3)) ** 0.7; p.hand_r[0] += 0.26 * o; p.hand_r[1] += 0.07 * o; } }, base: { ...BASE, root: [0, 0, 0.26], foot_l: [0.13, 0, 0.28], foot_r: [0.13, 0, 0.24], hand_l: [-0.31, -0.14, 0.52], hand_r: [-0.31, -0.12, 0.52], elbow_l: [0.9, -0.4, -0.4], elbow_r: [0.9, -0.4, -0.4], palm_l: [-1, 0, 0.1], palm_r: [-1, 0, 0.1], fingers_l: [-0.1, 0.9, 0.5], fingers_r: [-0.1, 0.7, 0.6], grip_l: 0.02, grip_r: 0.04 }, len: 3, loop: true, keys: [[0, {}], [1.5, { neck: [-4, 8, 0], spine: [4, 2, 0] }]], live: (t, p) => { const o = (0.5 - 0.5 * c(t * T2 * 3)) ** 0.7; p.hand_l[0] += 0.20 * o; p.hand_r[0] += 0.24 * o; p.hand_r[1] += 0.05 * o; } },
   sit_down: { group: 'seat', reverse: 'stand_up' },
+  // Follow a near miss. A sharp intake of breath, hand rises to the
+  // breastbone, then sit over the knees to see what the other man does.
+  // Non-looping so the first frame coincides with the arriving reaction.
+  sit_recoil: { group: 'seat', base: SIT, len: 2.2, loop: false,
+    keys: [
+      [0, { spine: [18,0,0], neck: [-6,0,0] }],
+      [.28, { pelvis: [-12,0,0], spine: [0,-5,2], neck: [16,3,0], hand_r: [.04,-.30,.64], elbow_r:[1,-.2,-.6], grip_r:.08 }],
+      [.51, { pelvis: [-13,0,0], spine: [3,-7,3], neck:[14,8,-2], hand_r: [-.14,-.12,.39], palm_r:[-.25,0,-1], fingers_r:[-.4,.86,0], grip_r:.18 }],
+      [.78, { spine: [5,-6,2], neck: [12,7,-1], hand_r: [-.12,-.16,.41], palm_r:[-.25,0,-1], fingers_r:[-.4,.86,0] }],
+      [1.32, { pelvis: [2,0,0], spine: [23,1,-1], neck: [-16,-3,1], hand_r: [.02,-.48,.61], palm_r:[-.7,-.2,.3] }],
+      [1.70, { pelvis: [4,0,0], spine: [31,0,0], neck: [-22,-4,0], hand_r: [-.02,-.59,.48], hand_l: [-.03,-.60,.44] }],
+      [2.2, { spine: [22,0,0], neck: [-6,0,0] }],
+    ],
+    live(t,p) { p.mouth = .84*bump(t,.06,1.15); },
+  },
   // waiting, in three more lengths, so that a row never moves in step
   sit_idle2: { group: 'seat', base: { ...SIT, hand_l: [0.0, -0.62, 0.60], hand_r: [0.03, -0.62, 0.59], pelvis: [-9, 0, 2], root: [0.02, 0, 0] }, len: 13, loop: true, keys: [[0, {}], [1.7, { neck: [3, -9, 1], spine: [13, -2, 0] }], [4.4, { neck: [4, -12, 2], spine: [14, -3, 1] }], [5.0, { neck: [-1, 22, 2], spine: [12, 5, 1] }], [7.3, { neck: [-2, 25, 1], spine: [12, 6, 1] }], [8.6, { root: [-0.02, 0.01, 0.01], pelvis: [-6, 0, -3], spine: [17, 0, 2], neck: [-4, 3, 0], foot_r: [0.17, 0, 0.405], hand_r: [0.0, -0.59, 0.60] }], [11.2, { root: [-0.02, 0, 0], pelvis: [-8, 0, -3], spine: [15, -3, 2], neck: [0, -5, -2], foot_r: [0.17, 0, 0.405] }]] },
   sit_idle3: { group: 'seat', base: { ...SIT, spine: [20, 0, 0], neck: [-9, 0, 0], foot_l: [0.17, 0, 0.44], foot_r: [0.14, 0, 0.40], hand_l: [0.02, -0.56, 0.58], hand_r: [0.02, -0.56, 0.58] }, len: 11, loop: true, keys: [[0, {}], [2.4, { neck: [-10, 9, 0], spine: [21, 2, 0] }], [3.1, { neck: [2, 6, 3], spine: [22, 2, 0] }], [4.6, { neck: [3, 4, 2], spine: [21, 1, 0] }], [5.3, { neck: [-11, -16, -1], spine: [18, -5, -1] }], [8.4, { neck: [-9, -11, 0], spine: [17, -4, -2], root: [0.015, 0, 0], pelvis: [-9, 0, 2] }]] },
   sit_look: { group: 'seat', base: { ...SIT, spine: [14, 0, 0], neck: [-3, 0, 0], hand_l: [0.0, -0.62, 0.59], hand_r: [0.03, -0.62, 0.58] }, len: 17, loop: true, keys: [[0, { neck: [-2, -18, 0], spine: [14, -5, 0] }], [3.5, { neck: [-2, -8, 0], spine: [15, -3, 0] }], [6.1, { neck: [-3, 7, 0], spine: [15, 2, 0] }], [6.8, { neck: [-6, 12, 1], spine: [19, 4, 0], hand_r: [0.0, -0.58, 0.60] }], [9.5, { neck: [-5, 19, 1], spine: [18, 5, 1] }], [11.0, { neck: [-1, 34, 4], spine: [12, 10, 2] }], [12.4, { neck: [-1, 32, 3], spine: [12, 10, 2] }], [14.2, { neck: [0, -2, 0], spine: [12, 0, 0] }]] },
   stand_idle: { group: 'both', base: BASE, len: 8, loop: true, keys: [[0, { root: [0.035, -0.006, 0], pelvis: [0, 4, 3], spine: [2, -3, -4], knee_r: 6 }], [2.6, { root: [0.03, -0.006, 0.004], pelvis: [0, 3, 3], spine: [3, 2, -4], neck: [2, 14, 1] }], [4.2, { root: [-0.03, -0.006, 0], pelvis: [0, -4, -3], spine: [2, 3, 4], neck: [0, 5, 0] }], [6.4, { root: [-0.035, -0.006, 0.004], pelvis: [0, -4, -3], spine: [3, 1, 4], neck: [1, -16, -1] }]] },
   stand_idle2: { group: 'both', base: BASE, len: 11, loop: true, keys: [[0, { root: [-0.03, -0.006, 0], pelvis: [0, -5, -3], spine: [3, 4, 4], neck: [0, 8, 0], knee_l: 7 }], [3.1, { root: [-0.034, -0.006, 0.004], pelvis: [0, -5, -3], spine: [2, 6, 4], neck: [1, 20, 2], knee_l: 7 }], [4.0, { root: [-0.03, -0.006, 0], pelvis: [0, -4, -3], spine: [4, 0, 3], neck: [6, -4, 0], knee_l: 5 }], [6.6, { root: [0.03, -0.006, 0.004], pelvis: [1, 5, 3], spine: [2, -4, -4], neck: [-1, -13, -1] }], [9.0, { root: [0.034, -0.006, 0], pelvis: [0, 5, 3], spine: [3, -2, -4], neck: [0, -6, 0] }]] },
-  walk: { group: 'both', base: { ...BASE, pelvis: [3, 0, 0], spine: [3, 0, 0], foot_l: [0.075, 0, 0], foot_r: [0.075, 0, 0], turn_l: 5, turn_r: 5 }, len: 1.12, loop: true, speed: 1.22, keys: [[0, {}]], live: (t, p, L) => { const w = (t / L) % 1; p.root[1] = -0.022 + 0.014 * c(w * T2 * 2 + 0.3 - Math.PI * 0); p.root[0] = 0.018 * s(w * T2 + 0.4); for (const [k, o] of [['l', 0], ['r', 0.5]]) { const q = (w + o) % 1, st = 0.61, half = 0.34; let z, y = 0, tip = 0; if (q < st) { const u = q / st; z = half - 2 * half * u; tip = u < 0.14 ? -16 * (1 - u / 0.14) : u > 0.62 ? 38 * ((u - 0.62) / 0.38) ** 1.5 : 0; } else { const u = (q - st) / (1 - st), e = u * u * (3 - 2 * u); z = -half + 2 * half * e; y = 0.075 * s(u * Math.PI) ** 1.2 * (1 - 0.35 * u); tip = 38 * (1 - u) ** 2 - 18 * u ** 3; } p[`foot_${k}`] = [0.075, y, z]; p[`tip_${k}`] = tip; } const a = c(w * T2 - 0.35); p.pelvis = [3, 5 * a * -1, 2.5 * s(w * T2)]; p.spine = [3, 9 * a, -2.5 * s(w * T2)]; p.neck = [-1, -4 * a, 0]; p.hand_l = [0.12, -0.92, 0.16 - 0.32 * a]; p.hand_r = [0.12, -0.92, 0.16 + 0.32 * a]; } },
+  walk: { group: 'both', base: { ...BASE, turn_l: 5, turn_r: 5 }, len: WALK.len, loop: true,
+    speed: 2 * WALK.half / (WALK.stance * WALK.len), keys: [[0, {}]], live: walk },
   point: { group: 'both', base: BASE, len: 4, loop: true, keys: [[0, {}], [0.9, { hand_r: [0.12, -0.04, 0.97], palm_r: [-0.6, -0.8, 0], spine: [4, 10, 0], neck: [0, -8, 0], grip_r: 0.5 }], [2.6, { hand_r: [0.16, 0.0, 0.96], palm_r: [-0.6, -0.8, 0], spine: [4, 9, 0], neck: [0, -8, 0], grip_r: 0.5 }]] },
   blow: { group: 'both', base: { ...BASE, spine: [-2, 0, 0], neck: [-6, 0, 0], hand_l: [-0.24, 0.10, 0.62], hand_r: [-0.22, 0.02, 0.40], elbow_l: [1, -0.4, 0], elbow_r: [1, -0.5, 0], palm_l: [-0.8, 0.5, -0.3], palm_r: [-0.8, 0.5, -0.3], grip_l: 0.8, grip_r: 0.8 }, len: 5, loop: true, keys: [[0, {}], [0.8, { spine: [-6, 0, 0] }], [3.6, { spine: [3, 0, 0], neck: [-9, 0, 0] }]] },
   guard: { group: 'fight', base: GUARD, len: 2.4, loop: true, keys: [[0, {}], [0.6, { root: [0.01, -0.12, 0.02], hand_r: [0.25, -0.47, 0.34] }], [1.2, { root: [0.0, -0.10, -0.01], hand_l: [-0.02, -0.19, 0.66] }], [1.8, { root: [-0.01, -0.125, 0.015], hand_r: [0.27, -0.52, 0.31] }]] },
@@ -114,6 +170,7 @@ function at(clip, t, over) { // pose values at time t
 export function bakeClips(joints, { groups = ['seat', 'both'], toga = false, cloak = false, shield = false, pole = false, wide = false, seatUp = 0.10, seat = 0.44 } = {}) {
   const rig = new Rig(joints); rig.seatUp = seatUp; const list = NAMES.filter((n) => groups.includes(CLIPS[n].group)), W = N * 3 + 1, info = {}; let rows = 0;
   for (const n of list) { const d = CLIPS[n].reverse ? CLIPS[CLIPS[n].reverse] : CLIPS[n], f = Math.max(2, Math.round(d.len * FPS)); info[n] = { start: rows, frames: d.loop ? f : f + 1, loop: !!d.loop, len: d.len, speed: d.speed ?? 0, side: d.side ?? 0, next: CLIPS[n].next }; rows += (d.loop ? f : f + 1) + 1; }
+  if (info.walk) info.walk.speed *= rig.k;
   const data = new Float32Array(W * rows * 4);
   for (const n of list) {
     const rev = CLIPS[n].reverse, d0 = rev ? CLIPS[rev] : CLIPS[n], d = toga && d0.toga ? { ...d0, live: d0.toga.live, base: { ...d0.base, ...d0.toga.base } } : d0, { start, frames } = info[n], over = toga || (cloak && /cheer/.test(n)) || (shield && /^(stand_idle|walk|point)$/.test(n)) ? (/^sit|stand_up/.test(n) ? TOGA : TOGA_UP) : pole && CLIPS[n].group === 'fight' && !/victory|appeal|fall|strike|stagger/.test(n) ? POLE : null;
