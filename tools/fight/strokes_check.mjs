@@ -102,3 +102,44 @@ for (const hz of [30,60,144]) {
   assert.ok(s.pose[2]>before[2]+4 && s.pose[1]<before[1]-5,'reach rim before rebound');
   assert.ok(s.contact>.9,'align to the collision during the hold');
 }
+
+// Feed the follow-through into another cut, including holds and checks.
+// Compare with a fresh attack to ensure the result converges at contact.
+for (const hz of [30,60,144]) {
+  const dt = 1/hz;
+  for (const [first,next] of [['cutR','cutL'],['cutL','cutR'],['cutU','cutD'],['cutD','cutU']]) {
+    for (const material of ['air','flesh','board']) {
+      const s = new Stroke(), m = {speed:1}, f = {top:.25,order:{line:next}};
+      const begin = name => { m.act = f.move = {name,ready:.25,hit:.45}; };
+      const tick = t => { m.t=t; return s.update(m,f,dt).slice(); };
+      begin(first);
+      for (let t=0;t<.45;t+=dt) tick(t);
+      tick(.45);
+      f.landed = material!=='air';
+      f.impact = {material,force:.9};
+      if (material==='board') f.halt = {what:'board',hold:.055};
+      f.returnQueued = true;
+      for (let t=dt;t<=(material==='air' ? .19 : .10);t+=dt) tick(.45+t);
+      const end = s.pose.slice();
+      if (material==='air' && first==='cutR') {
+        assert.ok(end[0]<-25,'queued return stays outside the left guard');
+      }
+      begin(next);
+      Object.assign(f,{chained:true,halt:null,impact:null,landed:false,pullD:.085,returnQueued:false});
+      const p = tick(.19);
+      const distance = (a,b) => Math.hypot(...a.slice(0,3).map((v,i)=>v-b[i]));
+      assert.ok(distance(end,p)<500*dt,'continuous wrist at '+first+' to '+next);
+      for (let t=dt;t<.1;t+=dt) tick(.25);
+      const turning = s.pose.slice();
+      for (let t=0;t<.25;t+=dt) tick(.25);
+      assert.ok(distance(turning,s.pose)>3,'wide turn before settling '+next);
+      assert.deepEqual(s.pose.slice(),tick(.25),'held return steady');
+      for (let t=0;t<.2;t+=dt) tick(.25+t);
+      const at = tick(.45);
+      const single = new Stroke();
+      for (let t=0;t<.3;t+=dt) single.update(m,{...f,chained:false},dt);
+      assert.ok(at.every((v,i)=>Math.abs(v-single.pose[i])<1e-8),'return meets contact key');
+      assert.equal(s.contact,1);
+    }
+  }
+}

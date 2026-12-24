@@ -187,7 +187,17 @@ export class Hands {
   heard(kind, d = {}) {
     const take = (k) => { const q = this.other[k]; if (q?.p) q.taken = true; }; if (kind === 'draw') { this.drawn = true; if (this.f.spent && this.input.now - this.pantT > 2) { this.pantT = this.input.now; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action: this.wait?.a ?? 'cut', why: 'breath' }; this.onLost?.(this.view.lost.action, 'breath'); } } // the blow goes, but slow and weak, and he is told why
     else if (kind === 'feint') this.feinted = true; else if (kind === 'dash') take('dash'); else if (/swing|haul|home/.test(kind)) take('net'); else if (kind === 'tear') for (const k of ['dash', 'bash', 'net']) take(k);
-    else if (kind === 'drive') { if (d.line === 'bash') take('bash'); else { if (this.directional && NEXT[d.line]) this.direction.follow(d.line, this.available); this.thrown = true; this.last = d.line; this.lastT = this.input.now; } }
+    else if (kind === 'drive') {
+      if (d.line === 'bash') return take('bash');
+      if (this.directional && NEXT[d.line]) {
+        this.direction.follow(d.line, this.available);
+        // A second tap can arrive during the draw, before follow changes
+        // sides. Carry that tap with the blade unless another line was chosen.
+        const w = this.wait;
+        if (w?.selected && !w.behind && w.line === d.line) w.line = this.direction.line;
+      }
+      this.thrown = true; this.last = d.line; this.lastT = this.input.now;
+    }
   }
   // The flick that chooses the way of the blade also turns the view. The blow still goes to the place he looked at before it: led is how far the aim stays behind the look, degrees to the right and down.
   anchor(dt, now, s) {

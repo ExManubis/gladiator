@@ -103,6 +103,7 @@ export class Fighter {
   has(name) { return !!this.man.kit.moves[name] || !!this.kind.cuts?.includes(NAMES[name] ?? name); }
   // ---- what others may read: lines (all he can order), flow 0..3, window 0..1, from, lies, riposte (seconds left), behind, charge
   get lines() { return (this.known ??= [...this.kind.line, ...this.kind.cuts].filter((l) => this.clipFor(l))); }
+  get returnQueued() { return this.queued > 0 && this.flow < TUNE.flow.most && !this.spent; }
   get window() { return this.state === 'back' && this.flow > 0 && this.flow < TUNE.flow.most ? clamp(this.windowT / TUNE.flow.window) : 0; }
   get from() { return this.line ? BLOWS[this.line].from : null; }
   get lies() { return this.state === 'back' ? LIES[this.line] ?? 'front' : 'right'; } // where his blade is: a next blow from there flows

@@ -125,6 +125,28 @@ function sample(out, keys, time) {
   }
 }
 
+// The return travels around the outside of the spent stroke. These are
+// offsets at the middle of the turn, where the elbow starts to lead and
+// the edge is still trailing. A vertical change wraps around the right hip
+// or over the brow, clear of the shield.
+const turns = new Map([
+  [cutL, [-6,  1, 6, -2, 3, 2, -5, 6, 3, -12, -4]],
+  [cutR, [ 5,  5, 6,  2, 3, 2,  5, 8, 3,  10, -5]],
+  [cutU, [ 6, -5, 5,  2,-2, 1,  6,-2, 2,  14, -4]],
+  [cutD, [ 4,  7, 5,  2, 3, 1,  5, 5, 2, -10, -3]],
+]);
+const reverse = new Map([[cutL,cutR],[cutR,cutL],[cutU,cutD],[cutD,cutU]]);
+
+function turnInto(pose, start, velocity, arc, u, duration) {
+  // Hermite blend into a moving target. Preserve the outgoing tangent,
+  // including recoil from a check, then meet the new swing at full speed.
+  const blend = ease(u), bow = 16*u*u*(1-u)*(1-u);
+  const carry = duration*u*(1-u)*(1-u);
+  for (let i=0; i<pose.length; i++) {
+    pose[i] = start[i] + (pose[i]-start[i])*blend + velocity[i]*carry + arc[i]*bow;
+  }
+}
+
 // Tangent in the picture at contact, used to distinguish sliding along
 // metal from being driven backwards by the flat of a shield.
 function rebound(pose, start, rest, stop, age, keys, force) {
@@ -165,6 +187,9 @@ export class Stroke {
   from = guard.slice();
   rest = guard.slice();
   ready = guard.slice();
+  previous = new Float64Array(guard);
+  velocity = guard.map(()=>0);
+  gather = 0;
   age = 0;
   reel = 0;
   dodge = 0;
@@ -173,7 +198,8 @@ export class Stroke {
     this.ready = guard.slice();
     this.pose = guard.slice();
     this.from = guard.slice();
-    this.act = this.stop = null;
+    this.act = this.stop = this.turn = null;
+    this.gather = 0;
     this.age = 1;
     this.reel = this.dodge = 0;
   }
@@ -187,11 +213,24 @@ export class Stroke {
     const halt = me?.halt;
     const blocked = keys && halt && halt.what !== 'stab' && me.move === a;
     if (this.act !== a || (keys && t < this.t && m.speed > 0 && !this.stop)) {
+      this.turn = me?.chained && me.move===a && reverse.get(keys)===tracks[this.act?.name]
+        ? turns.get(keys) : null;
+      if (this.turn) {
+        this.duration = (me.pullD || .085) + .11;
+        for (let i=0;i<pose.length;i++) {
+          const limit = i===9 ? 650 : 240;
+          const speed = (pose[i]-this.previous[i])/(this.dt || dt || 1);
+          this.velocity[i] = Math.max(-limit,Math.min(limit,speed));
+        }
+      }
+      this.gather = 0;
       this.act = a;
       this.stop = null;
       this.age = 0;
       this.from = pose.slice();
     }
+    this.dt = dt;
+    this.previous.set(pose);
     if (blocked && !this.stop) {
       // A shield can intercept the sweep before the nominal hit key.
       // Reach the checked pose during the hold instead of freezing the
@@ -241,6 +280,15 @@ export class Stroke {
       const hand = drive - lead*(cut ? .32+.14*charge : .18);
       const travel = 4*hand + 3*carry*(1.28-.28*carry);
       sample(pose, keys, travel);
+      if (cut && air && after>0) {
+        // With a return queued, take the bottom of the arc wide instead
+        // of curling the fist back to centre at the last recovery key.
+        const next = me?.returnQueued && tracks[me.order?.line]===reverse.get(keys);
+        this.gather += ((next ? 1 : 0)-this.gather)*(1-Math.exp(-dt*24));
+        const arc = turns.get(reverse.get(keys));
+        const amount = this.gather*ease((travel-5.6)/1.4);
+        for (let i=0;i<9;i++) pose[i] += amount*(keys[6][i]-keys[7][i]+arc[i]);
+      }
       if (keys!==bash) {
         const wind = Math.sin(Math.PI*drive);
         pose[5] += 5*wind;
@@ -272,7 +320,7 @@ export class Stroke {
         }
       }
       // A low arc while folding in prepares the reverse stroke.
-      if (keys===cutL) pose[1] -= 12*(1-draw);
+      if (keys===cutL && !this.turn) pose[1] -= 12*(1-draw);
       if (me?.behind) {
         pose[0] += 4;
         pose[1] += 9;
@@ -283,7 +331,9 @@ export class Stroke {
       pose[8] -= 5*load;
       pose[6] += (keys===cutL ? -4 : 4)*load;
       pose[1] += (keys===cutU || keys===low ? -3 : 3)*load;
-      mix(pose, start, pose, draw);
+      const u = this.turn ? Math.max(this.age/this.duration,drive/.65) : 1;
+      if (u<1) turnInto(pose,start,this.velocity,this.turn,u,this.duration);
+      else if (!this.turn) mix(pose, start, pose, draw);
       mix(pose, pose, rest, ease((after-(air ? .175 : .135))/(air ? .215 : .185)));
       if (keys!==bash) this.contact = draw * ease((drive-.60)/.4) * (1-ease(after/.086));
     } else {

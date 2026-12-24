@@ -32,6 +32,13 @@ if (all || what.includes('directional')) {
       t.run([...flick(.1,x*8,y*8), ...press(.55,'Left'), ...press(1.6,'Left')],2.5);
       check([hz,line],t.drives(),[line,next]);
       check('lock consumes look',t.yaw,0);
+      for (const delay of [.11,.32]) {
+        const c = duel();
+        c.run([...flick(.1,x*8,y*8), ...press(.55,'Left',.04),
+          ...press(.55+delay,'Left',.04), ...press(1.23,'Left',.04)],2.3);
+        check([hz,line,delay,'chain'],c.log.filter(e=>e[1]==='drive').map(e=>[e[2].line,e[2].flow]),
+          [[line,1],[next,2],[line,3]]);
+      }
     }
     const t = duel();
     t.run([...press(.1,'Left',.65), ...flick(.11,0,-7)],1.5);
