@@ -11,7 +11,7 @@ export function timber(t) {
   const yaw = Math.PI/2*turn, tilt = .033*Math.sin(Math.PI*up) + .008*stride*Math.sin(10*t)
     - .016*Math.sin(Math.PI*lower);
   const x = 44.51 + (RACK[0]-44.51)*pull + .19*stride;
-  const z = RACK[2]*phase(3.21,5.69);
+  const z = Math.min(RACK[2]*phase(3.21,5.69), 1.86 - 1.55*Math.cos(Math.PI/2*turn));
   const y = 1.12 + .25*up + .29*pull - .35*lower + .017*stride*Math.sin(12*t)
     + .018*Math.sin(Math.PI*phase(LAND,REST));
   const s = Math.sin(yaw), c = Math.cos(yaw), u = Math.sin(tilt), v = Math.cos(tilt);
