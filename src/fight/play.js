@@ -7,6 +7,7 @@ import { Fighter } from './fighter.js';
 import { Mind, STYLES, SKILL, EASE } from './mind.js';
 import { Bout } from './bout.js';
 import { View, PITCH } from './view.js';
+import { OpponentPose } from './display.js';
 import { makeFeel } from './feel.js';
 import { makeGlint } from './glint.js';
 import { Hud, SETTINGS, MEN } from './hud.js';
@@ -47,7 +48,11 @@ export async function addFight(ctx) {
     games.jobs.length = 0; for (const s of games.staff) { s.job = null; s.friend = null; s.holds = null; } for (const p of games.pairs) { p.held = null; if (p.men) for (const m of p.men) { m.pair = null; m.through = false; } Object.assign(p, { men: null, home: null, beaten: null, winner: null, beats: null, state: 'empty', again: Infinity }); }
     for (const m of pairs().flat()) { m.shown = false; m.carried = null; m.friend = null; m.pair = null; m.palm = false; m.finger = false; m.nod = 0; m.walks = false; m.free[0] = m.free[1] = null; m.lean?.fill(0); }
   }
-  function stop() { if (!bout) return; way?.end(); ending.stop(); view.inside(false); if (bout.held) pair.held = bout.held; /* end() looks for its own */ try { bout.end?.(); } catch (e) { console.warn('fight:', e); } for (const f of [me, foe]) f.free(); me.man.lean.fill(0); feel?.clear(); jolted(null); feel = null; glint?.clear(); glint = null; given[0] = given[1] = 0; ctx.sound?.excitement?.(0.2); bout = null; hands = null; me = foe = null; view = null; ctx.view = null; }
+  let opponent = null;
+  function stop() { if (!bout) return;
+    if (opponent) opponent.boutPose = null;
+    opponent = null;
+    way?.end(); ending.stop(); view.inside(false); if (bout.held) pair.held = bout.held; /* end() looks for its own */ try { bout.end?.(); } catch (e) { console.warn('fight:', e); } for (const f of [me, foe]) f.free(); me.man.lean.fill(0); feel?.clear(); jolted(null); feel = null; glint?.clear(); glint = null; given[0] = given[1] = 0; ctx.sound?.excitement?.(0.2); bout = null; hands = null; me = foe = null; view = null; ctx.view = null; }
   // o: { intro: 'full' 'short' 'off', else by itself; place: [x, z] of the middle, look: which way he looks, course(args of a Bout): another course of things in place of a Bout (src/school), pause(): another screen for the pause, again(), left(): called once when he leaves,
   // foe: kind of the other man, skill: his, 0..1, in place of the level, trained, style, strength and wounds that the player brings with him, yielded(): he has given in, promise, names, cards, day, done(report): called once when the bout is over (src/career) }
   function start(kind = settings.kind, l = settings.level, o = {}) {
@@ -55,6 +60,8 @@ export async function addFight(ctx) {
     if (p.x00 === undefined) { p.x00 = p.x0; p.z00 = p.z0; p.a00 = p.angle0; } p.x0 = p.x = AT[0]; p.z0 = p.z = AT[1]; p.angle0 = p.angle = a ? look + Math.PI : look; p.again = undefined; p.start(two[0], two[1], true); two.forEach((m, i) => { const s = i === a ? -1 : 1; m.place(AT[0] + (Math.sin(look) * s * APART) / 2, AT[1] + (Math.cos(look) * s * APART) / 2, i === a ? look : look + Math.PI); m.fatigue = 0.05; });
     const r = p.ref, c = Math.cos(p.angle), n = -Math.sin(p.angle); r.shown = true; r.place(p.x + c * 2.9 * p.side, p.z + n * 2.9 * p.side, Math.atan2(-c * p.side, -n * p.side)); if (games.pairs[1]) games.pairs[1].ref.shown = false; games.eye.on = false;
     const men = two.map((m, i) => new Fighter(m, i === a && o.trained !== undefined ? { skill: o.trained } : {})); me = men[a]; foe = men[1 - a]; const skill = clamp((o.skill ?? SKILL[l] + more * MORE) - (EASE[kind]?.[l] ?? 0), 0, 1), minds = men.map((f, i) => (i === a ? null : new Mind(f, { skill, tell: clamp(o.skill ?? SKILL[l] + more * MORE), style: o.style ? { ...STYLES[f.man.kind], ...o.style } : null }))); told = null; hurtBy = {}; story = []; begun = 0; pair = p; { const args = { pair: p, fighters: men, minds, player: a, on: event, at: AT, quick: !come }; bout = o.course ? o.course(args) : new Bout(args); } bout.opts = o; if (o.strength) me.strength = clamp(o.strength, 20, 100); if (o.wounds) Object.assign(me.wounds, o.wounds); me.foe ??= foe; foe.foe ??= me; hands = new Hands(me, input, settings); hands.onLost = lost; feel = makeFeel(ctx, { fighters: men, player: a, camera }); glint = makeGlint(ctx); const run = p.held; if (run) p.held = (dt, q) => { const r = run(dt, q); if (view) pose(dt); return r; }; // after the orders of this step, before the figures move
+    opponent = heroOf(foe.man);
+    if (opponent) opponent.boutPose = new OpponentPose(foe,bout);
     const hero = heroOf(me.man); view = new View(ctx, hero); view.fov = settings.fov; view.yaw = me.man.yaw + Math.PI; view.pitch = -0.2; /* at the breast, not at the helmet, where a blow does little. the Bout may have set them on its own marks */ view.inside(true); ctx.view = () => { view.update(step.dt, eyes()); ending.eyes(step.dt); step.dt = 0; };
     if (!o.course) ending.start({ bout, view, me, foe, player: a, input });
     view.update(0); input.clear(); bearing = null; after = 0; off = still = asked = over = side = 0; breathless = dark = false; ebb = null; hud.dark(false); mode = 'bout'; const intro = document.getElementById('intro'); if (intro) intro.hidden = true; document.body.classList.remove('fight-over'); hud.hide(); hud.open(kind); const help = () => hud.help(!refused, !!me.nets); if (come) { hud.help(null); way.begin({ way: come, bout, view, input, player: a, me, foe, hero, foeHero: heroOf(foe.man), opts: o, done: help }); } else help(); document.body.classList.add('fighting'); lock(); return true;
@@ -131,6 +138,7 @@ export async function addFight(ctx) {
   // ---- what happened
   let tugs = 1; // to which side he pulls at the net next
   function event(kind, who, d = {}) {
+    opponent?.boutPose?.hear(kind,who,d);
     ctx.voice?.on?.(kind, who, d, bout); feel?.on(kind, who, d); ending.hear(kind, who, d); if (who === foe) glint?.on(kind, who); if (who === me) { hands?.heard(kind, d); if (kind === 'drive' && view && !calm()) { along(view, d.line, d.charge); ebb = { t: KICK.ebb[0], line: d.line, charge: d.charge }; } } if (kind === 'begin') hud.helpLeft = Math.min(hud.helpLeft, 1.5); if (kind === 'appeal') hud.help(null); if (mode !== 'bout') d = { ...d, say: null }; if (d.say && kind !== 'wound') { hud.say(d.say, { kind, hold: kind === 'begin' ? 1.1 : 2.4 }); if (/appeal|verdict/.test(kind)) hud.left = 3.5; if (kind === 'order' && who === me) hud.left = 9; } if (!view) return; const by = d.by?.man, m = who?.man, x = by ? m.x - by.x : 0, z = by ? m.z - by.z : 0, l = Math.hypot(x, z) || 1, k = d.k ?? 1;
     if (who === me) { if (kind === 'block') view.push(x / l, -0.1, z / l, 0.5 * k); if (kind === 'parry') view.push(x / l, 0, z / l, 0.22 * k); if (kind === 'armour') view.push(x / l, d.what === 'head' ? 0.7 : 0, z / l, 0.75 * k); if (kind === 'wound') { view.push(x / l, -0.3, z / l, 1.05 * k); hud.hit(0.35 + (d.wound ?? 10) / 40); hurt(me, d); } if (kind === 'shove') view.push(x / l, 0.2, z / l, d.firm ? 0.7 : 1.35); if (kind === 'foiled') view.kick(0.5, 0.2, -0.3, 0.6); if (kind === 'dash') view.kick(-me.dashR * 0.35, -0.15, -me.dashF * 0.3, 0.5); if (kind === 'netted') view.push(x / l, -0.5, z / l, 0.7); if (kind === 'untangled') view.kick(0.3, 0.3, 0, 0.5); if (kind === 'tug') { tugs = -tugs; view.kick(0.5 * tugs, 0.25, 0.2, 0.45); } if (kind === 'beaten') told ??= 'beaten'; }
     // One impulse per swing, even when the edge crosses several body parts.

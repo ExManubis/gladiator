@@ -25,6 +25,14 @@ function brace(g, me, half) {
   g[4] += 9*blocking;
   g[2] += .04*cover - .085*blocking;
   const hit = me.guardHit;
+  // In a late guard the sword comes across the face. Lead with the
+  // other corner of the board and leave a channel for the right fist.
+  const cross = m.bladeWard ? cover : hit?.blade ? 1-ease(hit.age/.19) : 0;
+  g[0] += .092*cross;
+  g[1] -= .13*half*cross;
+  g[2] += .077*cross;
+  g[4] -= 6*cross;
+  g[5] += 14*cross;
   if (hit && !hit.blade && hit.age<.32) {
     // Roll the rim away on a parry. Under a settled block the rim
     // buckles at the point of contact and springs back against the grip.

@@ -12,8 +12,10 @@ const guards = {
   cutD: [26, -1,36, 23,-24,-6, 43,-14,18,  4,21],
   cutU: [32,-33,34, 24,-32,-6, 46,-36,16, 79,26],
 };
-const ward = [35,-15,28, 24,-29,-7, 47,-31,10, -12,22];
-const crossGuard = [14,-10,40, 17,-24,-2, 25,-29,22, 43,19];
+// Tuck the hilt by the right cheek so the rising corner of the scutum
+// can pass inside the blade instead of crossing it.
+const ward = [43,-13,27, 25,-28,-8, 49,-29,10, 8,20];
+const crossGuard = [19,0,26, 19,-22,-4, 33,-23,14, 50,16];
 const counter = [4,4,6, 2,2,2, 6,5,3, 10,-4];
 const cutL = [
   [-16,-16,22, 14,-24,-4,  5,-26,13, -30,10],
