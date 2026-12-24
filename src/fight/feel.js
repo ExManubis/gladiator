@@ -7,6 +7,7 @@
 // It listens, with one exception: a man who is hit gives way with the blow, and an arm that struck feels it (giveWay, arm). That is the same for both men and without chance, so a seed still repeats a fight.
 // ctx.sound, ctx.crowd, ctx.arena and the pictures of the men may be missing. Chance uses Math.random and only for what is heard.
 // All numbers are S (assumed) and set without hearing them.
+import { reaction } from './reaction.js';
 import { KINDS } from './kinds.js';
 import { makeMarks, bloodOf } from './marks.js';
 
@@ -82,7 +83,13 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
   const seen = (q, w) => { const c = Math.cos(q.m.yaw), s = Math.sin(q.m.yaw); return [-w[0] * c + w[2] * s, w[1], w[0] * s + w[2] * c]; };
   // One blow, one stop, and each stuff is heard once. First contact of the blow: { first: true }.
   const meet = (by, d, stuff) => { const b = by ? (by.blow ??= { met: false, heard: new Set() }) : { met: false, heard: new Set() }, first = !b.met && !d.same, fresh = !b.heard.has(stuff); b.met = true; b.heard.add(stuff); return { first, fresh, g: first ? 1 : 0.6 }; };
-  // He goes with the blow, never against it. The Fighter has chosen a clip by the part that was hit; if that one falls the other way, one that fits takes its place, and the springs of hip, back and head add the rest.
+  // Only the first contact drives the body. A sweep can touch multiple parts.
+  function recoil(q, by, event, d, way, contact) {
+    if (me && by===me && q!==me && contact.first && !d.death && !q.f.gaveUp) {
+      q.m.reaction = reaction(q.m,event,d,way);
+    }
+  }
+  // Choose a compatible base clip when the recorded lean opposes the cut.
   const giveWay = (q, way, k, cut, head = false) => {
     const m = q.m, s = -seen(q, way)[0], act = m.act?.name?.replace(/.*\//, ''), lean = LEANS[act]; if (!m.vel) return; // s: to his left
     if (lean !== undefined && Math.abs(s) > 0.35 && lean * s < -0.05) { const n = s < 0 ? 'hit1' : 'hit2'; if (m.kit?.moves[n]) m.play(n, 1.1); } if (Math.abs(s) < 0.1) return;
@@ -117,26 +124,31 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
       stir(0.08); if (small(Math.random() < 0.6 ? 'c_gasp' : 'c_ooh', 0.75, q)) ctx?.crowd?.react?.('groan', 0.22, [q.m.x, q.m.y, q.m.z]); if (o === me) push(0.15 * side(o, q.f), 0, 0); },
     block(q, d) {
       const k = d.k ?? 1, by = who(d.by), s = big(q), mine = mineIn(q, by), cut = isCut(d, by), shaft = d.what === 'shaft', hook = by?.f.line === 'hook', bronze = q.m.kind === 'hoplomachus', w = wayOf(q, by, d), p = d.at ?? chest(q), M = meet(by, d, shaft ? 'shaft' : 'board'), sort = hook ? 'hook' : shaft ? 'shaft' : cut ? 'board' : 'boardThrust'; contact(); stir((0.02 + 0.04 * k) * M.g); if (!M.fresh) return;
+      recoil(q,by,'block',d,w,M);
       const g = (mine ? 1.25 : 1) * M.g; q.worked += 0.015; if (k > 0.95 && Math.random() < 0.5) voice(q, 'effort', 0.4 + 0.2 * k, 0.95);
       if (shaft) play('shield', p, (0.4 + 0.3 * k) * g, 1.48); // wood on wood, light and high
       else if (hook) { play('scrape', p, 0.7 * g, 0.9); play('clash', p, 0.3 * g, 0.74); play('shield', p, 0.35 * g, 0.9, 0.02); } // the bent blade catches the rim and drags it
       else { if (cut && !bronze) play('hack', p, (0.4 + 0.4 * k) * g, 1.06 - 0.1 * s); play('shield', p, (0.5 + 0.42 * k) * .98 * g, (cut ? 1.16 : 1.32) - 0.38 * s - 0.08 * k); if (mine && M.first && !bronze) play('body', p, (.24+.18*s)*k, .64, .022); /* the board against his own shoulder */ if (bronze) play('helmet', p, (0.3 + 0.2 * k) * M.g, cut ? 1.25 : 1.4); const rim = Math.abs(d.v ?? 0) > 0.86 || Math.abs(d.u ?? 0) > 0.86; if (rim) play('clash', p, (0.35 + 0.25 * k) * M.g, 1.15); } kit(q, 0.3 + 0.25 * k, 0.03); // the rim is metal
       if (!M.first) return; arm(by, sort, seen(by ?? q, w)[0], k); if (mine) { freeze(sort, k, 0, by); struckView(sort, q, by, w, k, 0.4); if (mine > 0) shake(0.1 * k); } if (k > 1.1) small('c_cheer', 0.5, q); },
     parry(q, d) {
-      const by = who(d.by), mine = mineIn(q, by), w = wayOf(q, by, d), p = d.at ?? chest(q), M = meet(by, d, 'board'), shaft = d.what === 'shaft'; contact(); stir(0.17); if (!M.fresh) return; play('clash', p, mine ? 1.05 : 0.85, 1.1); play('shield', p, mine ? 0.85 : 0.65, shaft ? 1.45 : 1.22 - 0.2 * big(q), 0.008); kit(by ?? q, 0.4, 0.04);
+      const by = who(d.by), mine = mineIn(q, by), w = wayOf(q, by, d), p = d.at ?? chest(q), M = meet(by, d, 'board'), shaft = d.what === 'shaft';
+      recoil(q,by,'parry',d,w,M);
+      contact(); stir(0.17); if (!M.fresh) return; play('clash', p, mine ? 1.05 : 0.85, 1.1); play('shield', p, mine ? 0.85 : 0.65, shaft ? 1.45 : 1.22 - 0.2 * big(q), 0.008); kit(by ?? q, 0.4, 0.04);
       if (mine) freeze('parry', d.k ?? 1, 0, by); if (mine > 0) { const r = seen(q, w)[0]; push(-0.12 * Math.sign(r || 1), 0.1, -0.18 * Math.sign(r || 1)); shudder('parry', r, 0.2, 0.6); } else if (mine < 0) { const r = seen(by, w)[0], s = Math.abs(r) > 0.3 ? -Math.sign(r) : 1; push(0.55 * s, 0.3, 0.6 * s); shudder('parry', r, 0.3, 1); shake(0.12); } small(Math.random() < 0.6 ? 'c_whoop' : 'c_cheer', 0.9, q, 'cheer', 0.35); }, // his arm is thrown back the way it came, a thrust out to his right
     armour(q, d) {
       const k = d.k ?? 1, by = who(d.by), mine = mineIn(q, by), w = wayOf(q, by, d), p = d.at ?? chest(q), cut = isCut(d, by), head = d.what === 'head' || d.what === 'neck', M = meet(by, d, 'bronze'); contact(); stir((d.knock ? 0.02 : 0.1) * M.g); if (!M.fresh) return;
+      recoil(q,by,'armour',d,w,M);
       if (d.knock) { play('helmet', p, 0.32 * M.g, 1.42); if (cut) play('scrape', p, 0.2 * M.g, 1.3, 0.01); if (!M.first) return; if (mine) { freeze('knock', k, 0, by); struckView('knock', q, by, w, 0.4 * k, 0.4); } return; } // a thin tick on the bronze: he hardly notices
       if (head) { play('helmet', q === me ? onMe(q, p, w) : p, (0.75 + 0.45 * k) * (q === me ? 1.35 : 1) * M.g, (q === me ? 0.78 : 0.97) * (cut ? 1 : 1.12)); if (q === me) play('breath', mouth(q), 0.5, 1.2, 0.12, 900); if (M.first && Math.random() < 0.7) voice(q, 'effort', 0.5, 0.95, 0.06); small('c_ooh', 0.85, q, 'groan', 0.25); }
       else { play('helmet', p, (0.35 + 0.2 * k) * M.g, cut ? 1.3 : 1.45); play('body', p, 0.35 * k * M.g, 1.05, 0.006); } if (cut) { play('scrape', p, (0.42 + 0.27 * k) * M.g, .94, .031); play('clash', p, (.31+.18*k)*M.g, 1.18, .008); } kit(q, 0.5, 0.03); // a cut slides off along the bronze
-      giveWay(q, w, 0.6 * k, cut, head); if (!M.first) return; arm(by, 'bronze', seen(by ?? q, w)[0], k); if (d.crack) { play('shield', p, 0.5, 0.6, 0.004); stir(0.15); small('c_whoop', 0.8, q, 'cheer', 0.3); } if (mine) { freeze('bronze', k + (d.crack ? 0.6 : head ? 0.2 : 0), 0, by); struckView('bronze', q, by, w, k, head ? 1 : 0.5); if (mine > 0) shake(0.25 * k * (head ? 1 : 0.5)); } },
+      if (!M.first) return; giveWay(q, w, 0.6 * k, cut, head); arm(by, 'bronze', seen(by ?? q, w)[0], k); if (d.crack) { play('shield', p, 0.5, 0.6, 0.004); stir(0.15); small('c_whoop', 0.8, q, 'cheer', 0.3); } if (mine) { freeze('bronze', k + (d.crack ? 0.6 : head ? 0.2 : 0), 0, by); struckView('bronze', q, by, w, k, head ? 1 : 0.5); if (mine > 0) shake(0.25 * k * (head ? 1 : 0.5)); } },
     wound(q, d) {
       const by = who(d.by), w = clamp((d.wound ?? 10) / 32), mine = mineIn(q, by), p = d.at ?? chest(q), bare = d.bare ?? w > 0.22, way = wayOf(q, by, d), cut = isCut(d, by), graze = d.cut === 'graze', k = d.k ?? 1, M = meet(by, d, 'flesh'), sort = graze ? 'graze' : cut ? 'cut' : 'thrust', pad = (q.K?.armour?.[d.what] ?? 0) > 0.3, good = d.knock ? 0.55 : d.pays ? PAID : 1; contact(); q.hurtT = 0;
+      recoil(q,by,'wound',d,way,M);
       if (!M.fresh) return; // another part of the same cut: only seen
       const P = q === me ? onMe(q, p, way) : p; play(cut ? 'slice' : 'stab', P, (0.6 + 0.5 * w) * M.g * good, 1.04 - 0.08 * w); play('body', P, (.46+.39*w)*M.g*good, (cut ? .96 : .84)-.11*w, cut ? .016 : .008); // a cut slaps and tears, a thrust is a dull knock
       if (pad) play('armour', p, 0.6, 1.1, 0.01); voice(q, bare ? 'pain' : 'effort', 0.5 + 0.55 * w, 1.03 - 0.08 * w, 0.07); if (w > 0.6) voice(q, 'breath', 1, 1.15, 0.7);
-      giveWay(q, way, 0.5 + 0.7 * w, cut, d.what === 'head' || d.what === 'neck'); if (sort === 'thrust' && bare && by) by.pull = { t: 0.13, w, at: [p[0], p[1], p[2]] };
+      if (M.first) giveWay(q, way, 0.5 + 0.7 * w, cut, d.what === 'head' || d.what === 'neck'); if (sort === 'thrust' && bare && by) by.pull = { t: 0.13, w, at: [p[0], p[1], p[2]] };
       if (M.first) { arm(by, sort, 0, 0.5 + 0.5 * w); if (mine) { freeze(sort, 0.6 + 0.8 * clamp((d.pays ? 0.2 : 0) + 0.5 * w + 0.5 * clamp((k - 0.6) / 0.8)), d.len ?? 0.2, by); struckView(sort, q, by, way, mine > 0 ? 0.5 + 0.6 * w : k, 1); if (mine > 0) shake(0.12 + 0.2 * w); } }
       if (bare && w > 0.3) { stir(0.45 * M.g); if (!house('habet', CROWD_GAP.habet, 'habet', 0.55 + 0.45 * w, 'stand', 0.5 + 0.45 * w, q, 0.4)) house('big', CROWD_GAP.big, 'gasp', 0.6, 'cheer', 0.5, q); } else { stir(0.15 * M.g); small('c_gasp', 0.9, q, 'groan', 0.3); } },
     hooked(q, d) { answer.block(q, { ...d, what: 'shield' }); small('c_ooh', 0.6, q); }, // the bent blade behind the rim: the board swings open
@@ -217,7 +229,7 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
     if (q.silent) return; // the dead do not breathe: src/ending/voices.js says so
     const mine = q === me, c = camera?.position, d = mine ? 0 : c ? Math.hypot(c.x - q.m.x, c.z - q.m.z) : other(q) ? Math.hypot(q.m.x - other(q).m.x, q.m.z - other(q).m.z) : 9; if (!mine && d > FAR && tired < 0.6) return; const g = (inwards ? 0.55 : 1) * (mine ? 0.55 + 1.7 * tired : 0.15 + 1.25 * tired * tired) * (q.hurtT < 6 ? 1.2 : 1), r = (0.88 + 0.36 * tired) * (inwards ? 1.16 : 1) * q.voice;
     play('breath', mouth(q), g, mine && closed(q) ? r * HELMET.rate : r, 0, mine && closed(q) ? HELMET.dull : 0); }
-  feel.clear = () => { for (const q of men) { q.marks?.clear(); q.worked = 0; q.dirt[0] = q.dirt[1] = 0; q.down = false; q.hurtT = 9; } for (const q of men) q.blow = q.swish = q.pull = null; for (const a in kick) kick[a] = base[a] = speed[a] = 0; buzz.t = 9; from.k = 0; stop = null; lastStop = -9; hard = jar.x = jar.y = jar.roll = feel.dim = pulse = lull = claps = 0; feel.slow = 1; feel.excite = 0.3; fighting = true; for (const k in said) said[k] = -99; };
+  feel.clear = () => { for (const q of men) { q.m.reaction = null; q.marks?.clear(); q.worked = 0; q.dirt[0] = q.dirt[1] = 0; q.down = false; q.hurtT = 9; } for (const q of men) q.blow = q.swish = q.pull = null; for (const a in kick) kick[a] = base[a] = speed[a] = 0; buzz.t = 9; from.k = 0; stop = null; lastStop = -9; hard = jar.x = jar.y = jar.roll = feel.dim = pulse = lull = claps = 0; feel.slow = 1; feel.excite = 0.3; fighting = true; for (const k in said) said[k] = -99; };
   feel.dispose = () => { for (const q of men) { q.marks?.dispose(); const hero = ctx?.arena?.actors?.find?.((a) => a.man === q.m); if (hero) hero.wear = null; } };
   return feel;
 }
