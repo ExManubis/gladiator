@@ -28,6 +28,14 @@ const DIR = 'assets/sound/', C = 343, NEAR = 6;            // events have full s
 const LOUD = { murmur: 0.3, excited: 0.62, clap: 0.6, near: 0.42, burst: 1, local: 0.95, step: 0.75, street: 0.42, fountain: 1.1, wind: 0.6, capstan: 0.17, music: 1.5, menu: 0.35 };
 const LEAK = { inside: 0.22, under: 0.09, outside: 0.42 }; // S: share of the crowd that comes round corners, down shafts and over the top
 const BAND = point(CENTRE[36], ARENA + 2.5, 1.3);           // S: where the musicians stand if nobody says otherwise
+// The alternate leather thumps have strong 160–300 Hz fundamentals.
+// Keep the dry taps. Opening a page gets a slightly lower register.
+const UI_TAPS = {
+  ui_move: ['ui_move', 1, 2, 1.16, .64],
+  ui_pick: ['ui_pick', 0, 1, 1.09, .88],
+  ui_back: ['ui_move', 1, 2, .92, .82],
+  ui_open: ['ui_pick', 0, 1, .95, .9],
+};
 const SAME = { ui_take: 'ui_pick' };
 const EAR = 1.6;                                            // metres from the ear to one's own feet
 const PATROL = 20;                                          // seconds without a word from the arena before the audience lives its own life
@@ -158,8 +166,21 @@ export class Mixer {
   }
   still(tau = 0.4, wait = null) { const now = this.ac.currentTime; for (const [v, i] of this.calls) { const t = now + (wait?.[i] ?? 0); v.gain.cancelScheduledValues(t); v.gain.setTargetAtTime(0, t, tau); } }
   ui(name, gain = 1) {
-    name = SAME[name] ?? name; const list = this.index.fx[name], b = this.buf.fx; if (!list || !b) return; const [at, dur] = this.choose(name, list), s = this.ac.createBufferSource(), v = this.g(GAIN[name] * gain, this.plain);
-    s.buffer = b; s.playbackRate.value = rand(0.97, 1.03); s.connect(v); s.onended = () => v.disconnect(); s.start(this.ac.currentTime, at + this.shift.fx, dur);
+    name = SAME[name] ?? name;
+    const tap = UI_TAPS[name], bank = tap?.[0] ?? name;
+    const list = this.index.fx[bank], b = this.buf.fx;
+    if (!list || !b) return;
+    const [at, dur] = this.choose(bank, tap ? [list[tap[1]], list[tap[2]]] : list);
+    const s = this.ac.createBufferSource(), v = this.g(GAIN[name] * gain * (tap?.[4] ?? 1), this.plain);
+    s.buffer = b;
+    s.playbackRate.value = (tap?.[3] ?? 1) * rand(.985, 1.015);
+    if (tap) {
+      const cut = this.ac.createBiquadFilter();
+      cut.type = 'highpass'; cut.frequency.value = 620; cut.Q.value = .65;
+      s.connect(cut); cut.connect(v);
+    } else s.connect(v);
+    s.onended = () => v.disconnect();
+    s.start(this.ac.currentTime, at + this.shift.fx, dur);
   }
   volumes(o) { for (const k in this.vol) if (Number.isFinite(o?.[k])) this.vol[k] = clamp(o[k]); this.set(this.crowd.gain, this.vol.crowd * this.mood.crowd); for (const h of this.grouped) h.follow(); this.fade(); }
   scene(o, tau = 0.3) { if (o) Object.assign(this.mood, o); else this.mood = { ...MOOD }; const M = this.mood; this.slowly = tau; this.set(this.crowd.gain, this.vol.crowd * M.crowd, tau); this.set(this.ear.frequency, M.ear, tau); this.fade(tau); }
