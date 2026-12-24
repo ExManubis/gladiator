@@ -23,7 +23,7 @@ const turnX = (v, a) => { const c = Math.cos(a), s = Math.sin(a), y = v.y, z = v
 // Samples every 50 ms from ready to follow-through. Contact is sample 4.
 const track = (...points) => new THREE.CatmullRomCurve3(points.map(p => V().fromArray(p)), false, 'catmullrom');
 const grip = track(
-  [-.198, -.14, -.24], [-.178, -.034, -.205], [-.10, .061, -.235],
+  [-.212, -.21, -.224], [-.207, -.063, -.20], [-.113, .09, -.243],
   [.045, -.08, -.405], [.22, -.30, -.56], [.394, -.405, -.53],
   [.51, -.395, -.406], [.55, -.415, -.35]
 );
@@ -83,6 +83,7 @@ export class OwnArm {
   constructor(hero) {
     const B = hero.b.B; Object.assign(this, { hero, man: hero.man, up: B.upperarm_r, low: B.lowerarm_r, hand: B.hand_r, turn: hero.b.arms[1], hold: hero.hold.weapon, on: 0, onV: 0, w: 0, wV: 0, from: 0, act: null, slow: null, slowB: V(), live: V(), liveV: V(), liveB: V(), liveBV: V(), end: V(), endB: V() });
     this.back = this.hold.local.clone().invert(); this.long = this.hold.box.max.z; this.upAt = this.up.position.clone(); this.lowAt = this.low.position.clone(); this.raw = { up: Q(), low: Q(), hand: Q(), gun: new THREE.Matrix4() }; this.put = Q().set(9, 9, 9, 9); this.along = B.middle_01_r.position.clone().normalize();
+    this.lastHand = Q(); this.returning = false;
     this.prevDir = V(); this.prevRoll = V(); this.prevGrip = V();
     this.hook = () => { this.up.position.copy(this.upAt); this.low.position.copy(this.lowAt); }; // before the figure is drawn anew: the hand is led to the hilt from where the shoulder really is
   }
@@ -91,7 +92,7 @@ export class OwnArm {
     const { up, low, hand, hold, raw } = this; if (up.quaternion.equals(this.put)) { up.quaternion.copy(raw.up); low.quaternion.copy(raw.low); hand.quaternion.copy(raw.hand); hold.o.matrix.copy(raw.gun); } else { raw.up.copy(up.quaternion); raw.low.copy(low.quaternion); raw.hand.copy(hand.quaternion); raw.gun.copy(hold.o.matrix); }
     up.position.copy(this.upAt); if (this.hero.b.slip) up.position.add(this.hero.b.slip.r); low.position.copy(this.lowAt); // slip: look.js has moved his trunk and this shoulder a little
   }
-  off() { const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.restore(); this.put.set(9, 9, 9, 9); this.turn.turn(); this.hold.o.matrixWorldNeedsUpdate = true; this.on = this.onV = this.w = this.wV = 0; this.slow = this.stroke = null; this.prevDir.setScalar(0); this.settling = false; }
+  off() { const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.restore(); this.put.set(9, 9, 9, 9); this.turn.turn(); this.hold.o.matrixWorldNeedsUpdate = true; this.on = this.onV = this.w = this.wV = 0; this.slow = this.stroke = null; this.prevDir.setScalar(0); this.returning = false; this.settling = false; }
   // does he fight now, with the weapon in his hand? Falling, kneeling and giving in are seen as they are
   fights() { const m = this.man, b = m.base; return !!m.modeR && !m.now?.raw && !m.act?.clip?.raw && (b === m.kit.guard || b?.name === 'limp' || b?.name === 'spent' || !!m.act?.hit); }
   // how far the blow has come: 0 before it starts, 1 when the point has to be true
@@ -163,11 +164,57 @@ export class OwnArm {
     this.prevDir.copy(DIR);
     this.prevRoll.subVectors(wrist, FIST);
     this.prevRoll.addScaledVector(DIR, -this.prevRoll.dot(DIR)).normalize();
+    // Keep the grip rigid. Swing the knuckles into line with the forearm,
+    // then pronate the whole grip about that line as the elbow opens.
+    if (slash && stroke.name === 'cutL') {
+      const t = m.t - stroke.hit;
+      const weight = on * smooth(Math.min(m.t / stroke.ready, this.age / .12)) * (1 - smooth((t - .12) / .18));
+      const fore = B1.subVectors(wrist, E1).normalize();
+      const palm = B2.copy(this.along).applyQuaternion(H0).applyQuaternion(TURN);
+      Q1.setFromUnitVectors(palm, fore);
+      const blade = A.copy(DIR).applyQuaternion(Q1);
+      blade.addScaledVector(fore, -blade.dot(fore)).normalize();
+      const axis = N.crossVectors(fore, UP).normalize();
+      const roll = .62 - 2.14 * smooth((t + .155) / .17) + 2.04 * smooth(t / .215);
+      const out = B2.crossVectors(axis, fore).applyAxisAngle(fore, roll);
+      const spin = Math.atan2(axis.crossVectors(blade, out).dot(fore), blade.dot(out));
+      Q1.premultiply(Q2.setFromAxisAngle(fore, spin));
+      const flex = .18 - .14 * smooth((t + .2) / .075) + .55 * smooth((t + .125) / .125) - .36 * smooth(t / .16);
+      Q1.premultiply(Q2.setFromAxisAngle(axis.crossVectors(out, fore).normalize(), flex));
+      Q2.identity().slerp(Q1, weight);
+      // Steer toward the simulated tip near contact, rotating about
+      // the wrist so the hand and weapon remain a rigid grip.
+      const contact = weight * (1 - smooth(Math.abs(t) / .078));
+      if (contact > 0) {
+        const toPoint = A.subVectors(FIST, wrist).addScaledVector(DIR, this.long).normalize();
+        Q1.setFromUnitVectors(N.copy(toPoint).applyQuaternion(Q2), toPoint);
+        Q2.premultiply(CONTACT.identity().rotateTowards(Q1, .235).slerp(IDENTITY, 1 - contact));
+      }
+      TURN.premultiply(Q2);
+      FIST.sub(wrist).applyQuaternion(Q2).add(wrist);
+    }
     U0.premultiply(Q1.setFromUnitVectors(B1.subVectors(E, S).normalize(), B2.subVectors(E1, S1).normalize())); Q2.copy(L0); L0.premultiply(Q1); B1.subVectors(W, E).normalize().applyQuaternion(Q1); L0.premultiply(Q1.setFromUnitVectors(B1, B2.subVectors(wrist, E1).normalize())); H0.premultiply(TURN);
+    // Bound the change relative to the moving forearm. Keep the last grip
+    // through early recoil so cancelling a clip cannot snap back to guard.
+    const returning = slash && stroke.name === 'cutL';
+    if (this.returning && (returning || !stroke)) {
+      const local = Q1.copy(L0).invert().multiply(H0);
+      const step = (returning ? 20 : 11) * dt;
+      this.returning = local.angleTo(this.lastHand) > step;
+      if (this.returning) {
+        const limited = Q2.copy(L0).multiply(this.lastHand.rotateTowards(local, step));
+        const delta = Q1.copy(H0).invert().premultiply(limited);
+        TURN.premultiply(delta);
+        H0.copy(limited);
+        FIST.sub(wrist).applyQuaternion(delta).add(wrist);
+      }
+    } else this.returning = false;
+    this.returning ||= returning;
     PQ.invert(); up.quaternion.copy(PQ).multiply(U0); low.quaternion.copy(Q1.copy(U0).invert()).multiply(L0); hand.quaternion.copy(Q1.copy(L0).invert()).multiply(H0); A.subVectors(S1, S).applyQuaternion(PQ); up.position.add(A); low.position.multiplyScalar(this.stretch); this.put.copy(up.quaternion);
+    if (this.returning) this.lastHand.copy(hand.quaternion);
     this.turn.turn(); up.updateMatrix(); up.updateWorldMatrix(false, true);
     // the weapon: by the same turn about the fist
     A.copy(fist0).applyQuaternion(FR).add(eye); B1.copy(FIST).applyQuaternion(FR).add(eye); Q1.copy(FR).multiply(TURN).multiply(FI); M1.makeRotationFromQuaternion(Q1).setPosition(B1).multiply(M2.makeTranslation(-A.x, -A.y, -A.z)); M2.copy(root.matrixWorld).invert(); hold.o.matrix.multiplyMatrices(M2, M1).multiply(root.matrixWorld).multiply(raw.gun); hold.o.matrixWorldNeedsUpdate = true;
   }
 }
-const UP = new THREE.Vector3(0, 1, 0), [F0, D0, T0, A, N, FIST, DIR, TIP, DB, T1, D1, P0, P1, P2, P3, W1, E1, B1, B2] = Array.from({ length: 19 }, V), [FR, FI, H0, L0, U0, PQ, TURN, Q1, Q2] = Array.from({ length: 9 }, Q), [GUN, M1, M2] = Array.from({ length: 3 }, () => new THREE.Matrix4());
+const IDENTITY = Q(), CONTACT = Q(), UP = new THREE.Vector3(0, 1, 0), [F0, D0, T0, A, N, FIST, DIR, TIP, DB, T1, D1, P0, P1, P2, P3, W1, E1, B1, B2] = Array.from({ length: 19 }, V), [FR, FI, H0, L0, U0, PQ, TURN, Q1, Q2] = Array.from({ length: 9 }, Q), [GUN, M1, M2] = Array.from({ length: 3 }, () => new THREE.Matrix4());

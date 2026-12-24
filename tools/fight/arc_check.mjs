@@ -33,7 +33,7 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
         active=true;
         if(line==='thrust') assert.ok(['low','over','thrust'].includes(f.me.line)); else assert.equal(f.me.line,line);
       }
-      if (slash) arm.push({shoulder:joint('upperarm_r'), elbow:joint('lowerarm_r'), wrist:joint('hand_r')});
+      if (slash) arm.push({shoulder:joint('upperarm_r'), elbow:joint('lowerarm_r'), wrist:joint('hand_r'), knuckle:joint('middle_01_r')});
       trace.push([n,f.me.state, ...tip.toArray().map(v=>+v.toFixed(4))]);
     }
     assert.ok(active,kind+' '+line);
@@ -53,6 +53,11 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
       }
       for (const [i,p] of arm.entries()) {
         assert.ok(p.shoulder.distanceTo(p.elbow)<.34, label+' upper arm length at '+i);
+        if (line==='cutL' && i>=9 && i<=30) {
+          const forearm=p.wrist.clone().sub(p.elbow), hand=p.knuckle.clone().sub(p.wrist);
+          const bend=forearm.angleTo(hand);
+          assert.ok(bend < (i<=15 ? .40 : .86), label+' wrist bend at '+i);
+        }
         if (i) assert.ok(p.wrist.distanceTo(arm[i-1].wrist)<.14, label+' wrist continuity at '+i);
       }
     }
