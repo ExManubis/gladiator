@@ -84,7 +84,7 @@ const PLAY = {
 
 // ---- teaching. do: the action in controls.js, tell(hud): the words before and after the key. Shown until he has done it twice. now: may push away another prompt
 const TAUGHT = 'colosseum taught', ENOUGH = 2, SHOW = 6, AGAIN = 14; // times; seconds a prompt stays; seconds before the same one may come back
-const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
+const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.set.cutBy === 'buttons' ? (h.hand === 'pad' ? 'from the right. LB reverses, B hacks' : 'from the right. Shift reverses, R hacks') : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
 const TEACH = {
   net: { do: () => 'dash', now: true, tell: () => ['', 'throws the net off'] },
   haul: { do: () => 'net', now: true, tell: () => ['', 'draws the net back'] },

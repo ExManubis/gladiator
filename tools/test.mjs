@@ -1,7 +1,7 @@
 // Every check that needs no browser, side by side: npm test. One or some of them: node tools/test.mjs bout arm
 import { spawn } from 'node:child_process'; import { availableParallelism } from 'node:os'; import { fileURLToPath } from 'node:url';
 // longest first, so that they finish together
-const ALL = { bout: 'tools/fight/bout_check.mjs 1', net: 'tools/hero/net_check.mjs', knee: 'tools/hero/knee_check.mjs', arm: 'tools/hero/arm_check.mjs 30 2', moves: 'tools/hero/moves_check.mjs 1', head: 'tools/hero/head_check.mjs 40 2',
+const ALL = { buttons: 'tools/fight/hands_check.mjs buttons', bout: 'tools/fight/bout_check.mjs 1', net: 'tools/hero/net_check.mjs', knee: 'tools/hero/knee_check.mjs', arm: 'tools/hero/arm_check.mjs 30 2', moves: 'tools/hero/moves_check.mjs 1', head: 'tools/hero/head_check.mjs 40 2',
   duel: 'tools/fight/duel_check.mjs', feel: 'tools/fight/feel_check.mjs', pack: 'tools/pack.js', school: 'tools/school/lesson_check.mjs', ending: 'tools/ending/course_check.mjs', house: 'tools/ending/house_check.mjs', bleed: 'tools/gore/bleed_check.mjs', air: 'tools/gore/air_check.mjs', record: 'tools/ui/record_check.mjs', pace: 'tools/pace_check.mjs', public: 'tools/public_check.mjs',
   lives: 'tools/career/lives.mjs 1000', events: 'tools/career/events_check.mjs 1000',
   voice: 'tools/voice/voice_check.mjs 6',

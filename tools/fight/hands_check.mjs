@@ -23,6 +23,29 @@ export class Table {
 const flick = (t, x, y, d = 0.1) => Array.from({ length: 20 }, (_, n) => { const j = (u) => u * u * u * (10 - 15 * u + 6 * u * u), k = (j((n + 1) / 20) - j(n / 20)) / DEG; return [t + (d * (n + 1)) / 20, (i) => i.turn(x * k, y * k, i.now + 0.004)]; }), press = (t, k, long = 0.08) => [[t, (i) => i.down(k, i.now)], [t + long, (i) => i.up(k)]], pad = (o = {}) => ({ connected: true, mapping: 'standard', axes: o.axes ?? [0, 0, 0, 0], buttons: Array.from({ length: 10 }, (_, n) => ({ value: o.b?.includes(n) ? 1 : 0 })) });
 const WAYS = { cutR: [-10, 0], cutL: [10, 0], cutD: [0, 9], cutU: [0, -9] };
 let bad = 0; const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) { bad++; console.log('  WRONG', name, 'got', got, 'wanted', want); } return ok; };
+if (all || what.includes('buttons')) {
+  let total = 0;
+  for (const kind of Object.keys(FOE)) for (const hz of [30,60,144]) {
+    const cases = [
+      ['KeyJ',false,'cutR'], ['Left',true,'cutL'], ['Middle',false,'cutD'], ['KeyR',true,'cutU'],
+      ['KeyH',false,'cutL'], ['KeyT',false,'cutU'], ['KeyE',false,'thrust'],
+      [7,false,'cutR'], [7,true,'cutL'], [1,false,'cutD'], [1,true,'cutU'],
+      [[-1,0],false,'cutR'], [[1,0],false,'cutL'], [[0,1],false,'cutD'], [[0,-1],false,'cutU']
+    ];
+    for (const [k,reverse,line] of cases) for (const aim of [-1,1]) {
+      const t = new Table(kind,{hz,cutBy:'buttons'}), i = t.input;
+      i.turn(aim * 0.13,0);
+      if (typeof k === 'number') t.pads = [pad({axes:[0,0,aim,0],b:reverse?[4,k]:[k]})];
+      else if (Array.isArray(k)) { i.swipe(...k); i.tap('Left'); }
+      else { if (reverse) i.down('ShiftRight'); i.tap(k); i.up('ShiftRight'); }
+      t.step(); t.pads = []; t.run([],0.72);
+      const want = line === 'thrust' ? [t.hands.thrust(-0.08)] : t.hands.can(line) ? [line] : [];
+      check([kind,hz,k,reverse,aim],t.drives(),want);
+      total++;
+    }
+  }
+  console.log(total,'direct input cases');
+}
 if (all || what.includes('lines')) for (const hz of [30, 60, 144]) for (const kind of Object.keys(FOE)) {
   let n = 0, good = 0; const t = (name, list, want, o = {}, len = 1.6) => { n++; setSeed(5); const T = new Table(kind, { hz, ...o }); T.run([], 0.3); T.run(list, len); good += check(`${kind} ${hz} ${name}`, T.drives(), Array.isArray(want) ? want : [want]); return T; };
   const probe = new Table(kind), H = probe.hands, own = H.lines(), has = (l) => own.includes(l), stab = H.thrust(-0.08), main = H.main(-0.08); if (hz === 60) console.log(kind, own.join(' '));

@@ -18,7 +18,8 @@ const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'back', 'start'].map((k
 export class Input {
   constructor() { this.keys = new Set(); this.fresh = []; this.count = {}; this.turnX = this.turnY = 0; this.edge = [0, 0]; this.idle = 9; this.now = 0; this.pad = this.pads = null; this.tilt = -9; this.gesture = new Gesture(); this.clock = null; }
   // t: when it happened on the clock of this.now; left out it is now
-  down(k, t = this.now) { if (this.keys.has(k)) return; this.keys.add(k); this.count[k] = (this.count[k] ?? 0) + 1; this.fresh.push({ k, t, n: this.count[k] }); } // a tap shorter than one picture still counts
+  down(k, t = this.now) { if (this.keys.has(k)) return; this.keys.add(k); this.count[k] = (this.count[k] ?? 0) + 1; const reverse = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('PadLB');
+    this.fresh.push({ k, t, reverse, n: this.count[k] }); } // a tap shorter than one picture still counts
   up(k) { this.keys.delete(k); }
   tap(k, t) { this.keys.delete(k); this.down(k, t); this.up(k); }
   has(...l) { return l.some((k) => this.keys.has(k) || this.fresh.some((f) => f.k === k)); }
@@ -33,16 +34,30 @@ export class Input {
   gamepad(pads = this.pads) { // pads: made-up ones, for tests
     let g = null; try { g = [...(pads ?? navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard'); } catch { /* not allowed in this frame */ } const was = this.pad; if (!g) { this.pad = null; if (was) for (const k of PAD) this.up(k); return; }
     const dead = (v) => (Math.abs(v) < 0.14 ? 0 : ((Math.abs(v) - 0.14) / 0.86) * Math.sign(v)), b = (i) => (g.buttons[i]?.value ?? 0) > 0.35, a = (this.pad = { x: dead(g.axes[0] ?? 0), y: -dead(g.axes[1] ?? 0), rx: dead(g.axes[2] ?? 0), ry: dead(g.axes[3] ?? 0) });
-    if (Math.hypot(a.rx, a.ry) > STICK.on) { if (!was || Math.hypot(was.rx, was.ry) <= STICK.on) this.tilt = this.now; } PAD.forEach((k, i) => { if (b(i)) this.down(k); else if (this.keys.has(k)) this.up(k); });
+    if (Math.hypot(a.rx, a.ry) > STICK.on) { if (!was || Math.hypot(was.rx, was.ry) <= STICK.on) this.tilt = this.now; } if (b(4)) this.down('PadLB'); else this.up('PadLB'); PAD.forEach((k, i) => { if (b(i)) this.down(k); else if (this.keys.has(k)) this.up(k); });
   }
 }
 // the direction of a stick or of the step keys: x right, y down
 const wayOf = (x, y, least = 0.3) => (Math.hypot(x, y) < least ? null : Math.abs(x) * 1.25 >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : y > 0 ? 'down' : 'up');
 
+// Capture direction at press time so the next camera sample cannot change a queued cut.
+export function directCut(key, reverse, swipe) {
+  if (key === 'Left' && swipe) return swipe;
+  if (key === 'Left' || key === 'KeyJ' || key === 'PadRT') return reverse ? 'right' : 'left';
+  if (key === 'KeyR' || key === 'Middle' || key === 'PadB') return reverse ? 'up' : 'down';
+  if (key === 'KeyT') return 'up';
+  if (key === 'KeyH') return 'right';
+  return null;
+}
+
 // ---- what it means
 export class Hands {
   constructor(fighter, input, settings = {}) {
     const kind = fighter.man.kind, keys = (this.keys = {}); for (const c of CONTROLS) if (!c.men || c.men.includes(kind)) keys[c.action] = [...c.keys, ...(c.pad ? [`Pad${c.pad}`] : [])].filter((k) => !k.includes('+') && !k.includes(' ')); keys.cover ??= keys.ward ?? [];
+    if (settings.cutBy === 'buttons') {
+      keys.dash = keys.dash.filter(k => !k.startsWith('Shift'));
+      for (const action of ['shove', 'net']) if (keys[action]) keys[action] = keys[action].filter(k => k !== 'Middle');
+    }
     Object.assign(this, { f: fighter, input, settings, wait: null, blow: null, other: {}, last: null, lastT: -9, covered: false, coverT: -9, sent: false, led: [0, 0], trace: [0, 0], leads: null, turned: -9, drawn: false, thrown: false, feinted: false, pantT: -9, onLost: null });
     this.view = { state: 'free', line: null, from: null, charge: 0, next: { line: null, from: 'front' }, flow: 0, window: 0, reach: false, lines: this.lines(), lost: null }; // ctx.fight.hands, docs/BLOWS-INTERFACE.md. lost: the last press that came to nothing: { n, action, why: 'late' (its turn did not come in time) | 'breath' (it goes, slow and weak) | 'shield' (he raised it instead) | 'newer' (another press took its place) }. A press keeps its fate: thrown, feint, changed, struck, net, over or one of these
     this.usual = /retiarius|hoplomachus/.test(kind) ? 'thrust' : 'cut';
@@ -56,7 +71,9 @@ export class Hands {
   main(pitch) { if (this.usual === 'thrust') return this.thrust(pitch); const n = this.f.cutting && this.f.attacking ? NEXT[this.f.line] : this.input.now - this.lastT < REST ? NEXT[this.last] : null; return n && this.can(n) ? n : this.can('cutR') ? 'cutR' : this.thrust(pitch); }
   cut(way, pitch) { const l = WAY[way]; return !way ? this.main(pitch) : this.can(l) ? l : this.thrust(pitch); }
   way(p, now) { // round the moment of the press
-    const i = this.input, pad = i.pad, by = this.settings.cutBy ?? 'mouse', was = p.way; if (p.swiped === undefined) { const w = i.swiped; p.swiped = w && Math.abs(p.t - w.t) < 0.1 ? w.way : null; i.swiped = null; } if (p.swiped) return p.swiped; if (now - p.t > 0.12 + 0.04) return was;
+    const i = this.input, pad = i.pad, by = this.settings.cutBy ?? 'mouse', was = p.way;
+    if (by === 'buttons') return directCut(p.k, i.keys.has('ShiftLeft') || i.keys.has('ShiftRight') || i.keys.has('PadLB'));
+    if (p.swiped === undefined) { const w = i.swiped; p.swiped = w && Math.abs(p.t - w.t) < 0.1 ? w.way : null; i.swiped = null; } if (p.swiped) return p.swiped; if (now - p.t > 0.12 + 0.04) return was;
     if (p.k.startsWith('Pad') && by !== 'step') { if (Math.hypot(pad?.rx ?? 0, pad?.ry ?? 0) < STICK.on || p.t - i.tilt > STICK.fresh) return was; this.turned = now; return wayOf(pad.rx, pad.ry) ?? was; }
     if (by === 'step') return wayOf(clamp(i.has('KeyD') - i.has('KeyA') + (pad?.x ?? 0), -1, 1), clamp(i.has('KeyS') - i.has('KeyW') - (pad?.y ?? 0), -1, 1)) ?? was;
     return i.gesture.way(p.t, now, was);
@@ -67,7 +84,18 @@ export class Hands {
     if (this.drawn) { this.drawn = false; if (this.wait) { this.blow = this.wait; this.wait = null; this.blow.fixed = true; this.blow.line = f.asked ?? f.line; } } // what the fighter has done with the last order
     if (this.blow && (this.thrown || !f.attacking)) { const b = this.blow; this.blow = null; b.fate = this.thrown ? 'thrown' : this.feinted ? 'feint' : 'struck'; if (!this.thrown && i.holds(b) && s.alive) { if (!this.feinted) this.wait = Object.assign(b, { seen: 0, all: 0, told: false }); else if (Math.abs(this.coverT - b.t) <= TOGETHER) this.wait = Object.assign(b, { seen: 0, all: 0, behind: true, fixed: false }); if (this.wait === b) b.fate = null; } } // struck while his arm was back: a finger that still holds begins again. Both buttons at once, the left a little sooner: meant as one
     this.thrown = this.feinted = false;
-    for (const p of i.fresh) for (const a of ['cut', 'thrust', 'hook']) if (this.keys[a]?.includes(p.k)) this.press({ ...p, a, way: null, behind: a === 'cut' && cover, seen: 0, all: 0, up: false, fate: null }); if (!s.alive) { for (const p of [this.wait, this.blow]) if (p) p.fate = 'over'; this.wait = this.blow = null; }
+    for (const p of i.fresh) {
+      if (this.settings.cutBy === 'buttons') {
+        const way = directCut(p.k, p.reverse, i.swiped?.way);
+        if (way) {
+          if (p.k === 'Left') i.swiped = null;
+          if (cover || this.can(WAY[way])) this.press({ ...p, a: 'cut', way, direct: true, behind: cover, seen: 0, all: 0, up: false, fate: null });
+          continue;
+        }
+      }
+      for (const a of ['cut', 'thrust', 'hook']) if (this.keys[a]?.includes(p.k)) this.press({ ...p, a, way: null, behind: a === 'cut' && cover, seen: 0, all: 0, up: false, fate: null });
+    }
+    if (!s.alive) { for (const p of [this.wait, this.blow]) if (p) p.fate = 'over'; this.wait = this.blow = null; }
     const w = this.wait, b = this.blow; for (const p of [w, b]) if (p) { p.up ||= !i.holds(p); this.choose(p, now, s, p === b); } o.cover = cover;
     if (edge && w && !w.up) w.behind = w.a === 'cut'; else if (edge && w && now - w.t > STALE) this.lose(w, 'shield'); else if (edge && w && w.a === 'cut') w.behind = true;
     if (b) { if (!w) f.queued = 0; /* or the end of this very press would ask for a second blow */ o.strike = !b.up; o.line = b.line; this.sent = o.strike; }
@@ -78,11 +106,12 @@ export class Hands {
     this.tap('dash', 'dash', o, s, dt); if (f.nets) this.tap('net', 'net', o, s, dt); else this.tap('shove', 'bash', o, s, dt); this.covered = cover; this.anchor(dt, now, s); i.fresh.length = 0;
   }
   press(p) {
-    const b = this.blow; if (b && !b.up && this.input.holds(b) && b.k !== p.k) { if (p.a !== b.a) { b.a = p.a; b.way = null; b.fixed = false; b.t = p.t; b.since = p.t; if (p.a !== 'cut') b.behind = false; } p.fate = 'changed'; return; } // while one finger holds the arm back another one changes the blow
+    const b = this.blow; if (b && !b.up && this.input.holds(b) && b.k !== p.k) { if (p.a !== b.a) { b.a = p.a; b.direct = p.direct; b.way = p.way; b.fixed = false; b.t = p.t; b.since = p.t; if (p.a !== 'cut') b.behind = false; } p.fate = 'changed'; return; } // while one finger holds the arm back another one changes the blow
     if (this.wait) { const l = this.view.lost; this.wait.fate = 'newer'; this.view.lost = { n: (l?.n ?? 0) + 1, action: this.wait.a, why: 'newer' }; } this.wait = p; // the last press counts: he changed his mind before the first one had its turn
   }
   choose(p, now, s, drawn) {
     if (p.a === 'hook') { p.line = this.can('hook') ? 'hook' : this.main(s.pitch); return; } if (p.a === 'thrust' || p.behind) { if (!p.fixed) p.line = this.thrust(s.pitch); if (drawn) p.fixed = true; return; }
+    if (p.direct) { p.line = WAY[p.way]; return; }
     const was = p.way; p.way = this.way(p, now); if (p.way === was && !p.up && now - p.t > 0.16 && (this.settings.cutBy ?? 'mouse') === 'mouse') { p.since ??= p.t + 0.12; const k = this.input.pad && p.k.startsWith('Pad') ? this.restick(p, now) : this.input.gesture.change(now, p.since, p.way); if (k && k !== p.way && now - p.since > 0.22) { p.way = k; p.since = p.changedT = now; } }
     if (!p.fixed || p.way !== was) { const l = this.cut(p.way, s.pitch); if (l) p.line = l; } if (drawn) p.fixed = true;
   }
