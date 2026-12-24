@@ -2,7 +2,7 @@
 // The rules of the look are in docs/UI.md. No three.js here. Must be loaded before src/fight/play.js, because its key listener has to be the first.
 // Everything a player can set, with its default. play.js keeps it (localStorage, 'colosseum fight') and fills it from there.
 export const SETTINGS = {
-  mouse: 1, invert: false, cutBy: 'buttons',            // cutBy 'mouse' or 'step'; hand: speed of the mouse 0.25..2.5; look up and down reversed; direction of a cut from the mouse or from the step keys
+  mouse: 1, invert: false, cutBy: 'buttons',            // cutBy 'buttons', 'mouse' or 'step'; hand: speed of the mouse 0.25..2.5; look up and down reversed; direction of a cut from the mouse or from the step keys
   fov: 86, helmet: 0.7, assist: true,                 // sight: vertical degrees 65..100; rim of the helmet 0..1; help to keep him in view
   signs: true, words: false, blood: 'full',           // bout: breath and wounds at the edge of the view; a line for what every blow did; blood full, less, off
   volume: 1, crowd: 1, fight: 1, music: 1, ambience: 1, voice: 1, subtitles: 'both',            // sound: 0..1, 1 is the mix as it is meant

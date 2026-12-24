@@ -18,8 +18,9 @@ const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'back', 'start'].map((k
 export class Input {
   constructor() { this.keys = new Set(); this.fresh = []; this.count = {}; this.turnX = this.turnY = 0; this.edge = [0, 0]; this.idle = 9; this.now = 0; this.pad = this.pads = null; this.tilt = -9; this.gesture = new Gesture(); this.clock = null; }
   // t: when it happened on the clock of this.now; left out it is now
-  down(k, t = this.now) { if (this.keys.has(k)) return; this.keys.add(k); this.count[k] = (this.count[k] ?? 0) + 1; const reverse = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('PadLB');
-    this.fresh.push({ k, t, reverse, n: this.count[k] }); } // a tap shorter than one picture still counts
+  down(k, t = this.now) { if (this.keys.has(k)) return; this.keys.add(k); this.count[k] = (this.count[k] ?? 0) + 1; const reverse = k.startsWith('Pad') ? this.keys.has('PadLB') : this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const swipe = k === 'Left' && this.swiped && Math.abs(t - this.swiped.t) < .1 ? this.swiped.way : null;
+    this.fresh.push({ k, t, reverse, swipe, n: this.count[k] }); } // a tap shorter than one picture still counts
   up(k) { this.keys.delete(k); }
   tap(k, t) { this.keys.delete(k); this.down(k, t); this.up(k); }
   has(...l) { return l.some((k) => this.keys.has(k) || this.fresh.some((f) => f.k === k)); }
@@ -30,7 +31,7 @@ export class Input {
   // a finger on the glass: the way of a cut (radians, right and down) without turning the head; called just before down('Left')
   swipe(x, y) { this.swiped = { t: this.now, way: wayOf(x, y, 0.001) }; }
   tick(dt) { this.now += dt; this.idle += dt; this.clock = globalThis.performance?.now() ?? null; }
-  clear() { this.keys.clear(); this.fresh.length = 0; this.turnX = this.turnY = 0; this.edge[0] = this.edge[1] = 0; this.gesture.clear(); }
+  clear() { this.swiped = null; this.keys.clear(); this.fresh.length = 0; this.turnX = this.turnY = 0; this.edge[0] = this.edge[1] = 0; this.gesture.clear(); }
   gamepad(pads = this.pads) { // pads: made-up ones, for tests
     let g = null; try { g = [...(pads ?? navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard'); } catch { /* not allowed in this frame */ } const was = this.pad; if (!g) { this.pad = null; if (was) for (const k of PAD) this.up(k); return; }
     const dead = (v) => (Math.abs(v) < 0.14 ? 0 : ((Math.abs(v) - 0.14) / 0.86) * Math.sign(v)), b = (i) => (g.buttons[i]?.value ?? 0) > 0.35, a = (this.pad = { x: dead(g.axes[0] ?? 0), y: -dead(g.axes[1] ?? 0), rx: dead(g.axes[2] ?? 0), ry: dead(g.axes[3] ?? 0) });
@@ -82,7 +83,7 @@ export class Hands {
     this.thrown = this.feinted = false;
     for (const p of i.fresh) {
       if (this.settings.cutBy === 'buttons') {
-        const way = directCut(p.k, p.reverse, i.swiped?.way);
+        const way = directCut(p.k, p.reverse, p.swipe);
         if (way) {
           if (p.k === 'Left') i.swiped = null;
           if (cover || this.can(WAY[way])) this.press({ ...p, a: 'cut', way, direct: true, behind: cover, seen: 0, all: 0, up: false, fate: null });
@@ -102,7 +103,7 @@ export class Hands {
     this.tap('dash', 'dash', o, s, dt); if (f.nets) this.tap('net', 'net', o, s, dt); else this.tap('shove', 'bash', o, s, dt); this.covered = cover; this.anchor(dt, now, s); i.fresh.length = 0;
   }
   press(p) {
-    const b = this.blow; if (b && !b.up && this.input.holds(b) && b.k !== p.k) { if (p.a !== b.a) { b.a = p.a; b.direct = p.direct; b.way = p.way; b.fixed = false; b.t = p.t; b.since = p.t; if (p.a !== 'cut') b.behind = false; } p.fate = 'changed'; return; } // while one finger holds the arm back another one changes the blow
+    const b = this.blow; if (b && !b.up && this.input.holds(b) && b.k !== p.k) { if (p.a !== b.a || (p.direct && p.way !== b.way)) { b.a = p.a; b.direct = p.direct; b.way = p.way; b.fixed = false; b.t = p.t; b.since = p.t; if (p.a !== 'cut') b.behind = false; } p.fate = 'changed'; return; } // while one finger holds the arm back another one changes the blow
     if (this.wait) { const l = this.view.lost; this.wait.fate = 'newer'; this.view.lost = { n: (l?.n ?? 0) + 1, action: this.wait.a, why: 'newer' }; } this.wait = p; // the last press counts: he changed his mind before the first one had its turn
   }
   choose(p, now, s, drawn) {

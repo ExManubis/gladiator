@@ -37,7 +37,7 @@ const held = (name) => `Hold ${/ /.test(name) ? name[0].toLowerCase() + name.sli
 // All that a man can do: [{ action, title, text, padText, hold, mouse, keyboard, main, pad }], the last four in words, '' where there is nothing; main: the one key or button to name when there is room for one. kind null: everything there is. An empty list when the file is not there.
 export async function controlsFor(kind = null) {
   let list = []; try { list = (await import('../fight/controls.js')).CONTROLS ?? []; } catch { /* the bout can be fought without this list */ }
-  return list.filter((c) => !kind || !c.men || c.men.includes(kind)).map((c) => { const k = c.keys ?? [], m = k.filter((x) => MOUSE.test(x)), b = k.filter((x) => !MOUSE.test(x)), steps = c.action === 'move';
+  return list.filter((c) => !kind || !c.men || c.men.includes(kind)).map((c) => { const k = prefs().cutBy === 'buttons' ? (c.keys ?? []).filter(k => !['Middle','ShiftLeft','ShiftRight'].includes(k)) : c.keys ?? [], m = k.filter((x) => MOUSE.test(x)), b = k.filter((x) => !MOUSE.test(x)), steps = c.action === 'move';
     return { action: c.action, title: c.title, text: c.text ?? '', padText: padText(c.text ?? ''), hold: !!c.hold, mouse: any(m) || (c.mouse && !k.length ? 'Mouse' : ''), keyboard: steps ? b.map(keyName).join(' ') : any(b), main: steps ? b.map(keyName).join(' ') : k.length ? keyName(k[0]) : 'Mouse', pad: PAD[c.pad] ?? c.pad ?? '' }; });
 }
 
