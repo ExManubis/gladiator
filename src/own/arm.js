@@ -1,3 +1,4 @@
+import { wind } from './wind.js';
 // The player's own right arm and weapon, moved for his eye alone. In the fight his fist hangs beside his hip or his ear, where a wide view shows nothing but a blade that begins at the edge of the picture,
 // and in some blows the forearm passes a hand's breadth before the eye. Here fist and weapon are moved after the figure stands and the eye has its place: at rest the fist is held at the lower right, and in a blow
 // the point goes over to where the fight has it, so it is seen to land where it lands. Shoulder and elbow follow, so the shadow on the sand holds the weapon as he sees it. The man of the fight (HeroMan) is only read.
@@ -33,7 +34,7 @@ export class OwnArm {
   fights() { const m = this.man, b = m.base; return !!m.modeR && !m.now?.raw && !m.act?.clip?.raw && (b === m.kit.guard || b?.name === 'limp' || b?.name === 'spent' || !!m.act?.hit); }
   // how far the blow has come: 0 before it starts, 1 when the point has to be true
   blow() {
-    const m = this.man, a = m.act; if (!a?.hit || a.aim === 'push' || a.aim === 'net') return -1; if (a !== this.act || m.t < this.t) { this.act = a; const r = clamp((a.ready ?? a.hit * 0.4) / a.hit, 0, 0.95); this.most = a.name === 'feint' ? 0.45 : 1; this.top = Math.min(a.hit * 0.9, Math.max(m.t, (a.hit * (1.45 - Math.sqrt(1.45 * 1.45 - 1.8 * r))) / 0.9)); } this.t = m.t; // top: as Fighter.draw reckons when the arm is back. most: a feint hits nobody, so only its beginning is shown
+    const m = this.man, a = m.act; if (!a?.hit || a.aim === 'push' || a.aim === 'net') return -1; if (a !== this.act || m.t < this.t) { this.act = a; const r = clamp((a.ready ?? a.hit * 0.4) / a.hit, 0, 0.95); this.most = a.name === 'feint' ? 0.45 : 1; this.top = a.clip?.ready !== undefined && /^cut/.test(a.name) ? a.ready : Math.min(a.hit * 0.9, Math.max(m.t, (a.hit * (1.45 - Math.sqrt(1.45 * 1.45 - 1.8 * r))) / 0.9)); } this.t = m.t; // top: as Fighter.draw reckons when the arm is back. most: a feint hits nobody, so only its beginning is shown
     if (m.t > a.hit + BLOW.stay) return -1; const p = (m.t - this.top) / ((a.hit - this.top) * BLOW.there); if (p <= 0) { this.from = this.w; return -1; } return smooth(p);
   }
   update(cam, dt) {
@@ -47,7 +48,9 @@ export class OwnArm {
     A.subVectors(fist0, this.slow).multiplyScalar(m.act ? LIVE.pull : LIVE.share); let l = A.length(); if (l > 1e-6) A.multiplyScalar((most * Math.tanh(l / most)) / l); N.subVectors(dir0, this.slowB).multiplyScalar(LIVE.turn); l = N.length(); if (l > 1e-6) N.multiplyScalar((LIVE.most * Math.tanh(l / LIVE.most)) / l);
     const quick = LIVE.quick[m.act ? 1 : 0]; for (const k of ['x', 'y', 'z']) { [this.live[k], this.liveV[k]] = step(this.live[k], this.liveV[k], A[k], quick); [this.liveB[k], this.liveBV[k]] = step(this.liveB[k], this.liveBV[k], N[k], quick); }
     const tall = Math.tan((cam.fov * Math.PI) / 360), pitch = cam.rotation.x, wide = tall * cam.aspect, rise = LOOK[0] * pitch + LOOK[1] * Math.sqrt(pitch * pitch + 0.0016);
-    turnX(FIST.set(clamp(REST.x * wide * REST.deep, ...REST.side), -clamp(-REST.y * tall * REST.deep, ...REST.down), -REST.deep), rise).add(this.live); turnX(DIR.fromArray(BLADE[m.kind] ?? BLADE.murmillo), rise).add(this.liveB).normalize(); TIP.copy(FIST).addScaledVector(DIR, this.long);
+    turnX(FIST.set(clamp(REST.x * wide * REST.deep, ...REST.side), -clamp(-REST.y * tall * REST.deep, ...REST.down), -REST.deep), rise).add(this.live); turnX(DIR.fromArray(BLADE[m.kind] ?? BLADE.murmillo), rise).add(this.liveB).normalize();
+    wind(m, FIST, DIR, rise, on);
+    TIP.copy(FIST).addScaledVector(DIR, this.long);
     // ---- how it lands: the point stands where the fight has it, on the very same line of sight, but never nearer than `tip`. The blade lies more in the line of the arm
     T1.copy(tip0); turnX(T1, -pitch); { const deep = -T1.z, k = top(deep, BLOW.tip, 0.04) / Math.max(0.05, deep), low = 1 - smooth((Math.abs(T1.y) / Math.max(0.05, deep) / tall - 1) / 0.5); T1.z = -Math.max(0.05, deep) * k; const q = 1 + (Math.min(k, 1.3) - 1) * low; T1.x *= q; T1.y *= q; } turnX(T1, pitch); // what the point does before and after the blow does not count: the weapon goes home on a straight way, whatever stops him
     if (b >= 0) { this.end.copy(T1); this.endB.copy(dir0); D1.copy(dir0); } else { T1.copy(this.end); D1.copy(this.endB); } T1.lerp(tip0, 1 - on); D1.lerp(dir0, 1 - on);

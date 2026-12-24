@@ -1,3 +1,4 @@
+import { forkWind } from './wind.js';
 // What the net man sees of himself: the trident lies steadily before him with his left fist on it, the net hangs from that fist, his throwing hand passes well before his face, and the bronze on his shoulder keeps clear of his eye.
 // Only for the eye: runs after his figure is placed and the camera stands (View.update), moves the bones of both arms, the trident, the net and the shoulder guard, and puts all back when he is seen from outside.
 // The fight never hears of it: HeroMan, its hooks and net.js keep their own places. In a blow the point is where the fight has it when it arrives.
@@ -49,7 +50,7 @@ export class OwnNet {
     // ---- the trident
     M.multiplyMatrices(root.matrixWorld, this.shaft).multiply(this.back); G.setFromMatrixPosition(M); A.setFromMatrixColumn(M, 2).normalize(); const one = 1 - clamp(m.cross ?? 0), k = w[0] * one, up = w[2] * LIFT * one, left = clamp(w[3]) * one; let moved = false;
     if (k > 1e-3 || up > 1e-3 || left > 1e-3) {
-      moved = true; T.copy(G).addScaledVector(A, this.long); place(R, ...REAR); place(P, ...POINT); D.subVectors(P, R).normalize(); const go = (1 - clamp(w[1])) * D.dot(S.subVectors(T, P)); P.addScaledVector(D, go); R.addScaledVector(D, go); P.lerp(T, 1 - k); R.lerp(S.copy(G).setY(G.y + up), 1 - k); D.subVectors(P, R).normalize(); // go: in a blow it slides as the fight has it, on the line of his guard
+      moved = true; T.copy(G).addScaledVector(A, this.long); place(R, ...REAR); place(P, ...POINT); forkWind(m, P, place, POINT); D.subVectors(P, R).normalize(); const go = (1 - clamp(w[1])) * D.dot(S.subVectors(T, P)); P.addScaledVector(D, go); R.addScaledVector(D, go); P.lerp(T, 1 - k); R.lerp(S.copy(G).setY(G.y + up), 1 - k); D.subVectors(P, R).normalize(); // go: in a blow it slides as the fight has it, on the line of his guard
       Q.setFromUnitVectors(A, D); R.copy(P).addScaledVector(D, -this.long); M2.makeRotationFromQuaternion(Q).setPosition(S.copy(R).sub(E.copy(G).applyQuaternion(Q))); M.copy(root.matrixWorld).invert().multiply(M2).multiply(root.matrixWorld); const o = hero.hold.weapon.o; o.matrix.multiplyMatrices(M, this.shaft); o.matrixWorldNeedsUpdate = true; // R: the grip, D: along the shaft
       const s = L.subVectors(l0, G).dot(A), z0 = ahead(R), dz = ahead(P) - z0, level = ease((dz / this.long - 0.35) / 0.35), front = ((FRONT - z0) / max(dz, 0.3)) * this.long, share = one * left;
       QT.copy(Q); this.hold('r', R, D, 0, QT, share); this.hold('l', R, D, s + (clamp(front, 0.2, this.long - 0.35) - s) * left * level, QT, share); // level: a shaft held across has no front
