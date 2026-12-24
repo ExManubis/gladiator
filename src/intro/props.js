@@ -383,7 +383,7 @@ export function makeProps(ctx) {
   const blade = (here) => (here ? set(SLOT.blade, Math.cos(Math.PI + 0.37), Math.sin(Math.PI + 0.37), P.whet[0] + 0.21, FLOOR + 0.519, P.whet[2] - 0.061) : set(SLOT.blade, 1, 0, 0, -50, 0));
   // Warm spill from the side passage grazes the carriers as they turn.
   // Keep the source off the walking line and let daylight take over.
-  const spill = Object.assign([46.44,2.52,-1.34], { intensity: .76 });
+  const spill = Object.assign([46.85,2.32,-.72], { intensity: .58 });
   const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], ...sconces.map(([x,y,z]) => Object.assign([x,y+.085,z*.735], { intensity: z < 0 ? .84 : .94 })), spill], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
   let clock = 0; lift(0); swing(0); blade(true); show(); ctx.scene?.add(all);
   return {
@@ -394,7 +394,7 @@ export function makeProps(ctx) {
     update(dt, q) { if (!on) return; clock += dt; fire.value.set(1 + 0.07 * Math.sin(clock * 5.1) * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 11.3 + 1), clock); // The hot spot wanders through the coals. The draught from
       // the opening briefly pushes the flame along the vault.
       const wind = Math.sin(Math.PI * (q?.gate ?? 0));
-      spill.intensity = .76 - .59 * (q?.gate ?? 0);
+      spill.intensity = .58 - .41 * (q?.gate ?? 0);
       flames[0][0] = bx + .052 * Math.sin(clock*3.1) + wind*.09;
       flames[1][1] = FLOOR + 1.02 + .062 * Math.sin(clock*5.1) + wind*.085;
       flames[2][1] = sconces[0][1] + .085 + .017 * Math.sin(clock*2.7 + 1);
