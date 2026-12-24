@@ -302,7 +302,15 @@ export class Mind {
     if (p.walk) { if (f.state !== 'free' || f.busy > 0) return; if (!p.going) { p.going = true; this.set('round', p.walk[2] + 0.2); this.path.push([...p.walk]); this.stand = 0; I.by += p.walk[2]; } else if (!this.path.length) { I.i++; I.t = 0.2; I.lead = 0; } return; }
     if (p.shove) { if (d < f.least() + 0.42) { if (f.state !== 'free' || f.busy > 0) return; this.bash = true; this.quiet = 0; I.i++; I.t = 0; I.by = 0.9; this.chance = 0; } else if (this.mode !== 'in') this.set('in', 1.2); return; }
     const line = p.line, r = p.pick ? f.reach(p.pick.line) : Math.max(...(line ?? this.lines).filter((l) => this.lines.includes(l)).concat(f.lines ? [] : this.lines).map((l) => f.reach(l)), f.reach() - 0.1); const hot = this.style.own === 'hunt'; /* only the hunter strikes at a man he may not reach */ if (d > r + (p.wide ? (hot ? 0.4 : 0.26) : p.see ? 0.06 : hot ? 0.26 : 0.15) + (hot ? 0.1 : 0.05) * (1 - k) + clamp(I.t - 0.5, 0, 1.5) * (hot ? 0.16 : 0.08)) { if (this.mode !== 'in') this.set('in', 1.4); if (I.t > 0.7 && !I.leapt && d > r + 0.4 && d < r + 1.2 && f.breath > 45 && f.state === 'free' && f.busy <= 0 && !this.guard) { I.leapt = true; if (rnd() < 0.3 + 0.3 * this.scent + (this.temper === 'press' ? 0.2 : 0) + (this.quiet > 3 ? 0.4 : 0)) this.leap = [0, 1]; } return; } // not there yet; the last piece at one bound
-    if (!I.i && !I.sharp && I.t < (I.lead ??= rnd(0, 0.18))) return; const b = p.pick && I.t < 0.3 ? p.pick : this.best(s, d, false, line, p.at); if (!I.sharp && !I.i && !p.feint && p.at !== 'board' && !p.again && b.open < 0.4 && (I.watch = (I.watch ?? rnd(0.2, 0.9) * k) - dt) > 0) return; this.begin(b, p, I); // he waits a little for the gap
+    if (!I.i && !I.sharp && I.t < (I.lead ??= rnd(0, 0.18))) return; const b = p.pick && I.t < 0.3 ? p.pick : this.best(s, d, false, line, p.at);
+    // The approach above uses the longest available line. A short cut can
+    // need one more step even after the point could reach. Preserve feints,
+    // deliberate long attempts and the timing of an immediate counter.
+    if (!I.i && !I.sharp && !p.feint && !p.wide && !hot && I.t < .78 && d > f.reach(b.line) + .13) {
+      if (this.mode !== 'in') this.set('in', .8);
+      return;
+    }
+    if (!I.sharp && !I.i && !p.feint && p.at !== 'board' && !p.again && b.open < 0.4 && (I.watch = (I.watch ?? rnd(0.2, 0.9) * k) - dt) > 0) return; this.begin(b, p, I); // he waits a little for the gap
   }
   // his exchange is over: often he steps off and looks the other man over before the next one
   settle(k) { if (!this.prey && rnd() < k * (1.15 - 0.3 * this.mood) && this.temper !== 'press') this.go(rnd() < 0.55 ? 'pause' : 'bait'); this.nextT = Math.max(this.gape - this.now, rnd(0.15, 0.5)); }
