@@ -621,7 +621,18 @@ export class HeroMan extends Man {
     }
   }
   // a man who keeps his shield while the clip knows of none: the left arm comes from the clip in which he carries it
-  arms() { const f = this.f; if (this.modeL === 1 && !this.now.shield && this.kit) { const c = this.M.get(`${this.kind}/${this.gait ? 'carry' : 'lower'}`); this.M.sample(c, this.gait ? (this.ct / this.now.time) * c.time : this.ct, SOON); for (let i = C.clavicle_l * 4; i < (C.hand_l + 1) * 4; i++) f.q[i] = SOON.q[i]; for (let i = 0; i < 4; i++) f.q[QS * 4 + i] = SOON.q[QS * 4 + i]; f.curl[0] = 1; } if (this.modeR && !this.now.weapon) { qa(f.q, QW * 4, 1, 0, 0, 0.5); f.curl[1] = 1; } if (this.modeL === 0 && this.now.shield) f.curl[0] = 0.4; if (!this.modeR && this.now.weapon) f.curl[1] = 0.4; }
+  arms() {
+    const f = this.f;
+    // Once upright, support the gladiator with the right arm only. The lift's
+    // left-hand elbow grip folds behind the porter when the pair walks away.
+    const walkingEscort = this.now.name === 'staff/helpWalk';
+    if (walkingEscort || this.now.name === 'staff/helpArm') {
+      const free = this.M.get(walkingEscort ? 'people/walk' : 'people/stand');
+      this.M.sample(free, this.ct / this.now.time * free.time, SOON);
+      for (let i = C.clavicle_l * 4; i < (C.hand_l + 1) * 4; i++) f.q[i] = SOON.q[i];
+      f.curl[0] = SOON.curl[0];
+    }
+    if (this.modeL === 1 && !this.now.shield && this.kit) { const c = this.M.get(`${this.kind}/${this.gait ? 'carry' : 'lower'}`); this.M.sample(c, this.gait ? (this.ct / this.now.time) * c.time : this.ct, SOON); for (let i = C.clavicle_l * 4; i < (C.hand_l + 1) * 4; i++) f.q[i] = SOON.q[i]; for (let i = 0; i < 4; i++) f.q[QS * 4 + i] = SOON.q[QS * 4 + i]; f.curl[0] = 1; } if (this.modeR && !this.now.weapon) { qa(f.q, QW * 4, 1, 0, 0, 0.5); f.curl[1] = 1; } if (this.modeL === 0 && this.now.shield) f.curl[0] = 0.4; if (!this.modeR && this.now.weapon) f.curl[1] = 0.4; }
   solve(dt) {
     const B = this.body, { G, X } = B, f = this.f, c = this.cur, cy = cos(this.yaw), sy = sin(this.yaw), probe = c[CODE] > 0; B.track = probe ? null : (this.poles ??= []); B.slow = probe ? 0 : dt * 24; this.stepT = dt; if (probe) { if (!this.kept) this.kept = { q: f.q.slice(), hip: f.hip.slice(), foot: f.foot.slice(), curl: f.curl.slice() }; this.M.sample(this.M.byId[c[CODE] - 1], c[CODE + 1], f); } else if (this.kept) { for (const k in this.kept) f[k].set(this.kept[k]); this.kept = null; }
     const L = (B.L = this.L2 ??= F(NQ * 4)), k = this.scaleLeg, o = probe ? Z36 : c; L.set(f.q); const fat = probe ? 0 : this.fatigue, br = probe ? 0 : (sin(this.breath) + 0.25 * sin(2 * this.breath)) * (1 + 1.7 * this.pant) * (this.now.own ? 0.25 : 1 - this.lifeless());
