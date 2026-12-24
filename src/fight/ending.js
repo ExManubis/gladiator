@@ -97,7 +97,17 @@ class Ending {
   // the beaten man on his knee, the winner a few steps off
   kneel(dt) { const i = this.loser, B = this.body(i, dt), A = this.fighters[1 - i].man; B.accel = 4; halt(B); if (this.s < 3 && this.state === 'appeal') { face(B, A.x, A.z); B.watch(A.head[0], A.head[1], A.head[2]); } else { if (this.state === 'appeal' && this.s > T.box) { const u = turn(B, A.x, A.z); B.wantYaw = u + clamp(wrap(turn(B, BOX[0], BOX[2]) - u), -0.6, 0.6); } /* on his knee he turns a little way to the box, the rest is neck and eyes */ B.watch(...BOX); } return B; }
   waits(dt, far = 2.7) {
-    const j = this.winner, f = this.fighters[j], A = f.man, B = this.fighters[1 - j].man, s = this.state === 'appeal' ? this.s : 99; if (this.you(j)) { this.steer(dt, j, []); this.leads(A, B, f.order); halt(B); return A; }
+    const j = this.winner, f = this.fighters[j], A = f.man, B = this.fighters[1 - j].man, s = this.state === 'appeal' ? this.s : 99;
+    // Once the bout is decided, proximity to the kneeling opponent
+    // should no longer pin the winner's rear foot in a combat stance.
+    if (this.you(j)) {
+      this.steer(dt, j, []);
+      this.leads(A, B, f.order);
+      if (!f.attacking && !f.busy && !f.caught && f.cover < .35) A.strideRoom = 1;
+      halt(B);
+      return A;
+    }
+    A.strideRoom = 1;
     far = this.state === 'verdict' && this.released ? NEAR.mercy : s > T.appeal + 0.5 ? (NEAR.house[0] + NEAR.house[1]) / 2 : Math.min(far, 2.3); this.body(j, dt); if (this.state === 'appeal') { if (this.cue('threat', 0.4)) pose(A, 'threat'); if (this.cue('lower', 3)) pose(A, 'lower', 0.3); } face(A, B.x, B.z); const d = gap(A, B), v = clamp((d - far) * 1.6, -1, 0.7); A.wantX = Math.abs(v) > 0.1 ? ((B.x - A.x) / d) * v : 0; A.wantZ = Math.abs(v) > 0.1 ? ((B.z - A.z) / d) * v : 0;
     if (s > T.house && s < T.box) { const u = A.wantYaw + 0.75 * Math.sin((s - T.house) * 1.1); A.wantYaw = u; A.watch(A.x + Math.sin(u) * 30, 8, A.z + Math.cos(u) * 30); } else if (s < 5) A.watch(B.head[0], B.head[1], B.head[2]); else A.watch(...BOX); return A; // he looks round the house while it shouts
   }
