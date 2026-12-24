@@ -16,10 +16,14 @@ const RIM = [0.11, 0.56];                 // S  tangent of the angle below his l
 const ease = t => (t = clamp(t), t*t*(3-2*t));
 function brace(g, me, half) {
   const { man:m, move, line, cover, knock } = me;
-  const blocking = cover * (1-ease((me.coverT-.055)/.17));
-  g[1] += half*(.07*cover + .18*blocking);
-  g[5] -= 6*cover + 10*blocking;
-  g[2] += .04*cover - .06*blocking;
+  const blocking = cover * (1-ease((me.coverT-.075)/.16));
+  // Lead with the high corner, push the boss out, then look back
+  // over the rim. Keep a standing cover below the player's focus.
+  g[0] -= .045*blocking;
+  g[1] += half*(.07*cover + .26*blocking);
+  g[5] -= 6*cover + 16*blocking;
+  g[4] += 9*blocking;
+  g[2] += .04*cover - .085*blocking;
   const hit = me.guardHit;
   if (hit && !hit.blade && hit.age<.32) {
     // Roll the rim away on a parry. Under a settled block the rim
@@ -65,11 +69,15 @@ function brace(g, me, half) {
   const backhand = line==='cutL', across = line==='cutR' || line==='cutD';
   const wind = draw*(1-drive)*(backhand ? 0 : 1);
   const clear = backhand ? draw*away : drive*away;
+  // Open the left shoulder a little ahead of the cut. In a thrust
+  // keep the rim high until the elbow starts to come home.
+  const open = Math.sin(PI*drive)*away;
   g[0] += -.04*wind + (across || backhand ? .21 : .12)*clear;
   g[1] += half*((line==='cutU' ? .10 : .065)*wind - (across || backhand ? .14 : .075)*clear);
-  g[2] += .04*wind - .065*clear;
+  g[1] += half*(line==='thrust' ? .052 : -.036)*open;
+  g[2] += .06*wind - .075*clear - .035*open;
   g[3] += (across || backhand ? 24 : 11)*clear;
-  g[5] += -6*wind+10*clear;
+  g[5] += -9*wind+13*clear+(backhand ? -6 : 8)*open;
 }
 const LOOK = { down: [0.1, 0.11], up: [0.8, 0.85] }; // S  for each radian that he looks down: metres to his left and down, so that he sees what he strikes at; up: share by which the board follows a look upwards, in guard and while he covers himself
 const ASIDE = { big: [0.8, -0.36, 0.02, 74, 4, -18], small: [0.74, -0.38, 0.08, 68, 4, -16] }; // S  where the board goes when he bends his head to look at himself: aside to his left, or it hides his legs. Not while he covers himself or strikes
@@ -94,6 +102,15 @@ export class OwnShield {
     { const k = view.look.dive * (1 - blow) * (bash ? 0 : 1); for (let i = 0; i < N; i++) g[i] += (this.aside[i] - g[i]) * k; }
     for (let i = 0; i < N; i++) g[i] += (cover[i] - g[i]) * c; const s = clamp(me.order.side, -1, 1); g[0] += s * side * (0.3 + 0.7 * c); g[3] += s * 9 * c; if (pitch < 0) g[1] -= 0.3 * min(-pitch, 0.5) * c; // a low cover for a low look
     brace(g, me, half);
+    const weight = view.weight;
+    if (weight) {
+      const loose = (1-c)*(1-(this.hero.man.cross ?? 0));
+      g[0] -= .031*weight.side*loose;
+      g[1] += half*loose*(.023*weight.lift - .046*weight.tired +
+        .009*weight.heave + .024*weight.tension);
+      g[3] -= 4*weight.side*loose;
+      g[5] += loose*(5*weight.tired - 4*weight.tension);
+    }
     const give = view.ctx.fight?.given?.[0] ?? 0; if (give > 0) g[2] = max(min(g[2], TIGHT[1]), g[2] - TIGHT[0] * give); return g;
   }
   // when the correction holds: from the moment he takes his guard until the bout is over for him

@@ -118,13 +118,36 @@ function mix(out, a, b, t) {
 
 // Uniform cubic keys within the stroke. Slow down after contact so the
 // blade has time to clear the target before the elbow draws it back.
-function sample(out, keys, time) {
+function sample(out, keys, time, first=0, end=out.length) {
   const j = Math.min(6, Math.floor(time)), t = time - j;
   const a = keys[Math.max(0,j-1)], b = keys[j], c = keys[j+1], d = keys[Math.min(7,j+2)];
-  for (let i=0; i<out.length; i++) {
+  for (let i=first; i<end; i++) {
     const v = (c[i]-a[i])*.5, w = (d[i]-b[i])*.5, delta = c[i]-b[i];
     out[i] = b[i]+t*(v+t*(3*delta-2*v-w+t*(v+w-2*delta)));
   }
+}
+
+// An unopposed cut uses the shoulder to brake the arm. Turn out of it
+// around the rim, under the armpit or over the brow, depending on where
+// the edge finished. A stab comes back elbow first, with the point still
+// between the two men. Offsets at the middle of the way back, cm and degrees.
+const recover = new Map([
+  [cutR,   [-5, -8,  7, -3,-2, 1, -6,-6, 2,  23, 3]],
+  [cutL,   [ 9, -3, -4,  3,-1,-2,  9, 3,-4, -15,-6]],
+  [cutD,   [10, -5, -6,  2,-2,-3,  8, 1,-4,  16,-8]],
+  [cutU,   [ 6,  8,  3,  3, 3, 2,  8, 5, 2,  20,-4]],
+  [thrust, [ 3, -5, -5,  2,-1,-4,  5,-5,-9,  16, 5]],
+  [over,   [ 6,  4, -5,  2, 2,-3,  6, 4,-8,  12, 4]],
+  [low,    [ 3, -4, -6,  2,-2,-4,  6,-3,-9,  16, 4]],
+  [hook,   [-3, -4, -6, -1,-2,-3, -5,-4,-7,  22, 3]],
+]);
+
+function gatherIn(pose, rest, keys, t, weight) {
+  const u = ease(t), path = recover.get(keys);
+  mix(pose,pose,rest,u);
+  if (!path || u<=0 || u>=1) return;
+  const arc = 4*u*(1-u)*weight;
+  for (let i=0; i<pose.length; i++) pose[i] += arc*path[i];
 }
 
 // The return travels around the outside of the spent stroke. These are
@@ -313,9 +336,18 @@ export class Stroke {
       // Leave contact at the simulation's hit key. Shoulder starts the
       // drive ahead of the elbow and the loaded hand catches up last.
       const lead = drive*(1-drive);
-      const hand = drive - lead*(cut ? .32+.14*charge : .18);
+      const hand = drive - lead*(cut ? .34+.14*charge : .18);
       const travel = 4*hand + 3*carry*(1.28-.28*carry);
       sample(pose, keys, travel);
+      if (lead>0 && keys!==bash) {
+        // A common clock for the chain kept the arm rigid. Start the
+        // turn from the chest, open the elbow, then turn the edge over.
+        // All four curves meet at the hit, even on a shortened riposte.
+        const weight = cut ? 1 : .72;
+        sample(pose,keys,4*(hand + lead*.76*weight),3,6);
+        sample(pose,keys,4*(hand + lead*.42*weight),6,9);
+        sample(pose,keys,4*(hand - lead*.19*weight),9,11);
+      }
       if (cut && air && after>0) {
         // A miss leaves time to start the next movement before recovery.
         // Filter each offset so changing the queued line cannot snap the arm.
@@ -333,10 +365,10 @@ export class Stroke {
       }
       if (keys!==bash) {
         const wind = Math.sin(Math.PI*drive);
-        pose[5] += 5*wind;
-        pose[8] += 4*wind;
-        pose[3] += (keys===cutR ? -3 : 2)*wind;
-        pose[9] += (keys===cutL ? 10 : -10)*wind;
+        pose[5] += 3*wind;
+        pose[8] += 3*wind;
+        pose[3] += (keys===cutR ? -3 : keys===cutL ? 3 : -1)*wind;
+        pose[9] += (keys===cutL ? 9 : -9)*wind;
       }
       if (after>0 && keys!==bash) {
         const x = keys===cutR ? -1 : keys===cutL ? 1 : 0;
@@ -391,7 +423,8 @@ export class Stroke {
       const u = this.turn ? Math.max(this.age/this.duration,drive/.65) : 1;
       if (u<1) turnInto(pose,start,this.velocity,this.turn,u,this.duration);
       else if (!this.turn) mix(pose, start, pose, draw);
-      mix(pose, pose, rest, ease((after-(air ? .175 : .135))/(air ? .215 : .185)));
+      const home = (after-(air ? .175 : .135))/(air ? .215 : .185);
+      gatherIn(pose,rest,keys,home,me?.returnQueued ? 0 : air ? 1 : .65);
       if (keys!==bash) this.contact = draw * ease((drive-.60)/.4) * (1-ease(after/.086));
     } else {
       // A feint is a withdrawal from the player's actual last pose.

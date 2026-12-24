@@ -125,7 +125,7 @@ export class OwnArm {
     return !!m.modeR && !m.now?.raw && !m.act?.clip?.raw &&
       (base===m.kit.guard || base?.name==='limp' || base?.name==='spent' || !!m.act?.hit);
   }
-  update(cam,dt,me) {
+  update(cam,dt,me,weight) {
     const {up,low,hand,hold,raw,man:m} = this, root = this.hero.root;
     if (!m.hooks.includes(this.hook)) m.hooks.push(this.hook);
     this.restore();
@@ -161,7 +161,8 @@ export class OwnArm {
       this.base.copy(grip);
       this.sway.setScalar(0);
     }
-    const pose = this.stroke.update(m,me,dt);
+    const target = this.stroke.update(m,me,dt);
+    const pose = weight ? weight.arm(this.stroke,me,dt) : target;
     if (!m.act) this.base.lerp(grip,1-Math.exp(-dt));
     a.subVectors(grip,this.base).multiplyScalar(m.act ? .055 : .38).clampLength(0,.034);
     this.sway.lerp(a,1-Math.exp(-16*dt));

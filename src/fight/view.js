@@ -6,6 +6,7 @@ import { clamp } from '../arena_man.js';
 import { Look, LOOK, lid, waist, inside } from '../own/look.js';
 import { ownShield } from '../own/shield.js';
 import { OwnArm } from '../own/arm.js';
+import { WeaponWeight } from '../own/weight.js';
 import { OwnNet } from '../own/net.js';
 
 const SHADOW_ONLY = 5;                      // layer that only the camera of the moving shadows sees: his own head and helmet
@@ -31,6 +32,7 @@ function split(hero) {
 export class View {
   constructor(ctx, hero) {
     Object.assign(this, { ctx, hero, man: hero.man, camera: ctx.camera, yaw: 0, pitch: 0, fov: 86, eye: new THREE.Vector3(), slow: null, at: [0, 0, 0], goal: [0, 0, 0], set: false, look: new Look(hero), go: [0, 0], kickP: new Float64Array(6), kickV: new Float64Array(6), kickA: new Float64Array(6), rate: [0, 0, 0], roll: 0, zoom: 0, blow: 0, blowV: 0, phase: 0, on: false }); this.was = { near: this.camera.near, fov: this.camera.fov };
+    this.weight = new WeaponWeight();
     // what he sees of his own arms, shield and weapon, placed for his eye only, after the camera
     this.shield = ownShield(hero); this.arm = hero.man.kind !== 'retiarius' && hero.hold?.weapon ? new OwnArm(hero) : null; this.gear = hero.man.fork ? OwnNet.of(hero, this) : null;
   }
@@ -42,7 +44,7 @@ export class View {
     const shade = ctx.sun?.shadow?.shadowNode?.nodes?.[2]?.shadow; if (on) shade?.camera.layers.enable(SHADOW_ONLY);
     const set = (m, layer) => { m.layers.set(layer); if (b.body.layers.isEnabled(CLOSE)) m.layers.enable(CLOSE); }; set(p.head, SHADOW_ONLY); // the sharp shadows before him have a layer of their own: without it the helmet lost the half of its shadow that fell there
     for (const k of ['helmet', 'crest']) if (nodes[k]) { nodes[k].visible = on ? !!shade : true; nodes[k].traverse((m) => set(m, on ? SHADOW_ONLY : MOVING)); }
-    if (on) { this.slow = null; this.set = false; this.camera.near = NEAR; } else { this.camera.near = this.was.near; this.camera.fov = this.fov - 6; /* as setFov in main.js */ this.camera.updateProjectionMatrix(); }
+    if (on) { this.weight.reset(); this.slow = null; this.set = false; this.camera.near = NEAR; } else { this.camera.near = this.was.near; this.camera.fov = this.fov - 6; /* as setFov in main.js */ this.camera.updateProjectionMatrix(); }
   }
   // a short push of the head. right, up, forward in metres a second in his own frame; k: strength, 1 is a strong blow
   kick(right, up, forward, k = 1) { const v = this.kickA; v[0] += right * 0.8 * k; v[1] += up * 0.6 * k; v[2] += forward * 1.1 * k; v[3] += (-forward * 0.55 + up * 0.35) * k; v[4] += -right * 0.45 * k; v[5] += -right * 0.7 * k; }
@@ -58,7 +60,14 @@ export class View {
     const ahead = this.look.ahead(this.yaw, this.pitch, this.fov, p[0], p[2], EYE[2], dt) + k[2], right = k[0] - CLEAR[0] * this.blow; // ahead: along the look, on the level
     cam.position.set(p[0] - sy * ahead + cy * right, p[1] + EYE[1] + LOOK.up * this.look.dive + k[1] + CLEAR[1] * this.blow + br * (0.0012 + 0.005 * f), p[2] - cy * ahead - sy * right); this.eye.copy(cam.position);
     this.phase += dt; const q = feel?.kick, z = (feel?.shake ?? 0) * 0.007, T = this.phase; cam.rotation.set(this.pitch + k[3] + br * (0.0006 + 0.005 * f) + (q?.y ?? 0) * 0.6 + z * Math.sin(T * 71), this.yaw + k[4] - (q?.x ?? 0) * 0.6 + z * Math.sin(T * 59 + 1), this.roll + k[5] - (q?.roll ?? 0) * 0.6); const fov = this.fov * (1 - 0.05 * this.zoom); if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== NEAR) { cam.fov = fov; cam.near = NEAR; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-    if (this.on) { this.look.back(cam, this.yaw, cam.rotation.x, fov); this.shield?.update(this, dt); this.arm?.update(cam, dt, this.ctx.fight?.me); this.gear?.update(dt); }
+    if (this.on) {
+      const me = this.ctx.fight?.me;
+      this.weight.update(me,dt,this.yaw,this.pitch);
+      this.look.back(cam, this.yaw, cam.rotation.x, fov);
+      this.shield?.update(this, dt);
+      this.arm?.update(cam, dt, me, this.weight);
+      this.gear?.update(dt);
+    }
   }
   // How he carries his weapon while nothing happens: a hand higher and further forward than in the recordings, so that he has the point in his eye. ready: 0..1
   carry(ready, pitch, low = 0) { // low: the shield sinks and goes a little to his left while he strikes over it, or he would see nothing but its boards

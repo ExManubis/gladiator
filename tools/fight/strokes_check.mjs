@@ -147,3 +147,41 @@ for (const hz of [30,60,144]) {
     }
   }
 }
+
+// A turn can pull the guard aside but never the point at contact.
+const { WeaponWeight } = await import('../../src/own/weight.js');
+for (const hz of [30,60,144]) {
+  const dt = 1/hz, w = new WeaponWeight(), s = new Stroke();
+  const me = {man:{breath:0},state:'free',breath:100,t:0};
+  const move = (yaw,pitch=0) => {
+    w.update(me,dt,yaw,pitch);
+    return w.arm(s,me,dt).slice();
+  };
+  const still = move(0);
+  let turned;
+  for (let i=1;i<=hz;i++) turned = move(3*i/hz);
+  assert.ok(turned[0]>still[0]+4 && turned[0]<still[0]+5,'turn carries the weapon');
+  const stop = move(3);
+  assert.ok(stop[0]>still[0]+2 && stop[0]<turned[0],'turn settles progressively');
+  for (let i=0;i<hz;i++) move(3);
+  assert.ok(Math.abs(move(3)[0]-still[0])<.01);
+  me.breath=4;
+  for (let i=0;i<hz;i++) move(3);
+  const spent=move(3);
+  assert.ok(spent[7]<still[7]-7 && spent[1]<still[1]-5,'low stamina affects elbow and hand');
+  me.state='hold';
+  const levels=[];
+  for (let i=1;i<=hz;i++) {
+    me.t=i/hz;
+    const p=move(3);
+    if (me.t>.6) levels.push(p[1]);
+  }
+  const span=Math.max(...levels)-Math.min(...levels);
+  assert.ok(span>.65 && span<1.6,'tremor is visible and bounded');
+  s.contact=1;
+  assert.deepEqual([...move(3.2,.3)],s.pose,'no steering error on the contact key');
+  w.reset();
+  assert.equal(w.side,0);
+  assert.equal(w.tired,0);
+}
+console.log('Turn inertia, tired guard, loaded hold and contact alignment passed');

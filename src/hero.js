@@ -62,6 +62,17 @@ class Fist {
     for (let j = 0; j < 15; j++) { const b = this.joints[j]; b.quaternion.copy(p.q[j]).slerp(q.q[j], k); if (on < 1) b.quaternion.slerp(NONE, 0.55 * (1 - on)); }
     return out.copy(e.multiplyScalar(on)).transformDirection(M2).multiplyScalar(e.length());
   }
+  // The solved fist already touches the haft. Ease just the last two
+  // fingers between blows, then tighten them again around the pommel.
+  // The supporting fingers and the web of the thumb stay on the grip.
+  relax(amount) {
+    for (let i=2; i<4; i++) {
+      const {bones,axis} = this.fingers[i];
+      const angle = -(i===3 ? .13 : .067)*amount;
+      bones[1].quaternion.multiply(this.q.setFromAxisAngle(axis,angle));
+      bones[2].quaternion.multiply(this.q.setFromAxisAngle(axis,angle*.64));
+    }
+  }
   // The hand that has the net while the other holds the trident: it does not take the haft but stays clear of it. k: how much of that holds now
   beside(c, a, d, k) { const [p, u, v] = this.t; this.hand.localToWorld(p.copy(this.palm)); this.root.worldToLocal(p); u.copy(c).sub(p); u.addScaledVector(a, -u.dot(a)); const l = u.length() || 1; d.multiplyScalar(1 - k).add(v.copy(u).multiplyScalar((k * Math.max(0, CLEAR9 - l)) / l)); }
   // c, a: a point of the haft and its direction in the frame of the man, r: its half thickness
@@ -152,7 +163,7 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
   // the dagger in the belt goes with the hips, its hilt lies on the waist: when he bends, the hilt leans with him about the edge of the belt
   let lean = null; if (nodes.dagger) { const D = nodes.dagger, g = D.getObjectByName('grip_r_dagger'), at = new THREE.Vector3(0, 0.05, 0).applyQuaternion(g.quaternion).add(g.position), S1 = b.B.spine_01, S2 = b.B.spine_02, was = S1.quaternion.clone().multiply(S2.quaternion).invert(), no = new THREE.Quaternion(), q = new THREE.Quaternion(); lean = () => { q.copy(S1.quaternion).multiply(S2.quaternion).multiply(was); D.quaternion.copy(no).slerp(q, 0.7); D.position.copy(at).applyQuaternion(D.quaternion).negate().add(at); }; }
   const back = {}, B = man.body; for (const [use, h] of Object.entries(hold)) { h.o.matrixAutoUpdate = false; h.o.traverse((m) => { if (m.isMesh) m.frustumCulled = false; }); b.root.add(h.o); back[use] = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...(use === 'weapon' ? B.wq : B.sq))).invert(); }
-  let net = null; if (nodes.net) { nodes.net.removeFromParent(); man.thrown = new Net(man, n + 7); net = netMesh(THREE, man.thrown, await netMaterials(base)); man.hooks.push((m, dt) => man.thrown.update(dt)); } let far = 0, blinkAt = 1 + Math.random() * 3, lid = 0, last = 0, effort = 0; const meshes = []; b.root.traverse((m) => { if (m.isMesh) meshes.push(m); }); if (net) meshes.push(net.web, net.line);
+  let net = null; if (nodes.net) { nodes.net.removeFromParent(); man.thrown = new Net(man, n + 7); net = netMesh(THREE, man.thrown, await netMaterials(base)); man.hooks.push((m, dt) => man.thrown.update(dt)); } let far = 0, blinkAt = 1 + Math.random() * 3, lid = 0, last = 0, effort = 0, release = 0; const meshes = []; b.root.traverse((m) => { if (m.isMesh) meshes.push(m); }); if (net) meshes.push(net.web, net.line);
   return { kind, man, b, nodes, hold, fists, root: b.root, meshes, hero: true, apart: net?.group, // apart: his net lies in the world, not on him
     show(on) { b.root.visible = on; if (net) net.group.visible = on; }, level(d) { far = d; b.detail?.(d); },
     // the picture is taken from inside his head: helmet, eyes and lashes are not drawn (his shadow lacks the helmet too)
@@ -178,6 +189,12 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
       const { R, P } = B; let moved = false; for (const [use, h] of Object.entries(hold)) { const w = use === 'weapon', i = w ? WEAPON : SHIELD, o = i * 9, held = w ? man.modeR : man.modeL === 1; h.o.visible = !!held || !!man.free[w ? 0 : 1]; if (!h.o.visible) continue; qm3(M1, R, o, 0, 0, 0); const r = w ? B.grip0 : B.plate.rel; V1.set(r[0], r[1], r[2]).applyMatrix4(M1); M1.multiply(back[use]); M1.multiply(M2.makeTranslation(0, 0, w ? -slide : -BOSS)); const e = M1.elements; e[12] += P[i * 3] + V1.x; e[13] += P[i * 3 + 1] + V1.y + (held ? 0 : deep); e[14] += P[i * 3 + 2] + V1.z; h.o.matrix.copy(M1).multiply(h.local); h.o.matrixWorldNeedsUpdate = true;
         if (held && far < 12) { b.root.updateWorldMatrix(true, false); const m = M3.copy(M1), k = m.elements, side = w ? 'r' : 'l'; HC.set(k[12], k[13], k[14]); b.B[`hand_${side}`].updateWorldMatrix(true, false); if (w) HA.set(k[8], k[9], k[10]); else HA.set(k[0], k[1], k[2]); const f = fists[side], r = THICK[h.o.name] ?? 0.0135; if (f.grip) { f.free = w ? man.cross : 0; f.hold(HC, HA, !w || h.o.name === 'sword', V1, w ? null : HN.set(k[8], k[9], k[10])); if (w && man.cross > 0) f.beside(HC, HA, V1, man.cross); reach(b, side, V1); moved = true; } else f.seat(HC, HA, r, V1); HC.add(V1); { const e = h.o.matrix.elements; e[12] += V1.x; e[13] += V1.y; e[14] += V1.z; } if (!f.grip) f.close(HC, HA, r); if (w && man.modeL === 2) { b.B.hand_l.updateWorldMatrix(true, false); if (fists.l.grip) { fists.l.hold(HC, HA, null, V1); reach(b, 'l', V1, HA); const open = THREE.MathUtils.smoothstep(V1.length(), 0.004, 0.03); if (open > 0) for (const j of fists.l.joints) j.quaternion.slerp(NONE, 0.85 * open); /* still too far: he lets go of it */ } else fists.l.close(HC, HA, r); } } }
       if (moved) b.twist(HELD2);
+      if (far<12 && man.modeR && hold.weapon && !man.fork && man.base===man.kit?.guard) {
+        const loose = .64 + .14*Math.sin(t*3.1) + .22*strain;
+        const close = a?.hit ? 1 : man.bladeWard ? .9 : 0;
+        release += ((1-close)*loose-release)*(1-Math.exp(-dt*(close ? 28 : 8)));
+        fists.r.relax(release);
+      }
       if (net) { if (!net.group.parent) b.root.parent?.add(net.group); net.group.visible = b.root.visible && man.thrown.ready; net.draw(far); }
       if (horn) { // the mouthpiece at the lips, the bar in the left fist, the bell over the head
         const { H } = b, e = H.eye, k = H.eyeScale ?? 1, h = H.joint[H.bones.indexOf('head')], lips = V1.set((e.l[0] + e.r[0]) / 2 - h[0], (e.l[1] + e.r[1]) / 2 - 0.071 * k - h[1], (e.l[2] + e.r[2]) / 2 + 0.017 * k - h[2]); b.root.updateMatrixWorld(true); b.root.worldToLocal(b.B.head.localToWorld(lips)); const fist = b.root.worldToLocal(b.B.hand_l.localToWorld(fists.l.palm.clone()));
