@@ -4,8 +4,9 @@ import { timber, RACK, LIFT, REST } from './beam.js';
 // Grades (references from memory, not yet looked up): water whetstones A (Pliny, Natural History 36), iron or bronze braziers on four feet A (Pompeii), a brazier and biers standing ready before a bout A-later (Decl. 9), short sword of the Pompeii form A.
 // Their places here, the block, the bench, the stand, the plain bier and the form of the bar are guesses, S. No turning grindstone: none is certain for this date.
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, cameraPosition, cameraViewMatrix, color, faceDirection, float, int, mix, mx_noise_float, mx_noise_vec3, normalLocal, positionGeometry, positionLocal, positionWorld, reflectVector, pmremTexture, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, attribute, cameraPosition, cameraViewMatrix, color, faceDirection, float, int, mix, mx_noise_float, mx_noise_vec3, normalLocal, positionGeometry, positionLocal, positionWorld, reflectVector, pmremTexture, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec3, vec4 } from 'three/tsl';
 import { Mason, V3, rand } from '../mason.js';
+import { passageLamps } from '../softlight.js';
 import { CX } from '../plan.js';
 import { ARENA_Y, DEPTH, L1, PLAN, RING } from '../spec.js';
 import { loadKit } from '../hero_body.js';
@@ -170,18 +171,22 @@ function hooks(m, s) { // iron hooks nailed to one leaf. Hinge at 0, the leaf sh
 
 // Oil lamps above the work places. The brackets sit against the two
 // walls just beneath the spring of the vault, clear of the helmet rack.
-const sconces = [[52.4,2.105,-1.62], [53.45,2.12,1.62]];
+// Brackets on solid masonry, clear of the cross passage and the open doors.
+// Each bowl supplies one wick, one highlight and one inverse-square source.
+const sconces = [[52.4,2.105,-1.62,.49], [53.45,2.12,1.62,.56], [46.73,2.1,-1.62,.53]];
 function sconce(m) {
   m.look('iron').box([0,-.074,.322], .045,.135,.021,.004);
   m.rod([[0,-.18,.323],[0,-.18,.26],[0,-.062,.065],[0,-.062,0]], .011);
   m.rod([[0,-.062,.32],[0,-.062,0]], .015);
   m.look('bronze').turn([0,0,0], [[0,-.053],[.068,-.053],[.078,-.041],[.049,-.032],
     [.109,.006],[.112,.022],[.104,.028],[.092,.022],[.053,.008],[0,.008]], 18);
-  m.look('dark').rod([[0,.008,0],[0,.041,-.015]],.009);
+  // A projecting nozzle carries the wick clear of the oil reservoir.
+  m.rod([[0,.002,-.062],[0,.013,-.106],[0,.024,-.15]], u => .031-.012*u, 12);
+  m.look('dark').rod([[0,.024,-.15],[0,.041,-.15]],.008);
   // A small flame, rounded at the fuel and drawn toward the passage.
   m.look('wick').skin((u,v) => {
     const radius = .019*Math.sqrt(Math.max(.0001, v*(1-v))) * (2.9-2.7*v);
-    return [radius*Math.cos(T*u)+.006*v*v, .032+.076*v, -.015+radius*Math.sin(T*u)-.007*v];
+    return [radius*Math.cos(T*u)+.006*v*v, .032+.076*v, -.15+radius*Math.sin(T*u)-.007*v];
   }, 10, 7, 1, 1, true);
 }
 
@@ -192,6 +197,12 @@ function gather(m) {
   const g = new THREE.BufferGeometry(), at = (name, a, w) => g.setAttribute(name, new THREE.BufferAttribute(a, w)); at('position', P, 3); at('normal', N, 3); at('uv', U, 2); at('tint', C, 4); at('kind', K, 4); at('grade', G, 1); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
 
+// Both the small luminous mesh and its halo follow the same wick as
+// the point light. Pick by position so all three can share a draw call.
+function wickAt(p, fire) {
+  const gate = step(p.x, (sconces[0][0]+sconces[2][0])*.5);
+  return mix(mix(fire.x,fire.y,step(0,p.z)),fire.z,gate);
+}
 function propsMaterial(ctx, rows, fire) {
   const table = uniformArray(rows, 'vec4'), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), tint = attribute('tint', 'vec4'), kind = attribute('kind', 'vec4'), vN = varying(vec3(0, 1, 0), 'ipN'), vP = varying(vec3(0), 'ipP'); m.name = 'intro props';
   m.positionNode = Fn(() => { const s = int(kind.z.add(0.5)).mul(3), a = table.element(s).toVar(), b = table.element(s.add(1)).toVar(), c = table.element(s.add(2)).toVar(), p = vec4(positionGeometry, 1), n = attribute('normal', 'vec3'), w = vec3(a.xyz.dot(n), b.xyz.dot(n), c.xyz.dot(n)); normalLocal.assign(w); vN.assign(w); vP.assign(positionGeometry); return vec3(a.dot(p), b.dot(p), c.dot(p)); })();
@@ -203,7 +214,7 @@ function propsMaterial(ctx, rows, fire) {
   const weave = at.x.mul(1150).sin().mul(at.y.mul(1150).sin()).mul(0.22).mul(smoothstep(1.7, 0.7, positionWorld.sub(cameraPosition).length())).add(1).mul(big.mul(0.3).add(1)).mul(mid.mul(0.2).add(1));
   const pot = vP.y.mul(760).add(big.mul(3)).sin().mul(0.035).add(1).mul(big.mul(0.3).add(0.98)).mul(fine.mul(0.16).add(1)), scale = smoothstep(0.05, 0.5, big.mul(0.7).add(mid.mul(0.6))), metal = mix(vec3(1), vec3(1.9, 1.05, 0.62), scale.mul(step(tint.r, 0.2)).mul(0.65)).mul(mid.mul(0.22).add(1)).mul(fine.mul(0.15).add(1));
   let c = tint.rgb.mul(vec3(1).mul(plain.add(hot).add(ember)).mul(metal).add(grain.mul(wood)).add(log.mul(end)).add(weave.mul(cloth)).add(pot.mul(clay)));
-  const ash = smoothstep(0.15, 0.75, N0.y.add(mid.mul(0.7)).add(fine.mul(0.35))).mul(ember); c = mix(c, vec3(0.05, 0.045, 0.041).mul(fine.mul(0.5).add(0.85)), ash.mul(0.6)); // darker than ash is: the lamp that plays the fire hangs close above
+  const ash = smoothstep(0.15, 0.75, N0.y.add(mid.mul(0.7)).add(fine.mul(0.35))).mul(ember); c = mix(c, vec3(0.05, 0.045, 0.041).mul(fine.mul(0.5).add(0.85)), ash.mul(0.6));
   // relief: the picture of the boards for wood, small unevenness for the rest
   const q0 = positionWorld.dFdx(), q1 = positionWorld.dFdy(), s0 = at.dFdx(), s1 = at.dFdy(), p1 = q1.cross(N0), p0 = N0.cross(q0), Tn = p1.mul(s0.x).add(p0.mul(s1.x)), Bn = p1.mul(s0.y).add(p0.mul(s1.y)), k = Tn.dot(Tn).max(Bn.dot(Bn)).max(1e-20).inverseSqrt(), t = texture(nor, at.div(1.1)).xy.add(texture(nor, at.div(0.47).add(0.37)).xy).sub(1).mul(wood).mul(1.15);
   const forged = mx_noise_vec3(vP.mul(46)).mul(plain.add(hot)).mul(kind.y.mul(step(tint.r, 0.2)).mul(0.13).add(0.03)).add(mx_noise_vec3(vP.mul(260)).mul(near).mul(plain.add(ember).add(end).add(clay)).mul(0.07).mul(smoothstep(0.1, 0.4, kind.x))), n = N0.add(Tn.mul(k).mul(t.x)).add(Bn.mul(k).mul(t.y)).add(forged).normalize().toVar();
@@ -211,12 +222,9 @@ function propsMaterial(ctx, rows, fire) {
   m.colorNode = mix(c, g.mul(c.dot(vec3(0.33)).mul(0.7).add(0.45)), evidence.mul(0.82)).mul(open.mul(0.5).add(0.5)); m.roughnessNode = rough; m.metalnessNode = kind.y; m.normalNode = cameraViewMatrix.mul(vec4(n, 0)).xyz.normalize();
   const L = softLight(ctx.light, 0.3, n).light, env = ctx.env ?? ctx.mats?.bronze?.envMap; let glow = m.colorNode.mul(L).div(Math.PI).mul(open).mul(kind.y.mul(0.6).oneMinus());
   const F = mix(vec3(0.04), m.colorNode, kind.y).mul(smoothstep(0.9, 0.2, rough)); if (env) glow = glow.add(pmremTexture(env, reflectVector, rough).rgb.dot(vec3(0.21, 0.72, 0.07)).mul(L.div(L.g.max(1e-3)).clamp(0, 1.6)).mul(F).mul(L.g.mul(1.2).clamp(0, 0.7))); // how bright from the sky, in the colour of the light down here
-  // embers: bright where one looks down between them, dark and ashy on top; slow waves of heat run through them
-  const wave = mx_noise_float(vec3(vP.xz.mul(9), fire.y.mul(0.35))).mul(0.5).add(0.62), deep = N0.y.mul(-0.75).add(0.62).add(mid.mul(0.55)).add(fine.mul(0.2)).clamp(0, 1), heat = deep.mul(wave).mul(ash.mul(0.6).oneMinus()).mul(smoothstep(0.27, 0.12, vP.xz.sub(vec2(PROP_SPOTS.brazier[0], PROP_SPOTS.brazier[2])).mul(vec2(1, 1.3)).length()).mul(0.75).add(0.25)).toVar();
-  glow = glow.add(mix(vec3(0.55, 0.035, 0.004), vec3(1.5, 0.42, 0.07), heat).mul(heat.mul(heat)).mul(17).mul(ember).mul(fire.x)); const tip = smoothstep(0.17, 0.03, at.x).mul(hot); glow = glow.add(vec3(1.1, 0.13, 0.015).mul(tip.mul(tip)).mul(0.8).mul(fire.x)); // Keep the brightest part at the wick. The surrounding air is drawn
-  // separately so a tiny hot source cannot dominate the indirect glow.
-  const flame = mix(vec3(1.04,.63,.24), vec3(.61,.17,.03), smoothstep(.18,.93,at.y));
-  m.emissiveNode = glow.add(flame.mul(is(7)).mul(fire.x)); return m;
+  // The brazier holds cold charcoal. Only the wicks emit light.
+  const flame = mix(vec3(5.2,2.72,.87), vec3(.91,.18,.018), smoothstep(.12,.96,at.y));
+  m.emissiveNode = glow.add(flame.mul(is(7)).mul(wickAt(vP, fire))); return m;
 }
 
 // Soft dark under things, and the warm light that the walls throw about. Flat pieces a few millimetres off the stone.
@@ -263,12 +271,12 @@ function movingCards(cards, count) {
 }
 
 export function makeProps(ctx) {
-  const P = PROP_SPOTS, rows = Array.from({ length: SLOTS * 3 }, (_, i) => new THREE.Vector4(+(i % 3 === 0), +(i % 3 === 1), +(i % 3 === 2), 0)), fire = uniform(new THREE.Vector2(1, 0)), all = new THREE.Group(), meshes = []; all.name = 'intro props';
+  const P = PROP_SPOTS, rows = Array.from({ length: SLOTS * 3 }, (_, i) => new THREE.Vector4(+(i % 3 === 0), +(i % 3 === 1), +(i % 3 === 2), 0)), fire = uniform(new THREE.Vector3(1, 1, 1)), all = new THREE.Group(), meshes = []; all.name = 'intro props';
   const set = (i, c, s, x, y, z) => { rows[i * 3].set(c, 0, s, x); rows[i * 3 + 1].set(0, 1, 0, y); rows[i * 3 + 2].set(-s, 0, c, z); }; // turned about the upright line
   const shop = new Joiner(), put = (fn, at, yaw = 0, tilt = 0) => { const m = new Joiner(); fn(m); shop.sector = ''; shop.append(m, new THREE.Matrix4().makeTranslation(...at).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationX(tilt)).elements); };
   put(block, P.whet, 0.25); put(brazier, P.brazier, 0.06); put(bench, P.bench, 0.02); put(jug, P.jug, 2.5); put(stand, P.helm); put(bier, [P.bier[0], FLOOR, P.bier[2] - 0.03], Math.PI, -0.36); put(bar, [0, 0, 0]); put(sword, [0, 0, 0]); put((m) => hooks(m, -1), [0, 0, 0]); put((m) => hooks(m, 1), [0, 0, 0]);
   for (const sign of [-1,1]) put(trestle, [RACK[0]+sign*1.26,FLOOR,RACK[2]]);
-  for (const lamp of sconces) put(sconce, lamp, lamp[2] < 0 ? Math.PI : 0);
+  for (const lamp of sconces) put(sconce, lamp.slice(0,3), lamp[2] < 0 ? Math.PI : 0);
   const main = new THREE.Mesh(gather(shop), propsMaterial(ctx, rows, fire)); main.name = 'intro props'; main.receiveShadow = true; main.castShadow = false; main.frustumCulled = false; meshes.push(main);
   const dark = new Cards(), warm = new Cards(), F = FLOOR + 0.004, flat = (q, x, z, k) => dark.add([q[0], F, q[2]], [x, 0, 0], [0, 0, z], k); flat(P.whet, 0.36, 0.33, 0.8); flat(P.brazier, 0.5, 0.4, 0.72); flat(P.bench, 0.78, 0.29, 0.62); flat(P.jug, 0.17, 0.17, 0.75); flat(P.helm, 0.46, 0.33, 0.62); flat(P.bier, 1.2, 0.3, 0.7); flat(P.shield, 0.42, 0.24, 0.7);
   // The braces bear directly on the ramp. The blocks and the bench
@@ -280,20 +288,15 @@ export function makeProps(ctx) {
   flat(P.whet, .49, .45, .26); flat(P.bench, .9, .38, .22);
   for (const [x,y,z] of sconces) {
     const sign = Math.sign(z);
-    // A soft glow at the flame itself, seen down the vault. The
-    // floor and wall still take their light from the bronze bowl.
-    warm.add([x,y+.067,z-sign*.015], [0,0,.135], [0,.16,0], 4.3);
-    warm.add([x,y-.1,sign*(WALL-.025)], [.94,0,0], [0,.82,0], .87);
-    warm.add([x,F+.002,z*.77], [1.32,0,0], [0,0,.92], .32);
+    // A narrow halo at the wick. The stone and floor receive real light.
+    warm.add([x,y+.067,z-sign*.15], [0,0,.105], [0,.12,0], 3.2);
   }
   const shadows = movingCards(dark, 33);
-  const [bx, , bz] = P.brazier; warm.add([bx, F + 0.002, bz + 0.35], [1.7, 0, 0], [0, 0, 1.0], 0.5); warm.add([bx, 1.12, -WALL + 0.012], [1.35, 0, 0], [0, 1.0, 0], 1); // floor and the wall behind
   const daylight = movingCards(warm, 3);
   const u = uv(), force = attribute('force', 'float'), cloud = mx_noise_float(positionLocal.mul(3)).mul(0.2).add(0.95), off = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide };
   const shade = new THREE.MeshBasicNodeMaterial(off), light = new THREE.MeshBasicNodeMaterial({ ...off, blending: THREE.AdditiveBlending }), e = smoothstep(1, 0.25, u.x.abs()).mul(smoothstep(1, 0.2, u.y.abs())); shade.colorNode = vec3(0.004, 0.003, 0.002); shade.opacityNode = e.mul(force);
-  light.colorNode = vec3(0); light.emissiveNode = vec3(1, 0.36, 0.09).mul(u.dot(u).mul(-3.2).exp().sub(0.041).max(0)).mul(smoothstep(1, 0.6, u.length())).mul(force).mul(mix(cloud, 1, step(2,force))).mul(0.028).mul(fire.x);
-  // Negative force marks the moving wash from the gate. The coals
-  // keep their own colour and pulse, well away from this light.
+  light.colorNode = vec3(0); light.emissiveNode = vec3(1, 0.36, 0.09).mul(u.dot(u).mul(-3.2).exp().sub(0.041).max(0)).mul(smoothstep(1, 0.6, u.length())).mul(force).mul(mix(cloud, 1, step(2,force))).mul(0.028).mul(wickAt(positionLocal, fire));
+  // Negative force marks the moving wash from the gate.
   const wash = smoothstep(1, .32, u.x.abs()).mul(smoothstep(1, .36, u.y.abs()))
     .mul(cloud).mul(force.negate().max(0));
   light.emissiveNode = light.emissiveNode.mul(step(0, force)).add(vec3(1,.87,.67).mul(wash));
@@ -381,24 +384,38 @@ export function makeProps(ctx) {
     set(s < 0 ? SLOT.left : SLOT.right, Math.cos(w), -s * Math.sin(w), leaf?.x ?? HINGE[0], 0, leaf?.z ?? s * HINGE[1]);
   } };
   const blade = (here) => (here ? set(SLOT.blade, Math.cos(Math.PI + 0.37), Math.sin(Math.PI + 0.37), P.whet[0] + 0.21, FLOOR + 0.519, P.whet[2] - 0.061) : set(SLOT.blade, 1, 0, 0, -50, 0));
-  // Warm spill from the side passage grazes the carriers as they turn.
-  // Keep the source off the walking line and let daylight take over.
-  const spill = Object.assign([46.85,2.32,-.72], { intensity: .58 });
-  const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], ...sconces.map(([x,y,z]) => Object.assign([x,y+.085,z*.735], { intensity: z < 0 ? .84 : .94 })), spill], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
+  const flames = sconces.map(([x,y,z,intensity]) =>
+    Object.assign([x,y+.074,z-Math.sign(z)*.15], { intensity, wick: 1 }));
+  function light_(yes) {
+    if (!yes) for (const lamp of passageLamps) lamp.value.w = 0;
+    const lamps = ctx.LAMPS;
+    if (!lamps) return;
+    for (const f of flames) {
+      const i = lamps.indexOf(f);
+      if (yes && i < 0) lamps.push(f);
+      if (!yes && i >= 0) lamps.splice(i,1);
+    }
+  }
   let clock = 0; lift(0); swing(0); blade(true); show(); ctx.scene?.add(all);
   return {
     spots: P, ready, mesh: main, group: all, triangles: main.geometry.index.count / 3, barEnds: ends, get barFree() { return last.k >= 0.62; }, // barEnds: where two hands go under it; barFree: the leaves may swing
     bar: lift, blade, helmet(i, here) { if (helmets[i]) { helmets[i].userData.here = here; show(); } },
     begin(q) { if (over) return; on = true; clock = 0; lift(q?.short ? 1 : 0); swung = -1; contact(q); swing(q?.gate ?? 0); blade(true); light_(true); show(); },
     beat() {},
-    update(dt, q) { if (!on) return; clock += dt; fire.value.set(1 + 0.07 * Math.sin(clock * 5.1) * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 11.3 + 1), clock); // The hot spot wanders through the coals. The draught from
-      // the opening briefly pushes the flame along the vault.
+    update(dt, q) { if (!on) return;
+      clock += dt;
       const wind = Math.sin(Math.PI * (q?.gate ?? 0));
-      spill.intensity = .58 - .41 * (q?.gate ?? 0);
-      flames[0][0] = bx + .052 * Math.sin(clock*3.1) + wind*.09;
-      flames[1][1] = FLOOR + 1.02 + .062 * Math.sin(clock*5.1) + wind*.085;
-      flames[2][1] = sconces[0][1] + .085 + .017 * Math.sin(clock*2.7 + 1);
-      fire.value.x *= 1 + .18*wind;
+      for (let i=0; i<flames.length; i++) {
+        const f = flames[i], [x,y] = sconces[i], phase = x*7.31;
+        const draft = wind*(i===2 ? 1 : .35);
+        const flutter = Math.sin(clock*6.7+phase+.62*Math.sin(clock*2.7+phase))
+          + .48*Math.sin(clock*17.3+phase*2);
+        f.wick = 1 + (.033+.055*draft)*flutter - .11*draft;
+        f[0] = x + .012*draft + .002*flutter;
+        f[1] = y + .074 + .003*flutter;
+        passageLamps[i].value.set(x,y,sconces[i][2],f.intensity*f.wick*.30);
+      }
+      fire.value.set(flames[0].wick,flames[1].wick,flames[2].wick);
       if (q?.gate !== undefined) swing(q.gate);
       contact(q); },
     end() { on = false; light_(false); show(); },

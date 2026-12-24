@@ -9,7 +9,7 @@ import { makeMaterials, lightGrid, evidence, awningOn } from './materials.js';
 import { Player, EYE } from './player.js';
 import { addLight } from './light.js';
 import { FEATURES } from './features.js';
-import { loadLight, LAMP_COLOUR } from './lightgrid.js';
+import { loadLight } from './lightgrid.js';
 import { makeEye } from './exposure.js';
 import { CENTRE, point, locate, radius, ARENA } from './plan.js';
 import { D, BOX_Y, LEVEL } from './seating.js';
@@ -61,8 +61,8 @@ async function start() {
 
   await say('Loading Rome…', 0.32);
   ctx.bvh = bvh; ctx.ground = c; ctx.player = player; await addLight(ctx); start.sun = ctx.sun; eye = makeEye(ctx);
-  // lamps: a few real lights that move to the nearest flames
-  for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(new THREE.Color(...LAMP_COLOUR), 0, 5, 2); scene.add(l); lights.push(l); }
+  // Direct wick light is warmer than the diffuse bounce from stone.
+  for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(new THREE.Color(1,.49,.205), 0, 5, 2); scene.add(l); lights.push(l); }
   makeTitle(api); // unseen until the end; before the fight, which looks for its button
   let n = 0; for (const [label, path, fn] of FEATURES) { // a part that fails is left out, the rest still opens
     await say(label, 0.36 + 0.3 * (n++ / FEATURES.length)); if (params.get('without')?.split(',').includes(fn)) continue;
@@ -160,7 +160,13 @@ const nearest = Array.from({ length: 8 }, () => ({ d: Infinity, p: null }));
 function lampsNear() {
   for (const n of nearest) n.d = Infinity; const c = camera.position;
   for (const p of LAMPS) { const d = (p[0] - c.x) ** 2 + (p[2] - c.z) ** 2 + 4 * (p[1] - c.y) ** 2; if (d >= nearest[7].d) continue; let i = 7; const last = nearest[7]; while (i > 0 && nearest[i - 1].d > d) { nearest[i] = nearest[i - 1]; i--; } nearest[i] = last; last.d = d; last.p = p; }
-  lights.forEach((l, i) => { const n = nearest[i]; if (n.p) l.position.set(n.p[0], n.p[1], n.p[2]); l.userData.base = n.d < 2500 ? LAMP * (n.p?.intensity ?? 1) : 0; });
+  lights.forEach((l, i) => {
+    const { p, d } = nearest[i];
+    if (p) l.position.set(p[0],p[1],p[2]);
+    l.distance = p?.wick != null ? 4.2 : 5;
+    l.userData.source = p;
+    l.userData.base = d < 2500 ? LAMP * (p?.intensity ?? 1) : 0;
+  });
 }
 // Moving things (crowd, fighters, sound) register ctx.updates.push((dt, t) => ...) and, for the label under
 // the crosshair, ctx.picks.push((ray, far) => null or { distance, part }).
@@ -170,7 +176,14 @@ function render(t, dt = 0) {
   stand();
   // The gate crew brings its own lights into range on the very first
   // frame. Follow the moving flames and release them at the cut.
-  if (start.ctx.intro?.on || --lampTimer < 0) { lampsNear(); lampTimer = start.ctx.intro?.on ? 0 : 20; } for (let i = 0; i < lights.length; i++) { const l = lights[i]; l.intensity = l.userData.base * (1 + 0.1 * Math.sin(t * 0.011 + i * 2) + 0.06 * Math.sin(t * 0.027 + i)); }
+  if (start.ctx.intro?.on || --lampTimer < 0) { lampsNear(); lampTimer = start.ctx.intro?.on ? 0 : 20; }
+  for (const l of lights) {
+    // The flicker belongs to the wick even when the nearest-light order changes.
+    const { source, base } = l.userData;
+    const phase = source ? source[0]*2.7 + source[2]*1.3 : 0;
+    l.intensity = base * (source?.wick ?? (1 + .034*Math.sin(t*.007+phase)
+      + .016*Math.sin(t*.018+phase*2)));
+  }
   if (rate.on) rate.submitting = performance.now();
   renderer.setRenderTarget(target); const r = start.ctx.draw ? start.ctx.draw() : renderer.render(scene, camera); renderer.setRenderTarget(null); return r;
 }

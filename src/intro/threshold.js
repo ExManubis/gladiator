@@ -41,7 +41,7 @@ const MIX_LEVEL = {
   clasp: [.052,'near'], grit: [.065,'near'], brace: [.063,'own'],
   release: [.047,'own'],
    call: [1.4, 'music'], end_call: [0.13, 'dulled'], pompa: [1, 'music'], whet: [0.055, 'near'], whet_run: [0.055, 'near'], bar: [.17, 'near'], leaf: [.145, 'near'], boom: [.21, 'near'], chain: [.075, 'near'], creak: [.065, 'near'], set_down: [0.15, 'near'], cheeks: [0.25, 'near'], tie: [0.22, 'near'], armour: [0.12, 'near'], cough: [0.09, 'near'], inhelm: [0.3, 'own'], breath: [0.06, 'own'], clash: [1.6, 'far'], shield: [1.8, 'far'], c_whoop: [0.85, 'voices'], c_cheer: [0.9, 'voices'], c_clap: [0.8, 'voices'] };
-const MIX_LOOP = { stamp: [0.075, 'over', 'above'], coal: [0.05, 'amb', 'brazier'], murmur: [0.08, 'near', 'men'], inhelm: [0.14, 'own', null] };   // S  how loud at the most; ride() leads them
+const MIX_LOOP = { stamp: [0.075, 'over', 'above'], murmur: [0.08, 'near', 'men'], inhelm: [0.14, 'own', null] };   // S  how loud at the most; ride() leads them
 const MIX_OBEYS = { near: 'fight', own: 'fight', amb: 'ambience', over: 'crowd', far: 'fight', music: 'music', dulled: 'music', voices: 'crowd' }, OUTSIDE = { far: true, music: true, voices: true }, MIX_REACH = { music: 20, dulled: 40, voices: 30 };   // MIX_REACH: metres of full strength
 // dulled: a recording that already sounds as if behind the gate
 
@@ -243,7 +243,7 @@ export function makeThreshold(ctx) {
       to(g[k].gain,m.vol[MIX_OBEYS[k]]*amount);
     }
     to(g.nearWet.gain,m.vol.fight*room*(.62+.38*wall)); to(g.ambWet.gain, m.vol.ambience); to(g.overWet.gain, m.vol.crowd); to(g.dulledWet.gain, m.vol.music);
-    if (buffer && !looping && tau) startLoops(); if (looping) { const quiet = name === 'call' && gate < 0.2 ? 0.3 : 1; lead('stamp', (0.45 + 0.8 * stir) * quiet * (1 - mixSoft(0.1, 0.5, at)), 0.4); lead('coal', name ? 1 - mixSoft(0.1, 0.5, at) : 0, 0.8); lead('murmur', name === 'wait' ? 1 : name === 'dark' || name === 'helmet' ? 0.6 : 0, 0.8); lead('inhelm', Math.sqrt(helm) * (1+.23*fit+.09*Math.sin(S?.me?.man?.breath ?? 0)) * (name === 'sand' ? 1 - 0.6 * mixSoft(5, 13, S?.t ?? 0) : 1), 0.5); }
+    if (buffer && !looping && tau) startLoops(); if (looping) { const quiet = name === 'call' && gate < 0.2 ? 0.3 : 1; lead('stamp', (0.45 + 0.8 * stir) * quiet * (1 - mixSoft(0.1, 0.5, at)), 0.4); lead('murmur', name === 'wait' ? 1 : name === 'dark' || name === 'helmet' ? 0.6 : 0, 0.8); lead('inhelm', Math.sqrt(helm) * (1+.23*fit+.09*Math.sin(S?.me?.man?.breath ?? 0)) * (name === 'sand' ? 1 - 0.6 * mixSoft(5, 13, S?.t ?? 0) : 1), 0.5); }
     return helm;
   }
   // How stirred the house is. The arena says the same a few times a second; the level itself is led here, so that it does not matter who speaks last.

@@ -8,6 +8,20 @@ import { ringAt } from './oval.js';
 import { gateLight } from './intro/set.js';
 
 export const lampPower = uniform(3.2);
+// The baked grid predates the portable lamps. Approximate the first diffuse
+// reflection from the stone behind each bracket for moving figures.
+export const passageLamps = [0,1,2].map(() => uniform(new THREE.Vector4()));
+function reflectedOil(n) {
+  let total = float(0);
+  for (const lamp of passageLamps) {
+    const delta = lamp.xyz.sub(positionWorld).toVar();
+    const r2 = delta.dot(delta).toVar();
+    const face = delta.dot(n).div(r2.add(.5).sqrt()).mul(.38).add(.62);
+    total = total.add(lamp.w.mul(face).div(r2.mul(.43).add(1)));
+  }
+  const across = smoothstep(2.6,1.8,positionWorld.z.abs());
+  return vec3(1,.65,.38).mul(total).mul(across);
+}
 const V = (c, k = 1) => vec3(c[0] * k, c[1] * k, c[2] * k);
 
 export function lightGrid(states) {
@@ -67,7 +81,7 @@ export function softLight(grid, off = GRID.off, n = normalWorld, away = null) {
   const front = normalWorldGeometry.mul(faceDirection), at = (away ? positionWorld.add(away) : positionWorld).add(front.mul(Math.min(off, GRID.off))).sub(vec3(...GRID.min)).div(GRID.cell).add(0.5).div(vec3(...GRID.size)).toVar();
   const a = texture3D(grid.sky, at), b = texture3D(grid.bounce, at), c = texture3D(grid.dir, at), open = (v) => v.sub(128 / 255).mul(255 / 120);
   const shut = gateLight().toVar(), sky = a.a.mul(a.a).mul(a.a).mul(RANGE.sky * Math.PI).mul(shut).mul(towards(open(a.rgb), n)), bounce = b.rgb.mul(b.rgb).mul(b.rgb).mul(RANGE.bounce * Math.PI).mul(shut).mul(towards(open(c.rgb), n)), lamp = b.a.mul(b.a).mul(b.a).mul(RANGE.lamp).mul(lampPower);
-  let day = V(SKY.colour).mul(sky).add(bounce); if (grid.men) day = manShade(day, n); else if (grid.yard) day = yardShade(day, n); const inside = day.add(V(LAMP_COLOUR).mul(lamp));
+  let day = V(SKY.colour).mul(sky).add(bounce); if (grid.men) day = manShade(day, n).add(reflectedOil(n)); else if (grid.yard) day = yardShade(day, n); const inside = day.add(V(LAMP_COLOUR).mul(lamp));
   // beyond the grid: open sky above, sunlit ground below
   const up = n.y.mul(0.5).add(0.5), outside = V(SKY.colour, SKY.power).mul(up).add(V([0.44, 0.38, 0.3], SUNLIGHT.power * 0.42).mul(up.oneMinus()).mul(0.8));
   const edge = (v) => smoothstep(0, 0.02, v).mul(smoothstep(0, 0.02, v.oneMinus())), light = mix(outside, inside, edge(at.x).mul(edge(at.z)).mul(edge(at.y.max(0.5)))).toVar();
