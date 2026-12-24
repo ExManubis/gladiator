@@ -11,6 +11,25 @@ export class Direction {
   y = 0;
   last = -Infinity;
 
+  // Offset on a plane one unit ahead of the eye. Both the HUD and the
+  // attack ray use this point. Positive x is screen right, y is up.
+  u = 0;
+  v = 0;
+  aiming = false;
+  resetAim() { this.u = this.v = 0; this.aiming = false; }
+  adjust(dx, dy, half, aspect) {
+    const width = Math.min(.49, half*aspect*.84);
+    this.u = Math.max(-width,Math.min(width,this.u+dx));
+    this.v = Math.max(-half*.86,Math.min(half*.78,this.v-dy));
+    this.aiming = true;
+  }
+  project(pitch, out) {
+    if (!this.aiming) { out.aimYaw = out.aimPitch = 0; return; }
+    const c = Math.cos(pitch), s = Math.sin(pitch), forward = c-this.v*s;
+    out.aimYaw = -Math.atan2(this.u,forward);
+    out.aimPitch = Math.atan2(s+this.v*c,Math.hypot(forward,this.u))-pitch;
+  }
+
   clear() { this.x = this.y = 0; this.last = -Infinity; }
   follow(line, can) {
     if (can(opposite[line])) this.line = opposite[line];

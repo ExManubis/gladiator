@@ -165,6 +165,12 @@ export class OwnArm {
     this.sway.lerp(a,1-Math.exp(-16*dt));
     const look = cam.rotation.x;
     pitch.setFromAxisAngle(a.set(1,0,0),.8*look+.15*Math.hypot(look,.04));
+    // Carry the whole pose toward the same ray as the combat rig.
+    const steer = 1-Math.exp(-dt*21);
+    this.offsetX = (this.offsetX ?? 0)*(1-steer)+(me?.order?.aimYaw || 0)*steer;
+    this.offsetY = (this.offsetY ?? 0)*(1-steer)+(me?.order?.aimPitch || 0)*steer;
+    pitch.multiply(q.setFromAxisAngle(a.set(1,0,0),this.offsetY));
+    pitch.premultiply(q.setFromAxisAngle(UP,this.offsetX));
     key(wrist,pose,0).add(this.sway);
     key(shoulder,pose,3);
     key(elbow,pose,6);

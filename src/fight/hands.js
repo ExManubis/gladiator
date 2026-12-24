@@ -66,15 +66,31 @@ export class Hands {
   get directional() { return this.settings.cutBy === 'directional' && !this.input.touch && !!this.direction.line; }
   // Consume the mouse before the camera. Arrow keys remain available
   // for fine height adjustment while tracking the opponent.
-  steer(active) {
+  steer(active, dt = 1/60, camera = {}) {
     const i = this.input, d = this.direction;
-    if (!this.directional || !active) { d.clear(); return false; }
+    if (!this.directional || !active) { d.resetAim(); d.clear(); return false; }
     if (i.fresh.some(p => p.k === 'Tab' || p.k === 'PadRS')) {
       d.locked = !d.locked;
       d.height = 0;
       d.clear();
     }
-    if (!d.locked) return false;
+    if (!d.locked) { d.resetAim(); return false; }
+    const half = Math.tan((camera.fov ?? 86)*Math.PI/360);
+    this.half = half;
+    const drawing = this.f.state === 'hold' || this.f.state === 'draw';
+    const press = this.blow ?? (this.drawn ? this.wait : null);
+    // Allow an early correction of the guard, then steer the point of
+    // impact. Retain the final offset until the stroke has gone through.
+    if (drawing && press && press.a !== 'hook' && (d.aiming || (!press.up && i.now-press.t >= .16))) {
+      const {rx=0, ry=0} = i.pad ?? {};
+      if (!d.aiming) { this.padReady = false; d.clear(); }
+      if (Math.hypot(rx,ry)<STICK.off) this.padReady = true;
+      const speed = this.padReady ? dt*1.35 : 0;
+      if (!press.up) d.adjust(i.turnX+rx*speed,i.turnY+ry*speed,half,camera.aspect ?? 1);
+      i.turnX = i.turnY = 0;
+      return true;
+    }
+    if (this.f.state !== 'drive') d.resetAim();
     d.move(i.turnX, i.turnY*(this.settings.invert ? -1 : 1), i.now, this.available);
     // Crossing to another sector without centering is also a new input.
     // Holding still lets the blade finish on its natural return side.
@@ -193,6 +209,9 @@ export class Hands {
     const f = this.f, V = this.view, a = f.attacking, st = f.state; V.state = a ? st : f.cover > 0.5 && st === 'free' ? 'cover' : st === 'cast' ? 'drive' : st === 'haul' || st === 'back' ? 'back' : 'free'; V.line = a || st === 'back' ? f.line : null; V.from = V.line ? FROM[V.line] ?? 'front' : null; V.charge = st === 'hold' || st === 'drive' ? f.charge : 0; V.flow = f.flow ?? 0; V.window = f.window ?? 0;
     const p = this.wait ?? { t: this.input.now, k: this.input.pad ? 'PadRT' : 'Left', way: null }, behind = this.covered, l = p.line ?? (behind ? this.thrust(s.pitch) : this.directional ? this.direction.line : this.cut((this.guess = this.wait || this.way({ ...p, way: null }, this.input.now)), s.pitch)); V.directional = this.directional;
     V.locked = V.directional && this.direction.locked;
+    V.precision = V.locked && this.direction.aiming;
+    V.offsetX = V.precision ? 50*this.direction.u/this.half : 0;
+    V.offsetY = V.precision ? -50*this.direction.v/this.half : 0;
     V.riposte = f.riposte > 0;
     V.next.line = l;
     V.next.from = FROM[V.next.line] ?? 'front'; V.reach = s.far < f.reach(V.next.line ?? undefined) + 0.12; return V;

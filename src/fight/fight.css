@@ -40,3 +40,27 @@
 .fight-dot .sector{fill:#fff0cd;fill-opacity:.43;stroke-width:2.4;transition:fill-opacity .09s,fill .09s}
 .fight-dot .sector.selected{fill:#ffc868;fill-opacity:1;stroke-width:3}
 .fight-dot .riposte .sector{fill:#96ffda;fill-opacity:.94}
+/* The gold sight replaces the guard selector while placing a strike. */
+.fight-dot.precision .sign{display:none}
+.fight-dot.precision .point{fill:#ffdb83}
+.fight-dot.precision .ring{stroke:#ffdb83}
+.fight-dot .power{display:none;fill:none;stroke:#ffdb83;stroke-width:2.6}
+.fight-dot.precision .power{display:block}
+.fight-dot.precision::after{content:"";position:absolute;inset:40%;border:2px solid #ffdb83;border-radius:50%;filter:drop-shadow(0 1px 2px #160b04);mask:repeating-conic-gradient(#0000 0deg 14deg,#000 14deg 76deg,#0000 76deg 90deg)}
+.vitals{position:absolute;left:5vw;bottom:7vh;width:clamp(210px,23vw,420px);color:#fff1d2;font:600 clamp(11px,1.3vh,17px)/1.3 Georgia,serif;text-transform:uppercase;letter-spacing:.11em;text-shadow:0 1px 3px #100703,0 0 5px #100703;filter:drop-shadow(0 1px 3px #130a06)}
+.menu .vitals,#fight-hud:is(.dark,.over) .vitals{display:none}
+.vitals [role=meter]{display:grid;grid-template-columns:6.7em 1fr;align-items:center;margin-top:.62em}
+.vitals .track{position:relative;background:#231711eb;height:.86em;border:1px solid #d5ab69;box-shadow:0 0 0 1px #211109;transform:skewX(-19deg)}
+.vitals .track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#26170fac calc(25% - 1px) 25%)}
+.vitals :is(.trail,.fill){position:absolute;inset:1px;transform-origin:left}
+.vitals .health .trail{background:#ffcfab}
+.vitals .health .fill{background:linear-gradient(#ff8470,#bd2d24 55%,#8a1513)}
+.vitals .stamina .fill{background:linear-gradient(#fff0ac,#e4a437 55%,#ad6519)}
+.vitals .injuries{position:absolute;top:100%;margin-top:.6em;color:#ffceab;font-size:.92em}
+.vitals.minimal span{display:none}
+.vitals.minimal [role=meter]{grid-template-columns:70%;margin-top:.4em}
+.vitals.minimal .track{height:.64em}
+.vitals.exhausted .stamina{color:#ffd069}
+#fight-hud:not(.still) .vitals.exhausted .stamina .track{animation:winded .65s ease-in-out infinite alternate}
+@keyframes winded{to{box-shadow:0 0 .75em #ffae38}}
+.touch .vitals{bottom:auto;top:5vh;left:50%;transform:translateX(-50%)}
