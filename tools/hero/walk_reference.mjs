@@ -5,11 +5,13 @@ import { Quaternion, Vector3 } from '../../vendor/three.core.js';
 import { arena, man, moves } from '../fight/setup.mjs';
 
 arena.setSeed(8);
-const data = inflateSync(readFileSync(new URL('../../assets/hero/body_att.bin.z',import.meta.url)));
+const role = process.argv[2] ?? 'attendant';
+const [body,base] = {attendant:['att','walk'],referee:['ref','staffwalk'],murmillo:['mur','carry']}[role];
+const data = inflateSync(readFileSync(new URL(`../../assets/hero/body_${body}.bin.z`,import.meta.url)));
 const h = JSON.parse(data.subarray(4,4+data.readUInt32LE(0)));
 const joints = moves.jointList(Object.fromEntries(h.bones.map((name,i)=>[name,h.joint[i]])));
-const actor = new moves.HeroMan('attendant',joints,man('attendant').gear);
-actor.setBase('walk');
+const actor = new moves.HeroMan(role,joints,man(role).gear);
+actor.setBase(base);
 actor.place(0,0,0);
 actor.walks = true;
 actor.wantZ = 1.65;

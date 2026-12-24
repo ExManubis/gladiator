@@ -220,10 +220,16 @@ export class HeroMan extends Man {
     if (this.act) { this.moving = null; this.ct = this.beat(this.t); return; } // a step before the blow is over: its feet are those of the blow from now on
     if (this.intro) { const I = this.intro; I.t += dt * (I.spent ? (I.t < 0.56 ? 0.85 : I.t < 0.66 ? 0.4 : 1.15) : I.rate); /* a man whose legs fail (pace above 0.8) sinks, holds himself up for a moment, and drops */ this.ct = I.t; if (I.rate > 0 ? I.t >= I.clip.time - 0.03 : I.t <= 0.25) { this.intro = null; this.idle(0.16); } return; }
     const b = this.meaning(), walks = this.gait && !(b === null && !this.walks); if (walks) { const c = M.get(b ? (b[CODE] ? `${k}/carry` : b[1]) : `${k}/carry`); if (this.now !== c) { const same = this.now?.name.includes('walk') || this.now?.name.includes('carry'); if (same) this.enter(c, (this.ct / this.now.time) * c.time, HALF.walk); else this.setOff(c); }
-      // A long stride pulls the planted foot forward before the opposite
-      // heel lands. Increase cadence instead, especially on shorter rigs.
+      // ACCAD B3 covers 1.66 m per two steps. Scale the comfortable
+      // step to the rig and shorten it on bends and at procession speed.
       const regular = this.regularWalk(c);
-      const L = !regular ? .42 + .21 * v : this.fighter ? min(.66 * this.scaleLeg, .34 * this.scaleLeg + .19 * v) : min(.64 * this.scaleLeg, .31 * this.scaleLeg + .18 * v);
+      const leg = this.scaleLeg;
+      const room = 1 - .19 * ease(clamp(abs(this.turnV)/1.9));
+      const stride = min(.83*leg, .37*leg + .25*v) * room;
+      // Blend back to shorter, quicker steps at a jog to avoid
+      // overreaching the trailing leg on the way out onto the sand.
+      const quick = this.fighter ? min(.66*leg,.34*leg+.19*v) : min(.64*leg,.31*leg+.18*v);
+      const L = regular ? stride + (quick-stride)*ease((v-1.9)/.65) : .42 + .21*v;
       // Do not slow a foot to half-time in mid-air when braking. He
       // still has to get that foot underneath him before he settles.
       const stopping = regular && !this.firstPerson && !this.busy && hypot(this.wantX, this.wantZ) < .15;
@@ -294,7 +300,11 @@ export class HeroMan extends Man {
         } if (p >= 1) this.land(f, i, v); continue; }
       if (f.clip && f.clip === this.moving && f.len) { const q = f.t / f.T; f.T = max(0.12, f.len / this.rate); f.t = q * f.T; f.lead = ((f.clip.time / this.rate - f.T) / 2) * (this.gait ? LEAD : 1); } f.t += dt; const p = clamp(f.t / f.T);
       const remains = max(0, f.T - f.t), stride = f.gw && f.clip && this.regularWalk(f.clip);
-      this.want(i, remains, V, f.lead);
+      // The ground target is the ball, not the ankle. Centre the
+      // ankle's travel around the hip so the back leg can push off
+      // without being dragged forward by the reach constraint.
+      const settle = stride ? ease(clamp((v-.35)/.8))*clamp((2.55-v)/.65) : 0;
+      this.want(i, remains, V, f.lead + settle*(.13*f.lead + .058*this.scaleLeg));
       const turn = stride && !this.act && !this.firstPerson ? this.corner(i, remains, V) : 0;
       if (stride && !this.firstPerson && !this.busy && !this.act && !turn && p < .8 && hypot(this.wantX, this.wantZ) < .15)
         this.brake(i, p, V);
@@ -306,9 +316,18 @@ export class HeroMan extends Man {
       f.tx += (V[0] - f.tx) * k; f.tz += (V[1] - f.tz) * k; f.ty += wrap(V[2] - f.ty) * k; const e = ease3(p), g = walk || stride ? e : f.gw ? .35 * p + .65 * ease(p) : e, h = sin(PI * p), y9 = f.y; f.x = f.sx + (f.tx - f.sx) * g; f.z = f.sz + (f.tz - f.sz) * g; f.yaw = f.sy + wrap(f.ty - f.sy) * e; const mine = f.clip && f.clip === this.now; f.y = mine ? max(c[i * 5 + 2], 0.012 * h) * ease(min(p, 1 - p) * 6) : f.high * h;
       // The clip clock can run ahead of a foot that had to wait for
       // support. Keep the toe clear of the sand until its own landing.
-      if (walk) f.y = max(f.y, .062 * h);
+      if (walk) {
+        // Early heel lift, low toe passing the support ankle, then
+        // dorsiflex to present the heel as the shin reaches forward.
+        const pass = .043*h + .025*sin(2*PI*p)*h;
+        const lift = max(pass,.085*ease(clamp((p-.56)/.3))*(1-ease(clamp((p-.86)/.14))));
+        f.y = max(f.y, .062*h + (lift-.062*h)*settle);
+      }
       f.y += f.y0 * (1 - e); if (f.y - y9 > 1.6 * dt) f.y = y9 + 1.6 * dt; else if (p < 0.97 && y9 - f.y > 1.6 * dt) f.y = y9 - 1.6 * dt;
-      if (walk) tip2(f, clamp(tip, -.12, .76) * (1 - ease(clamp((p - .65) / .35))), 34);
+      if (walk) {
+        const reach = ease(clamp((p-.54)/.25))*(1-ease(clamp((p-.83)/.15)));
+        tip2(f, clamp(tip, -.12, .76)*(1-ease(clamp((p-.65)/.35))) - .22*reach*settle, 40);
+      }
       else if (mine) tip2(f, tip, 34); else tip2(f, 0.2 * h, 26);
       if (p >= 1) this.land(f, i, v); }
     // where his weight is: 0 on the left foot, 1 on the right. It goes over to the standing foot before the other one lifts, and on to the new foot as it lands
@@ -684,7 +703,7 @@ export class HeroMan extends Man {
   legs2(foot, most, probe) {
     const B = this.body, { X } = B; let drop = 0; for (let i = 0; i < 2; i++) { const t = this.feet[i], j = i * 5, h = (i ? C.thigh_r : C.thigh_l) * 3, toe = i ? B.toeR : B.toe; const top0 = probe || !this.fighter || i || this.gait || this.act?.clip.lead ? 0.85 : 0.3; for (let n = 0; n < 14; n++) { this.ankle(foot, j, toe, B.flat, V2); const d = hypot(V2[0] - X[h], V2[1] - X[h + 1], V2[2] - X[h + 2]); if (d <= most || foot[j + 4] > top0 || (this.gait && foot[j + 4] < -0.02)) break; foot[j + 4] += min(0.12, (d - most) * 6 + 0.002); } const fl = hypot(V2[0] - X[h], V2[2] - X[h + 2]), top = V2[1] + sqrt(max(0.04, most * most - fl * fl)); if (!probe) t.pull = X[h + 1] - top; if (t.on || probe) drop = max(drop, X[h + 1] - top); } return drop;
   }
-  ankle(f, j, toe, flat, out) { const y = f[j + 3], p = f[j + 4]; qa(T0, 0, 0, 1, 0, y); qa(T1, 0, 1, 0, 0, p); qm(T2, 0, T0, 0, T1, 0); qv(out, 0, T2, 0, toe[0], toe[1], toe[2]); const heel = p < 0 ? sin(-p) * 0.0 : 0; out[0] = f[j] - out[0]; out[1] = flat + f[j + 2] - out[1] + heel; out[2] = f[j + 1] - out[2]; return out; }
+  ankle(f, j, toe, flat, out) { const y = f[j + 3], p = f[j + 4]; qa(T0, 0, 0, 1, 0, y); qa(T1, 0, 1, 0, 0, p); qm(T2, 0, T0, 0, T1, 0); qv(out, 0, T2, 0, toe[0], toe[1], toe[2]); const heel = this.gait && p < 0 && this.regularWalk(this.now) ? max(0, sin(-p)*(toe[2]+.045)-f[j+2]) : 0; out[0] = f[j] - out[0]; out[1] = flat + f[j + 2] - out[1] + heel; out[2] = f[j + 1] - out[2]; return out; }
   // hands: blows are guided to their mark, the shield gives way, the second hand stays on the shaft
   weapon(o, probe) {
     const dt2 = this.stepT;
