@@ -32,9 +32,9 @@ export const GAMES = [ // [year, month, day], name, what is known. murder: no ga
 const BEGIN = date([93, 8, 20]);
 
 export const ORIGINS = {
-  captive: { title: 'Prisoner of war', text: 'Captured on the Danube last year, you were sold south. You belong to the emperor.', share: 0.2, money: 0, from: ['Sarmatian', 'Suebian'], free: false }, // the wars of 89 and 92 are A, that their prisoners came to this school is S
-  condemned: { title: 'Condemned', text: 'A judge sent you to the school instead of the beasts. Three years on the sand, if you last.', share: 0.2, money: 0, from: ['Italian', 'Greek', 'Syrian'], free: false },
-  volunteer: { title: 'Volunteer', text: 'You signed up to pay your debts. You’re still a free man, but Rome looks down on a man who fights for money.', share: 0.25, money: 400, from: ['Roman', 'Campanian', 'Spaniard'], free: true }, // the oath: Petronius 117; shorter in Seneca, Letter 37. A
+  captive: { title: 'Prisoner of war', text: 'Roman soldiers captured you on the Danube last year. You now belong to the emperor.', share: 0.2, money: 0, from: ['Sarmatian', 'Suebian'], free: false }, // the wars of 89 and 92 are A, that their prisoners came to this school is S
+  condemned: { title: 'Condemned', text: 'A judge sentenced you to three years as a gladiator. You must survive the arena to complete your sentence.', share: 0.2, money: 0, from: ['Italian', 'Greek', 'Syrian'], free: false },
+  volunteer: { title: 'Volunteer', text: 'You volunteered to pay your debts. You remain free, though Romans look down on paid fighters.', share: 0.25, money: 400, from: ['Roman', 'Campanian', 'Spaniard'], free: true }, // the oath: Petronius 117; shorter in Seneca, Letter 37. A
 };
 export const KINDS = { murmillo: ['thraex', 'hoplomachus'], thraex: ['murmillo'], secutor: ['retiarius'], retiarius: ['secutor'] };
 // Stage names borrowed from walls, lists and Martial, all from before AD 95. Lent to other men: never the numbers that stand beside them there.
@@ -47,13 +47,13 @@ const WOMEN = ['Iucunda', 'Hilara', 'Prima', 'Felicula', 'Chreste', 'Fausta', 'R
 
 // How a man fights beyond his type. set: what it changes in STYLES of src/fight/mind.js, so that what you learn about him is true.
 export const HABITS = {
-  rush: { set: { fire: 2, combo: 0.9, calm: [0.1, 0.3, 0.8], rest: 0 }, tell: 'He gives himself no rest, and he is soon out of breath. Outlast him.' },
-  wait: { set: { fire: 0.06, combo: 0.1, guard: 0.8, hit: 0.5, calm: [1.2, 3, 7] }, tell: 'He waits for you to attack, then counters. Feint first.' },
-  feint: { set: { feint: 1.6 }, tell: 'He feints often. Wait for him to commit.' },
-  high: { set: { like: { over: 1.9, thrust: 0.8, low: 0.5 } }, not: ['retiarius'], tell: 'He likes to come down from above. Look at his right shoulder.' },
-  low: { set: { like: { low: 1.5, thrust: 0.9, over: 0.7 } }, not: ['thraex'], tell: 'He goes for the legs. Keep your guard low.' },
-  shove: { set: { bash: 1.6, shove: 0.7 }, not: ['thraex', 'hoplomachus', 'retiarius', 'secutor'], tell: 'When you stand close he puts his whole weight behind the shield. Do not stand still before him.' },
-  slow: { set: { hold: 4, feint: 0.02, combo: 0.1 }, tell: 'He holds his arm back a long time before he strikes. That is when he is open.' },
+  rush: { set: { fire: 2, combo: 0.9, calm: [0.1, 0.3, 0.8], rest: 0 }, tell: 'Expect constant attacks. Defend until your opponent tires.' },
+  wait: { set: { fire: 0.06, combo: 0.1, guard: 0.8, hit: 0.5, calm: [1.2, 3, 7] }, tell: 'Expect a counterattack. Open with a feint.' },
+  feint: { set: { feint: 1.6 }, tell: 'Watch for feints. Wait until your opponent commits.' },
+  high: { set: { like: { over: 1.9, thrust: 0.8, low: 0.5 } }, not: ['retiarius'], tell: 'Expect high strikes. Watch your opponent’s right shoulder.' },
+  low: { set: { like: { low: 1.5, thrust: 0.9, over: 0.7 } }, not: ['thraex'], tell: 'Expect attacks to the legs. Keep your guard low.' },
+  shove: { set: { bash: 1.6, shove: 0.7 }, not: ['thraex', 'hoplomachus', 'retiarius', 'secutor'], tell: 'Watch for shield shoves at close range. Keep moving.' },
+  slow: { set: { hold: 4, feint: 0.02, combo: 0.1 }, tell: 'Attack during your opponent’s long wind-up.' },
 };
 
 const PARTS = { head: ['head', 5, 1], neck: ['neck', 7, 1], chest: ['chest', 9, 1.3], belly: ['belly', 10, 1.4], armR: ['right arm', 7, 1], handR: ['right hand', 8, 0.8], armL: ['left arm', 7, 1], handL: ['left hand', 6, 0.7], thighL: ['left thigh', 9, 1.1], thighR: ['right thigh', 9, 1.1], shinL: ['left leg', 6, 0.8], shinR: ['right leg', 6, 0.8] }; // S  words, weeks for a wound of 0.4, weight for his strength
@@ -122,7 +122,7 @@ export function spend(S, what, score = 1) {
   S.trained = clamp(S.trained + gain(score) * (tears ? body * body : 1) * (1.4 - S.trained) - FADE * (S.trained - 0.5), 0.4, 0.95); const well = mend(S, n * rate); for (const w of raw) w.left = Math.min(w.weeks, w.left + n * tears);
   S.after = ''; S.t += n * 7 * DAY; S.third++; const m = man(S); if (what === 'watch') m.known = true;
   const cured = well.length ? (well.length === had ? 'Your wounds have closed.' : `The ${partName(well[0].part)} has healed.`) : '';
-  const line = what === 'watch' ? HABITS[m.habit].tell : what === 'heal' && !had ? 'You rest. There was nothing to heal.' : said(S, what, S.teacher ?? 'The trainer'), torn = raw.length ? `The ${partName(raw[0].part)} has opened again.` : '';
+  const line = what === 'watch' ? HABITS[m.habit].tell : what === 'heal' && !had ? 'You rested. You had no injuries to heal.' : said(S, what, S.teacher ?? 'The trainer'), torn = raw.length ? `The ${partName(raw[0].part)} has opened again.` : '';
   return [line, torn || cured].filter(Boolean).join(' ');
 }
 // He has given in and then the bout was left, or the page closed: the crowd decides without him. S.down is set while he kneels
@@ -159,8 +159,8 @@ export function fought(S, r) {
   for (const p in r.wounds ?? {}) { const v = clamp((r.wounds[p] ?? 0) - (old[p] ?? 0)); if (v < 0.12 || !PARTS[p]) continue; const n = Math.max(2, Math.round(PARTS[p][1] * v * SLOW)), was = S.wounds.find((w) => w.part === p); if (was) { was.value = clamp(was.value + v); was.left = was.weeks = was.left + n; } else S.wounds.push({ part: p, value: v, weeks: n, left: n }); }
   const liked = (r.favour ?? 50) - 50, up = m.fights - 1 > S.fights.length + 3; S.fame = clamp(S.fame + liked * 0.2 + { V: 6, S: 5, M: -3, P: 0 }[mark] + (mark !== 'V' ? 0 : hard(S) ? 18 : up ? 8 : 0) /* the harder name is the shorter way to the wooden sword */, 0, 100); S.trained = clamp(S.trained + 0.02, 0.4, 0.95);
   const pay = Math.round(((hard(S) ? 2 : 1) * price({ ...S, fights: S.fights.slice(0, -1) }) * ORIGINS[S.origin].share) / 10) * 10, gold = mark === 'V' ? Math.max(1, Math.round((r.favour ?? 50) / 25)) * (S.last ? 2 : 1) : 0; met.pay = pay; met.gold = gold;
-  if (mark !== 'P') { S.money += pay + gold * 100; lines.push(gold ? `Your share is ${pay} sesterces, and ${gold === 1 ? 'one gold piece' : `${COUNT[gold] ?? gold} gold pieces`} for the win.` : `Your share is ${pay} sesterces.`); if (S.stake && mark === 'V') { S.money += S.stake * 2; lines.push('The guard pays your bet.'); } }
-  if (S.promise && r.winner === 'me') { met.promise = his !== 'P'; S.comrades = Math.max(0, S.comrades + (his === 'P' ? -3 : r.spared ? 2 : 0)); if (his === 'P') lines[1] = `You broke your promise to ${m.name}.`; else if (r.spared) lines[1] = 'You kept your word. The whole school knows it.'; } S.stake = 0;
+  if (mark !== 'P') { S.money += pay + gold * 100; lines.push(gold ? `Your share is ${pay} sesterces, and ${gold === 1 ? 'one gold piece' : `${COUNT[gold] ?? gold} gold pieces`} for the win.` : `Your share is ${pay} sesterces.`); if (S.stake && mark === 'V') { S.money += S.stake * 2; lines.push('You won your bet.'); } }
+  if (S.promise && r.winner === 'me') { met.promise = his !== 'P'; S.comrades = Math.max(0, S.comrades + (his === 'P' ? -3 : r.spared ? 2 : 0)); if (his === 'P') lines[1] = `You broke your promise to ${m.name}.`; else if (r.spared) lines[1] = 'You kept your promise to hold back the final blow.'; } S.stake = 0;
   if (S.promise && m.rival) { if (his === 'P') { S.comrades = 0; (S.flags ??= {}).broke = true; } else if (mark === 'V') m.owes = true; } // S  what is between these two counts for more: he holds back a little the next time, or nobody in the school sits with you
   tell(S, others(S)); S.after = afterwards(S, m, mark, his); S.wasLast = S.last; const sword = !!r.sword || (mark === 'V' && due && r.sword === undefined);
   if (mark === 'P') S.end = 'dead'; else if (sword || g.last) S.end = 'sword'; if (S.end) { S.given = sword; S.epitaph = stone(S); return { mark, lines: lines.slice(0, 2) }; }
@@ -170,18 +170,18 @@ export function fought(S, r) {
 function afterwards(S, m, mark, his) {
   const n = S.fights.length, lost = m.met.filter((x) => x.mark === 'M').length, won = m.met.filter((x) => x.mark === 'V').length;
   if (m.rival && his === 'P') return S.promise ? `You broke your promise to ${m.name}. At supper, nobody sits beside you.` : `You and ${m.name} joined the school on the same day. Today the clerk crosses ${m.name} off the roster.`;
-  if (his === 'P' && m.pupil) return `You taught ${m.name} to stand. Nobody here says it aloud.`;
+  if (his === 'P' && m.pupil) return `You taught ${m.name} to fight. Nobody at the school mentions it today.`;
   if (his === 'P' && m.ours) return `The place of ${m.name} at the table stays empty. Nobody looks at you.`;
   if (his === 'P' && S.fights.filter((f) => f.his === 'P').length === 1) return 'You wash for a long time. The water has been clear for a while.';
-  if (S.fights.at(-1).promise) return `${m.name} sits down beside you as if nothing had been. His hand shakes a little.`;
+  if (S.fights.at(-1).promise) return `${m.name} sits beside you at supper. One hand still shakes.`;
   if (S.news.includes(S.rival)) return `${rival(S).name} went out through the gate before you, and joked about the rain. You keep his bowl until somebody takes it.`;
-  if (m.rival && m.met.length > 2) return `Three times you have stood against ${m.name}. The steward says he will not write that pair again.`;
-  if (m.rival && n === 1) return { V: `At supper ${m.name} asks you for the salt. It is the first word he has said to you since.`, M: `${m.name} has kept a bowl for you. He does not look at the bandage.`, S: 'The bout ended in a draw. You both came home.' }[mark];
-  if (n === 1) return { V: 'The others make room for you at the table.', M: 'Nobody speaks to you until you have eaten. Then the oldest says: you came back.', S: 'The bout ended in a draw. You both came home.' }[mark];
+  if (m.rival && m.met.length > 2) return `Three times you have stood against ${m.name}. The steward won’t pair you again.`;
+  if (m.rival && n === 1) return { V: `At supper ${m.name} asks you for the salt. It’s the first time you’ve spoken since the bout.`, M: `${m.name} has kept a bowl for you. He does not look at the bandage.`, S: 'The bout ended in a draw. You both came home.' }[mark];
+  if (n === 1) return { V: 'The others make room for you at the table.', M: 'Nobody speaks until you finish eating. The oldest gladiator smiles. “You came back.”', S: 'The bout ended in a draw. You both came home.' }[mark];
   if (mark === 'M' && lost > 1) return `${big(COUNT[lost])} times now ${m.name} has beaten you. You know how he breathes.`;
   if (mark === 'V' && won === 1 && lost) return `You finally beat ${m.name}. You expected more cheering.`;
-  if (mark === 'M') return [`${m.name} stood over you and looked up at the rows. You remember his feet.`, 'They let you go. On the way in somebody pats you on the shoulder, and does not say what for.', 'The doctor asks where it hurts. You point at the wrong arm first.', `They let you go. All evening you go through the one step that ${m.name} saw before you did.`][n % 4];
-  if (mark === 'S') return 'You are both alive, and nobody won. The trainer looks at you a little longer than usual.';
+  if (mark === 'M') return [`${m.name} stood over you, waiting for the crowd’s verdict.`, 'On your way back to school, a gladiator pats you on the shoulder.', 'The doctor asks where it hurts. You point at the wrong arm first.', `All evening you replay the moment ${m.name} caught you off guard.`][n % 4];
+  if (mark === 'S') return 'The trainer watches you closely after the draw.';
   return '';
 }
 const big = (s) => s.charAt(0).toUpperCase() + s.slice(1);

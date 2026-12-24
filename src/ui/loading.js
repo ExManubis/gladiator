@@ -7,32 +7,32 @@ import { ready } from './fonts.js';
 // Number, theme, words. After WORDS.md 12, corrected by the historian: only what is attested or reconstructed, and what is doubted says so. Change nothing here without a source.
 const FACTS = [
   [2, 'paint', 'Aemilius Celer signed a painted notice in Pompeii. He wrote it alone, by moonlight.'],
-  [17, 'emperor', 'A man in the seats said a thraex was a match for a murmillo, but not for the giver of the games. Domitian had him thrown to the dogs.'],
-  [12, 'bout', 'Priscus and Verus fought here, probably in AD\u00a080. Neither could beat the other, both gave in, and the emperor made both of them winners.'],
+  [17, 'emperor', 'Domitian had a spectator thrown to the dogs for joking that a thraex could beat a murmillo but stood no chance against the emperor.'],
+  [12, 'bout', 'Priscus and Verus fought here, probably in AD\u00a080. Both gladiators surrendered. The emperor declared both winners.'],
   [10, 'men', 'On a wall in a gladiators\u2019 barracks at Pompeii: the girls sigh for Celadus the thraex.'],
   [14, 'place', 'Writers of the time call this building simply the amphitheatre. The name Colosseum came centuries later.'],
   [5, 'bout', 'Drawings on a tomb at Pompeii show Marcus Attilius winning his first fight. His opponent had fought 14 times.'],
   [24, 'men', 'By one modern count, about one bout in five ended with a death.'],
   [8, 'men', 'A list on a wall at Pompeii gives Publius Ostorius 51\u00a0fights. He lost and was spared.'],
   [6, 'bout', 'A drawing at Pompeii shows Attilius defeating Raecius Felix, a veteran of 12 victories. Felix was spared.'], // only straight after 5
-  [1, 'paint', 'Games were advertised in paint on street walls. The largest line was the name of the man who paid.'],
+  [1, 'paint', 'Painted notices advertised the games on street walls. The sponsor’s name appeared in the largest letters.'],
   [3, 'paint', 'A notice at Pompeii promises twenty pairs of gladiators, a beast hunt, and awnings.'],
   [7, 'paint', 'A notice at Pompeii sends good wishes to the chief referee. His name was Telephus.'],
-  [4, 'paint', 'A letter beside the name gave the result. V meant victory, M meant defeat with mercy, and P meant death.'],
+  [4, 'paint', 'A letter beside each gladiator’s name recorded the result. V meant victory, M meant defeat with mercy, and P meant death.'],
   [9, 'bout', 'Pugnax and Murranus both had three fights. Pugnax won. Murranus died.'],
   [11, 'crowd', 'The poet Ovid describes a man at the games who studies the programme and bets on the winner.'],
   [13, 'crowd', 'The crowd here called for mercy. The poet Martial describes it, probably in AD\u00a080.'],
-  [18, 'crowd', 'The emperor Augustus had sent the women to the highest seats. The Vestals had a place of their own.'],
-  [15, 'place', 'Where the amphitheatre stands, Nero had a private lake.'],
+  [18, 'crowd', 'Augustus assigned women to the highest seats. The Vestal Virgins had their own seats.'],
+  [15, 'place', 'Nero’s private lake once occupied the site of the amphitheatre.'],
   [16, 'emperor', 'Domitian gave fights at night, by torchlight. Women fought as well as men.'],
   [19, 'emperor', 'In AD\u00a096 Domitian was murdered. The senate ordered his name cut out of inscriptions everywhere.'],
   [20, 'place', 'An underground passage once linked the largest gladiator school to the arena.'],
-  [21, 'place', 'The entrances were numbered, so people could find their way. Seventy-six of the eighty had a number.'],
-  [22, 'place', 'The numbers over the arches were painted red. Traces were found.'],
+  [21, 'place', 'Numbers above 76 of the 80 entrances helped spectators find their way.'],
+  [22, 'place', 'Traces of red paint survive on the numbers above the arches.'],
   [23, 'men', 'The retiarius fought with a net, a trident and a dagger, and wore no helmet.'],
-  [27, 'bout', 'No ancient text we know says how long a bout lasted.'],
-  [28, 'bout', 'Romans wrote about the turned thumb, but no text we know says which way it turned.'],
-  [29, 'men', 'Some 300 years later an army writer says a thrust is better than a cut, because a cut bares your own right side.'],
+  [27, 'bout', 'No known ancient text tells us how long a bout lasted.'],
+  [28, 'bout', 'Roman writers mention a thumb gesture but give no clear direction.'],
+  [29, 'men', 'About 300 years later, a Roman military writer recommended thrusting because slashing exposed the fighter’s right side.'],
 ];
 const FIRST = 8, EACH = 7600, KEEP = 'colosseum facts', text = (n) => FACTS.find((f) => f[0] === n)[2]; // the first eight can open the row
 const known = () => { try { const l = JSON.parse(localStorage.getItem(KEEP) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
@@ -85,15 +85,15 @@ export async function done() {
 
 export function fail(message = '', net = false) { // net: the files did not come, nothing is wrong with the browser
   show(); quiet(); facts.replaceChildren(); box.className = 'lit set failed'; const step = $('step'), size = $('size'); step.textContent = net ? 'The game could not be loaded.' : 'This browser could not start the 3D view.'; size.textContent = message ? `The browser says: ${message}` : ''; // tools look for "could not start"
-  const again = el('button', { type: 'button', className: 'go', textContent: 'Load again', on: { click: () => location.reload() } });
-  box.querySelector('.progress').replaceWith(el('div', { className: 'trouble', role: 'alert' }, step, el('p', { textContent: net ? 'Check your connection and try again.' : 'Close other tabs that use a lot of graphics and load the page again. If that does not help, turn on hardware acceleration in the settings of the browser, or try the newest Chrome, Edge or Safari on a computer.' }), again, size)); again.focus({ preventScroll: true });
+  const again = el('button', { type: 'button', className: 'go', textContent: 'Retry', on: { click: () => location.reload() } });
+  box.querySelector('.progress').replaceWith(el('div', { className: 'trouble', role: 'alert' }, step, el('p', { textContent: net ? 'Check your connection and try again.' : 'Close other tabs that use graphics and reload. If the problem persists, enable hardware acceleration or try a current desktop version of Chrome, Edge or Safari.' }), again, size)); again.focus({ preventScroll: true });
 }
 
 // The short wait before a bout: his name, and one thing worth knowing. Resolves once it is on screen, so: await during(kind, foe); heavy work; done().
 const NAME = { murmillo: 'Murmillo', thraex: 'Thraex', secutor: 'Secutor', retiarius: 'Retiarius' }, SHORT = [4, 24, 12, 13];
 export async function during(kind, foe) {
   wall?.remove(); const words = text(foe === 'retiarius' ? 23 : foe === 'thraex' && Math.random() < 0.5 ? 10 : SHORT[Math.floor(Math.random() * SHORT.length)]);
-  wall = el('div', { id: 'wait', role: 'status' }, el('h2', { className: 'huge', textContent: NAME[foe] ?? 'The arena' }), NAME[kind] && NAME[foe] ? el('p', { className: 'line', textContent: `You meet him as a ${kind}.` }) : null, el('p', { className: 'fact', textContent: words })); document.body.append(wall);
+  wall = el('div', { id: 'wait', role: 'status' }, el('h2', { className: 'huge', textContent: NAME[foe] ?? 'The arena' }), NAME[kind] && NAME[foe] ? el('p', { className: 'line', textContent: `You fight as a ${kind} against a ${foe}.` }) : null, el('p', { className: 'fact', textContent: words })); document.body.append(wall);
   await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), wait(200)]); if (!still()) await wait(400);
 }
 

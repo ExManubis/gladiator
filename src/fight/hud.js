@@ -90,7 +90,7 @@ const TEACH = {
   haul: { do: () => 'net', now: true, tell: () => ['Press', 'to retrieve the net'] },
   cover: { do: (h) => (h.net ? 'ward' : 'cover'), now: true, tell: (h) => ['Hold', h.net ? 'to block with the trident' : 'to keep your shield up'] },
   back: { do: () => 'dash', tell: () => ['You are out of breath.', 'to dodge back'] },
-  high: { do: () => 'thrust', tell: () => ['', 'to thrust above or below his shield'] },
+  high: { do: () => 'thrust', tell: () => ['', 'to thrust above or below the shield'] },
   gather: { do: () => 'gather', tell: () => ['Hold', 'and release for a heavy attack'] },
   strike: { do: () => 'cut', tell: (h) => (!h.ways ? ['Hold', ', then let go to strike'] : ['', `strikes. ${h.net ? 'The prongs go' : 'The blade goes'} ${wayOf(h)}`]) },
   cast: { do: () => 'net', tell: () => ['Hold', ', then let go to throw the net'] },
@@ -232,7 +232,7 @@ export class Hud {
     this.meters(dt,fighting,strength,breath,wounds);
     this.shine(); this.watch(); this.mark(dt, aim, charge);
     if (!this.bound()) this.teach(dt, breath, aim, charge);
-    const now = game()?.fight?.bout?.beat, on = (now === 'way' || now === 'lap') && !(this.left > 0); if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Go on'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
+    const now = game()?.fight?.bout?.beat, on = (now === 'way' || now === 'lap') && !(this.left > 0); if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Advance'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
   }
 
   shine() { // the light in his helmet goes round as he turns

@@ -106,7 +106,7 @@ export class Bout {
   tell(kind, i, say, data = {}) { this.on?.(kind, i === null || i === undefined ? null : this.fighters[i], { say, i, ...data }); }
   sound(kind, m = null, k = 1) { const p = this.pair; this.world.say(kind, m?.x ?? p.x, 1, m?.z ?? p.z, k); }
   you(i) { return i === this.player; }
-  name(i, big = true) { const [a, b] = this.fighters.map((f) => f.kind.name), s = a !== b ? `the ${this.fighters[i].kind.name}` : this.player !== null ? 'the other man' : `the ${i ? 'second' : 'first'} ${a}`; return big ? s[0].toUpperCase() + s.slice(1) : s; }
+  name(i, big = true) { if (this.player !== null && i !== this.player && this.names?.foe) return this.names.foe; const [a, b] = this.fighters.map((f) => f.kind.name), s = a !== b ? `the ${this.fighters[i].kind.name}` : this.player !== null ? 'your opponent' : `the ${i ? 'second' : 'first'} ${a}`; return big ? s[0].toUpperCase() + s.slice(1) : s; }
   text(i, you, he) { return this.you(i) ? you : he.replace('#', this.name(i)).replace('@', this.name(i, false)); }
   give(i, n) { const f = this.favour; f[i] = clamp(f[i] + (n > 0 ? n * RULES.gain * clamp((100 - f[i]) / 50, 0, 1) ** 1.6 : n * clamp((f[i] + 4) / 40, 0.05, 1)), 0, 100); }
   get steers() { return this.player !== null && !this.sure && (this.loser !== this.player || (this.state === 'end' && !!this.out?.[this.player].walks)); } // does the player move his own body now?
@@ -133,7 +133,7 @@ export class Bout {
   update(dt) { this.t += dt; this.s += dt; this[this.state === 'end' ? 'after' : this.state](dt); if (/appeal|verdict|end/.test(this.state)) for (const f of this.fighters) f.nets?.end(dt); if (this.state !== 'end' && this.state !== 'enter') for (const f of this.fighters) this.fence(f.man); if (this.said && (this.said.t -= dt) < 0) this.said = null; if (this.saw && (this.saw.t -= dt) < 0) this.saw = null; return false; } // false: the referees are placed here
 
   enter(dt) { // each comes in by his own gate
-    if (this.cue('open', 0)) { this.world.say('enter', 0, 0, 0); this.tell('enter', null, this.player === null ? 'The two men come in.' : 'Approach the referee.'); }
+    if (this.cue('open', 0)) { this.world.say('enter', 0, 0, 0); this.tell('enter', null, this.player === null ? 'Both gladiators enter the arena.' : 'Approach the referee.'); }
     const p = this.pair, men = this.fighters.map((f) => f.man), there = men.map((m, i) => Math.hypot(m.x - this.mark[i][0], m.z - this.mark[i][1]) < (this.you(i) ? 1.8 : 0.45)); p.t = Math.min(p.t, 80);
     if (there[0] && there[1] && this.s > 1) { for (const m of men) { m.walks = false; m.through = false; } return this.go('ready'); }
     p.come(dt, men[0], men[1], this.world); men.forEach((m, i) => { m.turnRate = 3.2; if (there[i] && !this.you(i)) halt(m); }); const i = this.player;
@@ -147,7 +147,7 @@ export class Bout {
   ready(dt) { // a word, the horns, begin
     const [a, b] = this.fighters.map((f) => f.man), ref = this.refs[0], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i, ['strike', 'bash', 'dash']); else { const m = this.body(i, dt); step(m, ...this.mark[i], 0.7); face(m, this.fighters[1 - i].man.x, this.fighters[1 - i].man.z); m.watch(ref.m.head[0], ref.m.head[1], ref.m.head[2]); } });
     if (this.cue('lower', 0)) { a.guard(1); b.guard(1); if (!this.you(0)) pose(a, 'lower'); if (!this.you(1)) pose(b, 'lower'); }
-    if (this.cue('word', 0.4)) this.tell('ready', null, this.player === null ? 'The referee has a word with both.' : 'Wait for the referee’s signal.'); if (this.cue('guard', 2)) for (const f of this.fighters) f.man.guard(0.6);
+    if (this.cue('word', 0.4)) this.tell('ready', null, this.player === null ? 'The referee speaks to both gladiators.' : 'Wait for the referee’s signal.'); if (this.cue('guard', 2)) for (const f of this.fighters) f.man.guard(0.6);
     if (this.cue('horns', 2.6)) { this.sound('ready'); this.sound('hush', null, 0.5); } this.part(2.8, 0.9);
     const w = { x: this.s < 1.5 ? a.x : b.x, z: this.s < 1.5 ? a.z : b.z }; if (this.s < 3) ref.go(mx, mz + 0.55 + 0.25 * this.s, w, 'bar'); else ref.go(mx, mz + 3, { x: mx, z: mz }, 'signal', 2.4); this.refs[1]?.go(mx + 0.8, mz - 3.2, { x: mx, z: mz });
     if (this.s > 4.4 && Math.hypot(ref.m.x - a.x, ref.m.z - a.z) > 1.7 && Math.hypot(ref.m.x - b.x, ref.m.z - b.z) > 1.7) { a.walks = b.walks = false; this.go('fight'); this.sound('clamour', null, 0.6); this.tell('begin', null, 'Begin.'); for (const r of this.refs) { r.phi = Math.atan2(r.m.x - mx, r.m.z - mz); r.think = 2; } }
@@ -179,12 +179,12 @@ export class Bout {
   warn(i, why) {
     const L = this.log[i]; this.warned = this.fought + RULES.between; L.warned++; L.clean = 0; this.give(i, -9); this.said = { x: this.fighters[i].man.x, z: this.fighters[i].man.z, t: 1.8 }; this.sound('groan', this.fighters[i].man, 0.5 + 0.1 * L.warned);
     if (L.warned >= RULES.warnings) { this.fighters[i].gaveUp = true; return this.beaten(i, 'would not fight'); }
-    this.tell('warn', i, why === 'run' ? this.text(i, 'The referee shouts: stand and fight.', 'The referee shouts at @ to stand and fight.') : this.text(i, 'Attack!', 'The referee points at @: attack.'), { why, n: L.warned });
+    this.tell('warn', i, why === 'run' ? this.text(i, 'The referee warns you to stand and fight.', 'The referee shouts at @ to stand and fight.') : this.text(i, 'Attack!', 'The referee orders @ to attack.'), { why, n: L.warned });
   }
   stop(why, i = null) {
     this.go('pause'); this.stops = (this.stops ?? 0) + 1; this.why = why; this.long = why === 'rest' ? rnd(...RULES.rest) : why === 'gear' ? 5 : why === 'wall' ? 3 : 2.6; if (why === 'rest') { this.rests++; } for (let k = 0; k < 2; k++) this.drop(k); const s = this.sayStop(why, i); this.lost = i; this.tell('stop', i, s, { why }); this.sound(why === 'rest' ? 'clap' : 'hush', null, 0.6);
   }
-  sayStop(why, i) { return why === 'rest' ? 'Rest. Wait for the signal.' : why === 'gear' ? this.text(i, 'The referee stops the fight. Take up your arms.', 'The referee stops the fight. # may take up his arms.') : why === 'wall' ? (this.player === null ? 'The referee calls them away from the wall.' : 'Return to the centre.') : 'The referee parts you.'.replace('you', this.player === null ? 'them' : 'you'); }
+  sayStop(why, i) { return why === 'rest' ? 'Rest. Wait for the signal.' : why === 'gear' ? this.text(i, 'The referee pauses the bout. Retrieve your weapon.', 'The referee pauses the bout so @ can retrieve a weapon.') : why === 'wall' ? (this.player === null ? 'The referee calls them away from the wall.' : 'Return to the centre.') : 'The referee parts you.'.replace('you', this.player === null ? 'them' : 'you'); }
   // stopped: they step apart and breathe, the staff is between them
   pause(dt) {
     const [f, g] = this.fighters, men = [f.man, g.man]; this.fighters.forEach((q, i) => { if (q.gaveUp) return; if (this.you(i)) return this.steer(dt, i, []); const o = Object.assign(q.order, order()), m = men[i], e = men[1 - i]; o.yaw = turn(m, e.x, e.z); o.forward = gap(m, e) < RULES.apart - 0.1 ? -0.7 : 0; o.pitch = -0.1; if (q.caught) o.dash = this.s % 0.4 < 0.2; if (this.why === 'wall') { const [x, z] = this.back(i), k = Math.min(1, Math.hypot(x - m.x, z - m.z)), u = turn(m, x, z) - m.yaw; if (k > 0.2) { o.forward = Math.cos(u) * k; o.right = -Math.sin(u) * k; } } q.before(dt); }); this.part(RULES.near + (this.s > 0.4 ? 0.5 : 0));
@@ -223,7 +223,7 @@ export class Bout {
   }
   // struck while the fight is stopped, or at a man who has given in: the staff takes the blow
   wrong(i) {
-    const L = this.log[i], yielded = this.state === 'appeal' || this.state === 'verdict'; L.foul++; this.give(i, yielded ? -22 : -9); this.foul = { i, t: this.t + 1.5 }; this.sound('groan', this.fighters[i].man, 0.8); this.tell('foul', i, yielded ? this.text(i, 'He surrendered. Stop attacking.', 'The referee holds the arm of @.') : this.text(i, 'The fight is stopped. The crowd does not like that.', '# strikes while the fight is stopped.'), { yielded });
+    const L = this.log[i], yielded = this.state === 'appeal' || this.state === 'verdict'; L.foul++; this.give(i, yielded ? -22 : -9); this.foul = { i, t: this.t + 1.5 }; this.sound('groan', this.fighters[i].man, 0.8); this.tell('foul', i, yielded ? this.text(i, 'Your opponent surrendered. Stop attacking.', 'The referee holds the arm of @.') : this.text(i, 'Stop attacking while the bout is paused.', '# strikes while the fight is stopped.'), { yielded });
   }
   vain(by, f, h) {
     if (this.state === 'verdict' && this.stage === 'order' && this.fighters.indexOf(by) === this.winner && by.line !== 'bash') return this.blow(h); by.man.struck = false; by.man.cancel?.(0.1); by.end(0.5); this.sound('clash', by.man, 0.4);
@@ -246,7 +246,7 @@ export class Bout {
     const across=hit ? hit.side*hit.force*.47 : 0;
     B.vx += Math.sin(u)*back + Math.cos(B.yaw)*across;
     B.vz += Math.cos(u)*back - Math.sin(B.yaw)*across;
-    this.sound('down', B); this.tell('appeal', i, how === 'gave in' ? this.text(i, 'You surrender.', '# surrenders. Stop attacking.') : how === 'would not fight' ? this.text(i, 'The referee ends it. You would not fight.', 'The referee ends it. # would not fight.') : this.text(i, 'You fall to one knee.', this.player === j ? '# is down. Stop attacking.' : '# is down.'), { how });
+    this.sound('down', B); this.tell('appeal', i, how === 'gave in' ? this.text(i, 'You surrender.', '# surrenders. Stop attacking.') : how === 'would not fight' ? this.text(i, 'The referee ends the bout because you refused to fight.', 'The referee ends the bout because @ refused to fight.') : this.text(i, 'You fall to one knee.', this.player === j ? '# is down. Stop attacking.' : '# is down.'), { how });
   }
   // Gives everything back. Call it in any state; both men leave the picture if they are still on the sand.
   end() {

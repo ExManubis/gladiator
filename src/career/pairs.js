@@ -14,6 +14,6 @@ export const hard = (S) => S.hard !== null && S.hard !== undefined && S.hard ===
 // What there is to win and to lose with him, in one or two short lines
 export function stake(S, id) {
   const m = man(S, id), up = id === S.offer?.[1], lost = m.met.filter((x) => x.mark === 'M').length, won = m.met.filter((x) => x.mark === 'V').length, dead = m.slew === undefined ? null : man(S, m.slew);
-  const who = dead ? `He killed ${dead.name}, who ate at your table.` : lost ? `He has beaten you ${times(lost)}. The crowd remembers it.` : won ? `You have beaten him ${times(won)}, and he has asked for you.` : up ? (m.fights > S.fights.length + 3 ? 'Nobody in the rows would put money on you.' : 'The rows know him, and he is the better man, they say.') : m.fights < S.fights.length ? 'He has fought less often than you. Everybody expects you to win.' : 'He has fought about as often as you.';
-  return `${who} ${up ? 'It pays double, and if you win they will know your name.' : 'The usual share.'}`;
+  const who = dead ? `${m.name} killed ${dead.name}, who ate at your table.` : lost ? `${m.name} has beaten you ${times(lost)}. The crowd remembers it.` : won ? `You beat ${m.name} ${times(won)}. Now ${m.name} wants a rematch.` : up ? (m.fights > S.fights.length + 3 ? `${m.name} has much more experience than you.` : `The crowd expects ${m.name} to win.`) : m.fights < S.fights.length ? `${m.name} has less experience than you.` : `You and ${m.name} have similar experience.`;
+  return `${who} ${up ? 'Double pay. Win to gain extra fame.' : 'Standard pay.'}`;
 }

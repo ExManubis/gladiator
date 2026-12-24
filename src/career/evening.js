@@ -6,11 +6,11 @@ import { said } from './words.js';
 // ---- the evening before. Each way gives a little for tomorrow and takes a little. S.tonight is added to the bout in life.js: breath (trained), strength, his skill
 const cap = (v) => Math.min(100, Math.max(0, v)), beside = (S) => { const f = S.flags ?? {}; return [S.rival, f.kin].filter((id) => id !== undefined && (id !== S.rival || f.friend === id)).map((id) => man(S, id)).concat(S.men.find((m) => m.pupil)).find((m) => m?.alive && m.id !== S.foe && !m.cold) ?? null; }; // who would sit up with him
 const WAYS = {
-  foe: { test: () => true, words: (S) => (man(S).ours && !man(S).cold ? `Sit with ${man(S).name}` : `Go over to ${man(S).name}`), about: (S) => (man(S).known ? 'You know how he fights. Tonight he may tell you the rest, and he will learn as much about you.' : 'You can study each other’s fighting style.'),
+  foe: { test: () => true, words: (S) => (man(S).ours && !man(S).cold ? `Sit with ${man(S).name}` : `Talk to ${man(S).name}`), about: (S) => (man(S).known ? 'Gain stamina for tomorrow’s bout. Your opponent will be better prepared too.' : 'You can study each other’s fighting style.'),
     run(S) { const m = man(S), knew = m.known; m.known = true; S.tonight = { skill: 0.03, trained: knew ? 0.03 : 0 }; return knew ? said(S, 'talks', m.name) : `${said(S, 'shows', m.name)} ${HABITS[m.habit].tell}`; } },
-  friend: { test: (S) => !!beside(S), words: (S) => `Stay up with ${beside(S).name}`, about: () => 'The others see that you are one of them. You sleep less.', run(S) { const m = beside(S); S.comrades++; S.tonight = { trained: -0.03 }; return said(S, 'sits', m.name); } },
-  partner: { test: (S) => !!S.partner && S.money >= 20, words: (S) => `See ${S.partner}`, about: () => 'You breathe easier tomorrow. The guard wants twenty sesterces, and the night is short.', run(S) { S.money -= 20; S.tonight = { trained: 0.06, strength: -3 }; return said(S, 'sews', S.partner); } },
-  sleep: { test: () => true, words: () => 'Sleep early', about: (S) => `You go in rested${S.wounds.length ? ', and the wounds pull less' : ''}. The people at the dinner look for you, and talk about somebody else.`, run(S) { S.fame = cap(S.fame - 3); S.tonight = { strength: 5, trained: 0.03 }; return said(S, 'sleeps'); } },
+  friend: { test: (S) => !!beside(S), words: (S) => `Stay up with ${beside(S).name}`, about: () => 'Grow closer to your fellow gladiators, but start the bout with less stamina.', run(S) { const m = beside(S); S.comrades++; S.tonight = { trained: -0.03 }; return said(S, 'sits', m.name); } },
+  partner: { test: (S) => !!S.partner && S.money >= 20, words: (S) => `See ${S.partner}`, about: () => 'Pay the guard 20 sesterces. You’ll have more stamina but less strength tomorrow.', run(S) { S.money -= 20; S.tonight = { trained: 0.06, strength: -3 }; return said(S, 'sews', S.partner); } },
+  sleep: { test: () => true, words: () => 'Sleep early', about: () => 'Gain strength and stamina for tomorrow’s bout. Missing dinner costs you some fame.', run(S) { S.fame = cap(S.fame - 3); S.tonight = { strength: 5, trained: 0.03 }; return said(S, 'sleeps'); } },
 };
 export function nights(S) { // two or three ways; when both the friend and the woman are there, they take turns
   if (S.night || S.third < 3 || S.end) return []; const two = WAYS.friend.test(S) && WAYS.partner.test(S), l = ['foe', two ? (S.next % 2 ? 'partner' : 'friend') : WAYS.partner.test(S) ? 'partner' : 'friend', 'sleep'];
@@ -22,15 +22,15 @@ export function night(S, id) { if (!nights(S).some((x) => x.id === id)) return '
 // What it does at the last games is in life.js: who held the ladder gets a harder man, who stayed inside hears how the other one fights. The soldier of the gate comes back in more.js
 const mark = (S, k) => { (S.flags ??= {})[k] = true; };
 export const afterMurder = () => ({
-  text: 'Men with a ladder have come for his portrait over the gate of the school. They look round for somebody to hold it.',
-  a: ['Hold the ladder', 'The portrait comes down in two pieces. The whole street has seen your face, and so has the soldier at the gate.', (S) => { mark(S, 'ladder'); S.fame = cap(S.fame + 10); S.comrades += 2; }],
-  b: ['Stay in your cell', 'You hear the portrait come down. The soldier at the gate has wet eyes, and he has seen that you stayed inside.', (S) => { mark(S, 'stayed'); S.fame = cap(S.fame - 6); }],
+  text: 'Workers need someone to steady the ladder while they remove Domitian’s portrait from the school gate.',
+  a: ['Hold the ladder', 'The portrait breaks in two. The guard and everyone in the street see you helping.', (S) => { mark(S, 'ladder'); S.fame = cap(S.fame + 10); S.comrades += 2; }],
+  b: ['Stay in your cell', 'You hear the portrait fall. The guard at the gate notices you stayed inside.', (S) => { mark(S, 'stayed'); S.fame = cap(S.fame - 6); }],
 });
 
 // ---- the man before him. S. A fallen man leaves a name on the wall, one with the wooden sword teaches the new man, and that helps a little (`teaches`)
 export const teaches = (last) => last?.end === 'sword';
 export function before(all) {
   const e = all?.past?.at(-1); if (!e) return ''; const n = e.fights ?? 0;
-  if (teaches(e)) return `The man who shows you the post is called ${e.name}. He had your cell before you. He has a sword of wood as well, but nobody hits him with it.`;
-  return n < 2 ? `Somebody has scratched ${e.name} into the wall above your bed, and one stroke under it. There was room for more.` : e.by === 'partner' && e.partner ? `Somebody has scratched ${e.name} into the wall above your bed, and ${e.partner} in smaller letters beside it. You leave it there.` : `Somebody has scratched ${e.name} into the wall above your bed, and ${n > 12 ? 'more strokes than you care to count' : `${COUNT[n]} strokes`} under it. The last one is not in the same hand.`;
+  if (teaches(e)) return `Your trainer, ${e.name}, once slept in your cell. Now retired, your trainer shows you how to strike the post.`;
+  return n < 2 ? `Somebody has scratched ${e.name} into the wall above your bed, with a single tally mark underneath.` : e.by === 'partner' && e.partner ? `Somebody has scratched ${e.name} into the wall above your bed, and ${e.partner} in smaller letters beside it. You leave it there.` : `Somebody has scratched ${e.name} into the wall above your bed, and ${n > 12 ? 'more strokes than you care to count' : `${COUNT[n]} strokes`} under it. The last one is not in the same hand.`;
 }

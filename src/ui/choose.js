@@ -8,21 +8,21 @@ import './voices.js';
 
 export const MEN = { // [name, what he carries and how he fights, whom he meets]
   murmillo: ['Murmillo', 'Block with your tall shield. Counter with a short sword.', 'against a thraex'],
-  thraex: ['Thraex', 'Stay mobile. Cut around the edge of his shield.', 'against a murmillo'],
+  thraex: ['Thraex', 'Stay mobile. Cut around the edge of your opponent’s shield.', 'against a murmillo'],
   secutor: ['Secutor', 'Deflect the trident and close in. Your helmet drains stamina quickly.', 'against a retiarius'],
-  retiarius: ['Retiarius', 'Keep your distance. Net him as he advances, then thrust.', 'against a secutor'],
+  retiarius: ['Retiarius', 'Keep your distance. Net your opponent, then thrust.', 'against a secutor'],
 };
-Object.defineProperty(MEN, 'hoplomachus', { value: ['Hoplomachus', 'Small round shield, long spear. His spear has a long reach.', 'against a murmillo'] }); // only ever an opponent, so he is not counted when somebody goes through the list
+Object.defineProperty(MEN, 'hoplomachus', { value: ['Hoplomachus', 'Use your spear’s reach and block with your small round shield.', 'against a murmillo'] }); // only ever an opponent, so he is not counted when somebody goes through the list
 export const LEVELS = [['Novice', ''], ['Veteran', ''], ['Elite', '']];
 const WINS = { // how this man wins, in two lines
   murmillo: ['Block with your tall shield.', 'Counter with a short sword.'],
-  thraex: ['Stay mobile.', 'Cut around the edge of his shield.'],
+  thraex: ['Stay mobile.', 'Cut around the edge of your opponent’s shield.'],
   secutor: ['Deflect the trident and close in.', 'Your helmet drains stamina quickly.'],
-  retiarius: ['Keep your distance.', 'Net him as he advances, then thrust.'],
+  retiarius: ['Keep your distance.', 'Net your opponent, then thrust.'],
 };
 const TEACH = { murmillo: ['cover', 'cut', 'gather', 'thrust', 'shove'], thraex: ['cover', 'cut', 'gather', 'thrust', 'hook'], secutor: ['cover', 'cut', 'gather', 'thrust', 'dash'], retiarius: ['net', 'thrust', 'cut', 'gather', 'ward'] }; // actions of src/fight/controls.js, the most needed first: with large words there is only room for four
 const KINDS = Object.keys(MEN), GEAR = { murmillo: ['Short sword', 'Tall shield', 'Closed helmet'], thraex: ['Curved sword', 'Small shield', 'Crested helmet'], secutor: ['Short sword', 'Tall shield', 'Smooth helmet'], retiarius: ['Trident', 'Net', 'Shoulder guard'] };
-const RATED = [['Reach', 'How far his weapon carries'], ['Protection', 'How much of him is behind shield and bronze'], ['Weight', 'What he has to carry'], ['Stamina', 'How long he can go on']], RATES = { murmillo: [2, 5, 5, 2], thraex: [2, 3, 4, 3], secutor: [2, 5, 5, 1], retiarius: [5, 1, 1, 5] }; // S  of five, our own estimates: from the length of the weapon, the size of the shield, the weight of rebuilt kits and how closed the helmet is
+const RATED = [['Reach', 'How far you can strike'], ['Protection', 'How much of your body your equipment protects'], ['Weight', 'How heavy your equipment is'], ['Stamina', 'How long you can fight before tiring']], RATES = { murmillo: [2, 5, 5, 2], thraex: [2, 3, 4, 3], secutor: [2, 5, 5, 1], retiarius: [5, 1, 1, 5] }; // S  of five, our own estimates: from the length of the weapon, the size of the shield, the weight of rebuilt kits and how closed the helmet is
 const cut = (src, n, of, z = 1, props = {}) => { const i = el('img', { src, alt: '', draggable: false }); i.style.width = `${of * z * 100}%`; i.style.marginLeft = `${((1 - z) / 2 - n * z) * 100}%`; /* z: how much of the width of its field one picture takes */ return el('span', { className: 'cut', 'aria-hidden': 'true', ...props }, i); }, face = (kind, z) => cut('assets/ui/faces.webp', Math.max(0, KINDS.indexOf(kind)), 4, z), gear = (kind, i) => cut('assets/ui/kit.webp', KINDS.indexOf(kind) * 3 + i, 12); // rendered out of the game itself: tools/ui/portraits.js
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
 const LATER = 'Loading equipment…';
@@ -119,7 +119,7 @@ export function briefing(kind, level, begin) {
     if (c.action === 'cut' && document.documentElement.dataset.hand === 'touch') return 'Swipe on Cut in the direction you want the blade to travel.';
     if (c.action === 'cut' && prefs().cutBy === 'directional') return pad ? 'Choose a guard with the right stick. Hold RT and centre the stick. Aim, then release RT.' : 'Move the mouse to choose a guard. Hold left click to aim. Release to strike.';
     if (c.action === 'cut' && prefs().cutBy === 'buttons') return pad ? 'RT slash, B hack, LB to reverse.' : 'Left click or J to slash. R to chop. Hold Shift to reverse.';
-    if (c.action === 'cut' && prefs().cutBy === 'step') return 'Move as you attack to set the direction of your cut.'; const l = (pad ? c.padText : c.text).split(/(?<=\.) /), fit = l.filter((x) => !bare || !/his shield/.test(x)); const all = fit.length ? fit : l, t = all.join(' '); return t.length < 60 ? t : all.reduce((x, y) => (y.length > x.length ? y : x)); };
+    if (c.action === 'cut' && prefs().cutBy === 'step') return 'Move as you attack to set the direction of your cut.'; const l = (pad ? c.padText : c.text).split(/(?<=\.) /), fit = l.filter((x) => !bare || !/the shield/.test(x)); const all = fit.length ? fit : l, t = all.join(' '); return t.length < 60 ? t : all.reduce((x, y) => (y.length > x.length ? y : x)); };
   controlsFor(kind).then((l) => list.append(...TEACH[kind].slice(0, large ? 4 : 5).map((t) => l.find((x) => x.action === t)).filter(Boolean).flatMap((c) => { const key = document.documentElement.dataset.hand === 'touch' ? c.touch : pad ? c.pad : c.main, drawn = c.action === 'cut' ? CUTS() : c.action === 'thrust' && !bare ? THRUSTS() : null; return [el('div', {}, el('dt', {}, el('b', { textContent: c.hold && !key.startsWith('Hold') ? held(key) : key }), ' ', c.title), ' ', el('dd', { textContent: words(c) }), drawn ? [' ', el('dd', { className: 'signs' }, drawn.flatMap((e) => [e, ' ']))] : null), ' ']; })));
   return node;
 }

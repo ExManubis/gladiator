@@ -190,14 +190,14 @@ export const PARTS = [
   ['Arena floor', 'A', 'Sand on timber. The plank layout is a guess.'],
   ['Trapdoor', 'R', 'A ramp from one of the 28 lifts comes up here. The positions are guesses.'],
   ['Service stair', 'S', 'We added this stair so you can explore below the arena. The Roman route is unknown.'],
-  ['Underground wall', 'S', 'Tuff, 0.9 m thick and about 6.3 m high. The 14 walls are those seen today. That they stood so in AD 95 is a guess.'],
+  ['Underground wall', 'S', 'Tuff, 0.9 m thick and about 6.3 m high. The 14 walls are those seen today. The layout in AD 95 is uncertain.'],
   ['Underground floor', 'A', 'Herringbone brick, about 6.6 m below the sand. The depth is worked out from the walls.'],
   ['Lift', 'R', 'One of 28, all in this corridor. The size, about 0.9 m, and the spacing are guesses.'],
-  ['Awning', 'S', 'How the cloth was hung is not known. Press V to hide it.'],
+  ['Awning', 'S', 'The awning’s rigging is unknown. Press V to hide the awning.'],
   ['Boundary stone', 'A', 'About 1.75 m high and 3.4 m apart. The width and the shape of the holes for barriers are guesses.'],
   ['Surroundings', 'S', 'Rough volumes only. Positions are approximate.'],
   ['Entrance porch', 'R', 'Paired columns and a base for a four-horse chariot, left empty here. Details are guesses.'],
-  ['Oil lamp', 'S', 'Added so that you can see. The number and places are guesses.'],
+  ['Oil lamp', 'S', 'We added lamps for visibility. Their number and placement are uncertain.'],
   ['Closed passage', 'S', 'The tunnel to the gladiator school. Its state in AD 95 is uncertain.'],
 ];
 export const PART = {
@@ -264,21 +264,21 @@ addPart('cross', 'Cross vault', 'R', 'The plan of 1877 and the section of 1888 d
 addPart('link', 'Linking stair', 'S', 'People had to reach this level, but the way up is not known. Place and form are guesses.');
 addPart('boxStair', 'Stair beside the box', 'R', 'Shown beside both boxes on the plan of 1877. The last steps into the box are a guess.');
 addPart('crossway', 'Passage', 'S', 'The plan of 1877 draws these passages one bay away, where a stair to the seats already stands.');
-addPart('murmillo', 'Murmillo', 'R', 'Large curved shield and short sword. Named with the thraex under Domitian. Gear after bronzes from Pompeii.');
-addPart('thraex', 'Thraex', 'R', 'Small shield, curved blade, high greaves. Named under Domitian. Gear after bronzes from Pompeii.');
+addPart('murmillo', 'Murmillo', 'R', 'Large curved shield and short sword. Named with the thraex under Domitian. Equipment based on bronzes from Pompeii.');
+addPart('thraex', 'Thraex', 'R', 'Small shield, curved blade, high greaves. Named under Domitian. Equipment based on bronzes from Pompeii.');
 addPart('retiarius', 'Retiarius', 'R', 'Net and trident, no helmet. Martial names the trident. How the net looked is a guess.');
 addPart('secutor', 'Secutor', 'R', 'Smooth helmet with small eye holes, made against the net. Better known from the second century.');
-addPart('hoplomachus', 'Hoplomachus', 'R', 'Small round shield and spear. Gear after bronzes from Pompeii.');
-addPart('provocator', 'Provocator', 'R', 'Visored helmet and small breastplate. He fought others of his own kind.');
+addPart('hoplomachus', 'Hoplomachus', 'R', 'Small round shield and spear. Equipment based on bronzes from Pompeii.');
+addPart('provocator', 'Provocator', 'R', 'Visored helmet and small breastplate. Provocators fought other provocators.');
 addPart('organ', 'Water organ', 'S', 'Mosaics show one beside the fights. Its place here, its size and its pipes are guesses.');
-addPart('scenery', 'Stage scenery', 'S', 'Lifts brought things up through the floor. This rock with a laurel is a guess.');
+addPart('scenery', 'Stage scenery', 'S', 'Lifts raised scenery through the arena floor. This rock with a laurel is a guess.');
 addPart('knight', 'Equestrian', 'R', 'White toga with narrow purple stripes under it. Some wore bright cloaks, as Martial says. Who sat exactly here is a guess.');
-addPart('boy', 'Boy of good family', 'R', 'Boys wore a toga with a purple edge and had their own seats, after a rule of Augustus. This block is a guess.');
-addPart('tutor', 'Tutor', 'R', 'Tutors sat beside the boys, after a rule of Augustus. The place is a guess.');
-addPart('soldier', 'Soldier', 'R', 'Soldiers sat apart from civilians, after a rule of Augustus. This block and the dress are guesses.');
-addPart('guard', 'Guard', 'S', 'A soldier on duty. That guards stood here is a guess.');
-addPart('vestal', 'Vestal Virgin', 'R', 'They had seats of their own at shows. That they used this box is a guess.');
-addPart('emperor', 'The emperor Domitian', 'S', 'He came to the games. This box, his dress and his face are guesses.');
+addPart('boy', 'Boy of good family', 'R', 'Boys wore a toga with a purple edge and had their own seats, under seating rules issued by Augustus. The exact seating area is uncertain.');
+addPart('tutor', 'Tutor', 'R', 'Tutors sat beside the boys, under seating rules issued by Augustus. The place is a guess.');
+addPart('soldier', 'Soldier', 'R', 'Soldiers sat apart from civilians, under seating rules issued by Augustus. This block and the dress are guesses.');
+addPart('guard', 'Guard', 'S', 'A soldier on duty. The guard’s position is speculative.');
+addPart('vestal', 'Vestal Virgin', 'R', 'Vestal Virgins had reserved seating. The location of their box is uncertain.');
+addPart('emperor', 'The emperor Domitian', 'S', 'Domitian attended the games. We imagined the imperial box, clothing and facial features.');
 addPart('court', 'Guest of the emperor', 'S', 'The guests in the box are invented.');
 addPart('visitor', 'Visitor from abroad', 'R', 'Martial names people from many countries at the opening games. This one is invented.');
 addPart('panel', 'Coloured marble panel', 'S', 'Marble in several colours is attested in the building, but not which kinds or where. These stones and their pattern are guesses.');

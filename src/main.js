@@ -71,7 +71,7 @@ async function start() {
   await say('Preparing the scene…', 0.68); await Promise.race([Promise.all(Object.values(pictures).map((t) => t.ready)), rest(60000)]);
   smallShapes(scene); go(0); await warm(ctx); start.freed = tidy(renderer, scene, ctx.arena?.actors); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
   dropShapes(renderer, stone); if (lean.on) { light.slim(() => loadLight('assets/light.bin')); letRest(renderer); } if (lean.phone) letArchivesGo(); await say('Ready', 1); await menus(ctx); state.ready = true; document.body.classList.add('ready');
-  if (missing.length) tell(`This could not be loaded and is missing: ${missing.join(', ')}.`, 12);
+  if (missing.length) tell(`Couldn’t load the following items — ${missing.join(', ')}.`, 12);
   addTouch(ctx, { keys, on: () => mode === 'walk', turn: (x, y) => { yaw -= x; pitch = Math.max(-1.5, Math.min(1.5, pitch - y)); } });
   // For the text after a sudden end: the part of the game and how long it has lasted
   let part = '', since = 0; const where = () => { const f = ctx.fight; return f?.mode && f.mode !== 'off' && f.mode !== 'menu' ? (ctx.intro?.on ? `the entrance (${ctx.intro.beat})` : f.mode === 'bout' ? 'the fight' : `the fight (${f.mode})`) : mode === 'walk' ? 'the walk' : 'the menus'; };
