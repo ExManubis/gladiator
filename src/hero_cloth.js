@@ -7,7 +7,13 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(),
 
 // Once for each kit: the net in the rest pose, and the mesh tied to it. o: the soft mesh with its attribute sway (above 0: hangs free), names: its bones. from: the net of the near mesh, for the coarse one
 export function netOf(o, names, from = null) {
-  const g = o.geometry, P = g.attributes.position, s = g.attributes.sway, J = g.attributes.skinIndex, S = g.attributes.skinWeight, n = P.count, hip = names.indexOf('pelvis'), joint = (b) => new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[names.indexOf(b)].clone().invert()), X = new Float32Array(n * 3), own = [];
+  const g = o.geometry, indices = g.attributes.skinIndex;
+  // The packed kit uses byte indices for 94 body bones. Adding 192 cloth
+  // bones can wrap the hem back onto the arms, especially in the distant mesh.
+  if (indices.array instanceof Uint8Array && names.length + N > 256) {
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(indices.array, indices.itemSize));
+  }
+  const P = g.attributes.position, s = g.attributes.sway, J = g.attributes.skinIndex, S = g.attributes.skinWeight, n = P.count, hip = names.indexOf('pelvis'), joint = (b) => new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[names.indexOf(b)].clone().invert()), X = new Float32Array(n * 3), own = [];
   for (let i = 0; i < n; i++) { o.applyBoneTransform(i, V.fromBufferAttribute(P, i)).toArray(X, i * 3); if (s.getX(i) > 0) own.push(i); }
   let net = from; if (!net) {
     let belt = 9; for (let i = 0; i < n; i++) if (s.getX(i) <= 0 && Math.abs(X[i * 3]) < 0.26 && S.getComponent(i, 0) > 0 && X[i * 3 + 1] > joint('pelvis').y - 0.14 && Math.hypot(X[i * 3], X[i * 3 + 2]) > 0.13) { let w = 0; for (let k = 0; k < 4; k++) if (!/thigh|calf/.test(names[J.getComponent(i, k)])) w += S.getComponent(i, k); if (w > 0.97) belt = Math.min(belt, X[i * 3 + 1]); }
