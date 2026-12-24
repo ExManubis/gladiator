@@ -19,7 +19,7 @@ import { loadPicture, letArchivesGo, prefetch, progress, sendWith, sent } from '
 import { beLean, dropShapes, lean, letRest, sender, smallShapes } from './lean.js';
 import * as guard from './touch/guard.js';
 import { addTouch, fingers, touch } from './touch/index.js';
-import { pacer } from './pace.js';
+import { pacer, timings } from './pace.js';
 import { params, state, tell, limits, watch, done, visible, fallBack } from './safety.js';
 
 const $ = (id) => document.getElementById(id), V = (...a) => new THREE.Vector3(...a), rest = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -169,6 +169,7 @@ function render(t, dt = 0) {
   const U = start.ctx.updates; for (let i = 0; i < U.length; i++) try { U[i](dt, t / 1000); } catch (e) { console.error('A moving part has stopped:', e); U.splice(i--, 1); }
   stand();
   if (--lampTimer < 0) { lampsNear(); lampTimer = 20; } for (let i = 0; i < lights.length; i++) { const l = lights[i]; l.intensity = l.userData.base * (1 + 0.1 * Math.sin(t * 0.011 + i * 2) + 0.06 * Math.sin(t * 0.027 + i)); }
+  if (rate.on) rate.submitting = performance.now();
   renderer.setRenderTarget(target); const r = start.ctx.draw ? start.ctx.draw() : renderer.render(scene, camera); renderer.setRenderTarget(null); return r;
 }
 // The eye adapts to what it looks at, see exposure.js.
@@ -179,13 +180,40 @@ const pace = pacer(params.has('fps') ? +params.get('fps') || 0 : 60); // ?fps=0:
 function frame(t) {
   if (!pace.due(t)) return;
   const dt = Math.min(0.1, Math.max(0, (t - last) / 1000) || 0); last = t; clock += dt * 1000;
+  if (rate.on) rate.started = rate.submitting = performance.now();
   try { if (mode === 'walk') { move(dt); if (++inspect % 6 === 0) aim(); } adapt(dt); render(clock, dt); wrong = 0; } catch (e) { console.error(e); if (++wrong > 10) { renderer.setAnimationLoop(null); fallBack(e.message); } }
   rate.count(t); if (!memory.asked && t > 10000) { memory.asked = true; memory(); }
 }
 // Frame rate, for reports. Key P.
 const memory = () => { const m = renderer.info.memory.total; if (m > 2.5e9 && !memory.told) { memory.told = true; console.warn(`The pictures and shapes take ${(m / 1e9).toFixed(1)} GB on the graphics card, more than the 2.5 GB planned.`); } return m; };
-const rate = { on: false, n: 0, from: 0, worst: 0, last: 0, show() { this.on = !this.on; $('rate').hidden = !this.on; $('rate').textContent = 'measuring'; this.n = 0; this.from = this.last = performance.now(); },
-  count(t) { if (!this.on) return; const d = t - this.last; this.last = t; this.n++; if (d < 5000) this.worst = Math.max(this.worst, d); const s = t - this.from; if (s < 1000) return; const q = renderer.info.render, c = renderer.domElement; $('rate').textContent = `${((this.n * 1000) / s).toFixed(0)} pictures a second, slowest ${this.worst.toFixed(0)} ms\n${c.width} x ${c.height}, ${state.webgpu ? 'WebGPU' : 'WebGL 2'}, quality ${5 - (start.ctx.quality?.level ?? 0)} of 5\n${q.drawCalls} draws, ${(q.triangles / 1e6).toFixed(1)} M triangles\n${(memory() / 1e9).toFixed(1)} GB on the graphics card`; this.n = 0; this.from = t; this.worst = 0; } };
+const rate = {
+  on: false, frames: timings(), from: 0,
+  show() {
+    this.on = !this.on;
+    $('rate').hidden = !this.on;
+    $('rate').textContent = 'measuring';
+    this.frames.clear();
+    this.from = performance.now();
+  },
+  count(t) {
+    if (!this.on) return;
+    this.frames.add(t, this.submitting - this.started, performance.now() - this.submitting);
+    if (t - this.from < 1000) return;
+    const r = this.frames.report();
+    if (!r) return;
+    this.from = t;
+    const q = renderer.info.render, c = renderer.domElement;
+    $('rate').textContent = [
+      `${r.fps.toFixed(0)} fps · ${r.n} frames`,
+      `Median ${r.median.toFixed(1)} · p95 ${r.p95.toFixed(1)} · max ${r.worst.toFixed(1)} ms`,
+      `CPU · update ${r.update.toFixed(1)} · draw ${r.draw.toFixed(1)} ms`,
+      `${c.width} × ${c.height} · ${state.webgpu ? 'WebGPU' : 'WebGL 2'} · quality ${5 - (start.ctx.quality?.level ?? 0)} of 5`,
+      `${q.drawCalls} draws · ${(q.triangles / 1e6).toFixed(1)} M triangles`,
+      `${(memory() / 1e9).toFixed(1)} GB on the graphics card`
+    ].join('\n');
+  }
+};
+document.addEventListener('visibilitychange', () => rate.frames.clear());
 
-window.colosseum = { adapt, offscreen, state, progress, start, missing, get ctx() { return start.ctx; }, go, player, render, toggle, aim, move, keys, look: (y, p) => { yaw = y; pitch = p; }, place: (p, tx, tz, q = 0) => { player.place(...p); yaw = face(p[0], p[2], tx, tz); pitch = q; lampTimer = 0; }, renderer, scene, camera, get p() { return player; }, settle: () => { for (let i = 0; i < 40; i++) player.update(1 / 60, V()); } };
+window.colosseum = { timings: () => rate.frames.report(), adapt, offscreen, state, progress, start, missing, get ctx() { return start.ctx; }, go, player, render, toggle, aim, move, keys, look: (y, p) => { yaw = y; pitch = p; }, place: (p, tx, tz, q = 0) => { player.place(...p); yaw = face(p[0], p[2], tx, tz); pitch = q; lampTimer = 0; }, renderer, scene, camera, get p() { return player; }, settle: () => { for (let i = 0; i < 40; i++) player.update(1 / 60, V()); } };
 start().catch((e) => { console.error(e); if (state.webgpu && !params.has('stay')) { fallBack(e.message); return; } loading.fail(e.message); });
