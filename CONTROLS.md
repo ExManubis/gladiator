@@ -14,6 +14,6 @@ Choose **Settings → Direction of a cut → Buttons** if the game remembers an 
 | Hook with the curved blade | Q | Y |
 | Quick step | Space | A |
 
-Hold an attack to gather strength. Release to strike. A cut under guard requests a covered thrust. Pole weapons have no rising cut. On touch, swipe on Cut in the direction the blade should travel. Drag away from the button to look.
+Hold an attack to gather strength. Release to strike. A cut under guard requests a covered thrust. Pole weapons have no rising cut. On touch, tap Hack for an overhead attack or Thrust to stab. Swipe on Cut in the direction the blade should travel. Drag on empty space to look.
 
 Try aiming at the same mark and alternating J and H. Then step sideways while hacking with R. The stroke should stay vertical.

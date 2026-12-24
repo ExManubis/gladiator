@@ -19,7 +19,7 @@
 #touch .jump{right:var(--in-r);bottom:var(--in-b)}
 #touch :is(.pause,.yield){--k:46px;top:var(--in-t)}#touch .pause{right:var(--in-r)}#touch .yield{left:var(--in-l);opacity:.75}
 #touch :is(.pause) span{display:none}#touch .pause svg{margin-top:0}#touch .yield span{bottom:-14px}#touch .yield svg{margin-top:0}
-#touch[data-mode=walk] :is(.cut,.thrust,.cover,.bash,.hook,.dash,.yield),#touch[data-mode=bout] .jump,#touch[data-mode=none] .key{display:none}
+#touch[data-mode=walk] :is(.cut,.hack,.thrust,.cover,.bash,.hook,.dash,.yield),#touch[data-mode=bout] .jump,#touch[data-mode=none] .key{display:none}
 .touch #fullscreen{display:grid;place-items:center;position:fixed;z-index:5;top:var(--in-t);right:calc(var(--in-r) + 58px);width:46px;height:46px}.touch .menu #fullscreen{right:var(--in-r)}
 #fullscreen svg{width:26px;height:26px;fill:none;stroke:var(--white);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgb(8 7 6))}
 .touch #go-back{display:block;position:fixed;z-index:6;top:var(--in-t);left:var(--in-l);min-width:64px;height:46px;font-size:20px;text-shadow:0 0 4px rgb(8 7 6)}
@@ -32,3 +32,6 @@
 @media(orientation:portrait){.touch #sideways{display:grid;place-items:center;position:fixed;inset:0;z-index:20;background:var(--black);text-align:center;font-size:24px;padding:24px}}
 /* after a start that the system ended: src/touch/guard.js */
 #stopped{position:fixed;inset:0;z-index:30;background:#080706;color:#f3ecdf;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:max(24px,8vh) max(28px,10vw);font-size:18px;line-height:1.4}#stopped h2{font-size:30px;font-weight:330}#stopped .small{font-size:15px;color:#b9ad99;-webkit-user-select:text;user-select:text}#stopped button{font-size:24px;min-height:48px}
+
+#touch .hack{right:calc(var(--in-r) + clamp(76px,21vh,104px)*.82 + var(--k) + 14px);bottom:calc(var(--in-b) + clamp(76px,21vh,104px)*.9)}
+#touch .key[hidden]{display:none}
