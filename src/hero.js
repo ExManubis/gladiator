@@ -162,12 +162,16 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
       const a = man.act, hurt = /^hit|^stagger/.test(a?.name);
       const drive = a?.hit ? Math.max(0, 1 - Math.abs(man.t - a.hit) / .24) : 0;
       const pain = hurt ? Math.max(0, 1 - man.t / .45) : 0;
-      const target = man.fighter ? Math.max(pain, drive, a ? .36 : 0) : 0;
+      const spent = man.fighter ? Math.max(0,((man.fatigue || 0)-.42)/.58) : 0;
+      const strain = Math.min(1,spent);
+      const gasp = strain*(.5+.5*Math.sin(6*t));
+      const brace = man.bladeWard ? .62 : 0;
+      const target = man.fighter ? Math.max(pain, drive, brace, .44*strain, a ? .36 : 0) : 0;
       effort += (target - effort) * (1 - Math.exp(-dt * (target > effort ? 18 : 6)));
       b.face({
         blink: Math.max(LID, Math.sin(lid * Math.PI), pain * .92),
-        brow: effort * .66, up: pain * .27, grit: effort * .56,
-        squint: .06 + effort * .31, snarl: drive * .31, shout: pain * .22
+        brow: effort*.7, up: pain*.31+strain*.14, grit: effort*.64*(1-.5*gasp),
+        squint: .06+effort*.36+strain*.16, snarl: drive*.38, shout: pain*.26+gasp*.22
       });
       // the things in his hands, or on the sand where he let them go: arena_rig keeps their place as two more bones
       if (far < 12 && fists.l.grip) { const up = b.B.upperarm_l; up.position.copy(up.userData.at ??= up.position.clone()); } // reach() may have moved the shoulder

@@ -1,4 +1,14 @@
-# Gladiatores · Alpha 1 recovery build
+# Gladiatores · Alpha 1
+
+## Directional combat
+
+With target lock active, move the mouse toward the side you want to strike from and left-click. Move up for an overhead, down for a rising cut, or middle-click to stab. Hold an attack to aim and release to commit. Move the mouse before the next click to change direction during a chain.
+
+Hold right-click for a sustained guard. To parry, raise it just before the incoming strike connects. The shield can turn a blow aside and the exposed sword can catch a passing cut. Release guard and attack promptly to riposte. Keeping guard held while attacking requests a covered thrust.
+
+Try the same exchange twice. Raise the shield early the first time and watch it absorb the blow. The second time, wait for the attacker to commit. Look for their weapon to turn away and their guard to open.
+
+## Buttons layout
 
 Choose **Settings → Direction of a cut → Buttons** if the game remembers an older layout. Keep looking at the target. You can turn during the wind-up without changing the attack.
 

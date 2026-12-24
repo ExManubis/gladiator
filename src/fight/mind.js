@@ -106,7 +106,7 @@ export const STYLES = {
 // The net (src/fight/nets.js). rate: casts a second when the distance is right. haul: how readily he goes to fetch it. safe: metres beyond the other's reach at which he dares to. bold: how much more a man attacks whose foe has no net in his hand.
 const CAST = { rate: 0.3, haul: 1.1, safe: 1.0, bold: 1.5, near: 2.3, far: 3.9, lull: [7, 16] };
 const F3 = () => new Float64Array(3);
-const shot = () => ({ t: -9, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, state: 'free', line: null, high: 1.2, age: 0, cover: 0, reel: false, whiff: false, tired: 0, limp: 0, board: false, net: '', caught: false, c: F3(), n: F3(), ac: F3(), up: F3(), hw: 0, hh: 0, parts: TARGETS.map(F3) });
+const shot = () => ({ t: -9, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, state: 'free', line: null, high: 1.2, age: 0, cover: 0, reel: false, whiff: false, tired: 0, limp: 0, board: false, net: '', caught: false, c: F3(), n: F3(), ac: F3(), up: F3(), hw: 0, hh: 0, hurt: new Float32Array(TARGETS.length), parts: TARGETS.map(F3) });
 const HELMET = -9, SURE = { neck: 0.45, head: 0.8, armR: 0.6, armL: 0.75 }, BOARD = 0.3; // how often a blow at so small a mark arrives there; worth of a blow that only shakes the shield
 const V = F3(), pick = (list) => { let s = 0; for (const [, w] of list) s += Math.max(0, w); let r = rnd(s); for (const [n, w] of list) if (w > 0 && (r -= w) <= 0) return n; return list[0][0]; };
 const isCut = (l) => !!l && l.startsWith('cut'), name = (l) => (l === 'cut' ? 'cutR' : l), busy = (st) => st === 'draw' || st === 'hold' || st === 'drive';
@@ -137,7 +137,10 @@ export class Mind {
     if ((this.lookT -= dt) > 0) return; this.lookT = LOOK; const e = this.f.foe, o = e.man, p = this.pics[(this.last = (this.last + 1) % KEEP)], h = this.shows, on = e.attacking || e.state === 'back', line = on ? name(e.line) : null;
     if (line !== h.line || (e.state === 'draw' && e.t < h.age)) { h.was = on && h.line && busy(e.state) && line !== h.line && this.now > h.at ? h.line : null; h.line = line; h.at = this.now + (e.state === 'draw' || e.state === 'hold' ? SHOWS : 0); } h.age = e.t; // a new line is nobody's to know before the arm shows it
     p.t = this.now; p.x = o.x; p.z = o.z; p.vx = o.vx; p.vz = o.vz; p.yaw = o.yaw; p.state = e.dashT > 0 ? 'dash' : e.state; p.line = this.now >= h.at ? line : h.was; p.age = e.t; p.cover = e.cover; p.reel = e.reel > 0; p.whiff = e.state === 'back' && !e.landed; p.tired = o.fatigue; p.limp = e.limp; p.board = o.modeL === 1; p.net = e.nets?.state ?? ''; p.caught = !!e.caught;
-    if (p.board) { const b = o.body.plate; p.c.set(o.shieldC); o.toDir(b.n, p.n); o.toDir(b.ac, p.ac); o.toDir(b.up, p.up); p.hw = b.hw; p.hh = b.hh; } TARGETS.forEach((n, i) => partAt(o, n, p.parts[i]));
+    if (p.board) { const b = o.body.plate; p.c.set(o.shieldC); o.toDir(b.n, p.n); o.toDir(b.ac, p.ac); o.toDir(b.up, p.up); p.hw = b.hw; p.hh = b.hh; } TARGETS.forEach((n, i) => {
+      partAt(o,n,p.parts[i]);
+      p.hurt[i] = e.wounds[n] || 0;
+    });
   }
   see() { const t = this.now - (LATE[0] - LATE[1] * this.skill + TIRED_LATE * this.f.man.fatigue); let best = this.pics[this.last]; for (let i = 0; i < KEEP; i++) { const p = this.pics[(this.last + KEEP - i) % KEEP]; if (p.t < -1) break; best = p; if (p.t <= t) break; } return best; }
 
@@ -247,10 +250,28 @@ export class Mind {
   // The board comes at the last moment, on the side where the blade is going to be. at: when he thinks it arrives
   late(line, at, sure) { const e = 0.03 + 0.1 * (1 - this.skill), from = Math.max(this.now, at - AHEAD + rnd(-e, e) * (1.2 - 0.4 * sure)); this.raise(line, 0.5, { fresh: true, from, until: from + 0.35, late: true }); }
   // The arm moves and he does not know yet where to: he goes by what this man usually does
+  // Only commit to a sequence after seeing the same transition twice.
+  // Existing memory decay lets a feint or a new pattern break the read.
+  followUp() {
+    if (this.now-this.lastAt>1.45 || this.skill<.35) return null;
+    const counts = this.after[this.lastSeen];
+    let best = null, total = 0, peak = 0;
+    for (const line in counts) {
+      total += counts[line];
+      if (counts[line]>peak) { best=line; peak=counts[line]; }
+    }
+    return peak>=1.55 && peak>total*.63 && HIGH[best]!==undefined ? best : null;
+  }
   expect(s) { const f = this.f, k = this.wit, sees = this.wise; if (sees && !this.guard?.late) { // the same again: he was waiting for it
       const q = rnd(); if (f.man.modeL !== 1 || (q < 0.12 && this.d < f.reach() + 0.25)) { if (q < 0.4 && this.d < f.reach() + 0.25) { this.drop(); return this.start('riposte', this.best(s, this.d, true), 'wise'); } if (f.dashWait <= 0 && f.breath > 20) { this.leap = [isCut(sees) ? rnd(-0.3, 0.3) : this.turn, -1]; this.set('wait', 0.4); this.chance = this.now + 1; this.nextT = 0.22; } return; }
       this.drop(); if (rnd() < 0.15 + 0.4 * k) this.late(sees, s.t + this.comes(sees) - (f.kind.shieldWeight < 5 ? 0.06 : 0.02), 1.6); else this.raise(sees, 0.5, { fresh: true }); if (this.guard) this.guard.guess = this.guard.wise = true; return; }
-    if (f.man.modeL !== 1 || this.guard?.late) return; const { line, sure } = this.sureOf(); if (sure > 0.42 && rnd() < k * 0.65) { this.late(line, s.t + this.comes(line), 1); if (this.guard) this.guard.guess = true; return; } if (rnd() < 0.15 + 0.55 * k * clamp((sure - 0.2) * 2.5) + (s.t - this.lastAt < 1 ? 0.25 : 0)) this.raise(sure > 0.3 ? line : 'thrust', 0.35, { guess: true }); }
+    if (f.man.modeL !== 1 || this.guard?.late) return;
+    const next = this.followUp();
+    if (next && rnd()<.78*k) {
+      this.raise(next,.32,{fresh:true});
+      return;
+    }
+    const { line, sure } = this.sureOf(); if (sure > 0.42 && rnd() < k * 0.65) { this.late(line, s.t + this.comes(line), 1); if (this.guard) this.guard.guess = true; return; } if (rnd() < 0.15 + 0.55 * k * clamp((sure - 0.2) * 2.5) + (s.t - this.lastAt < 1 ? 0.25 : 0)) this.raise(sure > 0.3 ? line : 'thrust', 0.35, { guess: true }); }
   // he knows the line: board, ground, or a blow of his own
   answer(s, d) {
     if (this.guard?.wise && this.guard.line === s.line) return;
@@ -281,7 +302,9 @@ export class Mind {
     const f = this.f, K = f.foe.kind, S = this.style, mine = this.lines; let L = lines ? mine.filter((l) => lines.includes(l)) : mine; if (on && f.flows) L = L.filter((l) => f.flows(l) || !f.window); if (!L.length) L = mine; let best = null, top = -1; const gap = !this.far && (this.now < this.wide || s.reel);
     for (const line of L) { const r = f.reach(line) + 0.35, [lo, hi] = HEIGHT[line], harm = BLOWS[line]?.harm ?? 34; for (let i = 0; i < TARGETS.length; i++) {
       const n = TARGETS[i], high = s.parts[i][1] - f.man.y; if (high < lo || high > hi) continue; const g = this.gap(s, line, i), open = clamp((g + 0.02) / 0.06), fits = !parts || parts === 'board' || parts.includes(i) ? 1 : 0.25;
-      const v = fits * ((line === 'over' || isCut(line)) && (s.state === 'back' || s.state === 'drive') ? 1.1 : 1) * (g === HELMET ? 1 - (K.armour.head ?? 0) : 1) * harm * PLACE[n] * (1 - Math.max(K.armour[n] ?? 0, K.galerus && /^(head|neck|armL)$/.test(n) && !/left|down/.test(BLOWS[line]?.from) ? 0.5 : 0)) * (isCut(line) ? 1 : SURE[n] ?? 1) * (BOARD + open) * (S.like[line] ?? 1) * (high < 0.75 ? S.legs ?? 1 : 1) * (d > r ? 0.6 : 1) * (this.said?.line === line && !gap ? 0.75 : 1) * (gap ? 1 + ((GAPE_AT[line] ?? 0.8) - 1) * this.skill : 1) * rnd(0.15 + 0.6 * this.skill, 1); if (v > top) { top = v; best = { line, i, open: g === HELMET ? 0 : open, v, g }; } } }
+      const exploit = 1+this.skill*open*((s.hurt?.[i] || 0)*.62 +
+        (s.whiff && line==='thrust' ? .48 : 0));
+      const v = exploit * fits * ((line === 'over' || isCut(line)) && (s.state === 'back' || s.state === 'drive') ? 1.1 : 1) * (g === HELMET ? 1 - (K.armour.head ?? 0) : 1) * harm * PLACE[n] * (1 - Math.max(K.armour[n] ?? 0, K.galerus && /^(head|neck|armL)$/.test(n) && !/left|down/.test(BLOWS[line]?.from) ? 0.5 : 0)) * (isCut(line) ? 1 : SURE[n] ?? 1) * (BOARD + open) * (S.like[line] ?? 1) * (high < 0.75 ? S.legs ?? 1 : 1) * (d > r ? 0.6 : 1) * (this.said?.line === line && !gap ? 0.75 : 1) * (gap ? 1 + ((GAPE_AT[line] ?? 0.8) - 1) * this.skill : 1) * rnd(0.15 + 0.6 * this.skill, 1); if (v > top) { top = v; best = { line, i, open: g === HELMET ? 0 : open, v, g }; } } }
     best ??= { line: L[0], i: 1, open: 0, v: 0 }; if (quick) best.quick = true; return best;
   }
   mine(d) { const n = this.style.own; return !this.knows(n) || (IDEAS[n].covered && this.f.man.modeL !== 1) || (n === 'hunt' && d > this.f.least() + 1) ? (this.knows('onetwo') ? 'onetwo' : 'poke') : n; }
@@ -359,6 +382,20 @@ export class Mind {
     const f = this.f, g = this.guard, S = this.style; if (this.bash) { this.bash = false; o.bash = true; return; } if (this.leap) { if (f.state === 'free' && f.busy <= 0) { o.dash = true; [o.right, o.forward] = this.leap; this.dashing = 0.3; } this.leap = null; }
     if (g && this.now > g.until) this.guard = null; else if (g) { this.pitch = g.pitch; o.side = clamp(g.side, -1, 1); if (!this.plan && this.now >= g.from) o.cover = true; if (!o.cover && this.offer && !this.plan) o.side = -AT[this.offer] * 0.8; return; }
     if (this.now < this.gape) { const wide = this.now < this.fell; o.side = wide ? 0 : 0.5; this.pitch = wide ? -0.5 : -0.1; return; } /* his board hangs, and he drags his arm back with a turned shoulder (SWUNG) */ if (this.plan || f.man.modeL !== 1 || f.attacking) return; const near = d < f.foe.reach() + 0.45, sees = near && this.wise; if (sees) { o.side = clamp(this.at(sees), -1, 1); this.pitch = this.high(sees); o.cover = f.breath > 40 && this.now % 1.6 < 0.7; return; } /* the board already stands where the blow will come: the player can see it */ if (this.calm < 0) { this.calm = rnd(0.5, 1.4); this.up = rnd() < S.guard * (1.25 - 0.75 * this.skill) * (this.resting ? 0.5 : 1) * (this.mode === 'in' ? 1.4 : 1) + (this.habit.bash > 1.5 ? 0.5 : 0); }
+    // Between reads, shelter a wounded side. A low guard leaves the
+    // head exposed and a high guard leaves the legs available.
+    if (near && !this.offer && f.breath>13 && this.s.state!=='back') {
+      const w=f.wounds, low=Math.max(w.thighL||0,w.thighR||0,w.shinL||0,w.shinR||0);
+      const high=Math.max(w.head||0,w.neck||0,w.chest||0);
+      const hurt=Math.max(low,high,w.belly||0,w.armR||0,w.armL||0);
+      if (hurt>.32 && (this.up || this.now%1.35<.42+.32*this.skill)) {
+        this.pitch = hurt===low ? -.33 : hurt===high ? .28 : hurt===w.belly ? -.16 : .06;
+        o.side = .54*((w.armR||0)+(w.thighR||0)-(w.armL||0)-(w.thighL||0));
+        o.side = clamp(o.side,-.7,.7);
+        o.cover = true;
+        return;
+      }
+    }
     o.cover = near && this.up; this.pitch = 0.02; if (this.idea && IDEAS[this.idea.n].covered && d < f.foe.reach() + 0.35) o.cover = true; else if (this.temper === 'bait' && near) { o.cover = !this.offer; if (this.offer) o.side = -AT[this.offer]; } else if (this.offer && this.now < this.offerT) { o.cover = false; o.side = -AT[this.offer]; } // one side is open, and he knows which
   }
   feet(dt, o, d) {

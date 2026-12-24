@@ -64,6 +64,13 @@ export class Blade {
     for (let j = 1; j <= n; j++) {
       const u = j / n; let l = 0; for (let k = 0; k < 3; k++) { M[k] = this.mid0[k] + (this.mid1[k] - this.mid0[k]) * u; X[k] = this.axis0[k] + (this.axis1[k] - this.axis0[k]) * u; l += X[k] * X[k]; } l = L / Math.sqrt(l || 1); for (let k = 0; k < 3; k++) { X[k] *= l; P0[k] = M[k] + X[k] * E; P1[k] = M[k] + X[k]; } // X: from the fist to the point
       if (plate) { const s = this.pierces(o, plate, side, top); if (s >= 0) { out.push(this.touch(o, { what: 'shield', at: at3(M, P1, s), u: P[1], v: P[2], s, part: -1 })); return out; } }
+      if (o.bladeWard && o.modeR && o.modeL===1) {
+        const s = this.bladeCrossing(o,E);
+        if (s>=0) {
+          const h = this.touch(o,{what:'shaft',blade:true,at:at3(M,P1,s),u:0,v:0,s,part:-1});
+          if (h.speed>=SLOW) { out.push(h); return out; }
+        }
+      }
       if (o.modeL === 2 && this.crosses(o)) { out.push(this.touch(o, { what: 'shaft', at: [...P], u: 0, v: 0, s: 0.7, part: -1 })); return out; }
       for (let i = 0; i < PARTS_OF_BODY.length; i++) {
         A.set(BONES[i][0]); B.set(BONES[i][1]); const r = PARTS_OF_BODY[i][3] + 0.012 + wide, c = closest(P0, P1); if (c.d > r) continue; if (sweep.done.includes(i) || out.some((h) => h.part === i)) { if (j === n) sweep.touching = true; continue; }
@@ -84,6 +91,16 @@ export class Blade {
     for (let i = 0; i <= 24; i++) { const s = (w.length * i) / 24; onShield(o, m.mid[0] + T[0] * s, m.mid[1] + T[1] * s, m.mid[2] + T[2] * s, P); if (i && !inside && was > 0 && P[0] <= 0) { const k = was / (was - P[0]); cu = wu + (P[1] - wu) * k; cv = wv + (P[2] - wv) * k; if (Math.abs(cu) > 1 || Math.abs(cv) > 1) return 0; inside = true; } if (inside) deep = Math.max(deep, -P[0]); was = P[0]; wu = P[1]; wv = P[2]; }
     if (!deep) return 0; const sx = Math.sign(edge ? edge[0] : cu) || 1, sy = Math.sign(edge ? edge[1] : cv) || 1, across = (1.02 - cu * sx) * p.hw, along = (1.02 - cv * sy) * p.hh, least = Math.min(deep, across, along); // the shortest way out: back before the front, or off the edge it has struck
     if (least === deep) o.toDir(p.n, way); else { const side = least === across ? sx : sy; o.toDir(least === across ? p.ac : p.up, way); if (side < 0) for (let k = 0; k < 3; k++) way[k] = -way[k]; } return least + 0.006;
+  }
+  bladeCrossing(o, edge) {
+    const length = o.gear.weapon.length;
+    o.toDir(o.axisNow(T),T);
+    for (let k=0;k<3;k++) {
+      A[k] = o.mid[k]+T[k]*.085;
+      B[k] = o.mid[k]+T[k]*length;
+    }
+    const n = closest(P0,P1);
+    return n.d<.042 ? edge+(1-edge)*n.s : -1;
   }
   crosses(o) { const w = o.gear?.weapon; if (!w || !o.modeR) return false; o.toDir(o.axisNow(T), T); for (let k = 0; k < 3; k++) { A[k] = o.mid[k] - T[k] * w.back; B[k] = o.mid[k] + T[k] * w.length * 0.9; } const n = closest(M, P1); for (let k = 0; k < 3; k++) P[k] = M[k] + X[k] * n.s; return n.d < 0.6 * SHAFT + WARD * (o.wards ?? 0); }
   // what else belongs to a contact: speed and way of that part of the blade against the other man, and where the blade points

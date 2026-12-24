@@ -230,7 +230,19 @@ export class Bout {
   beaten(i, how) {
     if (this.state === 'pause' || this.state === 'fight') { const twin = this.state === 'fight' && this.fighters[1 - i].gaveUp; if (twin) return this.both('together'); } else return; // both at once, as Priscus and Verus
     const j = 1 - i; this.loser = i; this.winner = j; this.how = how; const f = this.fighters[i], g = this.fighters[j], p = this.pair, B = f.man; for (const k of [0, 1]) this.drop(k); f.gaveUp = true; if (this.log[i].warned > 1) this.give(i, -6); this.go('appeal'); p.winner = g.man; p.beaten = B; p.wounded = f.strength < 22 || f.limp > 0.9; p.did = 0; p.home = null;
-    if (how === 'beaten' && B.kit?.moves.dropKnee) { this.sunk = true; B.play('dropKnee', 1.1); pose(B, 'downGuard'); } const u = turn(g.man, B.x, B.z); B.vx += Math.sin(u) * 0.5; B.vz += Math.cos(u) * 0.5; this.sound('down', B); this.tell('appeal', i, how === 'gave in' ? this.text(i, 'You give in. The referee is between you.', '# gives in. The referee holds the winner back.') : how === 'would not fight' ? this.text(i, 'The referee ends it. You would not fight.', 'The referee ends it. # would not fight.') : this.text(i, 'You can do no more. You go down on your knee.', '# goes down. Hold your hand.'.replace(' Hold your hand.', this.player === j ? ' Hold your hand.' : '')), { how });
+    const hit = how==='beaten' && f.lastHit?.age<.45 ? f.lastHit : null;
+    this.fallHit = hit;
+    const leg = /thigh|shin/.test(hit?.part);
+    if (how==='beaten' && B.kit?.moves.dropKnee) {
+      this.sunk=true;
+      B.play('dropKnee', hit ? (leg ? 1.36 : 1+.17*hit.force) : 1.1);
+      pose(B,'downGuard');
+    }
+    const u=turn(g.man,B.x,B.z), back=hit ? (leg ? .18 : .35+.27*hit.force) : .5;
+    const across=hit ? hit.side*hit.force*.47 : 0;
+    B.vx += Math.sin(u)*back + Math.cos(B.yaw)*across;
+    B.vz += Math.cos(u)*back - Math.sin(B.yaw)*across;
+    this.sound('down', B); this.tell('appeal', i, how === 'gave in' ? this.text(i, 'You give in. The referee is between you.', '# gives in. The referee holds the winner back.') : how === 'would not fight' ? this.text(i, 'The referee ends it. You would not fight.', 'The referee ends it. # would not fight.') : this.text(i, 'You can do no more. You go down on your knee.', '# goes down. Hold your hand.'.replace(' Hold your hand.', this.player === j ? ' Hold your hand.' : '')), { how });
   }
   // Gives everything back. Call it in any state; both men leave the picture if they are still on the sand.
   end() {

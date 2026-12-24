@@ -8,12 +8,23 @@ The reference was the supplied 78-second Kingdom Come Deliverance II gameplay re
 | 25.80–26.55 | The attacker brings the hands above the head and opens the elbows before driving down. | The R preparation sits above guard. The elbow, fist and edge descend in sequence. |
 | 26.55–27.18 | The tilted rim comes up quickly and gives under the incoming blade. | K lifts and tilts the shield, then settles so the player can see over it. |
 | 39.73–40.60 | The attacker spreads the weapon arm and the shield apart. The counter makes the defender recoil. | F draws the shield in, punches with the boss and recovers. Watch the sword arm counterbalance. |
+| 45.83–46.83 | The weapon hand folds across the lifted board, holds through the clash and clears the centre again. | Raise guard during a cut. Compare the rim turning out on a parry with its inward give on an ordinary block. |
 | 73.93–74.06 | A forehand enters high on the right and drops across the target. | J carries across to the left even on a miss. |
 | 74.71–75.06 | On the return the hand crosses high and close, then recedes while the point trails to the left. | Watch the size of the hand and the delay between the wrist and the tip during H. |
 
 The clip shows sword and shield combat. The trident and net use the same timing principles with their own grip and reach constraints.
 
+## Testing an exchange
+
+1. Start with a sword and shield. Compare a held block with a late guard and immediate counter. A slash passing the board must cross the sword to count as a blade parry. The collision uses the combat rig. The first-person hand follows a separate camera-space pose.
+2. Repeat a side cut into an overhead several times against a skilled opponent. Look for an early high guard, then switch to a low stab. Their prediction is probabilistic and fades.
+3. Try a thrust at close range and again at the edge of reach. Watch the shoulder and lead knee. Let one miss without movement input, then try manually stepping out.
+4. Compare a loss from a leg blow with a torso hit. Watch for the board to lift, then drop as the knee lands. The usual appeal and verdict follow.
+
 ## Reproducing the checks
+
+- Run `node tools/test.mjs exchange` to check sword crossings, guard timing, ripostes, combo memory and attack motion.
+- Run `node tools/hero/forge_check.mjs` to check equipment geometry and grip transforms across six kits and both levels of detail.
 
 - Run `node tools/fight/strokes_check.mjs` for holds, charged attacks, blocked recoveries and guard reactions at 30, 60 and 144 Hz.
 - Run `node tools/fight/arc_check.mjs` to exercise the actual input, camera, skeleton and weapon. Pass one fighter name to narrow the run. The two startup messages about missing intro props and words come from the headless stage.

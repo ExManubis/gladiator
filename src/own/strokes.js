@@ -13,6 +13,8 @@ const guards = {
   cutU: [32,-33,34, 24,-32,-6, 46,-36,16, 79,26],
 };
 const ward = [35,-15,28, 24,-29,-7, 47,-31,10, -12,22];
+const crossGuard = [14,-10,40, 17,-24,-2, 25,-29,22, 43,19];
+const counter = [4,4,6, 2,2,2, 6,5,3, 10,-4];
 const cutL = [
   [-16,-16,22, 14,-24,-4,  5,-26,13, -30,10],
   [-17,  0,20, 13,-21,-4,  4,-23,14, -48, 8],
@@ -207,6 +209,7 @@ export class Stroke {
   previous = new Float64Array(guard);
   velocity = guard.map(()=>0);
   gather = new Float64Array(9);
+  brace = 0;
   age = 0;
   reel = 0;
   dodge = 0;
@@ -217,6 +220,7 @@ export class Stroke {
     this.from = guard.slice();
     this.act = this.stop = this.turn = null;
     this.gather.fill(0);
+    this.brace = 0;
     this.age = 1;
     this.reel = this.dodge = 0;
   }
@@ -231,6 +235,9 @@ export class Stroke {
     const blocked = keys && halt && halt.what !== 'stab' && me.move === a;
     if (this.act !== a || (keys && t < this.t && m.speed > 0 && !this.stop)) {
       this.turn = me?.chained && me.move===a ? transition(tracks[this.act?.name],keys) : null;
+      if (keys && keys!==bash && me?.move===a && me.paid && me.guardHit?.turned) {
+        this.turn = counter;
+      }
       if (this.turn) {
         this.duration = (me.pullD || .085) + .11;
         for (let i=0;i<pose.length;i++) {
@@ -266,6 +273,19 @@ export class Stroke {
     this.contact = 0;
     mix(this.ready, this.ready, guards[me?.order?.guardLine] ?? guard, 1-Math.exp(-dt*15));
     mix(rest, this.ready, ward, me?.cover || 0);
+    const guardHit = me?.guardHit;
+    const brace = m.bladeWard ? me.cover : 0;
+    this.brace += (brace-this.brace)*(1-Math.exp(-dt*29));
+    mix(rest,rest,crossGuard,this.brace);
+    if (guardHit?.turned) {
+      // Separate the hands on the catch, leaving the elbow loaded.
+      const k = ease(guardHit.age/.09)*(1-ease((guardHit.age-.17)/.34));
+      rest[0] += 9*guardHit.side*k;
+      rest[1] += 10*k;
+      rest[2] += 6*k;
+      rest[6] += 9*guardHit.side*k;
+      rest[9] += 34*guardHit.side*k;
+    }
     // A check to the body knocks the guard out of line. Keep the
     // reaction in the arms so aiming and camera motion are unaffected.
     const impact = me?.reel>0 || me?.pushT>0 || me?.caught ? 1 : 0;
@@ -353,6 +373,21 @@ export class Stroke {
       pose[8] -= 5*load;
       pose[6] += (keys===cutL ? -4 : 4)*load;
       pose[1] += (keys===cutU || keys===low ? -3 : 3)*load;
+      // Keep contact on the simulation key. At close quarters the
+      // elbow stays folded. At reach the shoulder leads the point out.
+      if (keys!==bash && me?.extension!==undefined && me.move===a) {
+        const reach = me.extension-.5;
+        const fatigue = clamp((45-(me.breath ?? 100))/45);
+        const injured = Math.max(me.wounds?.armR || 0, me.wounds?.handR || 0);
+        const strain = (.6*fatigue+.7*injured)*(1-ease(drive));
+        const forward = Math.sin(Math.PI*drive);
+        pose[2] += (cut ? 7 : 12)*reach*forward;
+        pose[5] += 6*reach*forward;
+        pose[8] += 8*reach*forward;
+        pose[1] -= 6*strain;
+        pose[7] -= 10*strain;
+        pose[9] += (keys===cutL ? 1 : -1)*12*strain;
+      }
       const u = this.turn ? Math.max(this.age/this.duration,drive/.65) : 1;
       if (u<1) turnInto(pose,start,this.velocity,this.turn,u,this.duration);
       else if (!this.turn) mix(pose, start, pose, draw);
@@ -361,6 +396,16 @@ export class Stroke {
     } else {
       // A feint is a withdrawal from the player's actual last pose.
       mix(pose, start, rest, ease(this.age/(a?.name==='feint' ? .14 : .22)));
+    }
+    const lost = me?.deflected;
+    if (lost && lost.age<.32 && !me.move) {
+      const t = lost.age/.32;
+      const kick = Math.sin(Math.PI*Math.sqrt(t)) * lost.force;
+      pose[0] += lost.side*16*kick;
+      pose[1] += 9*kick;
+      pose[2] = Math.max(14,pose[2]-10*kick);
+      pose[6] += lost.side*8*kick;
+      pose[9] += lost.side*38*kick;
     }
     return pose;
   }

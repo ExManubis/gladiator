@@ -90,10 +90,13 @@ export class Fighter {
     const apart = Object.getPrototypeOf(man).yield; if (apart) man.yield = (o) => (this.halt || (this.state === 'drive' && !this.landed && !this.sweep && this.line !== 'bash' && this.line !== 'hook') ? 0 : apart.call(man, o));
   }
   reset() {
+    this.guardHit = this.deflected = this.lastHit = null;
+    this.man.bladeWard = false;
+    this.extension = 0;
     Object.assign(this, { strength: 100, breath: 100, wind: 100, dregs: 0, state: 'free', t: 0, busy: 0, reel: 0, sore: 0, coverT: 99, cover: 0, duck: 0.2, sink: 0, rim: 0, dashT: 0, dashWait: 0, ran: 0, pushT: 0, held: false, wasBash: false, wasDash: false, wasCover: false, queued: 0, charge: 0, landed: false, move: null, line: null, clip: null, passing: false, bad: '', aside: null, toward: 9,
       wounds: {}, bleeding: 0, gaveUp: false, why: null, stats: { thrown: 0, hits: 0, blocked: 0, parried: 0, taken: 0, missed: 0 }, sinceBlow: 9, sinceShove: 9, sag: 0, caught: null, flow: 0, windowT: 0, asked: null, changed: 0, behind: false, riposteT: 0, twist: 0, watchT: 0, warned: false, dip: 0, bent: 0, sweep: null, knock: null, met: null, halt: null, drag: 0, pays: 1 }); this.man.lean.fill(0); this.body?.reset(); this.nets?.reset();
   }
-  free() { delete this.man.yield; const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.man.lean.fill(0); this.caught = null; this.nets?.reset(); }
+  free() { this.man.bladeWard = false; delete this.man.yield; const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.man.lean.fill(0); this.caught = null; this.nets?.reset(); }
   tell(kind, data = {}) { this.on?.(kind, this, data); }
   get spent() { return this.breath < TUNE.spent; }
   get limp() { const w = this.wounds; return (w.thighL ?? 0) + (w.thighR ?? 0) + (w.shinL ?? 0) + (w.shinR ?? 0); }
@@ -126,13 +129,21 @@ export class Fighter {
 
   // ---- before the figures move
   before(dt) {
+    for (const key of ['guardHit','deflected','lastHit']) {
+      const hit = this[key];
+      if (hit && (hit.age += dt) > .9) this[key] = null;
+    }
     const m = this.man, o = this.order; this.t += dt; this.t0 = (this.t0 ?? 0) + dt; this.sinceBlow += dt; this.sinceShove += dt; this.dashWait -= dt; this.reel -= dt; this.riposteT -= dt; if (!(Math.abs(o.pitch) < 9)) o.pitch = 0; o.side ||= 0; const was = this.busy; this.busy = Math.max(0, this.busy - dt); m.fatigue = clamp(1.05 - this.breath / 100);
     m.wantYaw = o.yaw - (this.attacking && this.line !== 'bash' ? clamp((0.7 * this.mark()[0]) / this.mark()[2], -0.25, 0.25) : 0); m.turnRate = this.busy > 0 && this.reel > 0 ? TURN.reel : TURN[this.state]; if (this.aside && this.twist) { m.wantYaw += this.twist; m.turnRate = TWIST[2]; } /* the arm that went astray takes his breast along, and his board swings off with it */ const foe = this.foe?.man; if (foe) m.watch(foe.head[0], foe.head[1] - 0.12, foe.head[2]);
     // a blow that by nature ends beside the middle is given from a body turned a little the other way
-    if (this.gaveUp) { m.wantX = m.wantZ = 0; m.lean.fill(0); return; }
+    if (this.gaveUp) { m.bladeWard = false; m.wantX = m.wantZ = 0; m.lean.fill(0); return; }
     if (was > 0 && !this.busy) { if (this.state === 'free') { this.aside = null; if (m.act && !this.move) m.cancel(0.14); } } // he has himself in hand again
     if (this.behind && (!o.cover || !(this.state === 'draw' || this.state === 'hold' || (this.state === 'drive' && this.toward > TUNE.behind.out)))) { this.behind = false; if (this.state === 'drive') this.aside = ASIDE.drive; }
     const cover = o.cover && this.busy < 0.05 && (this.state === 'free' || this.behind) && !this.caught?.tearing && m.modeL > 0; if (cover) this.coverT = this.coverT > 90 ? 0 : this.coverT + dt; else this.coverT = 99; if (this.caught) this.coverT = 99; this.cover += ((cover ? (this.caught ? NET.bound : 1) : 0) - this.cover) * (1 - Math.exp(-dt * (this.kind.shieldWeight > 5 ? 26 : 34)));
+    // A brief active guard. Only the exposed blade can intercept a cut
+    // that passes the board. A sustained guard still relies on the shield.
+    m.bladeWard = !!(cover && this.state==='free' && !o.strike && !o.bash && !o.dash && m.modeL===1 && m.modeR && !this.spent && !this.caught &&
+      this.foe?.cutting && this.faces(this.foe.from) && this.coverT < this.parryWindow(this.foe));
     m.wards = m.modeL === 2 && this.state === 'free' && this.reel <= 0 ? Math.max(READY, this.cover * (this.foe?.attacking && this.faces(this.foe.from) ? FITS : 1)) : this.reel > 0 ? -1 : 0; /* a man who reels bars nothing with his shaft */ this.act(dt, o); this.stance(cover); this.shield(o, dt, cover); this.carry(dt); this.walk(o, dt); this.air(dt, cover); this.crouch(dt); this.body?.step(dt); this.wasCover = o.cover;
   }
   // a man without breath, or lame, stands and steps like one, until he covers himself or strikes
@@ -169,6 +180,7 @@ export class Fighter {
     const line = this.wish(o), list = this.man.kit.moves, T = TUNE, cut = BLOWS[line].cut, d = this.far(), long = this.reach(line); this.passing = !on && (line === 'thrust' ? !!list.thrust2 : line === 'cutR' && !!list.cutR2?.clip.lead) && !this.man.fork && o.forward > 0.3 && this.breath > PASS.breath && d > long + PASS.gap && d < long + PASS.far;
     const first = this.clipFor(line); this.clip = line === 'hook' && list.hook2 ? 'hook2' : this.passing ? `${line}2` : !on && list[`${first}2`] && !(cut && list[`${first}2`].clip.lead) && (first !== 'thrust' || this.man.fork) && (first !== 'cut' || o.pitch < -0.15) && rnd() < OTHER ? `${first}2` : first; const mv = list[this.clip];
     const slow = 1 + 0.35 * clamp((T.spent * 2 - this.breath) / (T.spent * 2)) + 0.25 * (this.wounds.armR ?? 0) + (this.passing ? 0.2 : 0), quick = (on ? (cut ? T.flow.draw : T.flow.stab) : 1) * (this.riposteT > 0 ? T.riposte.draw : 1);
+    this.extension = clamp((this.far()-long+.22)/.65);
     this.line = line; this.asked = this.named(o.line); this.changed = 0; this.move = mv; this.top = this.back(mv, cut); this.state = 'draw'; this.t = 0; this.charge = 0; this.landed = false; this.queued = 0; this.slow = slow; this.aside = line === 'cutL' ? ASIDE.windL : null; this.chained = on; this.sweep = null; this.halt = null; this.drag = 0; this.paid = this.riposteT > 0; this.warned = false; this.twist = 0; this.riposteT = 0; this.behind0 = this.behind = !on && !cut && line !== 'hook' && o.cover && this.man.modeL === 1; if (!on) this.flow = 0;
     this.start(mv, Math.max((cut ? T.cut.draw : T.draw) * slow * quick * BLOWS[line].draw, this.windup?.(line) ?? 0), on ? mv.clip.flow ?? this.top * T.flow.from : 0); this.tell('draw', { line, flow: on ? this.flow + 1 : 1, behind: this.behind, answers: this.paid });
   }
@@ -281,7 +293,16 @@ export class Fighter {
    
     let vf = f * top, vr = r * top; if (this.dashT > 0) { this.dashT -= dt; vf = this.dashF * this.dashV; vr = this.dashR * this.dashV; m.accel = 32; }
     if (this.state === 'drive' && foe && !this.landed && this.toward > 0.015) { // he steps into his blow, as far as one step goes
-      const d = this.far(), goal = this.line === 'bash' ? this.least() : this.reach(this.line) - (this.cutting ? EDGE : 0.12) - LOWER.near * (this.low ?? 0) + (this.passing ? clamp(this.ends(this.clip)[2] - this.ends(this.clipFor(this.line))[2], -0.1, 0.3) : 0), gap = d - goal, off = Math.abs(wrap(o.yaw - Math.atan2(foe.x - m.x, foe.z - m.z))); if (off < 0.5 && f > -0.3) { vf = clamp(clamp(gap, -0.3, this.passing ? PASS.step : T.lunge) / (this.toward + 0.03), -1.2, 3.4); m.accel = 24; }
+      const d = this.far(), goal = this.line === 'bash' ? this.least() : this.reach(this.line) - (this.cutting ? EDGE : 0.12) - LOWER.near * (this.low ?? 0) + (this.passing ? clamp(this.ends(this.clip)[2] - this.ends(this.clipFor(this.line))[2], -0.1, 0.3) : 0), gap = d - goal, off = Math.abs(wrap(o.yaw - Math.atan2(foe.x - m.x, foe.z - m.z))); if (off < 0.5 && f > -0.3) { const point = !this.cutting && this.line!=='bash' && this.line!=='hook';
+        const legs = (1-.32*clamp(this.limp))*(this.spent ? .72 : 1);
+        const step = (this.passing ? PASS.step : T.lunge*(point ? 1.12 : .94))*legs;
+        vf = clamp(clamp(gap,-.3,step)/(this.toward+.03),-1.2,(point ? 3.85 : 3.2)*legs);
+        m.accel = (point ? 29 : 23)*legs; }
+    }
+    // Catch a long miss with the front foot. A movement order takes priority.
+    if (this.state==='back' && !this.landed && !this.halt && l<.12 && this.dashT<=0 &&
+        this.line!=='bash' && this.line!=='hook' && this.t<.24 && this.far()>this.least()) {
+      vf = -.68*this.extension*Math.sin(Math.PI*this.t/.24);
     }
     m.wantX = -vr * c + vf * s; m.wantZ = vr * s + vf * c; this.pace = this.dashT > 0 ? 0 : Math.hypot(vf, vr); this.backs = vf < -0.3; // his left is +x: right is minus
     if (m.acc && !(this.pushT > 0) && this.state !== 'drive') { const go = this.dashT > 0 ? 2 : l > 0.2 ? 1 : 0; if (go > (this.goes ?? 0)) { const w = Math.hypot(m.wantX, m.wantZ) || 1, a = m.accel * SET_OFF; if (Math.hypot(m.vx, m.vz) < 0.5 || go > 1) { m.acc[0] = (m.wantX / w) * a; m.acc[1] = (m.wantZ / w) * a; } } this.goes = go; } // he pushes off with the leg he stands on: the first picture already has some of it
@@ -345,14 +366,24 @@ export class Fighter {
     for (let n = 0; n < 4 && d > 0.004 && left > 0; n++) { const g = Math.min(d, left), was = [F[0], F[1], F[2]], x = UP[0] * g, y = UP[1] * g, z = UP[2] * g; left -= g; F[0] += x * c - z * s; F[1] += y; F[2] += x * s + z * c; const l = Math.hypot(F[0], F[1], F[2]); if (l > HALT.arm) for (let i = 0; i < 3; i++) F[i] *= HALT.arm / l; const hooks = m.hooks; m.hooks = []; m.solve(0); const e = this.blade.depth(f, UP, at); if (e > d - g * 0.1) { F.set(was); m.solve(0); m.hooks = hooks; return; } /* the arm can give no more */ m.hooks = hooks; d = e; }
   }
   // A blade arrives at this man. h: what the blade met, see Blade; power: what is left of a cut; same: another part of the same blow
+  parryWindow(by) {
+    const [slow, fast] = TUNE.parry;
+    return (slow + (fast-slow)*clamp(by.tells ?? by.skill)) * (this.kind.shieldWeight>5 ? 1 : 1.3);
+  }
   struck(by, h) {
     const m = this.man, a = by.man, b = BLOWS[by.line] ?? BLOWS.thrust, cut = !!b.cut, again = h.same ? 0 : this.again(cut ? b.from : by.line), dx = m.x - a.x, dz = m.z - a.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, k = b.force * (0.7 + 0.6 * by.charge) * (by.spent ? 0.7 : 1), way = { cut: a.fork ? 'fork' : cut ? 'slash' : 'thrust', dir: h.dir ?? [ux, 0, uz], axis: h.axis ?? [ux, 0, uz], len: h.len ?? 0, speed: h.speed ?? 0, line: by.line };
-    const late0 = this.coverT < (TUNE.parry[0] + (TUNE.parry[1] - TUNE.parry[0]) * clamp(by.tells ?? by.skill)) * (this.kind.shieldWeight > 5 ? 1 : 1.3) * (1 + TUNE.same.late * again); if (cut && late0 && !h.same && m.modeL === 1 && /^(arm|hand)L$/.test(h.what) && this.faces(b.from)) h = { ...h, what: 'shield', part: -1, u: b.from === 'right' ? 1 : -1, v: 0 }; // the arm goes out behind its board towards the cut: what would touch it is caught by the rim
+    const late0 = this.coverT < this.parryWindow(by) * (1 + TUNE.same.late * again); if (cut && late0 && !h.same && m.modeL === 1 && /^(arm|hand)L$/.test(h.what) && this.faces(b.from)) h = { ...h, what: 'shield', part: -1, u: b.from === 'right' ? 1 : -1, v: 0 }; // the arm goes out behind its board towards the cut: what would touch it is caught by the rim
     if (h.what === 'shield' || h.what === 'shaft') {
       const turned = late0 && (cut ? this.faces(b.from) : Math.max(Math.abs(h.u), Math.abs(h.v)) < MIDDLE); // a light shield is quicker
       if (cut) { const p = 0.25 * Math.min(1, k), e = [0, 1, 2].map((i) => h.at[i] + way.dir[i] * p); way.len = p; way.path = [h.at, e]; }
       by.stats.blocked++; m.jolt(ux * k * (turned ? 0.35 : cut ? 0.5 : 0.8), cut ? 0 : h.v > 0.3 ? -0.3 : 0.2, uz * k * (turned ? 0.35 : cut ? 0.5 : 0.8), 1); if (!cut) m.vel[25] += h.u * 90 * k; a.jolt(-ux * 0.45, 0.1, -uz * 0.45, 1);
-      if (turned) { this.stats.parried++; this.riposteT = TUNE.riposte.time; by.foiled(ux, uz); this.breath = Math.min(100, this.breath + 6); this.tell('parry', { ...h, ...way, by, k }); return; }
+      const side = b.from==='left' ? 1 : b.from==='right' ? -1 : Math.sign(h.u || 1);
+      this.guardHit = {age:0, at:h.at?.slice(), side, high:clamp(h.v || 0,-1,1), force:k, turned, blade:!!h.blade};
+      if (turned) {
+        by.deflected = {age:0, side:-side, force:k};
+        a.vel[12] += side * 2.4 * k;
+        a.vel[15] += side * 155 * k;
+        this.stats.parried++; this.riposteT = TUNE.riposte.time; by.foiled(ux, uz); this.breath = Math.min(100, this.breath + 6); this.tell('parry', { ...h, ...way, by, k }); return; }
       by.stalled = this.cover > 0.5; if (cut && m.modeL === 1) this.carried(by, b.from, k, again);
       this.work(TUNE.blockCost * (b.guard ?? 1) * (again ? TUNE.same.cost : 1) * k * (this.cover > 0.5 ? 1 : 1.35) * (this.kind.shieldWeight > 5 ? 0.9 : 0.95)); this.tell('block', { ...h, ...way, by, k, rim: h.what === 'shield' && Math.max(Math.abs(h.u), Math.abs(h.v)) > RIM }); if (a.gear.weapon.length > 1 && !cut) { const two = a.fork ? 1 : 0, w = HOLD.speed[two] * Math.min(1.25, k); this.pushed(ux, uz, w, HOLD.time[two]); if (two && this.state === 'draw') { m.cancel(0.1); this.end(0.12); } } // a long point against the board holds a man off; with two hands behind it he does not get his arm back under it either
       if (!this.empty() && this.breath <= 0) this.stagger(ux, uz, 0.7); return;
@@ -361,6 +392,10 @@ export class Fighter {
     Object.assign(way, { depth: armour > 0.8 ? 0 : (cut ? 0.004 : 0.012) + (wound / TUNE.deep) * (cut ? 0.035 : 0.13), bone: BONES[h.what] }); if (!a.fork && wound < GRAZE && armour <= 0.8) way.cut = 'graze';
     const late = this.state === 'drive' && !this.landed && this.toward < TUNE.late, metal = armour > 0.8, might = k * (h.power ?? 1), crack = metal && b.from === 'up' && h.what === 'head' && might > REACT.crack, knock = metal ? !crack && might < REACT.metal : wound < REACT.light, leg = /thigh|shin/.test(h.what), n = HURT[h.what];
     const stun = metal ? 0.22 : (REACT.stun[0] + (REACT.stun[1] - REACT.stun[0]) * clamp(wound / 30)) * (b.stun ?? 1); // his own blow is as good as there: both are hit
+    if (!h.same) {
+      const side = way.dir[0]*Math.cos(m.yaw)-way.dir[2]*Math.sin(m.yaw);
+      this.lastHit = {age:0, side:clamp(side,-1,1), part:h.what, force:clamp(might,.3,1.6)};
+    }
     if (!h.same) this.gives(h.what, way.dir, metal ? 0.5 * might : clamp(0.35 + wound / 32, 0, 1.3), by);
     if (knock || (h.same && this.reel > 0)) { /* he is already reeling from the first part of it; or it was only a knock, and he goes on with what he does */ } else if (late) this.sore = stun; else if (crack && !this.empty()) this.stagger(ux, uz, REACT.reel); else {
       if (this.attacking) m.cancel(0.08); this.end(stun); this.aside = metal ? null : ASIDE.back; this.twist = 0; this.reel = stun; if (this.has(n)) m.play(n, 1); else if (!leg || bare) m.play(rnd() < 0.5 && this.has('hit1') ? 'hit1' : 'hit2', 1.1); const step = wound > REACT.step; this.pushed(ux, uz, (step ? 1.5 : 0.8) * Math.min(1.2, k), step ? 0.26 : 0.14);
@@ -400,5 +435,5 @@ export class Fighter {
     const m = this.man, a = by.man, dx = m.x - a.x, dz = m.z - a.z, l = Math.hypot(dx, dz) || 1, heavy = clamp(push(by.kind) / push(this.kind), 0.7, 1.4), firm = (this.cover > 0.5 && this.breath > 25) || this.sinceShove < TUNE.braced || by.spent; this.sinceShove = 0; this.work((firm ? 8 : 13) * heavy); m.jolt((dx / l) * 1.3, 0.1, (dz / l) * 1.3, firm ? 0.7 : 1.1); this.tell('shove', { by, firm, at: [(m.x + a.x) / 2, m.y + 1.1, (m.z + a.z) / 2] });
     if (firm) { this.pushed(dx / l, dz / l, 0.9, 0.2); by.busy = Math.max(by.busy, 0.45); return; } if (this.empty()) return; this.thrown(dx / l, dz / l, 0.55 * heavy);
   }
-  beaten(why = 'wounds') { if (this.gaveUp) return; this.strength = Math.max(0, this.strength); this.gaveUp = true; this.why = why; this.man.cancel?.(); this.end(9); this.aside = null; this.tell('beaten', { why }); }
+  beaten(why = 'wounds') { if (this.gaveUp) return; this.strength = Math.max(0, this.strength); this.gaveUp = true; this.man.bladeWard = false; this.why = why; this.man.cancel?.(); this.end(9); this.aside = null; this.tell('beaten', { why }); }
 }

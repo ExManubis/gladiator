@@ -47,8 +47,13 @@ export class Weight {
     // feet: when one comes down it takes his weight
     const F = m.feet, blow = quick || st === 'back'; this.since += dt; if (st === 'draw') this.down = false; for (let i = 0; i < 2; i++) { const on = F[i].on; if (on && !this.on[i]) { const [dy, db] = LAND[blow && !m.act?.path ? 'blow' : 'step'], w = blow ? 1 : clamp((f.pace ?? 0) / 1.2, 0.3, 1); this.y.v += dy * w; this.bend.v += db * w; this.by.v -= 0.12 * w; this.wy.v -= 0.25 * w; if (st === 'drive') this.down = true; } this.on[i] = on; }
     const fall = st === 'drive' && !this.down && left > 0.03, own1 = own && f.line !== 'bash' ? 1 : 0, side = own ? Math.sign(way.chest[1]) : 0, pace = clamp(Math.hypot(m.vx, m.vz) / 1.2), over = (m.load[0] - 0.5) * 2 * (own || m.gait ? 0 : 1) * pace; // over: 1 on his right foot
-    run('hips', at('hips', 0) - GAIT.turn * 0.5 * over); run('chest', at('chest', LAG.chest) + GAIT.turn * over); run('bend', at('bend', LAG.bend)); run('roll', at('roll', LAG.bend) - GAIT.roll * over);
-    run('x', own1 * SIDE * side * (st === 'draw' || st === 'hold' ? -1 : 1)); run('y', st === 'draw' || st === 'hold' ? -SINK * wind : 0); run('z', !own1 ? 0 : st === 'draw' || st === 'hold' || fall ? -BACK * wind : st === 'drive' || f.t < LAG.rest ? OVER : 0);
+    // The lead knee takes the weight on a long thrust, then catches
+    // the body on a miss. Let the springs release into the next draw.
+    const reach = own1 && !f.halt ? (f.extension || 0) : 0;
+    const load = reach*(f.cutting ? .55 : 1)*(st==='drive' ? clamp(f.t/.14) :
+      st==='back' && !f.landed ? 1-clamp(f.t/.24) : 0);
+    run('hips', at('hips', 0) - GAIT.turn * 0.5 * over); run('chest', at('chest', LAG.chest) + GAIT.turn * over); run('bend', at('bend', LAG.bend)+8*load); run('roll', at('roll', LAG.bend) - GAIT.roll * over);
+    run('x', own1 * SIDE * side * (st === 'draw' || st === 'hold' ? -1 : 1)); run('y', st === 'draw' || st === 'hold' ? -SINK * wind : -.038*load); run('z', !own1 ? 0 : st === 'draw' || st === 'hold' || fall ? -BACK * wind : st === 'drive' || f.t < LAG.rest ? OVER+.045*load : 0);
     // what he holds
     const c = Math.cos(m.yaw), s = Math.sin(m.yaw), ax = clamp(m.acc[0] * c - m.acc[1] * s, -12, 12), az = clamp(m.acc[0] * s + m.acc[1] * c, -12, 12), turn = clamp(m.turnV, -4, 4), W = HANDS.weapon, B = f.kind.shieldWeight > 5 ? HANDS.heavy : HANDS.light, loose = own ? 0.25 : 1, held = loose * (1 - 0.45 * f.cover), long = m.gear?.weapon?.length > 1 ? 0.45 : 1; // a board that he holds before him on purpose lags less
     this.wt.step(clamp(-turn * W.turn[0], -W.most[0], W.most[0]) * loose * long, ...W.spring, dt); this.wx.step(clamp(turn * W.turn[1] + ax * W.pull, -W.most[1], W.most[1]) * loose * long, ...W.spring, dt); const br = Math.sin(m.breath - 0.6) * (1 + BREATH.tired * m.fatigue) * loose; this.wy.step(BREATH.fist * br, ...W.spring, dt);
@@ -61,6 +66,12 @@ export class Weight {
     { const n = hips.for(A) + chest.for(A), side = WAY[this.f.line]?.chest[1] ?? 1, g = clamp(n * (n * side < 0 ? KEEP.back : KEEP.through), -32, 32) * (m.modeL === 2 ? 0.4 : 1), c = Math.cos(g * RAD), z = Math.sin(g * RAD), [x0, z0] = KEEP.hand, k = m.body.arms ?? 0.55; a[0] -= (x0 * c - z0 * z - x0) / k; a[2] += (x0 * z + z0 * c - z0) / k; a[3] -= g; } // hand and blade hang on the breast: they stay where the clip has them while it turns, or the player would lose them out of his picture
     for (let i = 0; i < 5; i++) L[12 + i] = a[i];
     if (m.modeL === 1) { const t = Math.min(0, hips.s + chest.s), big = this.f.kind.shieldWeight > 5; L[21] += this.bx.for(B) - (big ? 0.55 : 0.35) * Math.sin(t * RAD); L[22] += this.by.for(B); L[23] += this.bz.for(B); L[25] += this.bt.for(B) - (big ? 0.8 : 0.6) * t; } // the board stays before him while his breast turns away behind it; the other way it goes along, or his own arm would run into it
+    if (m.bladeWard) {
+      L[12] -= .15*this.f.cover;
+      L[13] += .2*this.f.cover;
+      L[15] += 28*this.f.cover;
+      L[16] += 23*this.f.cover;
+    }
     const e = this.look, q = LOOK.most, lim = (v, n) => n * Math.tanh(v / n); e.x = lim(-(hips.s + chest.s) * RAD * LOOK.turn * 1.6, q[0]); e.y = lim(-bend.s * RAD * LOOK.tilt * 1.6, q[1]); e.roll = lim(-(roll.s * 2 + chest.s * 0.6) * RAD * LOOK.roll * 1.6, q[2]);
   }
   // the player's own hand is set by view.js every picture: the sway comes on top of that

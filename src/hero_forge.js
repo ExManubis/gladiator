@@ -27,7 +27,9 @@ export function finishKit(T, root, kind) {
         q.fromBufferAttribute(N,i).transformDirection(to);
         const outer = ramp((q.y-.12)*2) * ramp((y-.10)/.06) * ramp((.242-y)/.038);
         const rib = bell(x/.009) + .52*bell((Math.abs(x)-.038)/.007);
-        p.addScaledVector(q,.0032*outer*rib);
+        // Chased band around the dome, with recessed channels framing it.
+        const band = bell((y-.133)/.004)-.56*bell((y-.141)/.003);
+        p.addScaledVector(q,outer*(.0031*rib+.0017*band*ramp((Math.abs(x)-.05)/.025)));
       } else if (name==='trident_q') {
         // Give the three tines a distinct ridge and taper away before their tips.
         if (z<1.225 || Math.abs(y)>.007) continue;
@@ -38,7 +40,10 @@ export function finishKit(T, root, kind) {
         const bent=kind==='thraex', centre=bent ? .38*Math.max(0,z-.17)**2 * 5 : 0;
         const u=Math.abs(x-centre)/(bent?.018:.0234);
         const taper=ramp((z-.093)/.024)*ramp(((bent?.35:.48)-z)/.055);
-        p.y *= 1 + taper*(.29*bell(u/.23)-.16*bell((u-.61)/.18));
+        // The narrow groove beside the central ridge dies out above
+        // the point, leaving a continuous bevel to catch the light.
+        const fuller=bell((u-.46)/.13)*ramp((z-.125)/.025)*ramp(((bent?.30:.40)-z)/.045);
+        p.y *= 1+taper*(.36*bell(u/.21)-.21*fuller-.12*bell((u-.68)/.19));
       }
       const d = Math.hypot(p.x-x,p.y-y,p.z-z);
       if (d<.00003) continue;

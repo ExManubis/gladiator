@@ -20,6 +20,17 @@ function brace(g, me, half) {
   g[1] += half*(.07*cover + .18*blocking);
   g[5] -= 6*cover + 10*blocking;
   g[2] += .04*cover - .06*blocking;
+  const hit = me.guardHit;
+  if (hit && !hit.blade && hit.age<.32) {
+    // Roll the rim away on a parry. Under a settled block the rim
+    // buckles at the point of contact and springs back against the grip.
+    const t = hit.age/(hit.turned ? .23 : .32);
+    const pulse = Math.sin(Math.PI*clamp(t))*(1-.5*t)*hit.force;
+    g[2] += (hit.turned ? .063 : -.071)*pulse;
+    g[3] += hit.side*(hit.turned ? 22 : -8)*pulse;
+    g[4] -= hit.high*12*pulse;
+    g[5] += hit.side*(hit.turned ? 10 : -5)*pulse;
+  }
   if (knock) {
     // The impact has a side and a height. Absorb it against the body,
     // tip the rim and let the existing board spring take up the return.

@@ -185,7 +185,10 @@ export class OwnArm {
     this.last.copy(wrist);
 
     gripTurn(this.along,pose[9]*RAD,pose[10]*RAD);
-    sight(this.stroke.contact,me?.impact?.at,eye);
+    const caught = me?.guardHit;
+    if (caught?.blade && caught.age<.09 && !me.move) {
+      sight(1-caught.age/.09,caught.at,eye);
+    } else sight(this.stroke.contact,me?.impact?.at,eye);
     a.copy(this.along).applyQuaternion(palm).applyQuaternion(turn);
     const bend = a.angleTo(fore);
     if (bend>43*RAD) {
