@@ -1,6 +1,6 @@
 import { accent } from './hero_action.js';
 // Recorded movement for the people who are close: loads assets/hero/moves.bin, blends it and fits it to any body with the bone names of
-// docs/HERO.md. No three.js in here, so node can run it (tools/hero/moves_check.mjs). HeroMan answers to everything that Man in
+// docs/HERO.md. No three.js in here, so node can run it. HeroMan answers to everything that Man in
 // arena_man.js answers to, so arena_fight.js can direct either. Format and use: docs/MOVES.md. Clips: tools/hero/moves.py.
 import { Man, POSES, RAD, WEAPON, SHIELD, BONE, PRY, clamp, ease, wrap, rnd } from './arena_man.js';
 import { Body } from './arena_rig.js';

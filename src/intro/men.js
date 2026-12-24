@@ -1,7 +1,7 @@
 // The men of the way in (docs/INTRO.md): the attendants and the second referee of the games, borrowed for as long as the intro runs, and the man who waits beside the player.
 // One sharpens at the whetstone, then brings the player his helmet; one arms the other man; two open the leaves of the gate. Then they draw back to the walls:
 // digressisque in diversum ministris (Pseudo-Quintilian 9, fiction, later than AD 95). Who did which of these things, and how, is a guess (S).
-// makeMen(ctx) gives { begin, beat, update, end, ready, hands, holding, tend, pull }. No three.js here: tools/intro/men_check.mjs runs it without a picture.
+// makeMen(ctx) gives { begin, beat, update, end, ready, hands, holding, tend, pull }.
 import { CORE as BONES } from '../hero_moves.js';
 import { clamp, ease, wrap, rnd } from '../arena_man.js';
 import { GATES } from '../arena_fight.js';

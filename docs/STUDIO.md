@@ -25,7 +25,7 @@ The performance panel shows recent playback intervals, the 95th percentile and t
 ```sh
 npm run studio:trace -- attendant referee
 node tools/studio/trace.mjs --json > /tmp/footfalls.json
-node tools/test.mjs walk footwork ankles referee sand crowd expressions way gatemen
+npm run test:focus -- walk footwork way
 npm run studio:check -- --joints
 ```
 

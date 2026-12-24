@@ -38,7 +38,7 @@ Start a single fight as the murmillo. In Directional mode move the mouse toward 
 - Run `node tools/hero/forge_check.mjs` to check equipment geometry and grip transforms across six kits and both levels of detail.
 
 - Run `node tools/fight/strokes_check.mjs` for holds, charged attacks, blocked recoveries and guard reactions at 30, 60 and 144 Hz.
-- Run `node tools/test.mjs presence camera sparks intercept` for the opponent, footfall response, metal fragments and a close overhead with both types of guard.
+- Run `node tools/test.mjs intercept` for a close overhead with both types of guard.
 - Run `node tools/test.mjs feel` for the contact mix, breath, equipment and camera impulse bounds.
 - Run `node tools/fight/arc_check.mjs` to exercise the actual input, camera, skeleton and weapon. Pass one fighter name to narrow the run. The two startup messages about missing intro props and words come from the headless stage.
 - Run `node tools/fight/hands_check.mjs buttons` to check explicit attacks and modifiers.

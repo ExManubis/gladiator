@@ -5,8 +5,8 @@ For someone who starts here and knows nothing of what came before. Written 2026-
 ## In ten minutes
 
 1. `README.md` says what it is, `CONTRIBUTING.md` how a change reaches main and who owns which file, `NOTES.md` how the page is built. Each part has its own file in `docs/`.
-2. `npm ci --ignore-scripts`, then `npm start` and open http://localhost:5173. There is no build step while you work.
-3. `npm test` runs every check that needs no browser. `node tools/test.mjs arm feel` runs only those named. GitHub runs them for each pull request (`check`).
+2. Follow the playtest workflow in CONTRIBUTING.md. Use `npm run dev` once and `npm run ready` for each playable change.
+3. Run focused checks alongside playtesting. GitHub runs `npm test` and `npm run test:release` for pull requests.
 
 ## Updating the page
 

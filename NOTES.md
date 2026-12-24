@@ -3,11 +3,12 @@
 Three.js 0.187 with its WebGPU renderer. It falls back to WebGL 2 where WebGPU is missing. No build step.
 
     npm start        local server on http://localhost:5173 (needs only Node)
-    npm test         every check that needs no browser
+    npm test         quick module check after installing dependencies
+    npm run test:release    release checks
     npm run check    measures the model against the reference and walks the main routes
     npm run bake     rebuilds assets/light.bin; run after changing geometry or the sun
 
-`npm install` is needed for `check` and `bake` only. The page itself uses the copies in `vendor/`.
+Use `npm ci --ignore-scripts` for development tools. The page itself uses the copies in `vendor/`.
 
 ## Where things are
 

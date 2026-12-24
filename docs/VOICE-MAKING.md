@@ -44,7 +44,7 @@ The phonetic direction follows [the AD 95 reconstruction](voice-sounds.md), incl
     python3 -I tools/voice/check_pack.py STAGING
     node tools/voice/voice_check.mjs 6 STAGING
 
-The Python audio checks need NumPy and FFmpeg. After installing the validated MP3s and index under `assets/voice/`, run `npm test`. With `npm start` in another shell, run each browser test separately. Set CHROME to the Chromium executable and PORT to the server port if needed.
+The Python audio checks need NumPy and FFmpeg. After installing the validated MP3s and index under `assets/voice/`, run `npm run test:focus -- voice`. With `npm start` in another shell, run each browser test separately. Set CHROME to the Chromium executable and PORT to the server port if needed.
 
     node tools/voice/referee_check.mjs
     node tools/voice/cast_check.mjs
