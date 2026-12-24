@@ -14,7 +14,9 @@ const CASES = {
 const [, , only = 'all', which = 'all'] = process.argv;
 if (!only.startsWith('-')) {
   const jobs = Object.keys(CASES).filter((c) => only === 'all' || c === only).flatMap((c, n) => KINDS.filter((k, i) => k === which || (which === 'all' && (process.env.ALL || only !== 'all' || i % 2 === n % 2 || c === 'strike'))).map((k) => [c, k])), T0 = Date.now(), groups = Array.from({ length: Math.min(jobs.length, Math.max(2, cpus().length)) }, () => []); jobs.forEach((j, i) => groups[(i + (i >> 2)) % groups.length].push(j)); let bad = 0;
-  await Promise.all(groups.map((g) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), `-${g.map((j) => j.join(':')).join(',')}`], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', (d) => process.stdout.write(d)); p.on('close', (c) => { bad += c ? 1 : 0; done(); }); })));
+  // With five workers the distribution skips every fifth slot. An empty
+  // worker would parse "-" as a case with no fighter.
+  await Promise.all(groups.filter(g => g.length).map((g) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), `-${g.map((j) => j.join(':')).join(',')}`], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', (d) => process.stdout.write(d)); p.on('close', (c) => { bad += c ? 1 : 0; done(); }); })));
   console.log(`${jobs.length} endings, ${bad ? 'SOME FAILED' : 'all good'}, ${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exitCode = bad ? 1 : 0;
 } else {
   const { arena, fights, castOf, man } = await import('../fight/setup.mjs'), { Fighter } = await import('../../src/fight/fighter.js'), { Bout } = await import('../../src/fight/bout.js'), { setSeed, rnd, wrap } = arena, { Games, GATES, inside } = fights, { cast, PLACES, HOLES, ROSTER } = castOf;
