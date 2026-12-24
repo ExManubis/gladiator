@@ -14,19 +14,28 @@
 //   still(seconds, [eight delays])  whoever is shouting now falls silent, one part of the seating after the other; later calls are heard as usual
 //   excitement(0..1)  how stirred the audience is;  clapping(0..1)  applause;  setMuted(true or false)
 //   scene({ ... }, seconds)  how the ending is heard, on top of the volumes the player has set; scene(null) takes it back. See MOOD
-// The files are built by tools/sound/make.sh.
+// tools/sound/make.sh builds the main bank. The separate combat recordings are indexed in contact_sounds.js.
 import { Vector3, Ray, DoubleSide } from 'three';
 import { point, locate, CENTRE, ARENA } from './plan.js';
 import { D, LEVEL } from './seating.js';
 import { HYPO } from './spec.js';
 import { GRID, SKY } from './lightgrid.js';
 import { getFile } from './assets.js';
+import { CONTACT_SOUNDS } from './contact_sounds.js';
 import { lean } from './lean.js';
 
 const DIR = 'assets/sound/', C = 343, NEAR = 6;            // events have full strength within NEAR metres
 const LOUD = { murmur: 0.3, excited: 0.62, clap: 0.6, near: 0.42, burst: 1, local: 0.95, step: 0.75, street: 0.42, fountain: 1.1, wind: 0.6, capstan: 0.17, music: 1.5, menu: 0.35 };
 const LEAK = { inside: 0.22, under: 0.09, outside: 0.42 }; // S: share of the crowd that comes round corners, down shafts and over the top
 const BAND = point(CENTRE[36], ARENA + 2.5, 1.3);           // S: where the musicians stand if nobody says otherwise
+// The alternate leather thumps have strong 160–300 Hz fundamentals.
+// Keep the dry taps. Opening a page gets a slightly lower register.
+const UI_TAPS = {
+  ui_move: ['ui_move', 1, 2, 1.16, .64],
+  ui_pick: ['ui_pick', 0, 1, 1.09, .88],
+  ui_back: ['ui_move', 1, 2, .92, .82],
+  ui_open: ['ui_pick', 0, 1, .95, .9],
+};
 const SAME = { ui_take: 'ui_pick' };
 const EAR = 1.6;                                            // metres from the ear to one's own feet
 const PATROL = 20;                                          // seconds without a word from the arena before the audience lives its own life
@@ -35,7 +44,8 @@ const MUSIC = { signal: ['tuba1', 'tuba2', 'tuba3'], cornua: ['cornua'], band: [
 // crowd: single answers of the audience; bed: the ground of it, one number or eight; excite, clap: in place of what others ask for; talk: how often small groups call; breath: of the men
 // ear: nothing above this many Hz; level: everything but his own body; hold: only events marked `own` may move the audience
 const MOOD = { crowd: 1, bed: 1, excite: null, clap: null, talk: 1, breath: 1, ear: 20000, level: 1, hold: false };
-const STONE = /marble/i, GAIN = { clash: 1.25, helmet: 1.35, shield: 1.8, bash: 2.2, body: 1.55, fall: 1.4, whoosh: 0.4, effort: 0.42, pain: 0.7, breath: 0.16, armour: 0.22, tread: 0.42, roar: 1.6, neigh: 0.9, snort: 0.4, hoof: 0.5, gate: 1.1, lift: 0.8, chain: 0.4, creak: 0.35, flap: 0.4, rope: 0.22, call: 0.5, sparrow: 0.16, swift: 0.14, wings: 0.3, drip: 0.14,
+const STONE = /marble/i, GAIN = { oak: 1.08, bronze: .98, steel: 1.12, links: .31, rasp: .35, draft: .38, rush: .78,
+  clash: 1.25, helmet: 1.35, shield: 1.8, bash: 2.2, body: 1.55, fall: 1.4, whoosh: 0.4, effort: 0.42, pain: 0.7, breath: 0.16, armour: 0.22, tread: 0.42, roar: 1.6, neigh: 0.9, snort: 0.4, hoof: 0.5, gate: 1.1, lift: 0.8, chain: 0.4, creak: 0.35, flap: 0.4, rope: 0.22, call: 0.5, sparrow: 0.16, swift: 0.14, wings: 0.3, drip: 0.14,
   swing: 0.5, swing_big: 0.6, slice: 0.75, stab: 0.95, pull: 0.4, hack: 1.7, scrape: 0.55, drops: 0.18, spurt: 0.3, collapse_gear: 1.1, coins: 0.5, exhale: 0.3, heart: 0.5, drag: 0.4, ui_move: 0.35, ui_pick: 0.5, ui_back: 0.45, ui_open: 0.5, ui_mark: 0.5 };
 const LOW = { breath: 9, armour: 14, tread: 26, whoosh: 30, swing: 30, swing_big: 35, slice: 20, stab: 20, pull: 10, scrape: 35, drops: 7, spurt: 12, exhale: 9, drag: 14 };   // too soft to be heard further away than this many metres
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, pick = (a) => a[(Math.random() * a.length) | 0], rand = (a, b) => a + Math.random() * (b - a);
@@ -67,14 +77,17 @@ class Place {
 // ---- the mixer. It works in a live AudioContext and, for tests, in an OfflineAudioContext.
 export class Mixer {
   constructor(ac, ctx, index) {
-    this.ac = ac; this.ctx = ctx; this.index = index; this.buf = {}; this.shift = { fx: 0, local: 0 }; this.was = {}; this.said = {}; this.place = new Place(ctx); this.live = 0; this.level = 0.15; this.goal = 0.15; this.clapGoal = 0; this.lastWord = -1e9; this.lastMusic = 0; this.next = { swell: 6, band: 25, near: 3, group: 5 }; this.walk = 0; this.last = new Vector3(1e6, 0, 0); this.air = 0; this.muted = false; this.menu = 1; this.vol = { master: 1, crowd: 1, fight: 1, music: 1, ambience: 1, voice: 1 }; this.grouped = new Set(); this.head = new Vector3(); this.f = new Vector3(); this.u = new Vector3(); this.o = new Vector3();
+    this.ac = ac; this.ctx = ctx; this.index = index; this.buf = {}; this.shift = { fx: 0, local: 0, contact: 0 }; this.was = {}; this.said = {}; this.place = new Place(ctx); this.live = 0; this.level = 0.15; this.goal = 0.15; this.clapGoal = 0; this.lastWord = -1e9; this.lastMusic = 0; this.next = { swell: 6, band: 25, near: 3, group: 5 }; this.walk = 0; this.last = new Vector3(1e6, 0, 0); this.air = 0; this.muted = false; this.menu = 1; this.vol = { master: 1, crowd: 1, fight: 1, music: 1, ambience: 1, voice: 1 }; this.grouped = new Set(); this.head = new Vector3(); this.f = new Vector3(); this.u = new Vector3(); this.o = new Vector3();
     const g = (v = 1, to) => { const n = ac.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }; this.g = g;
     // A gentle compressor, then a soft ceiling that only the loudest peaks reach. The curve covers -2 to 2, hence half the level in `trim`, which also takes back the lift that browsers add.
     this.limit = ac.createDynamicsCompressor(); for (const [k, v] of Object.entries({ threshold: -14, knee: 14, ratio: 4, attack: 0.006, release: 0.28 })) this.limit[k].value = v;
     const top = ac.createWaveShaper(), curve = new Float32Array(4097), trim = g(0.36, top); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } top.curve = curve; this.limit.connect(trim); top.connect(ac.destination);
     this.calls = new Set(); this.mood = { ...MOOD }; this.slowly = 0.12; this.ear = ac.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.Q.value = 0.5; this.ear.frequency.value = 20000; this.ear.connect(this.limit); this.inner = g(1, this.limit); this.master = g(1, this.ear); this.wet = {}; this.ways = {}; const late = ac.createDelay(0.05); late.delayTime.value = 0.004; this.wetIn = g(1, late); this.wetOut = late; this.plain = g(1, this.limit);   // late: the filters for the direction of the direct sound take as long; plain: menus, past places and echoes
    
-    this.crowdLp = ac.createBiquadFilter(); this.crowdLp.type = 'lowpass'; this.crowdLp.Q.value = 0.4; this.crowdLp.frequency.value = 16000; this.crowd = g(1, this.crowdLp); this.crowdLp.connect(this.master); this.crowdSend = g(0, this.wetIn); this.crowdLp.connect(this.crowdSend);
+    this.crowdLp = ac.createBiquadFilter(); this.crowdLp.type = 'lowpass'; this.crowdLp.Q.value = 0.4; this.crowdLp.frequency.value = 16000;
+    // The gate inserts its own filter between crowd and crowdLp. Lower the dry and wet paths together after it.
+    this.crowd = g(1, this.crowdLp); this.speechGain = g(1, this.master); this.crowdLp.connect(this.speechGain);
+    this.crowdSend = g(0, this.wetIn); this.speechGain.connect(this.crowdSend);
     this.stands = this.place.stands.map((s, i) => { const p = this.panner(s.at, 32), air = ac.createBiquadFilter(), v = g(0, air), own = g(1, v); air.type = 'lowpass'; air.Q.value = 0.3; air.connect(p); p.connect(this.crowd); return { v, own, i, air, at: s.at }; });   // the far side of the bowl sounds duller
     this.near = g(0, this.master); ctx.camera.getWorldPosition(this.head); this.place.update(this.head); this.steps = g(LOUD.step, this.master); this.steps.connect(g(EAR / NEAR, this.wetIn)); this.bed = { street: g(0, this.master), wind: g(0, this.master) };
   }
@@ -82,7 +95,7 @@ export class Mixer {
   panner(p, ref = NEAR) { const n = this.ac.createPanner(); n.panningModel = 'HRTF'; n.distanceModel = 'inverse'; n.refDistance = ref; n.maxDistance = 4000; n.rolloffFactor = 1; n.positionX.value = p.x ?? p[0]; n.positionY.value = p.y ?? p[1]; n.positionZ.value = p.z ?? p[2]; return n; }
   add(name, buffer) {
     this.buf[name] = buffer;
-    if (name === 'fx' || name === 'local') { const x = buffer.getChannelData(0), n = (0.2 * buffer.sampleRate) | 0; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i; this.shift[name] = k / buffer.sampleRate - 0.1; }   // the click at 0.1 s gives the decoder's delay
+    if (Object.hasOwn(this.shift,name)) { const x = buffer.getChannelData(0), n = (0.2 * buffer.sampleRate) | 0; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i; this.shift[name] = k / buffer.sampleRate - 0.1; }   // the click at 0.1 s gives the decoder's delay
     const P = this.index.loops[name]; if (!P) return;
     const loop = (to, offset, rate = 1) => { const s = this.ac.createBufferSource(); s.buffer = buffer; s.loop = true; s.loopStart = 0.3; s.loopEnd = 0.3 + P; s.playbackRate.value = rate; s.connect(to); s.start(this.ac.currentTime + 0.02, 0.3 + (offset % P)); return s; };
     // left and right of a crowd file share nothing, so each loop feeds two stands with different voices
@@ -107,11 +120,19 @@ export class Mixer {
   fresh(name, list) { const now = this.ac.currentTime, t = (this.heard ??= {})[name] ??= list.map(() => -99), old = [...t.keys()].filter((i) => now - t[i] > 7), i = old.length ? pick(old) : t.indexOf(Math.min(...t)); if (now - t[i] < 5) return null; t[i] = now; return list[i]; }   // for calls that come thick: nobody hears the same one again soon, rather nothing
   choose(name, list) { let i; do i = (Math.random() * list.length) | 0; while (i === this.was[name] && list.length > 1); this.was[name] = i; return list[i]; }   // never the same one twice in a row
   shot(name, pos, { gain = 1, rate = 1, delay = 0, dull = 18000, inner = false } = {}) {
-    const list = this.index.fx[name], b = this.buf.fx; if (!list || !b || this.live > 44) return; if (name === 'breath' && !inner) gain *= this.mood.breath; if (gain < 0.01) return; if (inner) return this.inside(name, list, gain, rate, delay, dull); if (LOW[name] && this.o.set(...pos).distanceTo(this.head) > LOW[name]) return;
-    const [at, dur] = this.choose(name, list); this.fire(b, pos, (GAIN[name] ?? 0.6) * this.vol.fight * gain * rand(0.8, 1.12), rate * rand(0.93, 1.07), delay, at + this.shift.fx, dur, NEAR, dull);
+    const bank = Object.hasOwn(CONTACT_SOUNDS,name) ? 'contact' : 'fx';
+    const list = bank==='contact' ? CONTACT_SOUNDS[name] : this.index.fx[name], b = this.buf[bank];
+    if (!list || !b || this.live>44) return;
+    if (name==='breath' && !inner) gain *= this.mood.breath;
+    if (gain<.01) return;
+    if (inner) return this.inside(name,list,gain,rate,delay,dull,bank);
+    if (LOW[name] && this.o.set(...pos).distanceTo(this.head)>LOW[name]) return;
+    const [at,dur] = this.choose(name,list);
+    this.fire(b,pos,(GAIN[name] ?? .6)*this.vol.fight*gain*rand(.8,1.12),rate*rand(.93,1.07),
+      delay,at+this.shift[bank],dur,NEAR,dull);
   }
   // His own body: what the bones of the head bring to the ear
-  inside(name, list, gain, rate, delay, dull) { const ac = this.ac, [at, dur] = this.choose(name, list), s = ac.createBufferSource(), v = this.g((GAIN[name] ?? 0.6) * this.vol.fight * gain * rand(0.9, 1.08), this.inner), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.frequency.value = dull; s.buffer = this.buf.fx; s.playbackRate.value = rate * rand(0.97, 1.03); s.connect(lp); lp.connect(v); this.live++; s.onended = () => { this.live--; v.disconnect(); }; s.start(ac.currentTime + Math.max(0, delay), at + this.shift.fx, dur); }
+  inside(name, list, gain, rate, delay, dull, bank = 'fx') { const ac = this.ac, [at, dur] = this.choose(name, list), s = ac.createBufferSource(), v = this.g((GAIN[name] ?? 0.6) * this.vol.fight * gain * rand(0.9, 1.08), this.inner), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.frequency.value = dull; s.buffer = this.buf[bank]; s.playbackRate.value = rate * rand(0.97, 1.03); s.connect(lp); lp.connect(v); this.live++; s.onended = () => { this.live--; v.disconnect(); }; s.start(ac.currentTime + Math.max(0, delay), at + this.shift[bank], dur); }
   // What goes with a blow: breath, voice and gear of the men who fight. Left out if the arena has just asked for the same itself.
   man(name, pos, delay) {
     const now = this.ac.currentTime, soon = (k, gap, chance, o) => { if (Math.random() < chance && now - (this.said[k] ?? -9) > gap) { this.said[k] = now; this.shot(k, pos, o); } };
@@ -148,10 +169,28 @@ export class Mixer {
   }
   still(tau = 0.4, wait = null) { const now = this.ac.currentTime; for (const [v, i] of this.calls) { const t = now + (wait?.[i] ?? 0); v.gain.cancelScheduledValues(t); v.gain.setTargetAtTime(0, t, tau); } }
   ui(name, gain = 1) {
-    name = SAME[name] ?? name; const list = this.index.fx[name], b = this.buf.fx; if (!list || !b) return; const [at, dur] = this.choose(name, list), s = this.ac.createBufferSource(), v = this.g(GAIN[name] * gain, this.plain);
-    s.buffer = b; s.playbackRate.value = rand(0.97, 1.03); s.connect(v); s.onended = () => v.disconnect(); s.start(this.ac.currentTime, at + this.shift.fx, dur);
+    name = SAME[name] ?? name;
+    const tap = UI_TAPS[name], bank = tap?.[0] ?? name;
+    const list = this.index.fx[bank], b = this.buf.fx;
+    if (!list || !b) return;
+    const [at, dur] = this.choose(bank, tap ? [list[tap[1]], list[tap[2]]] : list);
+    const s = this.ac.createBufferSource(), v = this.g(GAIN[name] * gain * (tap?.[4] ?? 1), this.plain);
+    s.buffer = b;
+    s.playbackRate.value = (tap?.[3] ?? 1) * rand(.985, 1.015);
+    if (tap) {
+      const cut = this.ac.createBiquadFilter();
+      cut.type = 'highpass'; cut.frequency.value = 620; cut.Q.value = .65;
+      s.connect(cut); cut.connect(v);
+    } else s.connect(v);
+    s.onended = () => v.disconnect();
+    s.start(this.ac.currentTime, at + this.shift.fx, dur);
   }
-  volumes(o) { for (const k in this.vol) if (Number.isFinite(o?.[k])) this.vol[k] = clamp(o[k]); this.set(this.crowd.gain, this.vol.crowd * this.mood.crowd); for (const h of this.grouped) h.follow(); this.fade(); }
+  // Briefly make room for a voice in the stands. Keep the scene and both user volumes independent.
+  speech(keep = 1) {
+    this.underSpeech = keep;
+    this.set(this.speechGain.gain, 1 - (1 - keep) * this.vol.voice, keep < 1 ? 0.045 : 0.32);
+  }
+  volumes(o) { for (const k in this.vol) if (Number.isFinite(o?.[k])) this.vol[k] = clamp(o[k]); this.set(this.crowd.gain, this.vol.crowd * this.mood.crowd); for (const h of this.grouped) h.follow(); this.speech(this.underSpeech); this.fade(); }
   scene(o, tau = 0.3) { if (o) Object.assign(this.mood, o); else this.mood = { ...MOOD }; const M = this.mood; this.slowly = tau; this.set(this.crowd.gain, this.vol.crowd * M.crowd, tau); this.set(this.ear.frequency, M.ear, tau); this.fade(tau); }
   event(name, pos, o = {}) {
     if (name.startsWith('ui_')) return this.ui(name, o.gain); const ofHouse = BURSTS[name] || name.startsWith('c_'); if (ofHouse && this.mood.hold && !o.own) return; if (BURSTS[name]) return this.burst(name, o.gain ?? 1, o.delay ?? 0, o.stands); if (ofHouse) return this.group(name, o.gain, o.delay, o);
@@ -202,13 +241,15 @@ export class Mixer {
       else if (pl.sky > 0.3 && Math.random() < 0.3) this.shot('swift', r(20, 50, 45));
     }
     if (alone && now > this.next.band) { this.next.band = now + rand(80, 150); if (now - this.lastMusic > 60) this.event(pick(['signal', 'cornua', 'band', 'organ', 'organ'])); }
-    const menu = document.body.classList.contains('walking') || this.offline ? 1 : LOUD.menu; if (menu !== this.menu) { this.menu = menu; this.fade(); }
+    // On the sand and in a lesson the game takes over the camera without entering the walk.
+    const menu = this.ctx.fight?.on || document.body.classList.contains('walking') || this.offline ? 1 : LOUD.menu;
+    if (menu !== this.menu) { this.menu = menu; this.fade(); }
   }
   fade(tau = 0.15) { this.set(this.master.gain, this.muted ? 0 : this.menu * this.vol.master * this.mood.level, tau); this.set(this.inner.gain, this.muted ? 0 : this.menu * this.vol.master, 0.05); this.set(this.plain.gain, this.muted ? 0 : this.vol.master, 0.05); }
 }
 
 // in the order in which they are needed
-export const FILES = [...new Set(['crowd_murmur', 'fx', 'crowd_excited', 'local', 'crowd_near', 'cheer1', 'groan1', 'street', 'crowd_clap', 'habet1', 'gasp1', 'tuba1', 'mitte', 'cheer2', 'fountain', 'wind', 'capstan', ...Object.values(BURSTS).flat(), ...Object.values(MUSIC).flat()])];
+export const FILES = [...new Set(['crowd_murmur', 'fx', 'contact', 'crowd_excited', 'local', 'crowd_near', 'cheer1', 'groan1', 'street', 'crowd_clap', 'habet1', 'gasp1', 'tuba1', 'mitte', 'cheer2', 'fountain', 'wind', 'capstan', ...Object.values(BURSTS).flat(), ...Object.values(MUSIC).flat()])];
 
 const ELSEWHERE = ['street', 'fountain', 'wind', 'capstan'];
 

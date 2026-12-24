@@ -13,7 +13,7 @@ lines.thrust2 = lines.thrust;
 lines.low2 = lines.low;
 const parry = [-.78,.44,.78, .43,-.29,-.14];
 const ease = t => t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t);
-export function forkWind(m, me, p, r, place, point, rear, offsets, dt) {
+export function forkWind(m, me, p, r, place, point, rear, offsets, dt, carry) {
   const a = m.act, path = lines[a?.name];
   const halt = me?.halt;
   const checked = path && halt && halt.what!=='stab' && me.move===a;
@@ -50,6 +50,12 @@ export function forkWind(m, me, p, r, place, point, rear, offsets, dt) {
     if (kick && glance && i===0) delta += (me.line==='cutR' ? -.19 : .19)*kick;
     offsets[i] += (delta-offsets[i])*blend;
   }
-  place(p, point[0]+offsets[0], point[1]+offsets[1], point[2]+offsets[2]);
-  place(r, rear[0]+offsets[3], rear[1]+offsets[4], rear[2]+offsets[5]);
+  // With the rear hand close to the hip a small pull there makes a
+  // longer arc at the point. Both hands are still solved on one shaft.
+  const free = !carry || checked ? 0 : !a ? 1 :
+    path && a.hit ? 1-ease((m.t-(me?.top || a.ready))/(a.hit-(me?.top || a.ready))) : 0;
+  const side = free*(carry?.side || 0);
+  const lift = free*(carry ? .065*carry.lift-.1*carry.tired+.016*carry.heave+.018*carry.shake : 0);
+  place(p, point[0]+offsets[0]+.105*side, point[1]+offsets[1]+lift, point[2]+offsets[2]);
+  place(r, rear[0]+offsets[3]-.028*side, rear[1]+offsets[4]+.3*lift, rear[2]+offsets[5]);
 }

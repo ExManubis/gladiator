@@ -41,7 +41,7 @@ The gain came from src/own/arm.js, which showed next to nothing of the draw, and
 9. In the full packed page as thraex the loincloth (`kit soft`) shows torn into long spikes at the lower left, the same points each time, when a script steps the page by hand and draws with no time passed. Bouts at 6, 15 and 60 pictures a second in the stage never tore it. So it may be the script and not the game; not settled, nor whether it is older than the last changes of the fight.
 10. Buttons of a gamepad are ignored after a pause until they are let go. No person has judged pad or trident at length.
 
-**Checks**: `npm test` (all), and beside it `delay_check` (the man himself), `press_check` (the picture), `body_check`, `hands_check`, `gesture_check`, `mind_check`, `own_check` (what he sees of himself) in tools/fight. `cuts.bin` comes from `tools/hero/moves_cuts.py`; `moves.bin` is built by GitHub and is never committed.
+**Checks**: `npm run test:release`, and beside it `delay_check` (the man himself), `press_check` (the picture), `body_check`, `hands_check`, `gesture_check`, `mind_check`, `own_check` (what he sees of himself) in tools/fight. `cuts.bin` comes from `tools/hero/moves_cuts.py`; `moves.bin` is built by GitHub and is never committed.
 
 ## Ideas that everything serves
 1. **Shapes decide, not dice.** A blow wounds when the blade really gets past the shield (src/fight/contact.js). Openings come from distance, a shield drawn aside or sagging, a feint, a shove, a flank.
@@ -83,7 +83,7 @@ Measured, skill 0.6: retiarius v secutor 34:26 over 60 fights with the clips of 
 Since round six the painted shield stands upright as the code's plate does, and a raised one hid the opponent. `shield()` in fighter.js now lowers it (`duck`) until its rim is `SEE` (6 cm, S) under his eyes, for both men alike, so what the player sees is also what stops a blow; the helmet guards what is above. It also answers to the speed of the rim, or the arm swings past. Test after every change of guard or shield: film each man covering himself with `look 0 0.05` and `look 0 -0.15`.
 
 ## A readable duel (2026-12-23, all numbers S)
-The player sees the blow, then turns it aside, stops it or steps out. `node tools/fight/duel_check.mjs` plays a man with 0.22 s between eye and hand (never quite the same) against the mind and fails outside `LIMITS`.
+The player sees the blow, then turns it aside, stops it or steps out. The earlier duel simulation played a man with 0.22 s between eye and hand (never quite the same) against the mind and fails outside `LIMITS`.
 - `WIND` in mind.js: how long the arm is back before every blow, also in a row and after a turned blow; `SLOWER` makes it differ for each line. `Mind` takes `tell` beside `skill`: the arm tells by the level, the man fights by his skill (`SKILL`, `EASE`, now in mind.js).
 - Event `now` (who acts; data.line, data.left): he has made up his mind, 0.36 to 0.45 s before the mark. `Fighter.warn` moves trunk and hips, feel.js gives a short breath in, glint.js a flash on the blade. A feint never has it, and no blow of the mind comes without it: a man who loses his plan breaks off.
 - A late shield turns a blow aside within `TUNE.parry`: from 0.22 s against an easy man to 0.15 s against a hard one, a small shield 1.3 times that. Then his board flies open, he is turned to his left (`TWIST`), and a riposte within 0.85 s comes sooner and 1.25 times as hard. A blow that met nothing opens him less, one that was only stopped opens raw men (`STALL`).

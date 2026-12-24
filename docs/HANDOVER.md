@@ -5,8 +5,8 @@ For someone who starts here and knows nothing of what came before. Written 2026-
 ## In ten minutes
 
 1. `README.md` says what it is, `CONTRIBUTING.md` how a change reaches main and who owns which file, `NOTES.md` how the page is built. Each part has its own file in `docs/`.
-2. `npm ci --ignore-scripts`, then `npm start` and open http://localhost:5173. There is no build step while you work.
-3. `npm test` runs every check that needs no browser. `node tools/test.mjs arm feel` runs only those named. GitHub runs them for each pull request (`check`).
+2. Follow the playtest workflow in CONTRIBUTING.md. Use `npm run dev` once and `npm run ready` for each playable change.
+3. Run focused checks alongside playtesting. GitHub runs `npm test` and `npm run test:release` for pull requests.
 
 ## Updating the page
 
@@ -27,7 +27,7 @@ Main `6f0620c`, since 2026-12-23, 22:25 UTC. Fought in the packed page from the 
 
 Merged after it, not live:
 - #30, the prompt for getting out of the net (`src/fight/hud.js`, `fight.css`). Tried only outside a bout, with made-up states: fight as or against a retiarius before it goes on the page.
-- #31, notes, tools and speaker files for the Latin voices. The recordings do not exist yet, so the game is silent where a voice belongs.
+- #31, notes, tools and speaker files for the Latin voices. That handoff covered the original Qwen experiments.
 
 ## Known faults
 
@@ -36,11 +36,11 @@ Merged after it, not live:
 - **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play. #27 repaired a near relative: a man last seen far off kept his coarse meshes in his own view, and the loincloth covered it. Not tried whether that ends the spikes too.
 - **Phones.** The page reached a fight on a recent phone, then the system closed it, probably for memory. It needs less since #22, not yet tried on a phone: `docs/PHONES.md`.
 - **Picture.** A blade in the sun is pure white (`IRON` in `src/hero_body.js`); feet are too smooth, without clear toes; the referee's shoe is plain; at 86 degrees things at the edge look stretched.
-- **Voices.** The game can speak Latin, but no recordings are in it yet: about a tenth is recorded. How to go on: `docs/VOICE-MAKING.md`.
+- **Voices.** All 20 speakers can be heard in Settings → Sound → Hear the voices. The game has 853 takes for 370 of 458 script entries. Check [VOICE-MAKING.md](VOICE-MAKING.md) for missing lines, fallback rules and tests.
 
 ## Never tried here
 
-All work was done without a graphics card, on WebGL 2 in software. Not tried: WebGPU in the full page, the real picture rate, sound by ear, real phones. A person has to look at those.
+Checks ran using software WebGL 2. Speech and selected ending mixes were also checked by ear. Full-page WebGPU, frame rate on hardware and physical phones still need checks. The separate intro mix test flags a 6.1 dB rise during the helmet sequence against a 6 dB threshold. The same rise occurs with the earlier mixer.
 
 ## Traps
 

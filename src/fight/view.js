@@ -6,6 +6,9 @@ import { clamp } from '../arena_man.js';
 import { Look, LOOK, lid, waist, inside } from '../own/look.js';
 import { ownShield } from '../own/shield.js';
 import { OwnArm } from '../own/arm.js';
+import { HeadMotion } from './head.js';
+import { WeaponWeight } from '../own/weight.js';
+import { intercept } from '../own/intercept.js';
 import { OwnNet } from '../own/net.js';
 
 const SHADOW_ONLY = 5;                      // layer that only the camera of the moving shadows sees: his own head and helmet
@@ -30,7 +33,9 @@ function split(hero) {
 
 export class View {
   constructor(ctx, hero) {
-    Object.assign(this, { ctx, hero, man: hero.man, camera: ctx.camera, yaw: 0, pitch: 0, fov: 86, eye: new THREE.Vector3(), slow: null, at: [0, 0, 0], goal: [0, 0, 0], set: false, look: new Look(hero), go: [0, 0], kickP: new Float64Array(6), kickV: new Float64Array(6), kickA: new Float64Array(6), rate: [0, 0, 0], roll: 0, zoom: 0, blow: 0, blowV: 0, phase: 0, on: false }); this.was = { near: this.camera.near, fov: this.camera.fov };
+    Object.assign(this, { ctx, hero, man: hero.man, camera: ctx.camera, yaw: 0, pitch: 0, fov: 86, eye: new THREE.Vector3(), slow: null, at: [0, 0, 0], goal: [0, 0, 0], set: false, look: new Look(hero), go: [0, 0], kickP: new Float64Array(6), kickV: new Float64Array(6), kickA: new Float64Array(6), rate: [0, 0, 0], roll: 0, zoom: 0, blow: 0, blowV: 0, on: false }); this.was = { near: this.camera.near, fov: this.camera.fov };
+    this.weight = new WeaponWeight();
+    this.neck = new HeadMotion();
     // what he sees of his own arms, shield and weapon, placed for his eye only, after the camera
     this.shield = ownShield(hero); this.arm = hero.man.kind !== 'retiarius' && hero.hold?.weapon ? new OwnArm(hero) : null; this.gear = hero.man.fork ? OwnNet.of(hero, this) : null;
   }
@@ -42,13 +47,13 @@ export class View {
     const shade = ctx.sun?.shadow?.shadowNode?.nodes?.[2]?.shadow; if (on) shade?.camera.layers.enable(SHADOW_ONLY);
     const set = (m, layer) => { m.layers.set(layer); if (b.body.layers.isEnabled(CLOSE)) m.layers.enable(CLOSE); }; set(p.head, SHADOW_ONLY); // the sharp shadows before him have a layer of their own: without it the helmet lost the half of its shadow that fell there
     for (const k of ['helmet', 'crest']) if (nodes[k]) { nodes[k].visible = on ? !!shade : true; nodes[k].traverse((m) => set(m, on ? SHADOW_ONLY : MOVING)); }
-    if (on) { this.slow = null; this.set = false; this.camera.near = NEAR; } else { this.camera.near = this.was.near; this.camera.fov = this.fov - 6; /* as setFov in main.js */ this.camera.updateProjectionMatrix(); }
+    if (on) { this.weight.reset(); this.neck.reset(); this.slow = null; this.set = false; this.camera.near = NEAR; } else { this.camera.near = this.was.near; this.camera.fov = this.fov - 6; /* as setFov in main.js */ this.camera.updateProjectionMatrix(); }
   }
   // a short push of the head. right, up, forward in metres a second in his own frame; k: strength, 1 is a strong blow
   kick(right, up, forward, k = 1) { const v = this.kickA; v[0] += right * 0.8 * k; v[1] += up * 0.6 * k; v[2] += forward * 1.1 * k; v[3] += (-forward * 0.55 + up * 0.35) * k; v[4] += -right * 0.45 * k; v[5] += -right * 0.7 * k; }
   // the same, from a direction in the world
   push(x, y, z, k = 1) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.kick(x * c - z * s, y, -x * s - z * c, k); }
-  update(dt, feel = null) { // feel: { kick, shake } of feel.js, what a blow does to his look
+  update(dt, feel = null) {
     const m = this.man, c = Math.cos(m.yaw), s = Math.sin(m.yaw), dx = m.head[0] - m.x, dz = m.head[2] - m.z, L = [dx * c - dz * s, m.head[1] - 0.09 - m.y, dx * s + dz * c], cam = this.camera; // his head in his own frame, x to his left
     { const { b } = this.hero, p = b.apart; if (this.on && b.body.geometry !== p.trunk) b.body.geometry = p.trunk; if (this.on && p.belt && p.belt.m.geometry !== p.belt.both) p.belt.m.geometry = p.belt.both; } /* a man who was far away a moment ago gets his fine shape back only now */ if (!this.slow) { this.slow = [...L]; } const a = 1 - Math.exp(-dt / SHARE.slow), low = 1 - Math.exp(-dt / 0.16); for (let i = 0; i < 3; i++) this.slow[i] += (L[i] - this.slow[i]) * (i === 1 && Math.abs(L[1] - this.slow[1]) > 0.18 ? low : a);
     const p = this.at, w = this.goal, V = this.rate; for (let i = 0; i < 3; i++) w[i] = this.slow[i] + (L[i] - this.slow[i]) * (i === 1 ? SHARE.up : SHARE.flat);
@@ -57,8 +62,25 @@ export class View {
     const k = this.kickP, f = m.fatigue, br = Math.sin(m.breath), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), side = m.vx * cy - m.vz * sy; this.roll += (clamp(-side * 0.013, -0.022, 0.022) - this.roll) * (1 - Math.exp(-dt * 7)); // leans a little into a sideways step
     const ahead = this.look.ahead(this.yaw, this.pitch, this.fov, p[0], p[2], EYE[2], dt) + k[2], right = k[0] - CLEAR[0] * this.blow; // ahead: along the look, on the level
     cam.position.set(p[0] - sy * ahead + cy * right, p[1] + EYE[1] + LOOK.up * this.look.dive + k[1] + CLEAR[1] * this.blow + br * (0.0012 + 0.005 * f), p[2] - cy * ahead - sy * right); this.eye.copy(cam.position);
-    this.phase += dt; const q = feel?.kick, z = (feel?.shake ?? 0) * 0.007, T = this.phase; cam.rotation.set(this.pitch + k[3] + br * (0.0006 + 0.005 * f) + (q?.y ?? 0) * 0.6 + z * Math.sin(T * 71), this.yaw + k[4] - (q?.x ?? 0) * 0.6 + z * Math.sin(T * 59 + 1), this.roll + k[5] - (q?.roll ?? 0) * 0.6); const fov = this.fov * (1 - 0.05 * this.zoom); if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== NEAR) { cam.fov = fov; cam.near = NEAR; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-    if (this.on) { this.look.back(cam, this.yaw, cam.rotation.x, fov); this.shield?.update(this, dt); this.arm?.update(cam, dt, this.ctx.fight?.me); this.gear?.update(dt); }
+    const q=feel?.kick, quiet=feel?.quiet, me=this.ctx.fight?.me, neck=this.neck;
+    neck.update(m,me,dt,L[0]-this.slow[0],L[1]-this.slow[1],quiet);
+    // eye is the unchanged origin of the player's aiming ray.
+    cam.position.x-=cy*neck.x;
+    cam.position.y+=neck.y;
+    cam.position.z+=sy*neck.x;
+    const kickScale=quiet ? .32 : 1, calmScale=quiet ? .14 : 1;
+    cam.rotation.set(this.pitch + kickScale*(k[3]+(q?.y ?? 0)*.6) + calmScale*br*(.0006+.0032*f) + neck.pitch,
+      this.yaw + kickScale*(k[4]-(q?.x ?? 0)*.6),
+      calmScale*this.roll + kickScale*(k[5]-(q?.roll ?? 0)*.6) + neck.roll);
+    const fov = this.fov * (1 - 0.05 * this.zoom); if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== NEAR) { cam.fov = fov; cam.near = NEAR; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
+    if (this.on) {
+      this.weight.update(me,dt,this.yaw,this.pitch);
+      this.look.back(cam, this.yaw, cam.rotation.x, fov);
+      this.shield?.update(this, dt);
+      if (this.shield && me?.cover>.22) intercept(this.shield,this.opponent,me);
+      this.arm?.update(cam, dt, me, this.weight);
+      this.gear?.update(dt);
+    }
   }
   // How he carries his weapon while nothing happens: a hand higher and further forward than in the recordings, so that he has the point in his eye. ready: 0..1
   carry(ready, pitch, low = 0) { // low: the shield sinks and goes a little to his left while he strikes over it, or he would see nothing but its boards

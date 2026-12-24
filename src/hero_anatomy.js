@@ -44,3 +44,107 @@ export function sculpt(H, pos, url) {
   }
   return true;
 }
+
+// Compact paint masks on the actual rest shape. They travel with the skin
+// when the neck turns, unlike gradients measured from world height. One
+// unsigned byte per channel: cheek / nose, beard, soft eye socket, contour.
+const ramp = x => Math.max(0, Math.min(1,x));
+export function complexion(H, pos, url, lips) {
+  const b = new Uint8Array(pos.length/3*4);
+  const a = H.eye.l, c = H.eye.r;
+  const ex=(a[0]+c[0])/2, ey=(a[1]+c[1])/2, ez=(a[2]+c[2])/2;
+  const chest = H.joint[H.bones.indexOf('spine_03')], scale=ey/1.57;
+  const veteran=/body_ref\./.test(url), fighter=!/body_(ref|att)/.test(url);
+  let mouth=0;
+  for (const i of lips) mouth += pos[i*3+1];
+  mouth=(mouth/lips.length-ey)/scale;
+  for (let j=0,i=0; j<pos.length; j+=3,i+=4) {
+    const x=Math.abs(pos[j]-ex)/scale, y=(pos[j+1]-ey)/scale, z=(pos[j+2]-ez)/scale;
+    if (y>-.13 && y<.10 && z>-.06 && x<.09) {
+      const front=ramp((z+.052)/.047);
+      const cheek=bell((x-.044)/.025)*bell((y+.032)/.019);
+      const nose=bell(x/.016)*bell((y+.025)/.018);
+      const temple=bell((x-.055)/.014)*bell((y-.019)/.022);
+      const eye=bell((x-.029)/.023)*bell((y+.004)/.013);
+      const line=mouth+.037*ramp((x-.023)/.034);
+      const jaw=ramp((line-y)/.022)*ramp((y+.125)/.022)*ramp((.073-x)/.015);
+      const upper=bell(x/.024)*bell((y-mouth-.011)/.006);
+      const lip=bell(Math.max(0,x-.012)/.012)*bell((y-mouth)/.007);
+      b[i]=Math.round(255*front*ramp(cheek+.85*nose+.3*temple));
+      b[i+1]=Math.round(255*ramp(jaw+upper)*(1-lip)*(.46+.54*front)*(veteran ? .55 : 1));
+      b[i+2]=Math.round(255*front*eye);
+    }
+    const v=(pos[j+1]-chest[1])/scale;
+    if (fighter && v>-.15 && v<.23 && x<.19 && pos[j+2]>.01) {
+      const pec=bell((v-.097-.85*(x-.066)**2)/.015)*bell((x-.073)/.066);
+      const furrow=bell(x/.012)*bell((v-.117)/.072);
+      const ribs=bell((x-.123)/.035)*bell((v-.023)/.076);
+      const seam=bell(x/.009)*bell(v/.085);
+      const side=bell((x-.069+.18*v)/.015)*bell(v/.073);
+      b[i+3]=Math.round(255*ramp(.68*pec+.82*furrow+.46*ribs+.54*seam+.47*side));
+    }
+  }
+  return b;
+}
+
+// A local breath shape for bare torsos. Fully expanded the lower ribs
+// move out a few millimetres. Fade to zero at the belt and armpits.
+// The arms, grip, rigid armour and collision joints stay put.
+export function inhaleShape(H, pos) {
+  const q = new Float32Array(pos.length);
+  const mid = H.joint[H.bones.indexOf('spine_03')][1];
+  const k = H.joint[H.bones.indexOf('upperarm_l')][1]-mid;
+  for (let j=0;j<pos.length;j+=3) {
+    const x=pos[j], y=(pos[j+1]-mid)/k, z=pos[j+2];
+    if (y<=-.34 || y>=.9 || Math.abs(x)>=.184) continue;
+    const edge=ramp((.184-Math.abs(x))/.06)*ramp((.9-y)/.25)*ramp((y+.34)/.28);
+    const chest=edge*bell((y-.35)/.48), front=ramp((z+.025)/.10);
+    q[j]=.0034*chest*x/.12;
+    q[j+1]=.0034*chest*front;
+    q[j+2]=.0061*chest*front-.0019*chest*(1-front);
+  }
+  return q;
+}
+
+// The scanned mouth has raised corners even at rest. Neutralise the
+// smile on the unhelmeted faces, with a tighter set on the net fighter.
+// Carry the lining by exactly the same distance at its matching lip rim.
+export function setMouth(H, pos, url, like, lining) {
+  const match=/body_(ret|ref2?|att2?)\./.exec(url);
+  if (!match) return;
+  let x=0, y=0, z=0;
+  for (const i of like) {
+    x+=pos[i*3]; y+=pos[i*3+1]; z+=pos[i*3+2];
+  }
+  x/=like.length; y/=like.length; z/=like.length;
+  const depth=({ret:.0043,ref:.0038,ref2:.0033,att:.0021,att2:.0021})[match[1]];
+  const shift = i => {
+    const u=(pos[i*3]-x), v=pos[i*3+1]-y, w=pos[i*3+2]-z;
+    return depth*bell((Math.abs(u)-.024)/.014)*bell(v/.017)*bell((w+.007)/.027);
+  };
+  for (let j=0;j<like.length;j++) lining[j*3+1]-=shift(like[j]);
+  for (let j=1;j<pos.length;j+=3) {
+    if (Math.abs(pos[j]-y)<.055 && pos[j+1]>z-.065) pos[j]-=shift((j-1)/3);
+  }
+}
+
+// The scan's mouth bag was sewn in polar-angle order. At rest the lip
+// seam is almost flat, so upper and lower vertices get interleaved by
+// that sort. Sew each quad to a real lip edge and keep the rim watertight.
+export function mouthSeam(H, pos, triangles, shared, like, lining) {
+  const rim=(like.length-1)/2;
+  const ids=new Int16Array(pos.length/3).fill(-1), edges=[];
+  for (let i=0;i<rim;i++) {
+    ids[shared[like[i]]]=i;
+    for (let k=0;k<3;k++) lining[i*3+k]=pos[like[i]*3+k];
+  }
+  for (let j=0;j<triangles.length;j+=3) {
+    for (let k=0;k<3;k++) {
+      const a=ids[shared[triangles[j+k]]];
+      if (a<0) continue;
+      const b=ids[shared[triangles[j+(k+1)%3]]];
+      if (b>=0) edges.push(b,a,a+rim, b,a+rim,b+rim, b+rim,a+rim,rim*2);
+    }
+  }
+  return edges.length===9*rim ? new Uint16Array(edges) : H.get('mouth_index');
+}

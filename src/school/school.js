@@ -38,7 +38,14 @@ export function addSchool(ctx) {
   function write(s) { const L = now.lesson, own = s.key?.(hand(), L), tell = typeof s.tell === 'function' ? s.tell(L) : s.tell, h = hand(), what = s.do === 'thrust' && !L.can('cutR') ? 'cut' : s.do /* before the thrust had a key of its own */, c = CONTROLS.find((x) => x.action === what), key = own && h !== 'touch' ? own : !c ? '' : h === 'touch' ? c.touch ?? c.title : s.do === 'look' ? (h === 'pad' ? 'Right stick' : h === 'keys' ? 'Arrow keys' : 'Mouse') : keyName(what, h); box.hand = h; box.title.textContent = s.title; box.tell.replaceChildren(...(key ? [el('b', { textContent: key }), /^[,.]/.test(tell) ? '' : ' '] : []), tell); box.pips.replaceChildren(...(s.n > 1 ? Array.from({ length: s.n }, () => el('li')) : [])); box.pips.hidden = s.n < 2; box.more.hidden = true; box.root.classList.add('on'); pips(0); strokeCue(s, L, h); }
   const pips = (n) => [...box.pips.children].forEach((e, i) => { e.className = i < n ? (i === n - 1 ? 'now' : 'had') : ''; });
   const shout = (text, cue, hold = 2.6, who = 'Trainer') => { ctx.fight.hud.say(text, { kind: 'word', who, hold }); const r = now?.lesson?.refs?.[0]?.m; ctx.voice?.say?.(cue, { at: r ? [r.head[0], r.head[1], r.head[2]] : null, text }); };
-  const word = (cue, gap = 3) => { if (t - (saidAt[cue] ?? -99) < gap) return; const l = LINES.find((x) => x.cue === cue); if (!l) return; saidAt[cue] = t; const list = l.say.filter((x) => x !== l.was); shout((l.was = (list.length ? list : l.say)[Math.floor(Math.random() * (list.length || l.say.length))]), cue, 1.3); };
+  const word = (cue, gap = 3) => {
+    if (t - (saidAt[cue] ?? -99) < gap) return;
+    const l = LINES.find((x) => x.cue === cue); if (!l) return; saidAt[cue] = t;
+    const spoken = l.say.filter((text) => ctx.voice?.has?.(cue, { text }));
+    const words = spoken.length ? spoken : l.say, fresh = words.filter((x) => x !== l.was);
+    const list = fresh.length ? fresh : words;
+    shout((l.was = list[Math.floor(Math.random() * list.length)]), cue, 1.3);
+  };
 
   // ---- what the lesson tells
   function hear(kind, d) {
@@ -56,6 +63,7 @@ export function addSchool(ctx) {
   async function yard() { if (S.place) return S.place; coming ??= import('./place.js').then((m) => m.makePlace(ctx)); try { return (S.place = await coming); } finally { coming = null; } }
   async function run(kind, id, more = {}) {
     if (!ctx.fight || S.busy || !MEN.includes(kind) || !LESSONS.some((l) => l.id === id)) return false; make(); S.busy = true; const wait = el('section', { className: 'leaf', 'aria-label': 'One moment' }, el('h2', { className: 'head', textContent: 'The school' }), el('p', { className: 'line', role: 'status', textContent: 'One moment. They open the gate of the yard.' })); if (!S.place) open(wait, { back: () => {}, keys: [] });
+    ctx.voice?.prepare?.('school');
     let P; try { P = await yard(); } catch (e) { console.error('school:', e); S.busy = false; return failed(); } S.busy = false; clear();
     const F = ctx.fight, post = P.posts[0], early = [], was = now; was?.arms?.(); if (was?.more.done && was.more.done !== more.done) was.more.done(was.more.best ?? null); now = { kind, id, more, early, lesson: null, report: null, left: 0 }; P.show(true); quiet(true); F.hud.teaching = false;
     let ok = false; try { ok = F.start(kind, 0, { place: MID, look: Math.atan2(post.x - MID[0], post.z - MID[1]) + 0.35, pause, left, again: () => run(kind, id, more),

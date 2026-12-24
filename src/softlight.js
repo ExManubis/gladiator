@@ -55,8 +55,8 @@ export function manShade(day, n) {
 
 // Skin, hair, cloth and metal send much more of the sun on when it comes from behind and only grazes them: down, sweat and dust light up along the edge. The sun of three.js knows
 // this for smooth things only. This is what the sun is multiplied by on men (material.sunRimNode, read in src/shadows.js), so it is there only where the sun really falls.
-const RIM = 8; // S  how many times brighter the very edge gets with the sun before the eye
-export function sunRim(sun) { const see = positionWorld.sub(cameraPosition).normalize().toVar(); return normalWorld.dot(see).abs().oneMinus().pow(1.5).mul(smoothstep(-0.1, 0.75, see.dot(vec3(...sun)))).mul(RIM).add(1); }
+const RIM = 8.9; // S  how many times brighter the very edge gets with the sun before the eye
+export function sunRim(sun) { const see = positionWorld.sub(cameraPosition).normalize().toVar(); return normalWorld.dot(see).abs().oneMinus().pow(1.8).mul(smoothstep(-.26,.78,see.dot(vec3(...sun)))).mul(RIM).add(1); }
 
 // off: how far in front of the surface to read. n: the normal, bumps included.
 // Returns light: everything together, as light falling on the surface. { sky, sun } hold the same light in the

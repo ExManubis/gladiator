@@ -1,8 +1,8 @@
 # Sound
 
-Every sound is a recording of a real thing. Nothing is made by a formula any more, except the echoes, which are calculated from the building.
+The effects and ambience use recordings. The game calculates echoes from the building. For the generated Latin cast, see [VOICE-MAKING.md](VOICE-MAKING.md).
 
-**Nobody has listened to these sounds yet.** They were chosen and checked by description, picture (spectrogram) and number. What only ears can judge is listed under "Not judged". Listen before release, first to the fight, the cheers and the trumpet.
+The original effects were chosen by description, spectrogram and measurements. Speech and selected ending mixes have since been checked by ear. The sections headed “Not judged” describe the earlier effects checks.
 
 Grades: A attested, R reconstructed, D disputed, S assumed. No ancient recording or notated arena music exists, so what a sound was like is never better than R.
 
@@ -35,7 +35,7 @@ Grades: A attested, R reconstructed, D disputed, S assumed. No ancient recording
 
 `src/ending/voices.js` plays it: the last blow and 0.8 s of dullness, two parties that answer each other, the hush for the box, the answer, and then either the release of it or hardly anything. `ctx.sound.scene({ ... }, seconds)` sets how the world is heard on top of the volumes of the player (`MOOD` in `src/sound.js`); `scene(null)` takes it back. `still(seconds)` ends whatever the audience is shouting at that moment; without it the tails of the roars, up to 9 s long, fill every silence. With `hold` on, only events marked `own` move the audience, so the ending is not answered twice.
 New recordings lie behind the old ones in `fx.mp3` and `local.mp3`: `end.py` makes them, `append.py` joins the frames, and `make.sh end` does both without the other sources. The old part stays the same to the last bit.
-No Latin was recorded. `c_yes` and `c_no` keep only how many beats a call has and where the weight lies: MIT-te (two), iu-GU-la (three). That the house shouted for and against is A, the words R, the sound S.
+The background crowd loops `c_yes` and `c_no` carry the rhythm of the two parties. The individual Latin calls come from `src/ending/words.js` through `src/voice/voice.js`. The mixer lowers the crowd briefly so the words carry. Moving Voices to zero also cancels this reduction. That the house shouted for and against is A, the words R and the sound S.
 
 `PORT=n node tools/ending/sound_check.mjs [all | won refused killed letgo] [folder]` renders four endings through the real mixer and building with a made-up course, and checks the loudness against the plan, clipping, clicks, and that no shout comes twice within 5 s. LUFS, a typical run:
 
@@ -87,14 +87,14 @@ Fight sounds had fists on concrete and a banged door in a room beneath them. Dry
 | Sound | Grade | Note |
 |---|---|---|
 | Crowd noise, cheers, groans | R loud crowds, S the sound | Modern crowds, mostly at sport, layered so that no words should be left. Loudspeakers, songs and chants were avoided. Finger whistles are faintly present in a few. |
-| Shouts: habet, mitte, iugula | S | The modelled Latin words are gone: no good recording exists. The names now play a gasp that turns into a roar, a swelling clamour, and an angry roar. |
+| Shouts in the stands | S | A gasp, a rising clamour and an angry roar under the separate Latin calls. |
 | Applause in step (c_rhythm) | R | Suetonius, Nero 20, describes trained groups with named styles ([text](https://lexundria.com/suet_nero/20/r)). The recording is a modern baseball crowd. |
 | Tuba | A use, S notes | Shown on the Zliten mosaic, whose date is disputed. Straight, about 1.31 m, so its overtones 3 to 5 are 393, 524 and 655 Hz. Played on a modern trumpet, moved by at most about two semitones. |
 | Cornua | A use, S notes | Two are shown at Zliten. In G after Barton's copy of a Pompeii horn ([paper](https://a-r-m-e-s.org/wp-content/uploads/2023/08/028-040-Barton.pdf)). Played on a modern horn, brightened by 5 dB because no hand is in the bell. |
 | Water organ | A use, S notes | Pipes of a Renaissance-style organ, not a Roman one, in pure fifths, 147 to 440 Hz. |
 | All melodies | S | Invented. No arena music survives. |
 | Blades, shields, helmets | S | Blades are modern steel. Shields are planks and a door struck, with a blade and a thud laid on. Helmets are pans and thin steel plate. No recording of a Roman weapon was found. |
-| Voices of the fighters | S | Wordless grunts, cries and breath of modern men. |
+| Fighter exertion | S | Wordless grunts, cries and breath of modern men. The separate spoken lines use the Latin cast. |
 | Cuts, wounds, blood | S | Knives in melon and tomato, wet cloth, spilled water; swings are bamboo poles and sticks, slowed. |
 | Menu sounds | S | Taps on wood, copper, leather, cloth, a brush on canvas. |
 | Footsteps | S | The floor under you decides: sand (dirt and dust), stone, marble (tiled or hard floor), wood. |

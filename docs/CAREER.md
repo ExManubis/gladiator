@@ -29,7 +29,7 @@ Without `opts` nothing changes. All fields are optional but `done`.
 
 A lesson: `ctx.school.enter({ kind, name, lesson, done(report) })`, report `{ lesson, passed, score }`, or null when it was left early. Without `ctx.school` there is no such button.
 
-Spoken lines, if `ctx.voice` is there: `career.oath`, `career.trainer`, `career.doctor`, `career.eve`, `career.sword`, `career.died` (fill `{ name, kind, card }`).
+The career triggers `career.order`, `career.oath`, `career.record`, `career.trainer`, `career.doctor`, `career.eve`, `career.sword` and `career.died`. The herald reads the record and a comrade reads the epitaph using `{ name, kind, card }`. Leaving the page stops its speech. See [the cast and coverage](VOICE-MAKING.md).
 
 ## What is known
 

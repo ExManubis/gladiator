@@ -18,7 +18,7 @@ const WEIGHT = ['move', 'pick', 'back', 'open', 'mark']; let due = null, step = 
 export function sound(name) {
   if (document.hidden) return; try { game()?.sound?.wake?.(); } catch { /* silence is no fault */ } const a = document.activeElement; if (name === 'pick' && a && a !== document.body) { if (!a.matches('button,a,summary,input:not([type=range])')) return; if (a.getAttribute('aria-disabled') === 'true') name = 'back'; }
   if (due) { if (WEIGHT.indexOf(name) > WEIGHT.indexOf(due)) due = name; return; } due = name;
-  queueMicrotask(() => { const n = due, t = performance.now(), gap = t - step; due = null; if (n === 'move') { if (gap < 75) return; step = t; } try { game()?.sound?.event?.(`ui_${n}`, null, { gain: n === 'move' && gap < 200 ? 0.6 : 1 }); } catch { /* as above */ } });
+  setTimeout(() => { const n = due, t = performance.now(), gap = t - step; due = null; if (n === 'move') { if (gap < 115) return; step = t; } try { game()?.sound?.event?.(`ui_${n}`, null, { gain: n === 'move' && gap < 200 ? 0.6 : 1 }); } catch { /* as above */ } });
 }
 // The mouse: a click takes, a slider that is dragged and a word that is chosen step.
 addEventListener('click', (e) => { if (e.isTrusted && top() && performance.now() >= deaf && e.target.closest?.('button,a[href],summary')) sound('pick'); }, true);

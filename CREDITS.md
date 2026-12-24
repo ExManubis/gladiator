@@ -54,6 +54,7 @@ Composed by `tools/textures.py` from these scans by Poly Haven, CC0 (public doma
     s9ames, sagetyrtle, SAMAMM101, schafferdavid, Sclolex, sinewave1kHz, snowflakes, SoundEffEcks, SoundsAreGr8, SoundsExciting, SoundsForHim, SpliceSound, stomachache, swiftoid, Timmeh515,
     trettfilms, TylerAM, Under7dude, Vehicle, VKProduktion, wrc4all, xenognosis, Yoyodaman234, ZerOcarina,
     and for the ending of a bout: ActiveObjectX, ecfike, Fedor_Ogon, Godowan, HowardV, jankisjes, jbeetle, Josethehedgehog, misjoc, monosfera, nitsuga94, Reitanna, spookymodem, Stevedrums, tec studios, TheWah.
+  - Additional wood, metal and air sounds generated with OpenAI Sound, edited and mixed for Gladiatores.
   - Versilian Community Sample Library, CC0, https://github.com/sgossner/VCSL (organ)
   - VSCO 2 Community Edition by Versilian Studios, CC0, https://github.com/sgossner/VSCO-2-CE (trumpet, horn, old trombone, chain)
   - For the way in, 34 more Freesound clips by way of FSD50K, CC0 (table in docs/SOUND.md, "The way in"); makers not named above: 29chaza, Artmasterrich, askeseverin, chewiesmissus, eardeer, mickyman5000, MTJohnson, Necrosensual, nickyg11p, otherthings, PapercutterJohn, Ryding, sturmankin, TheWah, tiptoe84, Unstoppable0, vacuumfan7072
@@ -81,7 +82,13 @@ Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in i
 - The bronze letters of the name and of the four men are our own drawing (src/ui/bronze.js).
 - The painted letters V, M and P and the words "stantes missi" of the results are our own work, after the brush capitals of painted notices of the first century.
 
-## Voices (`tools/voice/refs`, later `assets/voice`)
+## Voices
+
+- The game uses 20 fictional voices created with ChatGPT Sound. The 849 new takes in `assets/voice/` were selected and edited for pronunciation, timing and level. The game places the speakers in the arena and supplies the echoes. See `docs/VOICE.md` for the script and `docs/voice-sounds.md` for pronunciation.
+
+### Earlier reference recordings (`tools/voice/refs`)
+
+- Four edited takes from the earlier project recordings fill two gaps. The herald calls “Tacēte!” and three spectators call “Occīde!”.
 
 - Spoken by Qwen3-TTS (`Qwen/Qwen3-TTS-12Hz-1.7B-Base` and `-VoiceDesign`) by the Qwen team, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base. The speech is made by a computer. The speakers (`tools/voice/refs`) are invented out of written descriptions; no real person is imitated. How: docs/VOICE-MAKING.md
 

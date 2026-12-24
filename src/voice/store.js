@@ -10,13 +10,13 @@ const WHO = { ref: 'referee', herald: 'herald', crowd: 'crowd', foe: 'gladiator'
 const whoOf = (cue) => { const [a, b] = cue.split('.'); return a === 'career' ? CAREER[b] ?? 'trainer' : WHO[a]; };
 
 export function makeStore() {
-  let index = null, asked = false, busy = false; const cues = new Map(), buffers = [], groups = [], until = {}; // buffers: { b, shift }, b null when it cannot be read; groups: of each file
-  const wanted = (f, now) => [...groups[f]].some((g) => until[g] > now);
+  let index = null, opening, busy = false; const cues = new Map(), buffers = [], groups = [], until = {}, loading = new Map(), needed = []; // buffers: { b, shift }, b null when it cannot be read; groups: of each file
+  const wanted = (f, now) => needed[f] > now || [...groups[f]].some((g) => until[g] > now);
   async function open() {
-    asked = true; let got; try { got = await (await getFile(`${DIR}voice.json`)).json(); } catch { return; } // no voices here
+    let got; try { got = await (await getFile(`${DIR}voice.json`)).json(); } catch { return; } // no voices here
     got.files.forEach((_, f) => { groups[f] = new Set(); });
     for (const [id, l] of Object.entries(got.lines ?? {})) { if (!l.takes?.length) continue; l.id = id; l.who ??= whoOf(l.cue); if (!cues.has(l.cue)) cues.set(l.cue, []); cues.get(l.cue).push(l); for (const t of l.takes) groups[t[0]]?.add(groupOf(l.cue)); }
-    index = got;
+    return (index = got);
   }
   async function load(ac, f) {
     try {
@@ -24,15 +24,38 @@ export function makeStore() {
       let k = 0; for (let i = 1; i < n; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i; buffers[f] = { b, shift: k / b.sampleRate - CLICK };
     } catch (e) { buffers[f] = { b: null }; console.info('Voice left out:', index.files[f], e?.message); }
   }
+  function read(ac, f) {
+    if (!loading.has(f)) loading.set(f, load(ac, f).finally(() => loading.delete(f)));
+    return loading.get(f);
+  }
   return {
-    get index() { return index; }, get asked() { return asked; }, open,
+    get index() { return index; }, get asked() { return !!opening; }, open: () => (opening ??= open()),
+    // The line on the current screen takes priority over background decoding.
+    // Never hold it up for another actor whose file belongs to the same group.
+    pending(ac, now, names) {
+      if (!index) return true;
+      const files = new Set();
+      for (const name of names) for (const line of cues.get(name) ?? []) for (const take of line.takes) files.add(take[0]);
+      let pending = false;
+      for (const f of files) {
+        needed[f] = now + HOLD;
+        if (!buffers[f]) { pending = true; read(ac, f); }
+      }
+      return pending;
+    },
+    // A single speaker in Settings should not load an entire school or arena.
+    async sample(ac, f) {
+      needed[f] = Math.max(needed[f] ?? 0, ac.currentTime + 5);
+      if (!buffers[f]) await read(ac, f);
+      return buffers[f]?.b ? buffers[f] : null;
+    },
     lines: (cue) => cues.get(cue) ?? [], has: (cue) => cues.has(cue), sound: (f) => (buffers[f]?.b ? buffers[f] : null), ready: (l) => l.takes.some((t) => buffers[t[0]]?.b),
     want(group, now, hold = HOLD) { until[group] = Math.max(until[group] ?? 0, now + hold); },
-    waits: (now) => !index || groups.some((_, f) => !buffers[f] && wanted(f, now)),
+    waits: (now, group) => !index || groups.some((g, f) => !buffers[f] && (group ? g.has(group) : wanted(f, now))),
     get kept() { return buffers.filter((q) => q?.b).length; },
     // every picture: lets go of what nobody wants and reads the next file that somebody does. What is being spoken holds its own sound
     tick(ac, now) {
-      if (!index) return; for (let f = 0; f < groups.length; f++) { const on = wanted(f, now); if (!on && buffers[f]?.b) buffers[f] = null; else if (on && !buffers[f] && !busy) { busy = true; load(ac, f).finally(() => { busy = false; }); } }
+      if (!index) return; for (let f = 0; f < groups.length; f++) { const on = wanted(f, now); if (!on && buffers[f]?.b) buffers[f] = null; else if (on && !buffers[f] && !busy) { busy = true; read(ac, f).finally(() => { busy = false; }); } }
     },
   };
 }

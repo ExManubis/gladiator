@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><base href="/"><title>Studio stage</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css"><link rel="stylesheet" href="src/fight/fight.css">
+<style>html,body,#view,canvas{margin:0;width:100%;height:100%;overflow:hidden;background:#191c20}canvas{display:block;position:fixed;inset:0}body>*:not(canvas,#view){display:none!important}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.webgpu.js","three/webgpu":"./vendor/three.webgpu.js","three/tsl":"./vendor/three.tsl.js","three/addons/tsl/display/GTAONode.js":"./vendor/addons/GTAONode.js","three/addons/tsl/display/BloomNode.js":"./vendor/addons/BloomNode.js","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
+<div id="view"></div><div id="step"></div><main id="intro" hidden><button id="fight" hidden>Fight</button></main>
+<script type="module">
+const q=new URLSearchParams(location.search);
+let seed=Number(q.get('seed'))||7;
+Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+try {
+  const mode=q.get('mode');
+  if (mode==='combat') await import('./tools/fight/stage.js');
+  else if (mode==='entrance') await import('./tools/intro/men_stage.js');
+  else if(q.has('joints'))await import('./tools/studio/joints.js');
+  else await import('./tools/hero/kit_view.js');
+  window.studio=(await import('./tools/studio/driver.js')).create(mode);
+} catch(e) {window.failure=String(e); console.error(e);}
+</script></html>

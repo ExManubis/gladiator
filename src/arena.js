@@ -7,6 +7,7 @@ import { findGear, COUNT } from './arena_rig.js';
 import { Games, inside } from './arena_fight.js';
 import { cast, PLACES, HOLES, staffGear } from './arena_cast.js';
 import { makeProps, makeShaft, THING } from './arena_props.js';
+import { soleOffset, stepContact } from './sand_step.js';
 import { makeDust, makeSoles, makeTracks, MARK } from './sand.js';
 import { point, locate, CENTRE, ARENA, radius } from './plan.js';
 import { LIFT_BAYS, LIFT_D } from './common.js';
@@ -58,7 +59,7 @@ export async function addArena(ctx) {
   // ---- things
   const half = HYPO.liftSize / 2, props = makeProps(ctx, half), shaft = makeShaft(ctx, half), dust = makeDust(ctx, { y: SAND }), marks = makeTracks(ctx); ctx.motes = dust.motes; all.add(props.mesh); ctx.markDynamic?.(props.mesh); all.add(shaft.mesh, dust.mesh); const soles = makeSoles(SAND, ctx.mats), H1 = new THREE.Vector3(), H2 = new THREE.Vector3(); all.add(soles.mesh); ctx.markDynamic?.(soles.mesh); if (soles.bank) all.add(soles.bank);
   // where heel and ball are: the ankle stands 7 cm over the sole and 4 cm before the end of the heel, the ball bone 2 cm over it
-  const stand = (a) => { const B = a.b.B; for (const q of ['l', 'r']) { H1.setFromMatrixPosition(B[`foot_${q}`].matrixWorld); H2.setFromMatrixPosition(B[`ball_${q}`].matrixWorld); const dx = H2.x - H1.x, dz = H2.z - H1.z, l = Math.hypot(dx, dz) || 1; H1.y -= 0.075; H2.y -= 0.02; H1.x -= (dx / l) * 0.012; H1.z -= (dz / l) * 0.012; H2.x += (dx / l) * 0.018; H2.z += (dz / l) * 0.018; if (Math.min(H1.y, H2.y) < SAND + 0.2) soles.add(H1, H2, 0.039); }
+  const stand = (a) => { const B = a.b.B; for (const q of ['l', 'r']) { H1.setFromMatrixPosition(B[`foot_${q}`].matrixWorld); H2.setFromMatrixPosition(B[`ball_${q}`].matrixWorld); const dx = H2.x - H1.x, dz = H2.z - H1.z, l = Math.hypot(dx, dz) || 1; H1.y -= 0.075; H2.y -= 0.02; H1.x -= (dx / l) * 0.012; H1.z -= (dz / l) * 0.012; H2.x += (dx / l) * 0.018; H2.z += (dz / l) * 0.018; if (Math.min(H1.y, H2.y) < SAND + 0.2) soles.add(H1, H2, 0.043); }
     lie(B); };
   // Whoever lies or kneels presses the sand with more than his feet: each limb that touches it gets the same shade and bank. Two bones, the half width of the flesh there, how far it reaches past the second
   const LIMBS = ['l', 'r'].flatMap((q) => [[`thigh_${q}`, `calf_${q}`, 0.07, 0.02], [`calf_${q}`, `foot_${q}`, 0.045, 0], [`upperarm_${q}`, `lowerarm_${q}`, 0.045, 0], [`lowerarm_${q}`, `hand_${q}`, 0.035, 0.08]]).concat([['pelvis', 'spine_03', 0.13, 0.1], ['head', 'head', 0.09, 0]]);
@@ -70,27 +71,87 @@ export async function addArena(ctx) {
 
   // ---- what is heard, and what the feet do to the sand
   let excite = 0.2, clock = 0, tell = 0; const sound = (n, x, y, z, o) => ctx.sound?.event(n, [x, y, z], o), crowd = (k, s, x, z) => ctx.ending?.part('house')?.leads || ctx.crowd?.react?.(k, s, [x, SAND, z]) /* in the ending src/ending/house.js leads the audience */, rand = (a, b) => a + Math.random() * (b - a);
-  const kick = (x, z, vx, vz, n, size) => { for (let i = 0; i < n; i++) dust.puff(clock, x + rand(-0.08, 0.08), SAND + 0.03, z + rand(-0.08, 0.08), vx * rand(0.4, 1) + rand(-0.25, 0.25), vz * rand(0.4, 1) + rand(-0.25, 0.25), size * rand(0.7, 1.25), rand(0.12, 0.4)); };
-  const spray = (x, z, vx, vz, n) => { for (let i = 0; i < n; i++) dust.throw(clock, x + rand(-0.07, 0.07), SAND + 0.02, z + rand(-0.07, 0.07), vx * rand(0.3, 1.1) + rand(-0.35, 0.35), rand(0.5, 1.7), vz * rand(0.3, 1.1) + rand(-0.35, 0.35), rand(0.0016, 0.0042)); }, later = [], soon = (t, f) => later.push([clock + t, f]);
   // What every step throws up: a few low crumbs at the edge of the sole, away from it. Its own row of chances, so that the fights stay the same
-  let luck = 7; const chance = (a, b) => a + ((luck = (luck * 16807) % 2147483647) / 2147483647) * (b - a), crumbs = (x, z, vx, vz, n) => { for (let i = 0; i < n; i++) { const a = chance(0, 6.283), s = Math.sin(a), c = Math.cos(a), v = chance(0.15, 0.5); dust.throw(clock, x + s * 0.07, SAND + 0.012, z + c * 0.07, vx * chance(0.2, 0.7) + s * v, chance(0.35, 1.05), vz * chance(0.2, 0.7) + c * v, chance(0.0018, 0.0046)); } };
+  let luck = 7; const chance = (a, b) => a + ((luck = (luck * 16807) % 2147483647) / 2147483647) * (b - a);
+  const crumbs = (x, z, vx, vz, n) => { for (let i = 0; i < n; i++) { const a = chance(0, 6.283), s = Math.sin(a), c = Math.cos(a), v = chance(0.15, 0.5); dust.throw(clock, x + s * 0.07, SAND + 0.012, z + c * 0.07, vx * chance(0.2, 0.7) + s * v, chance(0.35, 1.05), vz * chance(0.2, 0.7) + c * v, chance(0.0018, 0.0046)); } };
+  const kick = (x, z, vx, vz, n, size) => { for (let i = 0; i < n; i++) dust.puff(clock, x + chance(-0.08, 0.08), SAND + 0.03, z + chance(-0.08, 0.08), vx * chance(0.4, 1) + chance(-0.25, 0.25), vz * chance(0.4, 1) + chance(-0.25, 0.25), size * chance(0.7, 1.25), chance(0.12, 0.4)); };
+  const spray = (x, z, vx, vz, n) => { for (let i = 0; i < n; i++) dust.throw(clock, x + chance(-0.07, 0.07), SAND + 0.02, z + chance(-0.07, 0.07), vx * chance(0.3, 1.1) + chance(-0.35, 0.35), chance(0.5, 1.7), vz * chance(0.3, 1.1) + chance(-0.35, 0.35), chance(0.0016, 0.0042)); }, later = [], soon = (t, f) => later.push([clock + t, f]);
   // side: 1 the left foot, -1 the right one. Where the pairs fight the ground is loose and a print loses its edge at once, so there it is laid as if it were a little old already.
-  const near = (x, z) => Math.min(...PLACES.map((p) => Math.hypot(x - p[0], z - p[1]))), foot = (x, z, e, k, t = clock, side = Math.random() < 0.5 ? 1 : -1) => marks.add(MARK.foot, x + Math.sin(e) * 0.07, z + Math.cos(e) * 0.07, e, 0.046 * rand(0.92, 1.08), 0.126 * rand(0.94, 1.04 + k * 0.06), side > 0 ? rand(0.51, 0.99) : rand(0.01, 0.49), near(x, z) < 3.4 ? t - 20 : t);
-  const trail = (x, z, e, n, step, bend, t) => { for (let q = 0; q < n; q++) { const s = q & 1 ? 1 : -1, w = 0.085 * rand(0.7, 1.3); if (inside(x, z) > 0.3) foot(x + Math.cos(e) * s * w, z - Math.sin(e) * s * w, e + s * 0.12 + rand(-0.07, 0.07), 0.2, t, s); const l = step * rand(0.9, 1.1); x += Math.sin(e) * l; z += Math.cos(e) * l; e += bend + rand(-0.03, 0.03); } };
+  const near = (x, z) => Math.min(...PLACES.map((p) => Math.hypot(x - p[0], z - p[1]))), foot = (x, z, e, k, t, side) => {
+    // The fractional part of seed * 13.7 sets the depth in sand.js.
+    // Vary the grain pattern separately from the weight of the print.
+    const seed = (Math.floor(chance(0, 5)) + (side > 0 ? 8 : 1) + k * .76 + chance(.02, .22)) / 13.7;
+    marks.add(MARK.foot, x, z, e, .046 * chance(.94, 1.06), .126 * chance(.97, 1.03), seed, near(x, z) < 3.4 ? t - 20 : t);
+  };
+  const trail = (x, z, e, n, step, bend, t) => { for (let q = 0; q < n; q++) { const s = q & 1 ? 1 : -1, w = 0.085 * rand(0.7, 1.3); if (inside(x, z) > 0.3) foot(x + Math.cos(e) * s * w + Math.sin(e) * .07, z - Math.sin(e) * s * w + Math.cos(e) * .07, e + s * 0.12 + rand(-0.07, 0.07), 0.2, t, s); const l = step * rand(0.9, 1.1); x += Math.sin(e) * l; z += Math.cos(e) * l; e += bend + rand(-0.03, 0.03); } };
   // S  what is left of the morning: men came in through both gates side by side, walked round the places of the fights, and there stepped to and fro along the line between the two
   PLACES.forEach((p, i) => {
     for (const g of [-1, 1]) for (const s of [-0.55, 0.5]) { const x = g * 38, z = s + g * 0.3, dx = p[0] - x, dz = p[1] + s * 2 - z; trail(x, z, Math.atan2(dx, dz), Math.round((Math.hypot(dx, dz) - 3.5) / 0.7), 0.7, 0, -rand(60, 190)); }
     for (let q = 0; q < 5; q++) { const a = rand(0, 6.283), r = rand(3.6, 6.4), w = q & 1 ? 1 : -1, step = rand(0.56, 0.7); trail(p[0] + Math.sin(a) * r, p[1] + Math.cos(a) * r, a + w * 1.57, 7 + Math.floor(Math.random() * 7), step, (w * step) / r * rand(0.6, 1.1), -rand(10, 170)); }
     for (let q = 0; q < 11; q++) { const l = rand(-2.9, 2.9), c = rand(-1.7, 1.7), e = p[2] + (q & 1 ? Math.PI : 0) + rand(-0.35, 0.35), x = p[0] + Math.sin(p[2]) * l + Math.cos(p[2]) * c, z = p[1] + Math.cos(p[2]) * l - Math.sin(p[2]) * c; trail(x, z, e, 2 + (q % 3), 0.5, 0, q % 3 ? -rand(80, 220) : -rand(5, 40)); if (q % 3 === 0) marks.add(MARK.drag, x, z, e + rand(-0.4, 0.4), 0.06, rand(0.14, 0.26), Math.random(), -rand(5, 120)); }
   });
-  const sideOf = (x, z) => { let best = 1, d = 0.8; for (const m of games.men) { const a = x - m.x, b = z - m.z, l = Math.hypot(a, b); if (m.shown && l < d) { d = l; best = a * Math.cos(m.yaw) - b * Math.sin(m.yaw); } } return best; };
-  // A planted foot that has moved was dragged: it leaves a furrow from where it stood to where it left the ground.
-  const planted = new Map(), drag = (x0, z0, x1, z1, w) => { const l = Math.hypot(x1 - x0, z1 - z0); marks.add(MARK.drag, (x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), w, l / 2 + 0.07); }, slides = () => { for (const m of games.men) { if (!m.shown || !m.feet) continue; let P = planted.get(m); if (!P) planted.set(m, (P = m.feet.map(() => ({ on: false, x: 0, z: 0 })))); m.feet.forEach((f, i) => { const q = P[i], d = q.on ? Math.hypot(f.x - q.x, f.z - q.z) : 0; if (q.on && (!f.on || d > 0.35)) { if (d > 0.05 && d < 0.8 && inside(f.x, f.z) > 0.2) { drag(q.x, q.z, f.x, f.z, 0.055); kick(f.x, f.z, (f.x - q.x) * 2, (f.z - q.z) * 2, 2, 0.13); spray(f.x, f.z, (f.x - q.x) * 4, (f.z - q.z) * 4, 5); } q.on = false; } if (f.on && !q.on) { q.on = true; q.x = f.x; q.z = f.z; q.yaw = f.yaw; } else if (f.on && Math.abs(Math.sin((f.yaw - q.yaw) / 2)) > 0.17) { q.yaw = f.yaw; crumbs(f.x, f.z, 0, 0, 7); marks.add(MARK.foot, f.x + Math.sin(f.yaw) * 0.07, f.z + Math.cos(f.yaw) * 0.07, f.yaw, 0.05, 0.13, i ? 0.25 : 0.75); } }); } }; // turned on the spot: the print turns with him
+  // Track the planted point independently of the heel. Turning about
+  // the ball sweeps only the heel, sliding drags the whole foot.
+  const planted = new Map(), drag = (x0, z0, x1, z1, w, end = .07) => {
+    const l = Math.hypot(x1 - x0, z1 - z0);
+    marks.add(MARK.drag, (x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), w, l / 2 + end, chance(0, 1));
+  };
+  const slides = () => {
+    for (const m of games.men) {
+      if (!m.shown || !m.feet || m.aloft > .04) { planted.delete(m); continue; }
+      let P = planted.get(m);
+      if (!P) planted.set(m, (P = m.feet.map(() => ({ on: false }))));
+      for (let i = 0; i < m.feet.length; i++) {
+        const f = m.feet[i], q = P[i], d = q.on ? Math.hypot(f.x - q.x, f.z - q.z) : 0;
+        if (q.on && (!f.on || d > .35)) {
+          if (d > .05 && d < .8 && inside(f.x, f.z) > .2) {
+            const a = soleOffset(m, i);
+            drag(q.x + Math.sin(q.yaw) * a, q.z + Math.cos(q.yaw) * a, f.x + Math.sin(f.yaw) * a, f.z + Math.cos(f.yaw) * a, .055);
+            kick(f.x, f.z, (f.x - q.x) * 2, (f.z - q.z) * 2, 2, .13);
+            spray(f.x, f.z, (f.x - q.x) * 4, (f.z - q.z) * 4, 5);
+          }
+          q.on = false;
+        }
+        if (!f.on) continue;
+        if (!q.on) { q.on = true; q.x = f.x; q.z = f.z; q.yaw = f.yaw; }
+        else if (Math.abs(Math.sin((f.yaw - q.yaw) / 2)) > .17) {
+          if (inside(f.x, f.z) > .2) {
+            const a = soleOffset(m, i), heel = a - .075;
+            const x = f.x + Math.sin(f.yaw) * heel, z = f.z + Math.cos(f.yaw) * heel;
+            const oldX = f.x + Math.sin(q.yaw) * heel, oldZ = f.z + Math.cos(q.yaw) * heel;
+            if (Math.abs(heel) > .05) drag(oldX, oldZ, x, z, .038, .025);
+            crumbs(x, z, (x - oldX) * 7, (z - oldZ) * 7, 7);
+            foot(f.x + Math.sin(f.yaw) * a, f.z + Math.cos(f.yaw) * a, f.yaw, .43, clock, i ? -1 : 1);
+          }
+          q.yaw = f.yaw;
+        }
+      }
+    }
+  };
   const shake = (x, z, k) => { for (const m of games.men) if (m.shown && Math.hypot(m.x - x, m.z - z) < 1.3) for (const f of m.feet ?? []) if (f.on && Math.random() < 0.3 + 0.5 * k) kick(f.x, f.z, 0, 0, 1, 0.07 + 0.06 * k); }; // a blow on the shield is felt in the feet
-  games.on = (kind, x, y, z, k, e) => {
+  // A circling fighter can plant almost sideways. Keep the print
+  // under the sole and throw the sand along his travel, not his gaze.
+  games.on = (kind, x, y, z, k, e, man) => {
     switch (kind) {
-      case 'step': sound('tread', x, y, z, { gain: 0.6 + 0.5 * k }); if (inside(x, z) < 0.2) return; foot(x, z, e, k, clock, sideOf(x, z)); if (k > 0.55 || Math.random() < 0.3) kick(x, z, Math.sin(e) * k * 0.5, Math.cos(e) * k * 0.5, k > 0.7 ? 3 : 1, 0.08 + 0.1 * k); if (k > 0.6) spray(x, z, Math.sin(e) * k, Math.cos(e) * k, 6); crumbs(x, z, Math.sin(e) * k, Math.cos(e) * k, 4 + Math.round(k * 6)); break;
-      case 'push': kick(x, z, -k * 0.7, -e * 0.7, 3, 0.15); spray(x, z, -k * 1.5, -e * 1.5, 9); crumbs(x, z, -k, -e, 9); if (inside(x, z) > 0.2) drag(x + k * 0.03, z + e * 0.03, x - k * 0.13, z - e * 0.13, 0.06); break; // y, z of a push are its direction
+      case 'step': {
+        const p = stepContact(man, x, z, e, k);
+        sound('tread', p.x, man?.y ?? y, p.z, { gain: p.gain, rate: p.rate });
+        if (inside(p.x, p.z) < .2) return;
+        foot(p.x, p.z, e, p.load, clock, p.side || 1);
+        const speed = p.load + .55 * p.brake, vx = p.dx * speed, vz = p.dz * speed;
+        const u = p.x + p.dx * .055, w = p.z + p.dz * .055;
+        if (p.brake > .35) drag(p.x, p.z, u + p.dx * .07 * p.brake, w + p.dz * .07 * p.brake, .043, .035);
+        if (p.load > .55 || chance(0, 1) < p.load)
+          kick(u, w, vx * .5, vz * .5, p.load > .85 ? 3 : p.load > .6 ? 2 : 1, .055 + .15 * p.load);
+        if (p.load > .6) spray(u, w, vx, vz, p.load > .8 ? 6 : 3);
+        crumbs(p.x, p.z, vx, vz, 3 + Math.round(p.load * 7));
+        break;
+      }
+      case 'push':
+        if (inside(x, z) < .2) return;
+        kick(x, z, -k * .7, -e * .7, 3, .15); spray(x, z, -k * 1.5, -e * 1.5, 9); crumbs(x, z, -k, -e, 9);
+        drag(x + k * .03, z + e * .03, x - k * .13, z - e * .13, .06);
+        break;
       case 'rake': marks.add(MARK.rake, x - Math.sin(e) * 0.35, z - Math.cos(e) * 0.35, e, 0.31, 0.42, Math.random()); if (Math.random() < 0.6) kick(x, z, -Math.sin(e) * 0.4, -Math.cos(e) * 0.4, 1, 0.16); break;
       case 'shield': sound('shield', x, y, z, { gain: 0.55 + 0.4 * k }); excite = Math.min(1, excite + 0.09); shake(x, z, k); break;
       case 'clash': sound('clash', x, y, z, { gain: 0.5 + 0.35 * k }); excite = Math.min(1, excite + 0.07); break;
@@ -116,7 +177,14 @@ export async function addArena(ctx) {
   };
   games.pushed = null; let applause = 0;
   // Each foot pushes off with a direction, so the message carries it in other places than the usual ones.
-  for (const m of games.men) wire(m); function wire(m) { m.emit = (k, x, z, a, b) => (k === 'push' ? games.on('push', x, 0, z, a, b) : games.on(k, x, 0, z, b, a)); }
+  for (const m of games.men) wire(m);
+  function wire(m) {
+    m.emit = (k, x, z, a, b) => {
+      if ((k === 'push' || k === 'step') && (!m.shown || m.aloft > .04)) return;
+      if (k === 'push') games.on('push', x, 0, z, a, b);
+      else games.on(k, x, 0, z, b, a, m);
+    };
+  }
 
   games.begin(); band.begin(); for (let i = 0; i < 60; i++) games.update(1 / 60, 0, 0, false);
   function step(dt) {

@@ -55,7 +55,7 @@ How it runs. `src/fight/bout.js` hands over to `Ending` (`src/fight/ending.js`) 
 Hooks in files of others: `hud.js` (the "Go on" line comes after 3 s), `bout.js` (crier, referee), `controls.js` (no blows with the palm in hand), `arena_fight.js` (carrying), `hero_moves.js` (`onSand`: a dead body lies on the sand; staff walk upright unless `busy`), `src/intro/men.js` (sets `busy`), `view.js` (near meshes before the view goes into a man).
 
 How to test.
-- `node tools/test.mjs ending house bout`: 34 endings, the house, ten whole bouts, no browser, about two minutes. Then `npm test`.
+- `npm run test:focus -- ending bout`: verify endings and whole bouts without a browser.
 - Pictures: `PORT=5243 node tools/serve.js` in one shell, then `PORT=5243 node tools/ending/film.mjs /tmp/out "win-refused-strike:murmillo every=5 most=60" "lose-killed:thraex every=4 most=40"`. That is the light stage, with an onlooker's view below; `FULL=1` is the real arena (loading takes 100 s, then 2 to 5 minutes for each ending). Serve a copy (`git archive HEAD`) if you go on editing: a changed file breaks a run. Film two endings in one run as well: faults that need an earlier fight show only then.
 - `node tools/ending/sound_check.mjs` for the sound.
 
@@ -63,7 +63,7 @@ Open, the worst first.
 1. The winner's own board covers the whole picture for a moment when he looks from the emperor back to the man who is let go (seen with the secutor, beat `mercy`), and again at the palm. `aside` in `ending.js` holds it low only in `order`, `blow` and `dead` (`pose` in `src/ending/eyes.js`); it should do so until the board is taken from him, without spoiling the movement in which it is handed over. The palm: after a killing the bearer comes from behind, and the winner's own board fills the picture while the palm is handed over (`palm` in `src/ending/eyes.js`, `brings` and `waits` in `attend.js`). He should come into view from the front, and the board should hang low until it is taken.
 2. When the winner is told to strike, the kneeling man is at the edge of the picture for about 3 s (`offer`, `order` in `eyes.js`).
 3. At the start of the lap a referee may stand right before the winner (`lead` in `ending.js`). While the beaten man raises his finger, a referee stands close at his left.
-4. Seen in the real arena after round two: only win with a killing, and loss with a killing. On the light stage also a win with mercy. Not yet in the arena: mercy for either side, the refused order, the draw, the wooden sword (all pass the checks without a picture).
-5. `sound_check` has not been run since the seconds of the beats changed, `voices.js` may be a little early or late, and `crier` has no trumpet. Nobody has listened to the ending.
+4. The arena browser test now covers surrender and mercy on both sides. The refused order, the draw and the wooden sword still need visual review.
+5. The spoken ending has been checked by ear with the game mixer. The effects-only timing in `voices.js` needs a separate review against the latest beats. The crier still has no trumpet.
 6. No new verdict from independent critics after round two. Round one got 3 to 4.5 of 10 against the best games.
 7. Small: helper's hand 0.2 m from the beaten man's eyes; a referee's head low in the picture at a draw; one foot 24 cm in the air in `collapse3`; the calf of a man on his knee 3 to 6 cm in the sand for a second; reactions to the lap are hard to see; no test on a real graphics card.

@@ -54,16 +54,42 @@ function gripTurn(along, roll, flex) {
 // Intersect the actual strike sightline with a sphere about the wrist.
 // Only steer near contact, and only through a small, bounded deviation.
 function sight(weight, at, eye) {
-  if (!weight || tip.dot(FORWARD)<.2) return;
+  if (!weight || (!at && tip.dot(FORWARD)<.2)) return;
   a.subVectors(tip,W).applyQuaternion(turn);
-  if (at) b.fromArray(at).sub(eye).applyQuaternion(invYaw);
-  else b.copy(tip);
-  b.normalize();
-  const t = b.dot(wrist);
-  const z = t + Math.sqrt(Math.max(0,a.lengthSq()-wrist.lengthSq()+t*t));
-  b.multiplyScalar(z).sub(wrist).normalize();
+  if (at) {
+    // A close hit may lie well short of the end of the edge. Align
+    // along the blade through that point, including glancing blows.
+    b.fromArray(at).sub(eye).applyQuaternion(invYaw).sub(wrist);
+    if (b.lengthSq()<.0225 || b.z>.04) return;
+    b.normalize();
+  } else {
+    b.copy(tip).normalize();
+    const t = b.dot(wrist);
+    const z = t + Math.sqrt(Math.max(0,a.lengthSq()-wrist.lengthSq()+t*t));
+    b.multiplyScalar(z).sub(wrist).normalize();
+  }
   q.setFromUnitVectors(a.normalize(),b);
-  turn.premultiply(r.identity().rotateTowards(q,Math.min(.33,r.angleTo(q))*weight));
+  turn.premultiply(r.identity().rotateTowards(q,Math.min(at ? .48 : .33,r.angleTo(q))*weight));
+}
+
+// An early block checks the entire arm. With the hand still reaching
+// for the nominal hit key the edge could extend through a raised board,
+// or the point could trail behind the visible strike on a return cut.
+// Share the correction over the arm before solving both bone lengths.
+function checkReach(at,eye,amount,length,board) {
+  b.fromArray(at).sub(eye).applyQuaternion(invYaw);
+  if (b.z>-.2) return;
+  const span = Math.min(.51,length)*(board ? .91 : .84);
+  a.subVectors(wrist,b);
+  a.x = clamp(a.x*(board ? .53 : .88),-.51*span,.51*span);
+  a.y = clamp(a.y*(board ? .42 : .8),-.18*span,.18*span);
+  a.z = Math.sqrt(span*span-a.x*a.x-a.y*a.y);
+  a.add(b);
+  a.z = Math.min(-.24,a.z);
+  a.sub(wrist).clampLength(0,board ? .235 : .15).multiplyScalar(amount);
+  wrist.add(a);
+  shoulder.addScaledVector(a,.23);
+  elbow.addScaledVector(a,.65);
 }
 
 export class OwnArm {
@@ -125,7 +151,7 @@ export class OwnArm {
     return !!m.modeR && !m.now?.raw && !m.act?.clip?.raw &&
       (base===m.kit.guard || base?.name==='limp' || base?.name==='spent' || !!m.act?.hit);
   }
-  update(cam,dt,me) {
+  update(cam,dt,me,weight) {
     const {up,low,hand,hold,raw,man:m} = this, root = this.hero.root;
     if (!m.hooks.includes(this.hook)) m.hooks.push(this.hook);
     this.restore();
@@ -161,7 +187,8 @@ export class OwnArm {
       this.base.copy(grip);
       this.sway.setScalar(0);
     }
-    const pose = this.stroke.update(m,me,dt);
+    const target = this.stroke.update(m,me,dt);
+    const pose = weight ? weight.arm(this.stroke,me,dt) : target;
     if (!m.act) this.base.lerp(grip,1-Math.exp(-dt));
     a.subVectors(grip,this.base).multiplyScalar(m.act ? .055 : .38).clampLength(0,.034);
     this.sway.lerp(a,1-Math.exp(-16*dt));
@@ -180,6 +207,9 @@ export class OwnArm {
     wrist.lerp(W,1-on);
     shoulder.lerp(S,1-on);
     elbow.lerp(E,1-on);
+    if (this.stroke.stop && this.stroke.contact>0 && me?.impact?.at) {
+      checkReach(me.impact.at,eye,this.stroke.contact*on,this.long,this.stroke.stop.what==='board');
+    }
     if (!first) wrist.sub(this.last).clampLength(0,6.4*dt).add(this.last);
     reach(E.distanceTo(S),W.distanceTo(E),elbow);
     this.last.copy(wrist);

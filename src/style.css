@@ -11,6 +11,9 @@ button,input{font:inherit;color:inherit}button{background:none;border:0;padding:
 .head{font-size:8.6rem;line-height:1;font-weight:var(--big);letter-spacing:-.02em;margin-left:-.05em}
 .line{font-size:2.8rem;font-weight:360;line-height:1.4;max-width:72rem;text-wrap:pretty}
 .small{font-size:2.4rem;color:var(--rest)}
+/* Spoken lines outside the fight, where there is no HUD. */
+#voice-line{position:fixed;z-index:5;pointer-events:none;bottom:9%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(100rem,90vw);text-align:center;text-wrap:balance;font-size:clamp(14px,2.9rem,32px);line-height:1.28;color:var(--white);text-shadow:0 1px 3px #000;background:rgb(8 7 6/.82);padding:.25em .7em}
+#voice-line i{display:block;color:var(--rest);font-size:.88em;font-style:normal}
 /* a list of things to do, one under the other; the stroke at the left marks the focus */
 .menu-list{display:grid;gap:1.4rem;justify-items:start}.menu-list button{position:relative;font-size:3.4rem;line-height:1.3;font-weight:360;color:var(--rest);transition:color .25s;outline:0}
 .menu-list .main{font-size:5.2rem;font-weight:var(--big);line-height:1.2;margin-bottom:1rem;color:var(--white)}.menu-list button:is(:hover,:focus){color:var(--white)}.menu-list button:disabled{color:var(--off);cursor:default}
@@ -92,6 +95,18 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 0 1.4rem .2rem rgb(255 240 
 .settings .hands .words{gap:0 2.8rem;color:var(--rest)}.settings .hands .words span{padding:0;border:0}.settings .hands .row:not(:focus-within) input:checked+span{color:var(--rest)}
 .settings.large .about{--sign:calc(12.4*var(--u))}.settings.large .five{--sign:calc(10.4*var(--u))}.settings.large .five strong{font-size:3.4rem}.settings.large[data-tab=controls] .about{top:calc(42.6*var(--u));height:calc(30*var(--u))}.settings.large[data-tab=controls] .key:not([hidden]){font-size:3.4rem;margin-top:calc(.6*var(--u))}.settings.large[data-tab=controls] .bare .key{font-size:5.2rem;margin-top:calc(6*var(--u))}.settings.large[data-tab=controls] .about p{font-size:2.4rem;line-height:1.3}
 .settings.large .five em{font-size:2.4rem}.settings.large .five small{margin-top:0}.settings.large[data-tab=controls] .five p{margin-top:calc(.8*var(--u))}.settings.large .hands{gap:0}.settings.large .hands .row{font-size:2.4rem;grid-template-columns:9rem 1fr}.settings.large .hands .words{gap:0 2.2rem}
+.settings.cast .head{top:calc(16*var(--u) - 6rem);display:flex;align-items:baseline;justify-content:space-between}
+.settings.cast .head small{font-size:max(13px,2.5rem);color:var(--rest);letter-spacing:normal}
+.settings.cast .menu-list{top:calc(20*var(--u));bottom:calc(34*var(--u));display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(4rem,1fr);align-content:start;gap:0 2rem;overflow-y:auto;scrollbar-width:thin;margin-left:-4rem;padding-left:4rem;max-width:86rem}
+.settings.cast .menu-list button{font-size:2.9rem;line-height:1.2}
+.settings.cast .menu-list [aria-current]{color:var(--white)}
+.settings.cast .reading{top:calc(76*var(--u));font-size:2.8rem;line-height:1.25;text-wrap:pretty}
+.settings.cast .reading .small{margin-top:.6rem;line-height:1.25}
+.touch .settings.cast .menu-list{bottom:calc(30*var(--u));grid-auto-rows:minmax(40px,20%);scroll-snap-type:y proximity}
+.touch .settings.cast .menu-list button{font-size:max(15px,2.9rem);scroll-snap-align:start}
+.touch .settings.cast .reading{top:calc(80*var(--u));font-size:max(14px,2.8rem)}
+.touch .settings.cast .reading .small{font-size:max(13px,2.4rem)}
+@media(max-height:375px){.touch .settings.cast .menu-list{bottom:calc(34*var(--u));grid-auto-rows:minmax(40px,25%)}.touch .settings.cast .reading{top:calc(76*var(--u))}}
 /* === end settings === */
 
 /* === title === */

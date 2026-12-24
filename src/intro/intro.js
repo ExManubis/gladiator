@@ -16,7 +16,15 @@ const STUCK = { wave: 9, go: 20, alone: 6 };                                    
 const LOOK = { rest: 1.4, pull: 0.7, top: 0.38 }, NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
 const HOLD = 0.7, FADE = 2.2, CUT = 0.55, KEEP = 'colosseum intro';                             // S  seconds of holding that lead to the sand; from black, first and after a jump
 const SKIP = ['Space', 'Enter', 'NumpadEnter', 'PadA'], RUN = ['ShiftLeft', 'ShiftRight', 'PadB'];
-const SAY = [['wait', 4, 'gate.wait', 'near', 1], ['helmet', 4.6, 'gate.helmet', 'near', 1], ['call', 3.4, 'gate.go', 'gate', 0], ['sand', 4, 'herald.pair', '', 0]]; // S
+const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum seconds
+  ['wait', 0.65, 'gate.name', 'near', true, 2.95],
+  ['wait', 4, 'gate.wait', 'near', true, 3.6],
+  ['helmet', 4.3, 'gate.helmet', 'near', true, 2.1],
+  ['call', 1.3, 'gate.luck', 'near', true, 2.3],
+  ['call', 3.8, 'gate.go', 'gate'],
+  ['sand', 0.15, 'crowd.emperor', '', true, 3.5],
+  ['sand', 4, 'herald.pair'],
+];
 const HIS = [[28, 1.4], [19, 3.4], [5, 3.4], [-6.8, 2.6], [-9.6, 0.4]], MINE = [[20, -4], [5, -3.6]], NEAR = [1, -3.2], AFTER = [8.5, -3.6]; // S  the ways over the sand, round the stair at x 13 and round the referee; where a man stands who jumped onto the sand
 
 const ease = (k) => k * k * (3 - 2 * k), halt = (m) => { m.wantX = m.wantZ = 0; };
@@ -43,13 +51,18 @@ export async function addIntro(ctx) {
     bout.refs.forEach((r, n) => { r.m.place(-7 + n * 0.8, n ? -4.7 : -0.3, Math.PI / 2, ctx.arena?.sand ?? r.m.y); }); view.yaw = Math.PI / 2; view.pitch = -0.02; view.set = false; view.slow = null;
     const p = ctx.player?.pos; I = { ...o, S, short, a, b, i, idle: 0, said: 0, still: 0, foeStill: 0, held: 0, armed: false, auto: false, waved: false, leg: 0, myLeg: 0, black: 1, fade: FADE, far: x, look: [0, 0, 0], from: p ? [p.x, p.y, p.z] : null };
     if (p) p.set(x, WAY.floor, -WAY.lane); // the walk's own body waits here meanwhile: below ground it would hide the house
+    ctx.voice?.prepare?.('herald');
     bout.enter = tick; parts.set?.gate?.(0); parts.props?.bar?.(short ? 1 : 0); black(1); call('begin', S); go(short ? 'call' : 'dark'); return S;
   }
   function go(name) { const S = I.S; if (S.beat === name) return; S.beat = name; S.t = 0; if (/walk|sand/.test(name)) { S.gate = 1; parts.set?.gate?.(1); parts.props?.bar?.(1); S.helmet = 1; } if (name === 'call') { S.helmet = 1; if (!parts.threshold) I.bout.world.say('enter', 0, 0, 0); } if (name === 'walk' && !I.short && !seen[I.a.kind]) { seen[I.a.kind] = 1; try { localStorage.setItem(KEEP, JSON.stringify(seen)); } catch { /* as above */ } }
     for (const m of [I.a, I.b]) if (name === 'walk' || (name === 'sand' && !m.walks)) { m.walks = true; m.setBase(m.fork ? 'carryFork' : 'carry', 0.4); } call('beat', name, S); if (name === 'walk') I.bout.tell('way', I.i, null); }
   // The next beat, or with `sand` a jump to the marks. A jump is a blink in the dark, never a view from outside.
   function skip(sand = false) {
-    if (!I) return; const b = I.S.beat, n = BEATS.indexOf(b); if (sand && b !== 'sand') { cut(); go('walk'); go('sand'); spot(NEAR[0], NEAR[1], HIS.length - 1, 0.6); return; } if (sand) return;
+    if (!I) return;
+    const b = I.S.beat, n = BEATS.indexOf(b);
+    if (sand && b === 'sand') return;
+    ctx.voice?.stop?.();
+    if (sand) { cut(); go('walk'); go('sand'); spot(NEAR[0], NEAR[1], HIS.length - 1, 0.6); return; }
     if (b === 'walk') { cut(); go('sand'); spot(36, -1.2, 0, 0.9); } else if (b === 'sand') { cut(); const [m, f] = [I.i, 1 - I.i].map((k) => I.bout.mark[k]); I.a.place(m[0], m[1], -Math.PI / 2, ctx.arena?.sand ?? 0); I.b.place(f[0], f[1], Math.PI / 2, ctx.arena?.sand ?? 0); seat(-Math.PI / 2); finish(); } else go(BEATS[n + 1]);
   }
   const cut = () => { I.black = 1; I.fade = CUT; I.jumped = true; black(1); }, seat = (yaw) => { const v = I.view; v.yaw = yaw + Math.PI; v.pitch = -0.04; v.set = false; v.slow = null; };
@@ -70,8 +83,22 @@ export async function addIntro(ctx) {
     if (S.beat === 'sand' && Math.hypot(a.x - mx, a.z - mz) < 1.5 && I.there) { const g = wrap(Math.atan2(a.x - b.x, a.z - b.z) - I.view.yaw); I.facing = (I.facing ?? 0) + dt; if (Math.abs(g) < FACE.gap || I.facing > FACE.wait) finish(); else I.view.yaw = wrap(I.view.yaw + clamp(g * 4, -FACE.turn, FACE.turn) * dt); }
   }
   const pace = () => (I.short ? PACE.later : I.S.beat === 'sand' ? PACE.sand : PACE.walk);
-  // The few spoken words, [beat, second, cue, who]: src/voice.js, silent without it.
-  function speak(S) { for (let k = 0; k < SAY.length; k++) { const [b, t, cue, who, long] = SAY[k]; if (S.beat !== b || S.t < t || S.t > t + 1 || I.said & (1 << k) || (long && I.short)) continue; I.said |= 1 << k; const { names, cards } = S.opts, me = I.a, foe = I.b; try { ctx.voice?.say?.(cue, { at: who === 'near' ? [me.head[0] + 0.5, me.head[1], me.head[2] - 0.5] : who === 'gate' ? [WAY.leaves + 0.5, 1.7, 0.6] : undefined, fill: { names, kinds: { me: me.kind, foe: foe.kind }, cards } }); } catch (e) { console.warn('intro: voice', e); } } }
+  function speak(S) {
+    for (let k = 0; k < SAY.length; k++) {
+      const [b, t, cue, who, long, max] = SAY[k];
+      const start = I.short && cue === 'gate.go' ? 3.4 : t;
+      // If the previous line is still playing, use the rest of the beat.
+      // Drop the request when the scene advances or the player skips.
+      const end = cue === 'gate.wait' || cue === 'gate.go' ? Infinity : cue === 'gate.luck' ? 3.8 : start + 1;
+      if (S.beat !== b || S.t < start || S.t > end || I.said & (1 << k) || (long && I.short)) continue;
+      if (cue === 'gate.helmet' && S.bare) continue;
+      if (cue === 'crowd.emperor' && S.opts.day?.last) continue;
+      const { names, cards } = S.opts, me = I.a, foe = I.b;
+      const at = who === 'near' ? [me.head[0] + 0.5, me.head[1], me.head[2] - 0.5] : who === 'gate' ? [WAY.leaves + 0.5, 1.7, 0.6] : undefined;
+      const fill = cue === 'herald.pair' ? { names, kinds: { me: me.kind, foe: foe.kind }, cards } : undefined;
+      if (ctx.voice?.say?.(cue, { at, fill, max })) I.said |= 1 << k;
+    }
+  }
   // His own steps. He goes where he looks; along the passage the walls lead him.
   function mine(dt) {
     const { a, S, input, view } = I, o = I.me.order, run = RUN.some((k) => input.keys.has(k)), f = o.forward, r = o.right; if (f || r) { I.still = 0; I.auto = false; } else I.still += dt;

@@ -17,11 +17,15 @@ export function makeCourse(ctx, v) {
   const fingerUp = (B) => B.fighters[B.loser]?.man.finger || B.state === 'verdict'; // has the finger been raised?
   // R: a line of the referee. S: the same, when it stands for the text of this event on the screen. foe: a line of the other man; the player's own man says nothing the player has not said himself, but that he gives in
   const EVENT = {
-    ready(q, d, { S }) { S('ref.ready', {}, 0.1); },
+    ready(q, d, { S }) { S('ref.ready', { max: 2.1 }, 0.1); },
     begin(q, d, { S }) { drop(); S('ref.begin', { force: true }); },
     warn(q, d, { S, foe, B }) {
       drop('talk'); if (rarely('warn')) S(d.why === 'run' ? 'ref.run' : 'ref.attack', {}, 0, 1);
-      if (d.why === 'run' && q === B.fighters[B.player] && rarely('flees')) foe(B.fighters[1 - B.player], 'foe.taunt', { when: 'run' }, 2.2, 1.6); else if (rarely('jeer')) plan(d.why === 'run' || Math.random() < 0.5 ? 'crowd.jeer' : 'crowd.strike', { when: [d.why, d.why === 'run' && q?.man.kind === 'retiarius' ? 'retiarius runs' : null] }, 2.2, 1.2);
+      if (d.why === 'run' && q === B.fighters[B.player] && rarely('flees')) foe(B.fighters[1 - B.player], 'foe.taunt', { when: 'run' }, 2.2, 1.6);
+      else if (rarely('jeer')) {
+        const jeer = (d.why === 'run' || Math.random() < 0.5) && ctx.voice?.has?.('crowd.jeer');
+        plan(jeer ? 'crowd.jeer' : 'crowd.strike', { when: [d.why, d.why === 'run' && q?.man.kind === 'retiarius' ? 'retiarius runs' : null] }, 2.2, 1.2);
+      }
     },
     stop(q, d, { R, S }) { drop(); const W = d.why, m = q?.man; S(W === 'clinch' ? 'ref.apart' : 'ref.stop', { force: true }); if (W === 'rest') R('ref.rest', {}, 1.6, 2); if (W === 'gear') R('ref.gear', { kind: m?.kind, needs: m?.hasShield && m.modeL !== 1 ? 'shield' : null }, 1.3, 1.6); },
     resume(q, d, { S }) { drop(); S('ref.resume', { force: true }); },

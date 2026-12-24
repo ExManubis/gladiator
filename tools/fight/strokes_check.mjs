@@ -88,6 +88,38 @@ for (const hz of [30,60,144]) for (const name of ['cutR','cutL','cutD','cutU','t
 }
 console.log('Material responses passed at 30, 60 and 144 Hz');
 
+// The full-body action actually ends at release. Continuing to feed a
+// live clip here would hide a rebound that disappeared in the game.
+for (const hz of [30,60,144]) {
+  const observe = (what,blade,release) => {
+    const dt=1/hz, s=new Stroke(), move={name:'cutR',ready:.25,hit:.45};
+    const m={act:move,speed:1}, f={move,top:.25,charge:.65,reel:-1};
+    for (let i=0;i<Math.ceil(.45*hz);i++) {
+      m.t=i*dt;
+      s.update(m,f,dt);
+    }
+    m.t=.45;
+    s.update(m,f,dt);
+    f.impact={material:what,force:1,blade};
+    f.halt={what,hold:what==='metal' ? .03 : .05};
+    for (let i=0;i<Math.ceil(.122*hz);i++) {
+      if (release && i*dt>=f.halt.hold) m.act=null;
+      s.update(m,f,dt);
+    }
+    const answer=s.pose.slice();
+    m.act=f.move={name:'cutL',ready:.22,hit:.42};
+    m.t=.02;
+    f.halt=null;
+    s.update(m,f,dt);
+    assert.equal(s.stop,null,'a queued answer can interrupt the recoil');
+    return answer;
+  };
+  for (const what of ['board','shaft','metal'])
+    assert.deepEqual(observe(what,false,true),observe(what,false,false),'recoil survives clip cancellation');
+  const edge=observe('shaft',true,true), wood=observe('shaft',false,true);
+  assert.ok(Math.abs(edge[9]-wood[9])>10,'blade clash rolls the grip clear');
+}
+
 // A rim intercepting the blade early must not freeze it above the target.
 for (const hz of [30,60,144]) {
   const s = new Stroke(), act = {name:'cutR', ready:.25, hit:.47};
@@ -147,3 +179,41 @@ for (const hz of [30,60,144]) {
     }
   }
 }
+
+// A turn can pull the guard aside but never the point at contact.
+const { WeaponWeight } = await import('../../src/own/weight.js');
+for (const hz of [30,60,144]) {
+  const dt = 1/hz, w = new WeaponWeight(), s = new Stroke();
+  const me = {man:{breath:0},state:'free',breath:100,t:0};
+  const move = (yaw,pitch=0) => {
+    w.update(me,dt,yaw,pitch);
+    return w.arm(s,me,dt).slice();
+  };
+  const still = move(0);
+  let turned;
+  for (let i=1;i<=hz;i++) turned = move(3*i/hz);
+  assert.ok(turned[0]>still[0]+4 && turned[0]<still[0]+5,'turn carries the weapon');
+  const stop = move(3);
+  assert.ok(stop[0]>still[0]+2 && stop[0]<turned[0],'turn settles progressively');
+  for (let i=0;i<hz;i++) move(3);
+  assert.ok(Math.abs(move(3)[0]-still[0])<.01);
+  me.breath=4;
+  for (let i=0;i<hz;i++) move(3);
+  const spent=move(3);
+  assert.ok(spent[7]<still[7]-7 && spent[1]<still[1]-5,'low stamina affects elbow and hand');
+  me.state='hold';
+  const levels=[];
+  for (let i=1;i<=hz;i++) {
+    me.t=i/hz;
+    const p=move(3);
+    if (me.t>.6) levels.push(p[1]);
+  }
+  const span=Math.max(...levels)-Math.min(...levels);
+  assert.ok(span>.65 && span<1.6,'tremor is visible and bounded');
+  s.contact=1;
+  assert.deepEqual([...move(3.2,.3)],s.pose,'no steering error on the contact key');
+  w.reset();
+  assert.equal(w.side,0);
+  assert.equal(w.tired,0);
+}
+console.log('Turn inertia, tired guard, loaded hold and contact alignment passed');

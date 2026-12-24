@@ -72,7 +72,7 @@ export function makeTracks(ctx) {
 // multiplies the light of the ground: dark where sole and sand meet, fading over a hand's breadth. The edge itself is real: a low bank of the same sand round
 // the sole, so that a foot sinks in and does not stand on top of a picture.
 // Share of the light that a foot leaves to the sand d metres from its edge: tight and dark where they meet, a trace over a hand's breadth. The ground and the bank use the same, so that no line shows where one ends.
-const contact = (d) => d.max(0).div(-0.009).exp().mul(0.62).oneMinus().mul(d.max(0).div(-0.045).exp().mul(0.3).oneMinus());
+const contact = (d) => d.max(0).div(-.011).exp().mul(.64).oneMinus().mul(d.max(0).div(-.057).exp().mul(.34).oneMinus());
 // What the pushed up edge does to the light of the sky, which has no direction and so shows no slope: its top stands free and is lighter, the ground at its outer foot sees less. This is what draws the edge in the shade of the man. v: metres from the sole
 const crest = (v) => v.sub(0.017).div(0.011).pow2().negate().exp().mul(0.2).sub(v.sub(0.05).div(0.014).pow2().negate().exp().mul(0.12)).add(1);
 const SOLES = 48, CLOSE = 0.24, HEAP = [0.015, 0.023, 0.018], TURN = 22, ROWS = [-0.038, -0.006, 0.006, 0.017, 0.032, 0.052, 0.085]; // S  m  how far the patch reaches; the pushed up edge: where its top lies beside the sole, how wide it runs out, how high it is; pieces round the foot, rows across the edge
@@ -84,7 +84,7 @@ export function makeSoles(y, mats) {
   m.positionNode = Fn(() => { const d = s0.zw.sub(s0.xy), l = d.length().max(0.01).toVar(), f = d.div(l).toVar(), p = positionGeometry.xz.mul(vec2(s1.z.add(CLOSE), l.mul(0.5).add(s1.z).add(CLOSE))).toVar(), c = s0.xy.add(s0.zw).mul(0.5); vP.assign(p); vW.assign(s1.z); vK.assign(vec3(s1.x, s1.y, l.mul(0.5))); const w = c.add(f.mul(p.y)).add(vec2(f.y, f.x.negate()).mul(p.x)); return vec3(w.x, y + 0.004, w.y); })();
   m.colorNode = Fn(() => {
     const along = vP.y.clamp(vK.z.negate(), vK.z), e = vec2(vP.x, vP.y.sub(along)).toVar(), r = e.length().max(1e-4).toVar(), rough = mx_noise_float(vec3(positionWorld.xz.mul(38), 2)).toVar(), piled = smoothstep(-0.45, 0.4, mx_noise_float(vec3(positionWorld.xz.mul(13), 7))).toVar(), ball = along.div(vK.z.max(0.01)).mul(0.5).add(0.5).toVar(), d = r.sub(vW).add(ball.mul(-0.008)).add(rough.mul(0.011)).toVar(); // a foot is wider at the ball
-    const high = mix(vK.x, vK.y, ball).max(0), down = high.sub(0.03).max(0).div(-0.045).exp().toVar(), end = smoothstep(CLOSE, CLOSE * 0.45, d), dark = contact(d);
+    const high = mix(vK.x, vK.y, ball).max(0), down = high.sub(.018).max(0).div(-.04).exp().toVar(), end = smoothstep(CLOSE, CLOSE * 0.45, d), dark = contact(d);
     return vec3(mix(vec3(1), vec3(dark).pow(vec3(1, 1.03, 1.08)), down.mul(end)).mul(piled.mul(0.06).add(0.97)).clamp(0.05, 1));
   })();
   const mesh = new THREE.Mesh(g, m); mesh.name = 'soles'; mesh.frustumCulled = false; mesh.renderOrder = 1; let n = 0;
