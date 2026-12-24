@@ -84,7 +84,7 @@ const PLAY = {
 
 // ---- teaching. do: the action in controls.js, tell(hud): the words before and after the key. Shown until he has done it twice. now: may push away another prompt
 const TAUGHT = 'colosseum taught', ENOUGH = 2, SHOW = 6, AGAIN = 14; // times; seconds a prompt stays; seconds before the same one may come back
-const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.set.cutBy === 'buttons' ? (h.hand === 'pad' ? 'from the right. LB reverses, B hacks' : 'from the right. Shift reverses, R hacks') : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
+const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.set.cutBy === 'directional' ? (h.hand === 'pad' ? 'from the side you select with the right stick' : 'from the side you select with the mouse. Tab toggles lock') : h.set.cutBy === 'buttons' ? (h.hand === 'pad' ? 'from the right. LB reverses, B hacks' : 'from the right. Shift reverses, R hacks') : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
 const TEACH = {
   net: { do: () => 'dash', now: true, tell: () => ['', 'throws the net off'] },
   haul: { do: () => 'net', now: true, tell: () => ['', 'draws the net back'] },
@@ -116,7 +116,10 @@ export class Hud {
     this.veil = box('fight-veil'); this.woundL = box('fight-wound'); this.woundR = box('fight-wound right'); this.metal = box('fight-metal'); this.drops = box('fight-drops'); this.glowL = box('fight-glow left'); this.glowR = box('fight-glow'); this.rim = box('fight-rim', this.metal, this.glowL, this.glowR, this.drops);
     this.edge = S('path', { class: 'edge', d: SIGN.cutR.blades[0] }); this.spare = S('path', { class: 'spare', d: SIGN.cutR.blades[STEPS] }); this.way = S('path', { class: 'way', d: WAY }); this.second = S('path', { class: 'second', d: 'M92 -38C74 -57 38 -44 12 -17' }); this.turned = S('g', {}, this.way, this.spare, this.edge, this.second); this.sign = S('g', { class: 'sign' }, this.turned); this.ring = S('circle', { class: 'ring', r: 8.5 }); this.guard = S('path', { class: 'guard', d: 'M-24 -22Q-36 0 -24 22M24 -22Q36 0 24 22' }); this.point = S('circle', { class: 'point', r: 3.4 });
     this.cut = S('path', { class: 'answer', d: CUT }); this.stab = S('path', { class: 'answer', d: STAB }); this.stop = S('circle', { class: 'answer stop', r: 17 }); this.core = S('circle', { class: 'answer', r: 8 }); this.thrown = S('path', { class: 'answer', d: SIGN.cutR.blades[5] }); this.fate = S('g', {}, this.thrown, this.cut); // what became of his blow
-    this.svg = S('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, this.sign, this.fate, this.stab, this.stop, this.core, this.guard, this.ring, this.point); this.dot = box('fight-dot', this.svg);
+    this.sectors = ['cutR','cutU','cutL','cutD'].map((line,i) =>
+      S('path', { class:'sector', transform:'rotate('+90*i+')', d:'M39 -10 L52 0 L39 10 L43 0 Z' }));
+    this.dial = S('g', {class:'directions', opacity:0}, ...this.sectors);
+    this.svg = S('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, this.dial, this.sign, this.fate, this.stab, this.stop, this.core, this.guard, this.ring, this.point); this.dot = box('fight-dot', this.svg);
     let gone = false; Object.defineProperty(this.dot, 'hidden', { get: () => gone, set: (v) => { if (gone === !!v) return; gone = !!v; this.dot.classList.toggle('gone', gone); } }); // set in every picture: must cost nothing, and must not wake the watcher of `hidden` in kit.js
     const pair = (c, tag) => [0, 1].map(() => el(tag, { className: c })); this.voices = pair('fight-line', 'p'); this.notes = pair('fight-note', 'p'); this.line = this.voices[0]; this.note = this.notes[0]; this.tip = el('p', { className: 'fight-tip', role: 'status', 'aria-atomic': 'true' });
     this.root = el('div', { id: 'fight-hud', hidden: true }, this.veil, this.woundL, this.woundR, this.rim, this.dot, el('div', { className: 'fight-words', role: 'status' }, ...this.voices, ...this.notes, this.spoken = el('p', { className: 'fight-spoken' })), this.tip); document.body.append(this.root);
@@ -208,7 +211,17 @@ export class Hud {
     if (sign) { if (state !== 'drive') this.attr(this.edge, 'd', 'd', sign.blades[step]); this.attr(this.spare, 'spare', 'd', sign.blades[STEPS]); this.attr(this.turned, 'turn', 'transform', sign.turn); }
     this.on(this.sign, 'go', 'go', state === 'drive' && !quiet); this.on(this.sign, 'full', 'full', full); this.on(this.sign, 'cuts', 'cuts', !!sign && sign.cut); this.on(this.sign, 'far', 'far', !reach); // far: only the outline, this blow would not reach him
     if (state !== 'free' || open || line !== this.seen) { this.seen = line; this.since = 0; } else this.since += dt; const calmly = 0.88 - 0.44 * smooth(0.7, 1.3, this.since); // at rest the sign stands over his chest or face: once seen it draws back, a new one comes up clear
-    this.put(this.sign, 'sign', !sign || quiet || state === 'cover' ? 0 : drawn ? 1 : this.fading > 0 ? (this.fading / 0.22) * 0.7 : state === 'drive' ? 0 : open ? 1 : state === 'free' && reach && a ? calmly : 0); this.put(this.spare, 'sp', drawn && !full ? 0.55 : 0);
+    const dial = a?.directional && a.locked && !quiet && state!=='drive';
+    this.put(this.dial,'dial',dial ? 1 : 0);
+    if (dial) {
+      this.on(this.dial,'answerReady','riposte',a.riposte);
+      this.sectors.forEach((path,i) => {
+        const key = ['cutR','cutU','cutL','cutD'][i];
+        this.on(path,'selected'+i,'selected',key===line);
+        this.put(path,'available'+i,a.lines.includes(key) ? 1 : 0);
+      });
+    }
+    this.put(this.sign, 'sign', (dial && sign?.cut && !drawn) || !sign || quiet || state === 'cover' ? 0 : drawn ? 1 : this.fading > 0 ? (this.fading / 0.22) * 0.7 : state === 'drive' ? 0 : open ? 1 : state === 'free' && reach && a ? calmly : 0); this.put(this.spare, 'sp', drawn && !full ? 0.55 : 0);
     const size = drawn || state === 'drive' ? 1 : open ? (this.still ? 1.2 : 1 + Math.round(a.window * 8) / 32) : 0.6; if (size !== this.shown.size) { this.shown.size = size; this.sign.style.scale = size; } // the next blow of a chain comes up large and shrinks while its time runs out
     this.put(this.ring, 'ring', !a || quiet || state === 'cover' ? 0 : reach ? 1 : 0); this.put(this.guard, 'guard', state === 'cover' ? 1 : 0); this.put(this.point, 'point', quiet && this.solid ? 0 : drawn || reach || state === 'cover' ? 1 : 0.82);
   }
@@ -232,8 +245,8 @@ export class Hud {
   }
   teach(dt, breath, a, charge) {
     const busy = this.left > 0 || this.noteLeft > 0; if (this.prompt && (this.helpLeft -= dt) <= 0) this.unprompt(); if (this.prompt === 'cast' && game()?.fight?.me?.nets?.ready === false) this.unprompt(); /* it is in the air */ if (this.due && !busy && (this.dueLeft -= dt) <= 0) this.due = null; if (!this.asking || this.lessons === false) return;
-    const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught; let step = false, dash = false, left = false, cover = a?.state === 'cover';
-    if (K) { for (const k of K) { if (k === 'KeyW' || k === 'KeyA' || k === 'KeyS' || k === 'KeyD') step = true; else if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'PadA') dash = true; else if (k === 'KeyF' || k === 'KeyL' || k === 'Middle' || k === 'PadX') left = true; else if (k === 'Right' || k === 'KeyK' || k === 'PadLT') cover = true; if (k.startsWith('Pad')) this.hand = 'pad'; else if (k === 'Left' || k === 'Right') this.hand = 'mouse'; else if (k === 'KeyJ' || k === 'KeyK' || k === 'KeyL') this.hand = 'keys'; } const p = input.pad; if (p && (p.x || p.y || p.rx || p.ry)) { this.hand = 'pad'; if (p.x || p.y) step = true; } }
+    const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught, legacy = !a?.directional && this.set.cutBy !== 'buttons'; let step = false, dash = false, left = false, cover = a?.state === 'cover';
+    if (K) { for (const k of K) { if (k === 'KeyW' || k === 'KeyA' || k === 'KeyS' || k === 'KeyD') step = true; else if (k === 'Space' || (legacy && (k === 'ShiftLeft' || k === 'ShiftRight')) || k === 'PadA') dash = true; else if (k === 'KeyF' || k === 'KeyL' || (legacy && k === 'Middle') || k === 'PadX') left = true; else if (k === 'Right' || k === 'KeyK' || k === 'PadLT') cover = true; if (k.startsWith('Pad')) this.hand = 'pad'; else if (k === 'Left' || k === 'Right') this.hand = 'mouse'; else if (k === 'KeyJ' || k === 'KeyK' || k === 'KeyL') this.hand = 'keys'; } const p = input.pad; if (p && (p.x || p.y || p.rx || p.ry)) { this.hand = 'pad'; if (p.x || p.y) step = true; } }
     if (input?.touch) this.hand = 'touch'; if (this.rose('move', step)) this.did('move'); if (a && (a.state === 'draw' || a.state === 'hold')) this.gathered = a.charge;
     if (this.rose('strike', a ? a.state === 'drive' : charge >= 0)) { const l = this.last; this.did('strike'); if (l === 'over' || l === 'low') this.did('high'); if (a && this.gathered > 0.6) this.did('gather'); else if (a && ++this.quick >= 2 && this.due === null) { this.quick = 0; this.ask('gather', 4); } this.gathered = 0; }
     const e = F?.foe; this.hides = e && e.cover > 0.7 && e.man?.modeL === 1 && a?.reach ? this.hides + dt : 0; if (this.hides > 0.9 && this.due === null && a.lines?.includes('over')) { this.hides = 0; this.ask('high', 4); } // he only hides behind his shield

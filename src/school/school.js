@@ -26,7 +26,7 @@ export function addSchool(ctx) {
     if (s.id !== 'cuts' && s.id !== 'vertical') return;
     const i = s.id === 'cuts' ? L.count % 2 : L.count && L.can('cutU') ? 3 : 2;
     const mode = ctx.fight.settings.cutBy, pad = h === 'pad';
-    const direction = ['left', 'right', 'down', 'up'][i];
+    const direction = (mode==='directional' ? ['right','left','up','down'] : ['left','right','down','up'])[i];
     const keys = h === 'touch' ? ['Swipe Cut left','Swipe Cut right','Swipe Cut down','Swipe Cut up']
       : mode === 'buttons' ? (pad ? ['RT','LB + RT','B','LB + B'] : ['J','H','R','T'])
       : mode === 'step' ? (pad ? ['Left + RT','Right + RT','Forward + RT','Back + RT'] : ['A + J','D + J','W + J','S + J'])

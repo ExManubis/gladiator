@@ -16,7 +16,10 @@ const ease = t => t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t);
 export function forkWind(m, me, p, r, place, point, rear, offsets, dt) {
   const a = m.act, path = lines[a?.name];
   let goal, weight;
-  if (a?.name==='parry') {
+  if (!a && lines[me?.order?.guardLine]) {
+    goal = lines[me.order.guardLine][0];
+    weight = .43;
+  } else if (a?.name==='parry') {
     goal = parry;
     weight = me?.cover ?? ease(m.t/.17);
   } else if (path && a.ready && a.hit) {
@@ -31,7 +34,7 @@ export function forkWind(m, me, p, r, place, point, rear, offsets, dt) {
   }
   // Fade the offsets even if a parry ends abruptly or changes into a jab.
   // P and R must not jump to the guard before the two hands have let go.
-  const blend = 1-Math.exp(-dt*(goal ? 35 : 17));
+  const blend = 1-Math.exp(-dt*(a && goal ? 35 : 15));
   for (let i=0; i<6; i++) {
     const rest = i<3 ? point[i] : rear[i-3];
     const delta = goal ? (goal[i]-rest)*weight : 0;

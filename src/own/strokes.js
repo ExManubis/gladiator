@@ -4,6 +4,14 @@
 // Key 0 is the held pose, 4 is contact, 5–7 are the carry and gathering-in.
 // The two sides of a cut have different loads, arcs and ways home.
 const guard = [34,-24,39, 22,-30,-7, 42,-26,18,  9,30];
+// Less extreme than the held attack keys, so a selected weapon stays
+// visible while circling. Recovery feeds straight into the next guard.
+const guards = {
+  cutR: [36,-17,36, 24,-28,-7, 46,-26,15, 26,24],
+  cutL: [-9,-17,32, 16,-26,-4, 12,-30,18,-15,17],
+  cutD: [26, -1,36, 23,-24,-6, 43,-14,18,  4,21],
+  cutU: [32,-33,34, 24,-32,-6, 46,-36,16, 79,26],
+};
 const ward = [35,-15,28, 24,-29,-7, 47,-31,10, -12,22];
 const cutL = [
   [-16,-16,22, 14,-24,-4,  5,-26,13, -30,10],
@@ -121,11 +129,13 @@ export class Stroke {
   pose = guard.slice();
   from = guard.slice();
   rest = guard.slice();
+  ready = guard.slice();
   age = 0;
   reel = 0;
   dodge = 0;
   contact = 0;
   reset() {
+    this.ready = guard.slice();
     this.pose = guard.slice();
     this.from = guard.slice();
     this.act = this.stop = null;
@@ -155,7 +165,8 @@ export class Stroke {
     this.t = t;
     this.age += dt;
     this.contact = 0;
-    mix(rest, guard, ward, me?.cover || 0);
+    mix(this.ready, this.ready, guards[me?.order?.guardLine] ?? guard, 1-Math.exp(-dt*15));
+    mix(rest, this.ready, ward, me?.cover || 0);
     // A check to the body knocks the guard out of line. Keep the
     // reaction in the arms so aiming and camera motion are unaffected.
     const impact = me?.reel>0 || me?.pushT>0 || me?.caught ? 1 : 0;

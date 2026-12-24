@@ -2,6 +2,7 @@
 // Hands reads it once a picture and writes order.strike, line, cover, bash, net, dash. No three.js and no page: tools/fight/hands_check.mjs runs it with real fighters.
 // Which key does what stands in controls.js and nowhere else. Every number is S.
 import { clamp } from '../arena_man.js';
+import { Direction } from './direction.js';
 import { CONTROLS } from './controls.js';
 import { Gesture, WAY } from './gesture.js';
 
@@ -12,7 +13,7 @@ const LOW = -0.2, HIGH = 0.1;     // radians: a thrust below goes under the shie
 const STICK = { on: 0.5, off: 0.3, fresh: 0.35, turn: 0.15 }; // the right stick pushed this far, at most so long before the press, chooses the way of the blade; share of its turning that is left meanwhile
 const TAIL = 0.28, STILL = 20, BACK = 7, WIDTH = 0.24; // seconds after the press in which the end of the flick still belongs to it; degrees a second below which it is over; how fast the aim goes back to the look after the blow, 1/s; metres: half a man
 const DEG = 180 / Math.PI, FROM = { cutR: 'right', cutL: 'left', cutD: 'up', cutU: 'down' }, NEXT = { cutR: 'cutL', cutL: 'cutR', cutD: 'cutU', cutU: 'cutD' }, LINES = ['cutR', 'cutL', 'cutD', 'cutU', 'thrust', 'low', 'over', 'hook', 'bash'];
-const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'back', 'start'].map((k) => `Pad${k}`);
+const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'back', 'start', 'LS', 'RS'].map((k) => `Pad${k}`);
 
 // ---- what is pressed and how the mouse moves
 export class Input {
@@ -57,7 +58,37 @@ export class Hands {
     const kind = fighter.man.kind, keys = (this.keys = {}); for (const c of CONTROLS) if (!c.men || c.men.includes(kind)) keys[c.action] = [...c.keys, ...(c.pad ? [`Pad${c.pad}`] : [])].filter((k) => !k.includes('+') && !k.includes(' ')); keys.cover ??= keys.ward ?? [];
     Object.assign(this, { f: fighter, input, settings, wait: null, blow: null, other: {}, last: null, lastT: -9, covered: false, coverT: -9, sent: false, led: [0, 0], trace: [0, 0], leads: null, turned: -9, drawn: false, thrown: false, feinted: false, pantT: -9, onLost: null });
     this.view = { state: 'free', line: null, from: null, charge: 0, next: { line: null, from: 'front' }, flow: 0, window: 0, reach: false, lines: this.lines(), lost: null }; // ctx.fight.hands, docs/BLOWS-INTERFACE.md. lost: the last press that came to nothing: { n, action, why: 'late' (its turn did not come in time) | 'breath' (it goes, slow and weak) | 'shield' (he raised it instead) | 'newer' (another press took its place) }. A press keeps its fate: thrown, feint, changed, struck, net, over or one of these
+    this.direction = new Direction();
+    this.available = line => !!line && this.can(line);
+    if (!this.can('cutR')) this.direction.line = this.view.lines.find(l => FROM[l]) ?? null;
     this.usual = /retiarius|hoplomachus/.test(kind) ? 'thrust' : 'cut';
+  }
+  get directional() { return this.settings.cutBy === 'directional' && !this.input.touch && !!this.direction.line; }
+  // Consume the mouse before the camera. Arrow keys remain available
+  // for fine height adjustment while tracking the opponent.
+  steer(active) {
+    const i = this.input, d = this.direction;
+    if (!this.directional || !active) { d.clear(); return false; }
+    if (i.fresh.some(p => p.k === 'Tab' || p.k === 'PadRS')) {
+      d.locked = !d.locked;
+      d.height = 0;
+      d.clear();
+    }
+    if (!d.locked) return false;
+    d.move(i.turnX, i.turnY*(this.settings.invert ? -1 : 1), i.now, this.available);
+    // Crossing to another sector without centering is also a new input.
+    // Holding still lets the blade finish on its natural return side.
+    const {rx=0, ry=0} = i.pad ?? {};
+    const radius = Math.hypot(rx,ry);
+    if (radius < STICK.off) this.stickSide = null;
+    if (radius > STICK.on) {
+      const side = Math.abs(rx) > Math.abs(ry)*1.18 ? Math.sign(rx)
+        : Math.abs(ry) > Math.abs(rx)*1.18 ? 2*Math.sign(ry) : this.stickSide;
+      if (side && side !== this.stickSide) d.move(rx,ry,i.now,this.available);
+      this.stickSide = side;
+    }
+    i.turnX = i.turnY = 0;
+    return true;
   }
   can(line) { return this.f.named(line) === line || (line === 'bash' && this.f.has(line)); }
   lines() { return LINES.filter((l) => this.can(l)); }
@@ -78,12 +109,22 @@ export class Hands {
   // ---- every picture. o: the order to write, s: { alive, pitch, foe: [bearing x, y of the other man as sums in degrees, degrees beside the dot, top, foot], far, turned: [right, down] degrees that the view has turned since the last picture, without what only follows the other man }
   update(dt, o, s) {
     const i = this.input, f = this.f, now = i.now, g = i.gesture, cover = s.alive && this.is('cover'), edge = cover && !this.covered; if (s.foe) g.see(now, ...s.foe, ...this.trace); if (edge) this.coverT = i.fresh.find((p) => this.keys.cover.includes(p.k))?.t ?? now;
+    o.guardLine = this.directional && s.alive ? this.direction.line : null;
+    o.sprint = this.directional && s.alive && i.has('ShiftLeft','ShiftRight');
     if (this.drawn) { this.drawn = false; if (this.wait) { this.blow = this.wait; this.wait = null; this.blow.fixed = true; this.blow.line = f.asked ?? f.line; } } // what the fighter has done with the last order
     if (this.blow && (this.thrown || !f.attacking)) { const b = this.blow; this.blow = null; b.fate = this.thrown ? 'thrown' : this.feinted ? 'feint' : 'struck'; if (!this.thrown && i.holds(b) && s.alive) { if (!this.feinted) this.wait = Object.assign(b, { seen: 0, all: 0, told: false }); else if (Math.abs(this.coverT - b.t) <= TOGETHER) this.wait = Object.assign(b, { seen: 0, all: 0, behind: true, fixed: false }); if (this.wait === b) b.fate = null; } } // struck while his arm was back: a finger that still holds begins again. Both buttons at once, the left a little sooner: meant as one
     this.thrown = this.feinted = false;
     for (const p of i.fresh) {
-      if (this.settings.cutBy === 'buttons') {
-        const way = directCut(p.k, p.reverse, p.swipe);
+      if (this.directional && p.k === 'Middle') {
+        this.press({ ...p, a:'thrust', seen:0, all:0 });
+        continue;
+      }
+      if (this.directional && this.keys.cut.includes(p.k)) {
+        this.press({ ...p, a:'cut', selected:true, behind:cover, seen:0, all:0 });
+        continue;
+      }
+      if (this.settings.cutBy === 'buttons' || this.directional) {
+        const way = directCut(p.k, !this.directional && p.reverse, p.swipe);
         if (way) {
           if (p.k === 'Left') i.swiped = null;
           if (cover || this.can(WAY[way])) this.press({ ...p, a: 'cut', way, direct: true, behind: cover, seen: 0, all: 0, up: false, fate: null });
@@ -103,11 +144,15 @@ export class Hands {
     this.tap('dash', 'dash', o, s, dt); if (f.nets) this.tap('net', 'net', o, s, dt); else this.tap('shove', 'bash', o, s, dt); this.covered = cover; this.anchor(dt, now, s); i.fresh.length = 0;
   }
   press(p) {
-    const b = this.blow; if (b && !b.up && this.input.holds(b) && b.k !== p.k) { if (p.a !== b.a || (p.direct && p.way !== b.way)) { b.a = p.a; b.direct = p.direct; b.way = p.way; b.fixed = false; b.t = p.t; b.since = p.t; if (p.a !== 'cut') b.behind = false; } p.fate = 'changed'; return; } // while one finger holds the arm back another one changes the blow
+    const b = this.blow; if (b && !b.up && this.input.holds(b) && b.k !== p.k) { if (p.a !== b.a || (p.direct && p.way !== b.way)) { b.a = p.a; b.selected = p.selected; b.direct = p.direct; b.way = p.way; b.fixed = false; b.t = p.t; b.since = p.t; if (p.a !== 'cut') b.behind = false; } p.fate = 'changed'; return; } // while one finger holds the arm back another one changes the blow
     if (this.wait) { const l = this.view.lost; this.wait.fate = 'newer'; this.view.lost = { n: (l?.n ?? 0) + 1, action: this.wait.a, why: 'newer' }; } this.wait = p; // the last press counts: he changed his mind before the first one had its turn
   }
   choose(p, now, s, drawn) {
     if (p.a === 'hook') { p.line = this.can('hook') ? 'hook' : this.main(s.pitch); return; } if (p.a === 'thrust' || p.behind) { if (!p.fixed) p.line = this.thrust(s.pitch); if (drawn) p.fixed = true; return; }
+    if (p.selected) {
+      if (!p.line || (!p.up && !this.bound)) p.line = this.direction.line;
+      return;
+    }
     if (p.direct) { p.line = WAY[p.way]; return; }
     const was = p.way; p.way = this.way(p, now); if (p.way === was && !p.up && now - p.t > 0.16 && (this.settings.cutBy ?? 'mouse') === 'mouse') { p.since ??= p.t + 0.12; const k = this.input.pad && p.k.startsWith('Pad') ? this.restick(p, now) : this.input.gesture.change(now, p.since, p.way); if (k && k !== p.way && now - p.since > 0.22) { p.way = k; p.since = p.changedT = now; } }
     if (!p.fixed || p.way !== was) { const l = this.cut(p.way, s.pitch); if (l) p.line = l; } if (drawn) p.fixed = true;
@@ -117,7 +162,7 @@ export class Hands {
   get bound() { const f = this.f; return f.state === 'drive' || f.state === 'back' || f.busy > 0; } // his body has something else to do
   // dash, shove and net begin with a press too, and wait their turn in the same way
   tap(action, key, o, s, dt) {
-    const Q = (this.other[key] ??= { p: null, on: false, taken: false }), i = this.input, keys = this.keys[action] ?? []; if (!s.alive) { Q.p = null; o[key] = Q.on = false; return; } for (const p of i.fresh) if (keys.includes(p.k) && !(this.settings.cutBy === 'buttons' && /^(ShiftLeft|ShiftRight|Middle)$/.test(p.k))) { Q.p = { ...p, a: action, seen: 0, all: 0 }; Q.taken = false; Q.on = false; }
+    const Q = (this.other[key] ??= { p: null, on: false, taken: false }), i = this.input, keys = this.keys[action] ?? []; if (!s.alive) { Q.p = null; o[key] = Q.on = false; return; } for (const p of i.fresh) if (keys.includes(p.k) && !((this.settings.cutBy === 'buttons' || this.directional) && /^(ShiftLeft|ShiftRight|Middle)$/.test(p.k))) { Q.p = { ...p, a: action, seen: 0, all: 0 }; Q.taken = false; Q.on = false; }
     const p = Q.p; if (!p) { o[key] = Q.on = false; return; } const down = i.holds(p); if (Q.taken) { o[key] = down; if (!down) { Q.p = null; Q.taken = false; Q.on = false; } return; }
     p.seen += dt * (this.bound || (key === 'dash' && this.f.dashWait > 0) ? 0 : 1); p.all += dt; if (p.told && (p.seen > BUFFER || p.all > LONGEST)) { const b = this.f.breath; Q.p = null; o[key] = Q.on = false; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action, why: b < 10 ? 'breath' : 'late' }; this.onLost?.(action, this.view.lost.why); return; }
     Q.on = !Q.on; if (Q.on) p.told = true; o[key] = Q.on;
@@ -126,7 +171,7 @@ export class Hands {
   heard(kind, d = {}) {
     const take = (k) => { const q = this.other[k]; if (q?.p) q.taken = true; }; if (kind === 'draw') { this.drawn = true; if (this.f.spent && this.input.now - this.pantT > 2) { this.pantT = this.input.now; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action: this.wait?.a ?? 'cut', why: 'breath' }; this.onLost?.(this.view.lost.action, 'breath'); } } // the blow goes, but slow and weak, and he is told why
     else if (kind === 'feint') this.feinted = true; else if (kind === 'dash') take('dash'); else if (/swing|haul|home/.test(kind)) take('net'); else if (kind === 'tear') for (const k of ['dash', 'bash', 'net']) take(k);
-    else if (kind === 'drive') { if (d.line === 'bash') take('bash'); else { this.thrown = true; this.last = d.line; this.lastT = this.input.now; } }
+    else if (kind === 'drive') { if (d.line === 'bash') take('bash'); else { if (this.directional && NEXT[d.line]) this.direction.follow(d.line, this.available); this.thrown = true; this.last = d.line; this.lastT = this.input.now; } }
   }
   // The flick that chooses the way of the blade also turns the view. The blow still goes to the place he looked at before it: led is how far the aim stays behind the look, degrees to the right and down.
   anchor(dt, now, s) {
@@ -146,6 +191,10 @@ export class Hands {
   // ---- for the screen
   show(s) {
     const f = this.f, V = this.view, a = f.attacking, st = f.state; V.state = a ? st : f.cover > 0.5 && st === 'free' ? 'cover' : st === 'cast' ? 'drive' : st === 'haul' || st === 'back' ? 'back' : 'free'; V.line = a || st === 'back' ? f.line : null; V.from = V.line ? FROM[V.line] ?? 'front' : null; V.charge = st === 'hold' || st === 'drive' ? f.charge : 0; V.flow = f.flow ?? 0; V.window = f.window ?? 0;
-    const p = this.wait ?? { t: this.input.now, k: this.input.pad ? 'PadRT' : 'Left', way: null }, behind = this.covered, l = p.line ?? (behind ? this.thrust(s.pitch) : this.cut((this.guess = this.wait || this.way({ ...p, way: null }, this.input.now)), s.pitch)); V.next.line = l; V.next.from = FROM[l] ?? 'front'; V.reach = s.far < f.reach(l ?? undefined) + 0.12; return V;
+    const p = this.wait ?? { t: this.input.now, k: this.input.pad ? 'PadRT' : 'Left', way: null }, behind = this.covered, l = p.line ?? (behind ? this.thrust(s.pitch) : this.directional ? this.direction.line : this.cut((this.guess = this.wait || this.way({ ...p, way: null }, this.input.now)), s.pitch)); V.directional = this.directional;
+    V.locked = V.directional && this.direction.locked;
+    V.riposte = f.riposte > 0;
+    V.next.line = l;
+    V.next.from = FROM[V.next.line] ?? 'front'; V.reach = s.far < f.reach(V.next.line ?? undefined) + 0.12; return V;
   }
 }

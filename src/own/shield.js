@@ -30,6 +30,10 @@ function brace(g, me, half) {
     g[5] += clamp(knock.x*95,-15,15)*give;
     g[4] += clamp(knock.tip*18,-9,9)*give;
   }
+  if (!move && me.order.guardLine==='cutL') {
+    g[0] += .11*(1-cover);
+    g[1] -= .055*half*(1-cover);
+  }
   if (!move?.hit || me.behind || m.act!==move) return;
   if (line==='bash') {
     // Gather in, drive the boss through, turn the rim as it recoils.

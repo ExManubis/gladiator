@@ -37,3 +37,6 @@
 /* calm: nothing here moves; what comes and goes only fades */
 #fight-hud.still .edge{animation:none!important}#fight-hud.still .go{opacity:0!important}#fight-hud.still .sign{transition:none}
 .fight-tip.net{font-size:3.4rem}.fight-loose{display:block;width:32rem;height:.7rem;margin:1.2rem auto 0;background:rgb(244 236 220/.28)}.fight-loose i{display:block;height:100%;background:#f4ecdc;transform-origin:left}
+.fight-dot .sector{fill:#fff0cd;fill-opacity:.43;stroke-width:2.4;transition:fill-opacity .09s,fill .09s}
+.fight-dot .sector.selected{fill:#ffc868;fill-opacity:1;stroke-width:3}
+.fight-dot .riposte .sector{fill:#96ffda;fill-opacity:.94}

@@ -11,7 +11,7 @@ export class Table {
     F[0].on = (k, w, d) => { this.hands.heard(k, d); this.log.push([this.input.now, k, d]); }; F[1].on = (k, w, d) => { if (d?.by) this.log.push([this.input.now, `his ${k}`, d]); }; this.lost = []; this.hands.onLost = (x, why) => this.lost.push([this.input.now, x, why]);
   }
   step() {
-    const { me, foe, input: i, dt, turned } = this, m = me.man, e = foe.man, o = me.order; i.tick(dt); i.clock = null; i.gamepad(this.pads); const st = this.hands.stick; if (i.pad) i.turn(i.pad.rx * 2.9 * st * dt, i.pad.ry * 1.7 * st * dt, i.now, false); this.yaw -= i.turnX; this.pitch = Math.max(-1.05, Math.min(0.9, this.pitch - i.turnY)); turned[0] = i.turnX * DEG; turned[1] = i.turnY * DEG; i.turnX = i.turnY = 0;
+    const { me, foe, input: i, dt, turned } = this, m = me.man, e = foe.man, o = me.order; i.tick(dt); i.clock = null; i.gamepad(this.pads); const tracking = this.hands.steer(true), st = this.hands.stick; if (i.pad && !tracking) i.turn(i.pad.rx * 2.9 * st * dt, i.pad.ry * 1.7 * st * dt, i.now, false); this.yaw -= i.turnX; this.pitch = Math.max(-1.05, Math.min(0.9, this.pitch - i.turnY)); turned[0] = i.turnX * DEG; turned[1] = i.turnY * DEG; i.turnX = i.turnY = 0;
     const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), up = (y) => Math.atan2(y - m.head[1], d) * DEG, p = this.pitch * DEG; if (this.was !== null) this.sky -= wrap(to - this.was) * DEG; this.was = to; const alive = !me.gaveUp, s = { alive, pitch: this.pitch - this.hands.led[1] / DEG, far: d, turned, foe: [this.sky, -up(e.y + 1.1), -wrap(to - this.yaw) * DEG, p - up(e.head[1] + 0.1), p - up(e.y)] };
     o.yaw = this.yaw - this.hands.led[0] / DEG; o.pitch = s.pitch; o.right = i.has('KeyD') - i.has('KeyA'); o.forward = i.has('KeyW') - i.has('KeyS'); this.hands.update(dt, o, s); this.hands.show(s);
     if (this.mind) this.mind.think(dt); else Object.assign(foe.order, { yaw: Math.atan2(-dx, -dz), pitch: -0.1 }); for (const f of [me, foe]) f.before(dt); m.update(dt); e.update(dt); for (let k = 0; k < 3; k++) { m.yield(e); e.yield(m); }
@@ -20,9 +20,47 @@ export class Table {
   run(list, seconds) { const t0 = this.input.now, l = list.slice().sort((a, b) => a[0] - b[0]); while (this.input.now - t0 < seconds) { while (l.length && l[0][0] <= this.input.now - t0 + this.dt) l.shift()[1](this.input, this); this.step(); } return this; }
   drives() { return this.log.filter((l) => l[1] === 'drive').map((l) => l[2].line); }
 }
-const flick = (t, x, y, d = 0.1) => Array.from({ length: 20 }, (_, n) => { const j = (u) => u * u * u * (10 - 15 * u + 6 * u * u), k = (j((n + 1) / 20) - j(n / 20)) / DEG; return [t + (d * (n + 1)) / 20, (i) => i.turn(x * k, y * k, i.now + 0.004)]; }), press = (t, k, long = 0.08) => [[t, (i) => i.down(k, i.now)], [t + long, (i) => i.up(k)]], pad = (o = {}) => ({ connected: true, mapping: 'standard', axes: o.axes ?? [0, 0, 0, 0], buttons: Array.from({ length: 10 }, (_, n) => ({ value: o.b?.includes(n) ? 1 : 0 })) });
+const flick = (t, x, y, d = 0.1) => Array.from({ length: 20 }, (_, n) => { const j = (u) => u * u * u * (10 - 15 * u + 6 * u * u), k = (j((n + 1) / 20) - j(n / 20)) / DEG; return [t + (d * (n + 1)) / 20, (i) => i.turn(x * k, y * k, i.now + 0.004)]; }), press = (t, k, long = 0.08) => [[t, (i) => i.down(k, i.now)], [t + long, (i) => i.up(k)]], pad = (o = {}) => ({ connected: true, mapping: 'standard', axes: o.axes ?? [0, 0, 0, 0], buttons: Array.from({ length: 12 }, (_, n) => ({ value: o.b?.includes(n) ? 1 : 0 })) });
 const WAYS = { cutR: [-10, 0], cutL: [10, 0], cutD: [0, 9], cutU: [0, -9] };
 let bad = 0; const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) { bad++; console.log('  WRONG', name, 'got', got, 'wanted', want); } return ok; };
+if (all || what.includes('directional')) {
+  for (const hz of [30,60,144]) {
+    const duel = () => new Table('murmillo',{hz,cutBy:'directional',apart:4});
+    for (const [x,y,line,next] of [[1,0,'cutR','cutL'],[-1,0,'cutL','cutR'],[0,-1,'cutD','cutU'],[0,1,'cutU','cutD']]) {
+      const t = duel();
+      t.run([...flick(.1,x*8,y*8), ...press(.55,'Left'), ...press(1.6,'Left')],2.5);
+      check([hz,line],t.drives(),[line,next]);
+      check('lock consumes look',t.yaw,0);
+    }
+    const t = duel();
+    t.run([...press(.1,'Left',.65), ...flick(.4,0,-7)],1.5);
+    check('redirect held cut',t.drives(),['cutD']);
+    t.run([...press(.1,'Tab'), ...flick(.25,8,0)],.5);
+    check('free look',[t.hands.direction.locked,Math.abs(t.yaw)>.1],[false,true]);
+    t.run(press(.1,'Tab'),.3);
+    check('relock',t.hands.direction.locked,true);
+    for (const [name,list,want] of [
+      ['feint',[...press(.1,'Left',.6),...press(.4,'Right',.6)],[]],
+      ['thrust',press(.1,'Middle'),['thrust']],
+      ['shove',press(.1,'KeyF'),['bash']],
+      ['covered stab',[...press(.1,'Right',.9), ...press(.4,'Left')],['thrust']]
+    ]) {
+      const a = duel(); a.run(list,1.3); check([hz,name],a.drives(),want);
+    }
+    const game = duel();
+    game.pads = [pad({axes:[0,0,-1,0]})]; game.step();
+    check('stick left',game.me.order.guardLine,'cutL');
+    game.pads = [pad({axes:[0,0,0,-1]})]; game.step();
+    check('stick rotates',game.me.order.guardLine,'cutD');
+    game.pads = [pad({b:[11]})]; game.step(); game.step();
+    check('RS toggles once',game.hands.direction.locked,false);
+    const touch = duel(); touch.input.touch = true;
+    check('touch keeps swipe controls',touch.hands.directional,false);
+    const b = duel(); b.run(press(.1,'ShiftLeft',.5),.3);
+    check('sprint',[b.me.order.sprint,b.me.order.dash],[true,false]);
+  }
+  console.log('Directional controls checked at 30, 60 and 144 Hz');
+}
 if (all || what.includes('buttons')) {
   let total = 0;
   for (const kind of Object.keys(FOE)) for (const hz of [30,60,144]) {
