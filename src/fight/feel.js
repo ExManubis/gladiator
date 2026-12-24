@@ -273,9 +273,25 @@ export function makeFeel(ctx, { fighters, player = null, camera = null, marks = 
     // breath follows the same clock that lifts his shoulders (HeroMan.breath), out at the turn
     const T = Math.PI * 2, ph = (m.breath ?? now * 2) / T; if (Math.floor(ph - 0.25) !== Math.floor(q.sigh - 0.25)) sigh(q, tired, false); else if (tired > 0.55 && Math.floor(ph - 0.72) !== Math.floor(q.sigh - 0.72)) sigh(q, tired, true); q.sigh = ph;
     // kit with every step; the tread itself comes from the arena
-    for (let i = 0; i < 2; i++) { const on = m.feet?.[i]?.on ?? true; if (on && !q.on[i]) { const k = clamp(v / 1.6); if (v > 0.25 && now - q.last > 0.24) { q.last = now; kit(q, 0.16 + 0.34 * k, 0.01); } if (!ctx?.arena) play('tread', feet(q), 0.6 + 0.5 * k); if (q === me) push(0, -0.03 - 0.05 * k, (i ? 1 : -1) * 0.025 * (0.5 + k)); } q.on[i] = on; }
+    for (let i=0;i<2;i++) {
+      const on=m.feet?.[i]?.on ?? true;
+      if (on && !q.on[i]) {
+        const k=clamp(v/1.6);
+        if (v>.25 && now-q.last>.24) {
+          q.last=now;
+          kit(q,.16+.34*k,.01);
+          // Sand clings more readily to a fighter already sweating.
+          // Reserve the heavy coat on arms and knees for a fall.
+          if (fighting && !q.down && q.dirt[0]<.39)
+            q.dirt[0]=Math.min(.39,q.dirt[0]+(.002+.009*q.worked)*k);
+        }
+        if (!ctx?.arena) play('tread',feet(q),.6+.5*k);
+        if (q===me) push(0,-.018-.037*k,(i ? 1 : -1)*.018*(.5+k));
+      }
+      q.on[i]=on;
+    }
     // sweat comes with work and hardly dries in a fight; sand sticks better to wet skin and wears off slowly
-    q.worked = clamp(q.worked + dt * (0.0035 + 0.006 * tired + 0.002 * clamp(v))); if (q.marks) { q.wait = (q.wait ?? 0) - dt; if (q.wait < 0) { q.wait = 0.5; q.marks.sweat(clamp(q.worked * 1.15)); q.marks.dust(q.dirt[0], q.dirt[1]); for (const i of [0, 1]) if (!q.down) q.dirt[i] *= 0.997; } q.marks.update(dt * feel.slow); }
+    q.worked = clamp(q.worked + dt * (0.0035 + 0.006 * tired + 0.002 * clamp(v))); if (q.marks) { q.wait = (q.wait ?? 0) - dt; if (q.wait < 0) { q.wait = 0.5; q.marks.sweat(clamp(q.worked*1.14+.15*tired)); q.marks.dust(q.dirt[0], q.dirt[1]); for (const i of [0, 1]) if (!q.down) q.dirt[i] *= 0.997; } q.marks.update(dt * feel.slow); }
   }
   function sigh(q, tired, inwards) {
     if (q.silent) return; // the dead do not breathe: src/ending/voices.js says so

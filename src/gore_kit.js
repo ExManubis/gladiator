@@ -253,9 +253,9 @@ function makeSteel(hero, meshes, exchange, now, clock, drip) {
     // beads and thick threads are round: the slope comes out of the picture itself, a cell to each side, so that they stay smooth from close by
     const slope = (nn) => { const e = lod.exp2().mul(0.8), h = (i, j) => { const v = texture(tex, at.add(vec2(e.mul(i / L), e.mul(j / (H * 2))))).level(level).x; return v.mul(v); }, tall = float(0.0013).div(e.mul(CELL * 2)).mul(on), gx = h(1, 0).sub(h(-1, 0)).mul(tall).clamp(-1.6, 1.6), gy = h(0, 1).sub(h(0, -1)).mul(tall).clamp(-1.6, 1.6); return nn.sub(transformNormalToView(rowW.xyz.normalize()).mul(gy)).add(transformNormalToView(rowZ.xyz.normalize()).mul(gx)).normalize(); };
     const body = blood.x.mul(-2.4).exp().oneMinus().toVar(), glow = vec3(0.4, 0.04, 0.014); // steel throws light back through the film: thin blood on iron is amber red though the iron is dark
-    made.set(k, own(k, [[k.colorNode, (c) => { const thin = c.rgb.mul(exp(v3(FILM).mul(blood.x).negate())).add(glow.mul(blood.x.mul(blood.x.mul(-2.1).exp())).mul(mix(float(0.62), float(0.2), blood.y))); return mix(thin, mix(v3(DEEP), v3(DRIED), blood.y), blood.x.mul(-1.5).exp().oneMinus().mul(0.94)); }],
+    made.set(k, own(k, [[k.colorNode, (c) => { const thin = c.rgb.mul(exp(v3(FILM).mul(blood.x).negate())).add(glow.mul(blood.x.mul(blood.x.mul(-2.1).exp())).mul(mix(float(.6),float(.14),blood.y))); return mix(thin, mix(v3(DEEP), v3(DRIED), blood.y), blood.x.mul(-1.5).exp().oneMinus().mul(0.94)); }],
       [k.normalNode, slope],
-      [k.roughnessNode, (r) => mix(r, mix(mix(float(0.3), float(0.1), body), float(0.68), blood.y), blood.w.mul(0.92))],
+      [k.roughnessNode, (r) => mix(r, mix(mix(float(.28),float(.135),body),float(.77),blood.y), blood.w.mul(0.92))],
       [k.metalnessNode, (r) => r.mul(blood.x.mul(-7).exp())] /* no longer steel but a coat over it, or it stays black in the shade */])); } exchange(m, made.get(k)); }
 
   // ---- what lies on it

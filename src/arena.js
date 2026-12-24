@@ -58,7 +58,7 @@ export async function addArena(ctx) {
   // ---- things
   const half = HYPO.liftSize / 2, props = makeProps(ctx, half), shaft = makeShaft(ctx, half), dust = makeDust(ctx, { y: SAND }), marks = makeTracks(ctx); ctx.motes = dust.motes; all.add(props.mesh); ctx.markDynamic?.(props.mesh); all.add(shaft.mesh, dust.mesh); const soles = makeSoles(SAND, ctx.mats), H1 = new THREE.Vector3(), H2 = new THREE.Vector3(); all.add(soles.mesh); ctx.markDynamic?.(soles.mesh); if (soles.bank) all.add(soles.bank);
   // where heel and ball are: the ankle stands 7 cm over the sole and 4 cm before the end of the heel, the ball bone 2 cm over it
-  const stand = (a) => { const B = a.b.B; for (const q of ['l', 'r']) { H1.setFromMatrixPosition(B[`foot_${q}`].matrixWorld); H2.setFromMatrixPosition(B[`ball_${q}`].matrixWorld); const dx = H2.x - H1.x, dz = H2.z - H1.z, l = Math.hypot(dx, dz) || 1; H1.y -= 0.075; H2.y -= 0.02; H1.x -= (dx / l) * 0.012; H1.z -= (dz / l) * 0.012; H2.x += (dx / l) * 0.018; H2.z += (dz / l) * 0.018; if (Math.min(H1.y, H2.y) < SAND + 0.2) soles.add(H1, H2, 0.039); }
+  const stand = (a) => { const B = a.b.B; for (const q of ['l', 'r']) { H1.setFromMatrixPosition(B[`foot_${q}`].matrixWorld); H2.setFromMatrixPosition(B[`ball_${q}`].matrixWorld); const dx = H2.x - H1.x, dz = H2.z - H1.z, l = Math.hypot(dx, dz) || 1; H1.y -= 0.075; H2.y -= 0.02; H1.x -= (dx / l) * 0.012; H1.z -= (dz / l) * 0.012; H2.x += (dx / l) * 0.018; H2.z += (dz / l) * 0.018; if (Math.min(H1.y, H2.y) < SAND + 0.2) soles.add(H1, H2, 0.043); }
     lie(B); };
   // Whoever lies or kneels presses the sand with more than his feet: each limb that touches it gets the same shade and bank. Two bones, the half width of the flesh there, how far it reaches past the second
   const LIMBS = ['l', 'r'].flatMap((q) => [[`thigh_${q}`, `calf_${q}`, 0.07, 0.02], [`calf_${q}`, `foot_${q}`, 0.045, 0], [`upperarm_${q}`, `lowerarm_${q}`, 0.045, 0], [`lowerarm_${q}`, `hand_${q}`, 0.035, 0.08]]).concat([['pelvis', 'spine_03', 0.13, 0.1], ['head', 'head', 0.09, 0]]);
@@ -87,9 +87,25 @@ export async function addArena(ctx) {
   // A planted foot that has moved was dragged: it leaves a furrow from where it stood to where it left the ground.
   const planted = new Map(), drag = (x0, z0, x1, z1, w) => { const l = Math.hypot(x1 - x0, z1 - z0); marks.add(MARK.drag, (x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), w, l / 2 + 0.07); }, slides = () => { for (const m of games.men) { if (!m.shown || !m.feet) continue; let P = planted.get(m); if (!P) planted.set(m, (P = m.feet.map(() => ({ on: false, x: 0, z: 0 })))); m.feet.forEach((f, i) => { const q = P[i], d = q.on ? Math.hypot(f.x - q.x, f.z - q.z) : 0; if (q.on && (!f.on || d > 0.35)) { if (d > 0.05 && d < 0.8 && inside(f.x, f.z) > 0.2) { drag(q.x, q.z, f.x, f.z, 0.055); kick(f.x, f.z, (f.x - q.x) * 2, (f.z - q.z) * 2, 2, 0.13); spray(f.x, f.z, (f.x - q.x) * 4, (f.z - q.z) * 4, 5); } q.on = false; } if (f.on && !q.on) { q.on = true; q.x = f.x; q.z = f.z; q.yaw = f.yaw; } else if (f.on && Math.abs(Math.sin((f.yaw - q.yaw) / 2)) > 0.17) { q.yaw = f.yaw; crumbs(f.x, f.z, 0, 0, 7); marks.add(MARK.foot, f.x + Math.sin(f.yaw) * 0.07, f.z + Math.cos(f.yaw) * 0.07, f.yaw, 0.05, 0.13, i ? 0.25 : 0.75); } }); } }; // turned on the spot: the print turns with him
   const shake = (x, z, k) => { for (const m of games.men) if (m.shown && Math.hypot(m.x - x, m.z - z) < 1.3) for (const f of m.feet ?? []) if (f.on && Math.random() < 0.3 + 0.5 * k) kick(f.x, f.z, 0, 0, 1, 0.07 + 0.06 * k); }; // a blow on the shield is felt in the feet
-  games.on = (kind, x, y, z, k, e) => {
+  // A circling fighter can plant almost sideways. Keep the print
+  // under the sole and throw the sand along his travel, not his gaze.
+  games.on = (kind, x, y, z, k, e, man) => {
     switch (kind) {
-      case 'step': sound('tread', x, y, z, { gain: 0.6 + 0.5 * k }); if (inside(x, z) < 0.2) return; foot(x, z, e, k, clock, sideOf(x, z)); if (k > 0.55 || Math.random() < 0.3) kick(x, z, Math.sin(e) * k * 0.5, Math.cos(e) * k * 0.5, k > 0.7 ? 3 : 1, 0.08 + 0.1 * k); if (k > 0.6) spray(x, z, Math.sin(e) * k, Math.cos(e) * k, 6); crumbs(x, z, Math.sin(e) * k, Math.cos(e) * k, 4 + Math.round(k * 6)); break;
+      case 'step': {
+        sound('tread',x,y,z,{gain:.6+.5*k});
+        if (inside(x,z)<.2) return;
+        foot(x,z,e,k,clock,sideOf(x,z));
+        const active=man?.fighter && ctx.fight?.on;
+        const speed=active ? Math.hypot(man.vx,man.vz) : 0;
+        const line=speed>.32 ? Math.atan2(man.vx,man.vz) : e;
+        const dx=Math.sin(line), dz=Math.cos(line);
+        const drive=active && speed>.78;
+        if (drive || k>.55 || Math.random()<.3)
+          kick(x,z,dx*k*.5,dz*k*.5,k>.7 ? 3 : drive ? 2 : 1,.08+.1*k+(drive ? .04 : 0));
+        if (k>.6 || drive) spray(x,z,dx*k,dz*k,k>.6 ? 6 : 3);
+        crumbs(x,z,dx*k,dz*k,4+Math.round(k*6));
+        break;
+      }
       case 'push': kick(x, z, -k * 0.7, -e * 0.7, 3, 0.15); spray(x, z, -k * 1.5, -e * 1.5, 9); crumbs(x, z, -k, -e, 9); if (inside(x, z) > 0.2) drag(x + k * 0.03, z + e * 0.03, x - k * 0.13, z - e * 0.13, 0.06); break; // y, z of a push are its direction
       case 'rake': marks.add(MARK.rake, x - Math.sin(e) * 0.35, z - Math.cos(e) * 0.35, e, 0.31, 0.42, Math.random()); if (Math.random() < 0.6) kick(x, z, -Math.sin(e) * 0.4, -Math.cos(e) * 0.4, 1, 0.16); break;
       case 'shield': sound('shield', x, y, z, { gain: 0.55 + 0.4 * k }); excite = Math.min(1, excite + 0.09); shake(x, z, k); break;
@@ -116,7 +132,10 @@ export async function addArena(ctx) {
   };
   games.pushed = null; let applause = 0;
   // Each foot pushes off with a direction, so the message carries it in other places than the usual ones.
-  for (const m of games.men) wire(m); function wire(m) { m.emit = (k, x, z, a, b) => (k === 'push' ? games.on('push', x, 0, z, a, b) : games.on(k, x, 0, z, b, a)); }
+  for (const m of games.men) wire(m);
+  function wire(m) {
+    m.emit = (k,x,z,a,b) => k==='push' ? games.on('push',x,0,z,a,b) : games.on(k,x,0,z,b,a,m);
+  }
 
   games.begin(); band.begin(); for (let i = 0; i < 60; i++) games.update(1 / 60, 0, 0, false);
   function step(dt) {
