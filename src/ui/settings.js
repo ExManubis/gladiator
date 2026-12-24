@@ -34,7 +34,7 @@ const PAGES = {
     ['quality', 'Quality', { auto: 'Looks for a steady picture on this machine.', high: 'Everything, whatever it costs. For a strong machine.', medium: 'Fewer pixels and softer shadows.', low: 'Half the pixels. For a machine that struggles.' }, [['auto', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]],
     ['cap', 'Limit to 60 pictures a second', { true: 'Calm and even. The machine stays cooler and quieter.', false: 'As many as the screen can show. The machine works harder.' }, ON],
     ['text', 'Size of words', 'Every word on the screen, also in the bout.', [[1, 'Normal'], [1.15, 'Larger'], [1.3, 'Largest']]],
-    ['calm', 'Less movement', 'The camera behind the menus stands still, and words do not fade.', ON],
+    ['calm', 'Less movement', 'Steadies the camera in combat, removes sparks and keeps the menus still.', ON],
   ]],
   controls: ['Controls', null],
 };

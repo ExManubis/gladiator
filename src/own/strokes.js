@@ -366,7 +366,10 @@ export class Stroke {
       const lead = drive*(1-drive);
       // The wrist is also speed-limited in arm.js. Give it enough time
       // to cover the last half metre before a shield can catch the tip.
-      const hand = drive + lead*(cut ? .28+.1*drive-.12*charge : .21);
+      // The return has farther to travel from the opposite shoulder.
+      // Keep the lift close, then open into the sweep a little earlier.
+      const reverseLead = keys===cutL ? .39*ease((drive-.074)/.38) : 0;
+      const hand = drive + lead*(cut ? .28+.1*drive-.12*charge+reverseLead : .21);
       const travel = 4*hand + 3*carry*(1.28-.28*carry);
       sample(pose, keys, travel);
       if (lead>0 && keys!==bash) {
@@ -399,6 +402,11 @@ export class Stroke {
         pose[8] += 3*wind;
         pose[3] += (keys===cutR ? -3 : keys===cutL ? 3 : -1)*wind;
         pose[9] += (keys===cutL ? 9 : -9)*wind;
+        if (keys===cutL && lead>0) {
+          pose[1] -= 2*wind;
+          pose[2] += 4*wind;
+          pose[9] -= 15*wind;
+        }
       }
       if (after>0 && keys!==bash) {
         const x = keys===cutR ? -1 : keys===cutL ? 1 : 0;

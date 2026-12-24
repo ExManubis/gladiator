@@ -64,6 +64,7 @@ export async function addFight(ctx) {
     opponent = heroOf(foe.man);
     if (opponent) opponent.boutPose = new OpponentPose(foe,bout);
     const hero = heroOf(me.man); view = new View(ctx, hero); view.fov = settings.fov; view.yaw = me.man.yaw + Math.PI; view.pitch = -0.2; /* at the breast, not at the helmet, where a blow does little. the Bout may have set them on its own marks */ view.inside(true); ctx.view = () => { view.update(step.dt, eyes()); ending.eyes(step.dt); step.dt = 0; };
+    view.opponent=opponent;
     if (!o.course) ending.start({ bout, view, me, foe, player: a, input });
     view.update(0); input.clear(); bearing = null; after = 0; off = still = asked = over = side = 0; breathless = dark = false; ebb = null; hud.dark(false); mode = 'bout'; const intro = document.getElementById('intro'); if (intro) intro.hidden = true; document.body.classList.remove('fight-over'); hud.hide(); hud.open(kind); const help = () => hud.help(!refused, !!me.nets); if (come) { hud.help(null); way.begin({ way: come, bout, view, input, player: a, me, foe, hero, foeHero: heroOf(foe.man), opts: o, done: help }); } else help(); document.body.classList.add('fighting'); lock(); return true;
   }
