@@ -1,6 +1,6 @@
 // Sun, sky, haze and reflections. Sets ctx.sun, ctx.env, ctx.markDynamic, ctx.redrawShadows and ctx.draw.
 import * as THREE from 'three/webgpu';
-import { cameraPosition, exp2, float, fog, materialColor, min, mix, pmremTexture, positionView, positionWorld, reflectVector, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+import { cameraPosition, exp2, float, fog, materialColor, mix, pmremTexture, positionView, positionWorld, reflectVector, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
 import { sunDirection } from './sun.js';
 import { PLAN, ARENA_Y, RING, VAULT, L1 } from './spec.js';
 import { HOLE } from './building.js';
@@ -32,7 +32,12 @@ export async function addLight(ctx) {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }); // Hair cracks between the pieces of a dark room let single pixels of the sky through. Below the arena the sky is seen through the open stair only; in the senators' corridor it is no brighter than a lit wall.
   const eye = cameraPosition, reach = float(ARENA_Y).sub(eye.y).div(d.y.max(1e-3)), spot = eye.xz.add(d.xz.mul(reach)), under = smoothstep(ARENA_Y - 1.2, ARENA_Y - 1.6, eye.y), open = smoothstep(HOLE.x0 - 0.3, HOLE.x0 - 0.2, spot.x).mul(smoothstep(HOLE.x1 + 0.3, HOLE.x1 + 0.2, spot.x)).mul(smoothstep(HOLE.z + 0.3, HOLE.z + 0.2, spot.y.abs())).mul(smoothstep(0, 0.02, d.y));
   const E = ringAt(eye.xz), at_ = E.outer.sub(E.r), hall = smoothstep(RING.IV[0] - 0.1, RING.IV[0] + 0.1, at_).mul(smoothstep(RING.IV[1] + 0.1, RING.IV[1] - 0.1, at_)).mul(smoothstep(L1 - 0.5, L1, eye.y)).mul(smoothstep(L1 + VAULT.IV[0] + VAULT.IV[1], L1 + VAULT.IV[0] + 1, eye.y));
-  m.colorNode = mix(mix(c, c.mul(open), under), min(c, vec3(0.16)), hall); const sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 48, 24), m); sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -10; sky.onBeforeRender = () => {}; scene.add(sky);
+  // The long-axis gates cross ring IV. Leave the open passage at daylight brightness.
+  // Elsewhere dim all channels together so bright blue sky keeps its colour.
+  const corridor = hall.mul(smoothstep(2, 2.5, eye.z.abs()));
+  const dimSky = c.mul(float(0.16).div(c.r.max(c.g).max(c.b).max(0.16)));
+  m.colorNode = mix(mix(c, c.mul(open), under), dimSky, corridor);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 48, 24), m); sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -10; sky.onBeforeRender = () => {}; scene.add(sky);
 
   // haze takes the colour of the low sky in the same direction: brighter and warmer towards the sun
   const low = (from, till) => { const s = [0, 0, 0]; let n = 0; for (let y = 4; y < 8; y++) for (let x = from; x < till; x++, n++) for (let q = 0; q < 3; q++) s[q] += THREE.DataUtils.fromHalfFloat(half[(y * 128 + x) * 4 + q]); return s.map((v) => (v / n) * k); }, bright = low(56, 72), dull = low(0, 16);
