@@ -54,3 +54,73 @@ for (const [kind, journeys] of cast) {
   }
 }
 console.log(count,'walks, worst planted slip', (1000*worst).toFixed(1),'mm');
+
+// A straight walk can pass while his feet cross on a corner, or the
+// rear foot keeps tapping after the body stops. Exercise both directions,
+// including the switch from the entrance walk to a fighting stance.
+const {sin, cos, abs, atan2, hypot, min, max} = Math;
+let transitions = 0;
+for (const kind of ['attendant', 'referee', 'murmillo']) {
+  for (const [scene, hz, sign] of [['pivot',60,1], ['pivot',30,-1], ['step',60,1], ['corner',60,1], ['close',30,1]]) {
+    arena.setSeed(7);
+    const m = man(kind), label = [kind, scene, hz].join(' ');
+    if (m.fighter && scene !== 'corner') m.base = m.kit.guard;
+    else m.setBase(m.fighter ? 'carry' : kind === 'referee' ? 'watch' : 'stand');
+    m.modeL = m.hasShield ? 1 : 0;
+    m.modeR = m.gear?.weapon ? 1 : 0;
+    m.walks = false;
+    m.place(0,0,0);
+    for (let i=0; i<hz/2; i++) m.update(1/hz);
+    const prev = m.feet.map(f => ({x:f.x, z:f.z, on:f.on}));
+    let width=1, slip=0, steps='', last=0, gaze=-1, ankle=0, near=1, far=-1;
+    const time = scene === 'pivot' ? 3 : 4.5;
+    for (let frame=0; frame<time*hz; frame++) {
+      const t = frame/hz;
+      if (scene === 'pivot') m.wantYaw = t>.35 ? sign*Math.PI*.91 : 0;
+      if (scene === 'step') m.wantX = t<=.3 ? 0 : t<1.6 ? .9 : t<3 ? -.9 : 0;
+      if (scene === 'corner') {
+        m.walks = true;
+        m.wantYaw = t<1.95 ? 0 : 1.57;
+        const speed = t>.25 && t<2.8 ? 1.4 * (abs(t-1.95)<.22 ? .52 : 1) : 0;
+        m.wantX = speed*sin(m.yaw);
+        m.wantZ = speed*cos(m.yaw);
+      }
+      if (scene === 'close') {
+        m.walks = t<1.6;
+        m.wantZ = t<=.3 ? 0 : t<1.6 ? 1.4 : t<2 ? .65 : 0;
+        m.wantYaw = t<1.6 ? 0 : 1.35;
+      }
+      m.update(1/hz);
+      const [left,right] = m.feet;
+      width = min(width, (left.x-right.x)*cos(m.yaw) - (left.z-right.z)*sin(m.yaw));
+      for (let i=0; i<2; i++) {
+        const f = m.feet[i], p = prev[i], d = hypot(f.x-p.x, f.z-p.z);
+        if (p.on && f.on) slip += d;
+        if (!p.on && f.on) { steps+='LR'[i]; last=t; }
+        ankle = max(ankle, abs(arena.wrap(f.yaw-m.yaw)));
+        p.x=f.x; p.z=f.z; p.on=f.on;
+      }
+      if (scene === 'pivot' && t>.45 && t<.75) {
+        const [x,y,z,w] = m.body.G.subarray(20,24); // head, relative to facing
+        gaze = max(gaze, sign*atan2(2*(x*z+w*y),1-2*(x*x+y*y)));
+      }
+      if (scene === 'step' && t>.6 && t<1.5) {
+        const hand = m.body.X[29]-m.body.X[2]; // left wrist depth relative to hips
+        near=min(near, hand); far=max(far, hand);
+      }
+    }
+    assert.ok(width>.055, label+' crossed feet '+width);
+    assert.ok(slip<.025, label+' planted slip '+slip);
+    assert.ok(ankle<1.5, label+' twisted ankle '+ankle);
+    assert.ok(steps.includes('L') && steps.includes('R'), label+' stalled '+steps);
+    assert.ok(last<time-.3 && m.feet.every(f=>f.on), label+' failed to settle '+last);
+    if (scene === 'pivot') {
+      assert.ok(gaze>.1, label+' gaze lag '+gaze);
+      assert.ok(!/(LL|RR)/.test(steps) && steps.length<=7, label+' tapping '+steps);
+      assert.ok(abs(arena.wrap(m.yaw-m.wantYaw))<.03, label+' incomplete pivot');
+    }
+    if (scene === 'step' && !m.fighter) assert.ok(far-near>.065, label+' stiff left arm '+(far-near));
+    transitions++;
+  }
+}
+console.log(transitions, 'walk transitions passed');
