@@ -8,6 +8,7 @@
 //   A  the one thrust to the neck of a man who offers it. S  how it is given, and that the player's own blow cannot miss there.
 //   S  every second, metre and share below, that warnings can end a fight, what the referee says, that rests and warnings looked like this, what a winner may refuse to do.
 // Left out on purpose: the salute of those about to die, a thumb that points up or down, later titles of the referees.
+import { RefereeGaze } from './referee.js';
 import { clamp, wrap, rnd } from '../arena_man.js';
 import { GATES, inside } from '../arena_fight.js';
 import { order } from './fighter.js';
@@ -49,7 +50,7 @@ export const pose = (m, name, pace = 0.45) => m.setBase(m.fork && /^(lower|raise
 
 // ---- a referee: he stands and looks on, takes a few steps when the fight turns, and is never in the way
 class Referee {
-  constructor(man, bout, n) { Object.assign(this, { m: man, bout, n, phi: 0, r: REF.r[n], think: 0, going: false }); }
+  constructor(man, bout, n) { this.gaze = new RefereeGaze(n); Object.assign(this, { m: man, bout, n, phi: 0, r: REF.r[n], think: 0, going: false }); }
   // while they fight. A place is an angle round the middle of the two, so it travels with them.
   attend(dt, a, b, say = null) {
     const m = this.m, w = this.bout.world, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, axis = Math.atan2(b.x - a.x, b.z - a.z), other = this.bout.refs[1 - this.n];
@@ -67,7 +68,7 @@ class Referee {
       const fx = f.x + f.vx * 0.3, fz = f.z + f.vz * 0.3, dx = m.x - fx, dz = m.z - fz, l = Math.hypot(dx, dz) || 0.01; near = Math.min(near, l); if (l > REF.safe) continue;
       const v = Math.min(REF.run, (REF.safe - l) * 7 + 0.3), out = (m.wantX * dx + m.wantZ * dz) / l; if (out < v) { m.wantX += (dx / l) * (v - out); m.wantZ += (dz / l) * (v - out); m.accel = 16; this.going = true; }
     }
-    const saw = this.bout.saw?.m; m.wary = 0.2; face(m, mx, mz); m.watch(say ? say.x : saw ? saw.x : mx, 1.3, say ? say.z : saw ? saw.z : mz); if (say) face(m, say.x, say.z); pose(m, say ? 'point' : near < 2.1 || (saw && !this.n) ? 'signal' : 'watch');
+    const saw = this.bout.saw?.m; m.wary = 0.2; face(m, mx, mz); this.gaze.update(this.bout, dt, m, say || saw); if (say) face(m, say.x, say.z); pose(m, say ? 'point' : near < 2.1 || (saw && !this.n) ? 'signal' : 'watch');
   }
   // to a place, eyes on a man
   go(x, z, at, look = 'watch', top = 1.5) { const m = this.m, d = Math.hypot(x - m.x, z - m.z); m.accel = 9; m.turnRate = 4.5;
@@ -202,6 +203,9 @@ export class Bout {
   event(kind, who, data = {}) {
     const i = this.fighters.indexOf(who), j = 1 - i, L = this.log[i], by = data.by ? this.fighters.indexOf(data.by) : j; let say = data.say; this.note(kind, i, by, data);
     if (this.state === 'fight') {
+      if (!data.same && data.at && /^(wound|armour|block|parry)$/.test(kind)) {
+        this.lastContact = { man: who.man, time: this.t, at: [...data.at], hold: kind === 'wound' ? .6 : .28 };
+      }
       const hurt = who.strength < 55; if (/block|parry|wound|armour|shove|hooked/.test(kind)) L.last = Math.min(L.last, RULES.stall * 0.5); // he is busy enough
       if (kind === 'drive') { L.drives++; if (L.drives > (L.shown ?? 0) + 1) L.feinted = -9; L.last = L.idle = L.sat = 0; if (gap(who.man, who.foe.man) < 3) this.give(i, hurt ? 1.3 : 0.4); }
       else if (kind === 'feint' || (kind === 'change' && !data.free)) { L.feinted = this.t; L.shown = L.drives; }
