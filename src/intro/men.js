@@ -89,6 +89,20 @@ class Helper { // a man of the games who works for the intro
   arm(h, w, dt) {
     const B = this.m.body, { G, X } = B, m = h.m, cl = h.s ? BONE_AT.clavicle_r : BONE_AT.clavicle_l, u = cl + 1, f = cl + 2, i = cl + 3, k = B.palm, [lu, lf] = B.lens[u], was = this.keep ??= Array.from({ length: 4 }, () => new Float64Array(4)); for (let n = 0; n < 4; n++) for (let j = 0; j < 4; j++) was[n][j] = G[(cl + n) * 4 + j];
     along(GA, G, i, m * HAND.along * k, -HAND.out * k, 0); for (let j = 0; j < 3; j++) GT[j] = (X[i * 3 + j] + GA[j]) * (1 - w) + h.at[j] * w; // the place of the palm now
+    // The gate turns his whole body while he is still holding on. A
+    // local speed limit cannot account for this, especially on release.
+    // Bring last frame's palm into the current frame before limiting
+    // the reach. Solve the arm to the bounded target, not a trailing prop.
+    if (dt > 0 && h.fast === FAST_GATE && h.w > .02) {
+      const body = this.m, c = cos(body.yaw), s = sin(body.yaw);
+      const x = h.world[0] - body.x, z = h.world[2] - body.z;
+      const dx = GT[0] - (x * c - z * s), dy = GT[1] - (h.world[1] - body.y), dz = GT[2] - (z * c + x * s);
+      const d = hypot(dx, dy, dz), limit = 3.25 * dt;
+      if (d > limit && d < .4) {
+        const trim = 1 - limit / d;
+        GT[0] -= dx * trim; GT[1] -= dy * trim; GT[2] -= dz * trim;
+      }
+    }
     // a raised arm lifts its shoulder, a stretched one brings it forward
     const up = clamp((GT[1] - X[u * 3 + 1] + 0.12) / 0.55) * 24 * RADIAN * w, on = clamp((hypot(GT[0] - X[u * 3], GT[2] - X[u * 3 + 2]) - 0.3) / 0.25) * 12 * RADIAN * w; vset(QA, 0, 0, 0); QA[2] = sin((m * up) / 2); QA[0] = QA[1] = 0; QA[3] = cos(up / 2); premul(G, cl, QA); QB[0] = QB[2] = 0; QB[1] = sin((-m * on) / 2); QB[3] = cos(on / 2); premul(G, cl, QB); B.place3(u);
     for (let j = 0; j < 3; j++) GS[j] = X[u * 3 + j]; vset(GP, m * h.out, -1, -0.25); vunit(GP); { for (let j = 0; j < 3; j++) { GB[j] = X[f * 3 + j] - X[u * 3 + j]; GC[j] = X[i * 3 + j] - X[u * 3 + j]; } vunit(GC); flatten(GB, GC); for (let j = 0; j < 3; j++) GP[j] = GB[j] * (1 - w) + GP[j] * w; } // the elbow hangs down and outwards
