@@ -308,6 +308,8 @@ export class Fighter {
     if (m.acc && !(this.pushT > 0) && this.state !== 'drive') { const go = this.dashT > 0 ? 2 : l > 0.2 ? 1 : 0; if (go > (this.goes ?? 0)) { const w = Math.hypot(m.wantX, m.wantZ) || 1, a = m.accel * SET_OFF; if (Math.hypot(m.vx, m.vz) < 0.5 || go > 1) { m.acc[0] = (m.wantX / w) * a; m.acc[1] = (m.wantZ / w) * a; } } this.goes = go; } // he pushes off with the leg he stands on: the first picture already has some of it
     if (this.pushT > 0) { this.pushT -= dt; m.wantX = this.pushX; m.wantZ = this.pushZ; m.accel = 16; }
     // Leave room to plant the lead foot before either weapon reaches.
+    // A held attack can be aimed or cancelled. Commit the step on release.
+    m.preparing = this.state === 'draw' || this.state === 'hold';
     m.strideRoom = 0;
     if (foe) { // nobody walks through the other man
       const dx = foe.x - m.x, dz = foe.z - m.z, d = Math.hypot(dx, dz) || 0.01, ux = dx / d, uz = dz / d, room = d - this.least(), v = m.wantX * ux + m.wantZ * uz, his = -(foe.vx * ux + foe.vz * uz), both = Math.max(0, m.vx * ux + m.vz * uz) + his, soon = his > 0.4 && room < (both * both) / (4 * BRAKE), most = Math.max(-1.2, room * (soon ? 3.5 : 7)); /* soon: both come, and only braking hard keeps them apart */ if (soon) m.accel = BRAKE; if (v > most) { m.wantX += ux * (most - v); m.wantZ += uz * (most - v); if (room < 0.05) m.accel = Math.max(26, m.accel); }
