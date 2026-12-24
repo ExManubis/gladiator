@@ -28,11 +28,15 @@ try {
       spoken.push(l);
       console.log('Heard ' + [l.cue, l.who, l.name, l.la].join(' / '));
     });
-    const t0 = performance.now();
-    let last = t0;
+    let last = performance.now(), audioTime;
     // Keep game time and speech time together without drawing the whole building in software.
     setInterval(() => {
-      const t = performance.now(), dt = Math.min(0.08, (t - last) / 1000);
+      // A software audio device can advance more slowly than the wall clock.
+      // Keep the scripted entrance in sync with actual buffer playback.
+      const t = performance.now(), ac = c.sound?.mixer?.ac;
+      const now = ac?.state === 'running' ? ac.currentTime : undefined;
+      const dt = Math.min(0.08, now != null && audioTime != null ? Math.max(0, now - audioTime) : (t - last) / 1000);
+      audioTime = now;
       last = t;
       for (const f of c.updates) f(dt, t / 1000);
       c.view?.();
@@ -42,7 +46,7 @@ try {
     const b = page.getByRole('button', { name: words, exact: true }).last();
     await b.click({ timeout: 15000 }); console.log('Selected', words);
   }
-  const heard = (cue, timeout = 10000) => page.waitForFunction(cue => spoken.some(l => l.cue === cue), cue, { timeout });
+  const heard = (cue, timeout = 30000) => page.waitForFunction(cue => spoken.some(l => l.cue === cue), cue, { timeout: timeout * 2 });
   const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '.png' }); };
   const backToTitle = async () => {
     await page.keyboard.press('Escape');

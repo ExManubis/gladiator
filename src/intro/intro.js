@@ -19,9 +19,9 @@ const SKIP = ['Space', 'Enter', 'NumpadEnter', 'PadA'], RUN = ['ShiftLeft', 'Shi
 const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum seconds
   ['wait', 0.65, 'gate.name', 'near', true, 2.95],
   ['wait', 4, 'gate.wait', 'near', true, 3.6],
-  ['helmet', 4.6, 'gate.helmet', 'near', true, 2.1],
-  ['call', 1, 'gate.luck', 'near', true, 2.3],
-  ['call', 3.4, 'gate.go', 'gate'],
+  ['helmet', 4.3, 'gate.helmet', 'near', true, 2.1],
+  ['call', 1.3, 'gate.luck', 'near', true, 2.3],
+  ['call', 3.8, 'gate.go', 'gate'],
   ['sand', 0.15, 'crowd.emperor', '', true, 3.5],
   ['sand', 4, 'herald.pair'],
 ];
@@ -51,6 +51,7 @@ export async function addIntro(ctx) {
     bout.refs.forEach((r, n) => { r.m.place(-7 + n * 0.8, n ? -4.7 : -0.3, Math.PI / 2, ctx.arena?.sand ?? r.m.y); }); view.yaw = Math.PI / 2; view.pitch = -0.02; view.set = false; view.slow = null;
     const p = ctx.player?.pos; I = { ...o, S, short, a, b, i, idle: 0, said: 0, still: 0, foeStill: 0, held: 0, armed: false, auto: false, waved: false, leg: 0, myLeg: 0, black: 1, fade: FADE, far: x, look: [0, 0, 0], from: p ? [p.x, p.y, p.z] : null };
     if (p) p.set(x, WAY.floor, -WAY.lane); // the walk's own body waits here meanwhile: below ground it would hide the house
+    ctx.voice?.prepare?.('herald');
     bout.enter = tick; parts.set?.gate?.(0); parts.props?.bar?.(short ? 1 : 0); black(1); call('begin', S); go(short ? 'call' : 'dark'); return S;
   }
   function go(name) { const S = I.S; if (S.beat === name) return; S.beat = name; S.t = 0; if (/walk|sand/.test(name)) { S.gate = 1; parts.set?.gate?.(1); parts.props?.bar?.(1); S.helmet = 1; } if (name === 'call') { S.helmet = 1; if (!parts.threshold) I.bout.world.say('enter', 0, 0, 0); } if (name === 'walk' && !I.short && !seen[I.a.kind]) { seen[I.a.kind] = 1; try { localStorage.setItem(KEEP, JSON.stringify(seen)); } catch { /* as above */ } }
@@ -85,7 +86,11 @@ export async function addIntro(ctx) {
   function speak(S) {
     for (let k = 0; k < SAY.length; k++) {
       const [b, t, cue, who, long, max] = SAY[k];
-      if (S.beat !== b || S.t < t || S.t > t + 1 || I.said & (1 << k) || (long && I.short)) continue;
+      const start = I.short && cue === 'gate.go' ? 3.4 : t;
+      // If the previous line is still playing, use the rest of the beat.
+      // Drop the request when the scene advances or the player skips.
+      const end = cue === 'gate.wait' || cue === 'gate.go' ? Infinity : cue === 'gate.luck' ? 3.8 : start + 1;
+      if (S.beat !== b || S.t < start || S.t > end || I.said & (1 << k) || (long && I.short)) continue;
       if (cue === 'gate.helmet' && S.bare) continue;
       if (cue === 'crowd.emperor' && S.opts.day?.last) continue;
       const { names, cards } = S.opts, me = I.a, foe = I.b;

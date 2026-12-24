@@ -158,6 +158,9 @@ export function makeVoice(ctx) {
         soon = { cue, o, left: career ? 6 : LATE }; return null;
       }
       if (!m) return null;
+      // Decode the attendant before the larger herald banks. The entrance
+      // retries on each step, so never queue a line past a skip.
+      if (cue.startsWith('gate.') && store.index && pending(cue, m)) return null;
       if (!wait) store.want(groupOf(source(cue)), now());
       return store.index ? speak(cue, o) : null;
     } catch (e) { console.warn('voice:', cue, e); return null; }
