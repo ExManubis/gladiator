@@ -88,6 +88,38 @@ for (const hz of [30,60,144]) for (const name of ['cutR','cutL','cutD','cutU','t
 }
 console.log('Material responses passed at 30, 60 and 144 Hz');
 
+// The full-body action actually ends at release. Continuing to feed a
+// live clip here would hide a rebound that disappeared in the game.
+for (const hz of [30,60,144]) {
+  const observe = (what,blade,release) => {
+    const dt=1/hz, s=new Stroke(), move={name:'cutR',ready:.25,hit:.45};
+    const m={act:move,speed:1}, f={move,top:.25,charge:.65,reel:-1};
+    for (let i=0;i<Math.ceil(.45*hz);i++) {
+      m.t=i*dt;
+      s.update(m,f,dt);
+    }
+    m.t=.45;
+    s.update(m,f,dt);
+    f.impact={material:what,force:1,blade};
+    f.halt={what,hold:what==='metal' ? .03 : .05};
+    for (let i=0;i<Math.ceil(.122*hz);i++) {
+      if (release && i*dt>=f.halt.hold) m.act=null;
+      s.update(m,f,dt);
+    }
+    const answer=s.pose.slice();
+    m.act=f.move={name:'cutL',ready:.22,hit:.42};
+    m.t=.02;
+    f.halt=null;
+    s.update(m,f,dt);
+    assert.equal(s.stop,null,'a queued answer can interrupt the recoil');
+    return answer;
+  };
+  for (const what of ['board','shaft','metal'])
+    assert.deepEqual(observe(what,false,true),observe(what,false,false),'recoil survives clip cancellation');
+  const edge=observe('shaft',true,true), wood=observe('shaft',false,true);
+  assert.ok(Math.abs(edge[9]-wood[9])>10,'blade clash rolls the grip clear');
+}
+
 // A rim intercepting the blade early must not freeze it above the target.
 for (const hz of [30,60,144]) {
   const s = new Stroke(), act = {name:'cutR', ready:.25, hit:.47};

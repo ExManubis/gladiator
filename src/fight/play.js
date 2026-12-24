@@ -139,6 +139,7 @@ export async function addFight(ctx) {
   let tugs = 1; // to which side he pulls at the net next
   function event(kind, who, d = {}) {
     opponent?.boutPose?.hear(kind,who,d);
+    if (d.by && who && d.at && !calm()) glint?.strike?.(kind,who,d);
     ctx.voice?.on?.(kind, who, d, bout); feel?.on(kind, who, d); ending.hear(kind, who, d); if (who === foe) glint?.on(kind, who); if (who === me) { hands?.heard(kind, d); if (kind === 'drive' && view && !calm()) { along(view, d.line, d.charge); ebb = { t: KICK.ebb[0], line: d.line, charge: d.charge }; } } if (kind === 'begin') hud.helpLeft = Math.min(hud.helpLeft, 1.5); if (kind === 'appeal') hud.help(null); if (mode !== 'bout') d = { ...d, say: null }; if (d.say && kind !== 'wound') { hud.say(d.say, { kind, hold: kind === 'begin' ? 1.1 : 2.4 }); if (/appeal|verdict/.test(kind)) hud.left = 3.5; if (kind === 'order' && who === me) hud.left = 9; } if (!view) return; const by = d.by?.man, m = who?.man, x = by ? m.x - by.x : 0, z = by ? m.z - by.z : 0, l = Math.hypot(x, z) || 1, k = d.k ?? 1;
     if (who === me) { if (kind === 'block') view.push(x / l, -0.1, z / l, 0.5 * k); if (kind === 'parry') view.push(x / l, 0, z / l, 0.22 * k); if (kind === 'armour') view.push(x / l, d.what === 'head' ? 0.7 : 0, z / l, 0.75 * k); if (kind === 'wound') { view.push(x / l, -0.3, z / l, 1.05 * k); hud.hit(0.35 + (d.wound ?? 10) / 40); hurt(me, d); } if (kind === 'shove') view.push(x / l, 0.2, z / l, d.firm ? 0.7 : 1.35); if (kind === 'foiled') view.kick(0.5, 0.2, -0.3, 0.6); if (kind === 'dash') view.kick(-me.dashR * 0.35, -0.15, -me.dashF * 0.3, 0.5); if (kind === 'netted') view.push(x / l, -0.5, z / l, 0.7); if (kind === 'untangled') view.kick(0.3, 0.3, 0, 0.5); if (kind === 'tug') { tugs = -tugs; view.kick(0.5 * tugs, 0.25, 0.2, 0.45); } if (kind === 'beaten') told ??= 'beaten'; }
     // One impulse per swing, even when the edge crosses several body parts.
@@ -146,9 +147,9 @@ export async function addFight(ctx) {
     if (who === me && kind === 'miss') me.impact = { material:'air', force:1 };
     if (who === foe && d.by === me && !d.same && /^(block|parry|armour|wound)$/.test(kind)) {
       const material = kind === 'wound' ? 'flesh' : kind === 'armour' ? 'metal'
-        : kind === 'parry' || d.what === 'shaft' ? 'shaft' : 'board';
+        : d.blade || d.what === 'shaft' ? 'shaft' : 'board';
       const force = clamp((d.k ?? 1)*(d.cut === 'graze' ? .35 : d.knock ? .72 : 1),.25,1.35);
-      me.impact = {material,force,at:d.at?.slice()};
+      me.impact = {material,force,at:d.at?.slice(),blade:!!d.blade};
       if (!calm()) {
         const lateral = me.line === 'cutL' ? 1 : me.line === 'cutR' ? -1 : 0;
         if (material === 'board') view.kick(-.15*lateral,.09,-.54,force);
