@@ -54,10 +54,6 @@ export function directCut(key, reverse, swipe) {
 export class Hands {
   constructor(fighter, input, settings = {}) {
     const kind = fighter.man.kind, keys = (this.keys = {}); for (const c of CONTROLS) if (!c.men || c.men.includes(kind)) keys[c.action] = [...c.keys, ...(c.pad ? [`Pad${c.pad}`] : [])].filter((k) => !k.includes('+') && !k.includes(' ')); keys.cover ??= keys.ward ?? [];
-    if (settings.cutBy === 'buttons') {
-      keys.dash = keys.dash.filter(k => !k.startsWith('Shift'));
-      for (const action of ['shove', 'net']) if (keys[action]) keys[action] = keys[action].filter(k => k !== 'Middle');
-    }
     Object.assign(this, { f: fighter, input, settings, wait: null, blow: null, other: {}, last: null, lastT: -9, covered: false, coverT: -9, sent: false, led: [0, 0], trace: [0, 0], leads: null, turned: -9, drawn: false, thrown: false, feinted: false, pantT: -9, onLost: null });
     this.view = { state: 'free', line: null, from: null, charge: 0, next: { line: null, from: 'front' }, flow: 0, window: 0, reach: false, lines: this.lines(), lost: null }; // ctx.fight.hands, docs/BLOWS-INTERFACE.md. lost: the last press that came to nothing: { n, action, why: 'late' (its turn did not come in time) | 'breath' (it goes, slow and weak) | 'shield' (he raised it instead) | 'newer' (another press took its place) }. A press keeps its fate: thrown, feint, changed, struck, net, over or one of these
     this.usual = /retiarius|hoplomachus/.test(kind) ? 'thrust' : 'cut';
@@ -120,7 +116,7 @@ export class Hands {
   get bound() { const f = this.f; return f.state === 'drive' || f.state === 'back' || f.busy > 0; } // his body has something else to do
   // dash, shove and net begin with a press too, and wait their turn in the same way
   tap(action, key, o, s, dt) {
-    const Q = (this.other[key] ??= { p: null, on: false, taken: false }), i = this.input, keys = this.keys[action] ?? []; if (!s.alive) { Q.p = null; o[key] = Q.on = false; return; } for (const p of i.fresh) if (keys.includes(p.k)) { Q.p = { ...p, a: action, seen: 0, all: 0 }; Q.taken = false; Q.on = false; }
+    const Q = (this.other[key] ??= { p: null, on: false, taken: false }), i = this.input, keys = this.keys[action] ?? []; if (!s.alive) { Q.p = null; o[key] = Q.on = false; return; } for (const p of i.fresh) if (keys.includes(p.k) && !(this.settings.cutBy === 'buttons' && /^(ShiftLeft|ShiftRight|Middle)$/.test(p.k))) { Q.p = { ...p, a: action, seen: 0, all: 0 }; Q.taken = false; Q.on = false; }
     const p = Q.p; if (!p) { o[key] = Q.on = false; return; } const down = i.holds(p); if (Q.taken) { o[key] = down; if (!down) { Q.p = null; Q.taken = false; Q.on = false; } return; }
     p.seen += dt * (this.bound || (key === 'dash' && this.f.dashWait > 0) ? 0 : 1); p.all += dt; if (p.told && (p.seen > BUFFER || p.all > LONGEST)) { const b = this.f.breath; Q.p = null; o[key] = Q.on = false; this.view.lost = { n: (this.view.lost?.n ?? 0) + 1, action, why: b < 10 ? 'breath' : 'late' }; this.onLost?.(action, this.view.lost.why); return; }
     Q.on = !Q.on; if (Q.on) p.told = true; o[key] = Q.on;

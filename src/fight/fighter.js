@@ -308,7 +308,7 @@ export class Fighter {
     const m = this.man, w = this.sweep, foe = this.foe, C = TUNE.sweep; if (w.over || m.t < this.top + (mv.hit - this.top) * C.from) return; if (m.t > mv.hit + TUNE.cut.on * 1.3 && !w.on) { w.over = true; return; }
     for (const h of this.blade.sweeps(foe.man, w, !!this.kind.bent)) {
       const board = h.what === 'shield' || h.what === 'shaft'; if (board && w.hits) { w.over = true; this.stopped(h.what === 'shaft' ? 'shaft' : 'board', h); break; } // the rest of a blow that has done its work
-      h.power = w.power * (board ? 1 : clamp(h.speed / C.full, C.slow, 1) * (h.s > C.best ? 1 : C.fist + ((1 - C.fist) * (h.s - 0.4)) / (C.best - 0.4))); this.landed = true; m.struck = true; if (!board) w.done.push(h.part); if (w.hits++) h.same = true; w.last = h; w.on = !board; foe.struck(this, h);
+      h.power = w.power * (board ? 1 : clamp(h.speed / C.full, C.slow, 1) * (h.s > C.best ? 1 : C.fist + ((1 - C.fist) * (h.s - 0.4)) / (C.best - 0.4))); this.landed = true; m.struck = true; m.checkBlade = !!board; if (!board) w.done.push(h.part); if (w.hits++) h.same = true; w.last = h; w.on = !board; foe.struck(this, h);
       if (this.sweep !== w || foe.gaveUp) { if (board) this.keepOut(); return; } const hard = foe.kind.armour[h.what] ?? 0; w.power *= hard > 0.6 ? 0 : C.left[h.what] ?? C.limb; if (board || w.hits >= C.most || w.power < C.least) { w.over = true; if (board || hard > 0.6) this.stopped(h.what === 'shaft' ? 'shaft' : board ? 'board' : 'metal', h); break; }
     }
     if (w.on && !this.drag && this.state === 'drive' && (foe.kind.armour[w.last.what] ?? 0) <= 0.6) { this.drag = m.speed; m.speed *= HALT.slow[0]; } // the edge drags through flesh, and comes out slower than it went in

@@ -118,7 +118,10 @@ export function settingsScreen(tab = 'sight') {
   function lines() { // the words for one man, or for the walk
     const was = list.contains(document.activeElement) ? document.activeElement.value : null, P = pad && man !== 'walk'; let L;
     if (man === 'walk') L = WALK.map(([g, l]) => [g, l.map(([key, title, about]) => ({ id: title, title, key, about }))]);
-    else { const mine = (lesson.list ?? []).filter((c) => !c.men || c.men.includes(man)), named = GROUPS.flatMap((g) => g[1] ?? []); L = GROUPS.map(([g, a]) => [g, (a ? a.map((n) => mine.find((c) => c.action === n)).filter(Boolean) : mine.filter((c) => !named.includes(c.action))).map((c) => { const [one, rest] = hands(c, P); return { id: c.action, title: SHORT[c.action] ?? c.title, key: one, about: says(c, P, man) || 'Stops the bout. Settings and controls are there too.', also: also(rest) }; })]).filter(([, l]) => l.length); }
+    else { const mine = (lesson.list ?? []).map(c => {
+      if (prefs().cutBy !== 'buttons') return c;
+      return {...c, keys: c.keys.filter(k => !['Middle','ShiftLeft','ShiftRight'].includes(k))};
+    }).filter((c) => !c.men || c.men.includes(man)), named = GROUPS.flatMap((g) => g[1] ?? []); L = GROUPS.map(([g, a]) => [g, (a ? a.map((n) => mine.find((c) => c.action === n)).filter(Boolean) : mine.filter((c) => !named.includes(c.action))).map((c) => { const [one, rest] = hands(c, P); return { id: c.action, title: SHORT[c.action] ?? c.title, key: one, about: says(c, P, man) || 'Stops the bout. Settings and controls are there too.', also: also(rest) }; })]).filter(([, l]) => l.length); }
     all = new Map(L.flatMap(([, l]) => l).map((c) => [c.id, c])); card = '';
     list.replaceChildren(...L.map(([g, l]) => { const r = choice(g, l.map((c) => [c.id, c.title]), l.some((c) => c.id === last[g]) ? last[g] : l[0].id, { on: (v) => { last[g] = v; hear(); } }); r.dataset.group = g; return r; }));
     if (!L.length) list.replaceChildren(el('p', { className: 'small', textContent: lesson.list ? 'The list of the controls could not be read.' : '' }));

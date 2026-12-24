@@ -158,7 +158,17 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
     // the picture is taken from inside his head: helmet, eyes and lashes are not drawn (his shadow lacks the helmet too)
     inside(on) { man.mine = on && !!nodes.galerus; for (const m of [b.mouth, b.lash, ...b.eye]) m.visible = !on; if (on || !nodes.helmet) b.hair.visible = !on; for (const k of ['helmet', 'crest']) if (nodes[k]) nodes[k].visible = !on; },
     draw(t = last) { const dt = Math.min(0.1, Math.max(0, t - last)); last = t; const deep = Math.abs(man.y - ARENA_Y) < 0.05 ? SINK : 0; b.root.position.set(man.x, man.y - deep, man.z); b.root.rotation.y = man.yaw; heroSkin.apply(man); if (nodes.shoe_l) { b.B.ball_l.quaternion.identity(); b.B.ball_r.quaternion.identity(); } else if (deep) { b.B.ball_l.quaternion.multiply(TOES); b.B.ball_r.quaternion.multiply(TOES); } HELD2.r = !!man.modeR && !!hold.weapon; HELD2.l = (man.modeL === 1 && !!hold.shield) || man.modeL === 2; b.twist(HELD2); lean?.(); b.look(man.eyes[0], -man.eyes[1]);
-      if (t > blinkAt) { lid += dt * 9; if (lid > 1) { lid = 0; blinkAt = t + 1.5 + Math.random() * 4; } } effort += ((man.act ? 1 : 0) - effort) * Math.min(1, dt * 7); const easy = man.fighter ? 0 : 1; b.face({ blink: Math.max(LID, Math.sin(lid * Math.PI)), brow: effort * (easy ? 0.1 : 0.45), up: 0, grit: effort * (easy ? 0 : 0.35), squint: 0.06 + effort * (easy ? 0.04 : 0.2) }); // at rest the face of every man is quiet; a blow tightens it for a moment
+      if (t > blinkAt) { lid += dt * 9; if (lid > 1) { lid = 0; blinkAt = t + 1.5 + Math.random() * 4; } }
+      const a = man.act, hurt = /^hit|^stagger/.test(a?.name);
+      const drive = a?.hit ? Math.max(0, 1 - Math.abs(man.t - a.hit) / .24) : 0;
+      const pain = hurt ? Math.max(0, 1 - man.t / .45) : 0;
+      const target = man.fighter ? Math.max(pain, drive, a ? .36 : 0) : 0;
+      effort += (target - effort) * (1 - Math.exp(-dt * (target > effort ? 18 : 6)));
+      b.face({
+        blink: Math.max(LID, Math.sin(lid * Math.PI), pain * .92),
+        brow: effort * .66, up: pain * .27, grit: effort * .56,
+        squint: .06 + effort * .31, snarl: drive * .31, shout: pain * .22
+      });
       // the things in his hands, or on the sand where he let them go: arena_rig keeps their place as two more bones
       if (far < 12 && fists.l.grip) { const up = b.B.upperarm_l; up.position.copy(up.userData.at ??= up.position.clone()); } // reach() may have moved the shoulder
       const { R, P } = B; let moved = false; for (const [use, h] of Object.entries(hold)) { const w = use === 'weapon', i = w ? WEAPON : SHIELD, o = i * 9, held = w ? man.modeR : man.modeL === 1; h.o.visible = !!held || !!man.free[w ? 0 : 1]; if (!h.o.visible) continue; qm3(M1, R, o, 0, 0, 0); const r = w ? B.grip0 : B.plate.rel; V1.set(r[0], r[1], r[2]).applyMatrix4(M1); M1.multiply(back[use]); M1.multiply(M2.makeTranslation(0, 0, w ? -slide : -BOSS)); const e = M1.elements; e[12] += P[i * 3] + V1.x; e[13] += P[i * 3 + 1] + V1.y + (held ? 0 : deep); e[14] += P[i * 3 + 2] + V1.z; h.o.matrix.copy(M1).multiply(h.local); h.o.matrixWorldNeedsUpdate = true;
