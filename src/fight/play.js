@@ -52,6 +52,7 @@ export async function addFight(ctx) {
   function stop() { if (!bout) return;
     if (opponent) opponent.boutPose = null;
     opponent = null;
+    follow.x = follow.y = follow.roll = 0;
     way?.end(); ending.stop(); view.inside(false); if (bout.held) pair.held = bout.held; /* end() looks for its own */ try { bout.end?.(); } catch (e) { console.warn('fight:', e); } for (const f of [me, foe]) f.free(); me.man.lean.fill(0); feel?.clear(); jolted(null); feel = null; glint?.clear(); glint = null; given[0] = given[1] = 0; ctx.sound?.excitement?.(0.2); bout = null; hands = null; me = foe = null; view = null; ctx.view = null; }
   // o: { intro: 'full' 'short' 'off', else by itself; place: [x, z] of the middle, look: which way he looks, course(args of a Bout): another course of things in place of a Bout (src/school), pause(): another screen for the pause, again(), left(): called once when he leaves,
   // foe: kind of the other man, skill: his, 0..1, in place of the level, trained, style, strength and wounds that the player brings with him, yielded(): he has given in, promise, names, cards, day, done(report): called once when the bout is over (src/career) }
@@ -133,8 +134,21 @@ export async function addFight(ctx) {
   }
   let ready = 1, low = 0; function pose(dt) { apart(dt); const s = me.state, want = me.gaveUp || (s === 'free' && /appeal|verdict|end|enter/.test(bout.state) && bout.stage !== 'order') ? 0 : s === 'drive' ? 0 : s === 'back' ? 0.9 : s === 'free' ? 1 : 0.7; ready += (want - ready) * (1 - Math.exp(-dt * (s === 'drive' ? 24 : 8))); low += ((me.line === 'bash' ? 0 : me.attacking ? 1 : s === 'back' ? 1.25 : way?.low ?? 0) - low) * (1 - Math.exp(-dt * 14)); /* the board stays down until his arm is back, or it would jump before his eyes */ view.carry(ready, view.pitch, low); me.body?.hand(me.man.lean); view.lean(me.line === 'bash' || !me.man.hasShield ? 0 : s === 'drive' ? 1 : s === 'back' ? 0.8 : s === 'free' ? 0 : 0.5, s === 'drive' ? 24 : 13, dt); view.zoom += ((s === 'hold' ? me.charge : 0) - view.zoom) * (1 - Math.exp(-dt * 8)); ending.part('eyes')?.pose?.(dt); }
 
-  // What moves his look beside the mouse: the blows he takes and gives (feel.js), and a little of the turn, bend and lean of his own body in a blow (body.js). The second not for a player who wants less movement
-  const EYES = { kick: { x: 0, y: 0, roll: 0 }, shake: 0 }; function eyes() { const a = feel?.kick, b = calm() ? null : me?.body?.look; for (const k of ['x', 'y', 'roll']) EYES.kick[k] = (a?.[k] ?? 0) + (b?.[k] ?? 0) / 0.6; /* view.js takes 0.6 of it */ EYES.shake = feel?.shake ?? 0; return EYES; }
+  // The head turns only a little with the shoulders. Ease out of a
+  // committed swing but let a directional impact through immediately.
+  const EYES = { kick:{x:0,y:0,roll:0}, quiet:false };
+  const follow = {x:0,y:0,roll:0};
+  function eyes() {
+    const quiet = EYES.quiet = calm();
+    const contact = feel?.kick, torso = me?.body?.look;
+    const gain = 1-Math.exp(-step.dt*19);
+    for (const key of ['x','y','roll']) {
+      const wanted = quiet ? 0 : (torso?.[key] ?? 0)*(key==='roll' ? 1.06 : .86);
+      follow[key] += (wanted-follow[key])*gain;
+      EYES.kick[key] = (contact?.[key] ?? 0)+follow[key]/.6;
+    }
+    return EYES;
+  }
   // ---- what happened
   let tugs = 1; // to which side he pulls at the net next
   function event(kind, who, d = {}) {
@@ -180,6 +194,6 @@ export async function addFight(ctx) {
     hud.over({ career, title, text, favour: bout.favour?.[mine] ?? 50, why: w === null ? { time: 'It had lasted too long. The referee stopped it.', house: 'The house called for both of you.', together: 'You both raised a finger at the same moment.' }[r.how] ?? 'Neither gave in.' : reason(lost, won ? me : foe), next, story: { me: me.man.kind, foe: foe.man.kind, level, time: Math.round(begun), blows: story, how: r.how ?? null, winner: w === null ? null : won ? 'me' : 'foe', released: r.released ?? null } });
   }
   ctx.updates.unshift((dt) => { if (F.paused) return; step(dt); });
-  ctx.updates.push((dt) => { if (!F.on || !bout || !dt) return; feel?.update(dt); ending.update(dt * F.slow); if (view) glint?.update(dt, view.eye); jolted(feel?.jar); if (bout.state === 'fight') begun += dt; const w = me.breath / 100, k = view.kickP; hud.update(dt, { wounds: me.wounds, fighting: mode === 'bout' && !me.gaveUp && /^(ready|fight)$/.test(bout.state), breath: w, strength: me.strength / 100, beat: Math.sin(me.man.breath), dim: Math.max(feel?.dim ?? 0, ending.part('eyes')?.dim ?? 0), aim: hands.view, charge: me.state === 'hold' ? me.charge : me.state === 'draw' ? 0 : -1, sway: [k[4] * 420 + k[0] * 160, k[3] * 420 + k[1] * 160 + Math.sin(me.man.breath) * me.man.fatigue * 2] }); if (w < 0.14 !== breathless) { breathless = w < 0.14; if (breathless) hud.say('Out of breath', { hold: 1.2, quiet: true }); } if (mode === 'bout') { hud.dot.hidden = me.gaveUp || /appeal|end|enter/.test(bout.state) || (bout.state === 'verdict' && bout.stage !== 'order'); if (me.gaveUp && opts.yielded) { opts.yielded(); opts.yielded = null; } if (bout.dark && !dark && (ending.part('eyes')?.night ?? true)) { dark = true; hud.dark(true); } if (ended(dt)) finish(); else if ((me.gaveUp || foe.gaveUp) && bout.state === 'over' && (over += dt) > 3.5) finish(); } });
+  ctx.updates.push((dt) => { if (!F.on || !bout || !dt) return; feel?.update(dt); ending.update(dt * F.slow); if (view) glint?.update(dt, view.eye); jolted(calm() ? null : feel?.jar); if (bout.state === 'fight') begun += dt; const w = me.breath / 100, k = view.kickP; hud.update(dt, { wounds: me.wounds, fighting: mode === 'bout' && !me.gaveUp && /^(ready|fight)$/.test(bout.state), breath: w, strength: me.strength / 100, beat: Math.sin(me.man.breath), dim: Math.max(feel?.dim ?? 0, ending.part('eyes')?.dim ?? 0), aim: hands.view, charge: me.state === 'hold' ? me.charge : me.state === 'draw' ? 0 : -1, sway: [k[4] * 420 + k[0] * 160, k[3] * 420 + k[1] * 160 + Math.sin(me.man.breath) * me.man.fatigue * 2] }); if (w < 0.14 !== breathless) { breathless = w < 0.14; if (breathless) hud.say('Out of breath', { hold: 1.2, quiet: true }); } if (mode === 'bout') { hud.dot.hidden = me.gaveUp || /appeal|end|enter/.test(bout.state) || (bout.state === 'verdict' && bout.stage !== 'order'); if (me.gaveUp && opts.yielded) { opts.yielded(); opts.yielded = null; } if (bout.dark && !dark && (ending.part('eyes')?.night ?? true)) { dark = true; hud.dark(true); } if (ended(dt)) finish(); else if ((me.gaveUp || foe.gaveUp) && bout.state === 'over' && (over += dt) > 3.5) finish(); } });
   return F;
 }
