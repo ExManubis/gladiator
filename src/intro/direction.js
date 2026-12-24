@@ -26,7 +26,14 @@ export function direct(I, parts, dt) {
   if (beat === 'wait') {
     // Catch the glance before the reply. Leave time to turn back for the fitting.
     see(b.head[0]-.23,b.head[1]-.08,b.head[2],phase(t,2.25,3.55)*(1-phase(t,4.92,6.36)));
-    if (porter) see(...porter.head,phase(t,6.25,7.7));
+    if (porter) {
+      see(...porter.head,phase(t,5.75,7.38));
+      const hands = parts.men.hands;
+      if (hands && parts.men.holding) {
+        see((hands[0][0]+hands[1][0])*.5,(hands[0][1]+hands[1][1])*.5,
+          (hands[0][2]+hands[1][2])*.5,.38*pulse(t,6.2,7.35,8));
+      }
+    }
   } else if (fitting) {
     if (porter) see(...porter.head,1-phase(t,.2,1.1));
     const helm = parts.helm;
@@ -38,13 +45,18 @@ export function direct(I, parts, dt) {
     see(44.37,1.52,0,phase(t,REST+.16,CRACK-.55));
   } else if (walking) {
     const ref = bout.refs[0].m;
-    // Keep both men in the shot until the roof clears, then let the
-    // architecture fill the frame before picking up the herald's second man.
-    see(34,1.28,.6);
-    see(-26,18,3,phase(a.x,44,38)*(1-phase(a.x,35,27)));
+    // Keep the rival on the left third as the lanes separate.
+    // Aim along the tunnel even after passing the old fixed look point.
+    see(a.x-14,eye.y-.48,0);
+    const reveal = phase(a.x,44,38)*(1-phase(a.x,35,27));
+    see(-26,18,3,reveal);
     see(ref.x,ref.head[1],ref.z,phase(a.x,34,24));
+    const company = phase(a.x-b.x,.2,1.45)*(1-phase(a.x,28,20));
+    const bearing = wrap(Math.atan2(eye.x-b.x,eye.z-b.z)-yaw);
+    yaw += clamp(bearing-.32,0,.65)*company;
+    pitch -= company*(.072+.035*reveal);
     const named = S.secondAt != null ? pulse(t,S.secondAt-.85,S.secondAt+.75,S.secondAt+3.1) : 0;
-    see(b.head[0], b.head[1]-.1, b.head[2], Math.max(.65*named,phase(a.x,6,-3)));
+    see(b.head[0], b.head[1]-.1, b.head[2], Math.max(.84*named,phase(a.x,6,-3)));
   }
   const rate = fitting ? 5.2 : 3.65, top = walking ? .55 : 1.08;
   const blend = 1-Math.exp(-dt*9);
@@ -79,7 +91,11 @@ export function acting(S, parts) {
     const set = call && carrier && !S.short ? pulse(u,LAND-.65,LAND,REST+.39) : 0;
     const push = call && carrier ? pulse(S.gate,0,.24,.89) : 0;
     const fit = h.name === 'bring' && beat === 'helmet' ? pulse(t,1.2,3.4,4.9) : 0;
+    const dressing = h.name === 'bring' && beat === 'helmet';
+    const focus = dressing ? pulse(t,1.9,3.98,5.1) : 0;
+    const blink = dressing ? Math.max(pulse(t,.73,.81,.97),pulse(t,4.76,4.84,5.02))
+      : call && carrier ? pulse(u,LAND-.07,LAND+.03,LAND+.2) : 0;
     h.m.ceremony = { wind: wind(h.m), effort: Math.max(lift,.75*set,.88*push,.45*fit),
-      eyes: glare*.22+.09*fit, air:.2*lift+.15*set, blink:0 };
+      eyes: glare*.22+.09*fit+.10*focus, air:.2*lift+.15*set+.09*fit, blink };
   }
 }

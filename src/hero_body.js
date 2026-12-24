@@ -122,14 +122,17 @@ function scalp(H, pos, nor, t, idx) { // the faces of the skull above the brow a
 function eyeMaterial(colour = [0.085, 0.038, 0.015]) { // The iris lies 2.6 mm behind the cornea and is seen through it, bent as by water.
   const k = new THREE.MeshPhysicalNodeMaterial(), p = positionLocal.mul(100), v = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.mul(100).sub(p).normalize(), n = p.normalize(), bent = v.negate().add(n.mul(v.dot(n))).div(1.336).sub(n.mul(0.74)).normalize(), inside = p.add(bent.mul(p.z.sub(1.0).max(0).div(bent.z.negate().max(0.25))));
   const front = smoothstep(0.66, 0.71, p.xy.length()).oneMinus().mul(smoothstep(0, 0.2, p.z)), at = mix(p.xy, inside.xy, front), r = at.length(), a = at.y.atan(at.x), ray = mx_noise_float(vec3(a.cos().mul(9), a.sin().mul(9), r.mul(3))).mul(0.5).add(mx_noise_float(vec3(a.cos().mul(26), a.sin().mul(26), r.mul(5))).mul(0.5));
-  const C = vec3(...colour), iris = mix(C.mul(1.92), C.mul(0.82), smoothstep(0.24, 0.6, r)).mul(ray.mul(0.85).add(1)).mul(smoothstep(0.66, 0.54, r).mul(0.8).add(0.2)), pupil = smoothstep(0.17, 0.2, r);
+  // The pupil expands under the vault. Sample the same diffuse
+  // illumination as the face, independent of the direction of gaze.
+  const dark = place ? smoothstep(.015,.42,softLight(place.grid,.3,vec3(0,1,0)).light.g).oneMinus() : float(0);
+  const C = vec3(...colour), iris = mix(C.mul(1.92), C.mul(0.82), smoothstep(0.24, 0.6, r)).mul(ray.mul(0.85).add(1)).mul(smoothstep(0.66, 0.54, r).mul(0.8).add(0.2)), pupil = smoothstep(0.17, 0.2, r.sub(dark.mul(.096)));
   const vein = smoothstep(0.86, 0.99, mx_noise_float(p.mul(vec3(3, 9, 3)).add(mx_noise_float(p.mul(7)).mul(0.8))).abs().oneMinus()).mul(smoothstep(0.6, 1.15, r)), white = mix(vec3(0.62, 0.55, 0.48), vec3(0.5, 0.22, 0.17), clamp(vein.mul(0.5).add(smoothstep(0.72, 1.08, r).mul(0.6)), 0, 0.85));
   const lids = smoothstep(0.5, -0.06, p.y).mul(0.59).add(0.41).mul(smoothstep(-0.7, -0.3, p.y).mul(0.45).add(0.55)).mul(smoothstep(1.02, 0.6, p.x.abs()).mul(0.72).add(0.28)); // the lids keep the light off
   k.colorNode = mix(white, iris.mul(pupil).add(0.002), smoothstep(0.59, 0.65, r).oneMinus()).mul(lids); k.aoNode = lids; k.roughness = 0.09; k.ior = 1.376;
   // A small opening to the sky reflected in the cornea. It tracks the
   // view and surface normal, and disappears in the dark passage.
   const gleam = reflectVector.dot(vec3(.36,.29,.88).normalize()).clamp().pow(62);
-  const glint = vec3(.91,.97,1).mul(gleam).mul(front).mul(lids).mul(.78);
+  const glint = vec3(.91,.97,1).mul(gleam).mul(front).mul(lids).mul(.78).add(vec3(1,.66,.36).mul(reflectVector.dot(vec3(-.69,.13,.71).normalize()).clamp().pow(95)).mul(front).mul(lids).mul(dark).mul(1.45));
   inPlace(k, k.colorNode, { rough: float(0.09), open: lids.mul(0.6).add(0.4), shine: 2.4, glint });
   return k;
 }
@@ -281,7 +284,9 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
         if (wind) o.x += wind * (h.kind === 'hair' ? .027 : .016);
         if (h.kind === 'cloth') { o.applyQuaternion(root.getWorldQuaternion(Q).invert()); u.swayAt.set(g.hip.x, g.hip.z); u.swayTurn = yawLag * .24; u.inhale = g.air ?? 0; if (u.skirtTop) skirt(u); } else { const p = h.m.parent; p.updateWorldMatrix(true, false); o.applyQuaternion(p.getWorldQuaternion(Q).invert()).divide(p.scale); } u.swayClock = clock; } }, bones, B, body, eye, lash, mouth, hair, joints: J, H, skeleton: sk, kit: null, set: mat.userData.set, rest: J.map((p) => ({ p: p.toArray(), q: [0, 0, 0, 1] })),
     face(q) { const o = q.blink === undefined ? q : { ...q, blink: (q.blink - LID) / (1 - LID) }; /* 1 is shut, LID at rest */ for (const k in o) { face[k] = o[k]; const i = H.morphs.indexOf(k); if (i >= 0) body.morphTargetInfluences[i] = mouth.morphTargetInfluences[i] = o[k]; if (k === 'blink') lash.morphTargetInfluences[0] = o[k]; } },
-    look(yaw, pitch) { for (const q of ['l', 'r']) B[`eye_${q}`].rotation.set(pitch, yaw + (q === 'l' ? -0.014 : 0.014), 0, 'YXZ'); /* both look at a point some two metres off; side by side they stared past one */ },
+    look(yaw, pitch, convergence = .014) {
+      for (const q of ['l', 'r']) B[`eye_${q}`].rotation.set(pitch, yaw + (q === 'l' ? -convergence : convergence), 0, 'YXZ');
+    },
     twist(held = NOTHING) { if (g.legs) shins.part(g.legs); if (!g.isFar) g.clear?.part(held); for (const t of tw) { twistOf(t.from.quaternion, t.ax, Q); if (t.away) Q.conjugate(); t.b.quaternion.copy(NONE).slerp(Q, t.f); } for (const a of arms) a.turn(); g.galerus?.sit(); }, arms, shins, legs: 0, // legs: how near the middles of his shins may come, metres
     show(v) { for (const m of [body, mouth, lash, hair, ...eye]) m.visible = v; },
     async wear(kind, only) { const [K, far] = await Promise.all([loadKit(kind, base), loadKit(kind, base, '_lod')]), pairs = (g.pairs ??= []), lot = {}; far.root.traverse((m) => { if (m.isMesh) lot[`${m.parent.name} ${m.name}`] = m; }); for (const m of far.soft) lot[`${m.parent.name} ${m.name}`] = m; const pair = (m, key) => { const f = lot[key]; if (f) pairs.push({ m, near: { g: m.geometry, p: m.parent.position.clone(), s: m.parent.scale.clone() }, far: { g: f.geometry, p: f.parent.position, s: f.parent.scale }, soft: m.isSkinnedMesh }); }; for (const o of K.soft) { const m = new THREE.SkinnedMesh(o.geometry, o.material), s = new THREE.Skeleton(o.skeleton.bones.map((b) => { if (!B[b.name]) throw new Error(`${kind}: no bone ${b.name}`); return B[b.name]; }), o.skeleton.boneInverses); if (o.userData.net) { const c = (g.loin = new Loincloth(o.userData.net, root, B, J, bones, S.skin, { o })); s.bones.push(...c.bones); s.boneInverses = [...s.boneInverses, ...o.userData.hang]; s.init(); } m.name = 'kit soft'; root.add(m); m.bind(s, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; pair(m, `${o.parent.name} ${o.name}`); } const nodes = {}; for (const o of root.children) if (o.name === 'kit soft' && o.material === K.materials.cloth) hang.push({ m: o, kind: 'cloth', dress: K.soft.find((q) => q.geometry === o.geometry)?.userData.skirt }); for (const r of K.rigid) { if (only && r.name !== only) continue; const c = r.clone(); c.position.set(0, 0, 0); (B[c.userData.bone] ?? root).add(c); nodes[c.name] = c; c.traverse((x) => { if (x !== c && x.name) nodes[x.name] ??= x; if (x.isMesh) { pair(x, `${x.parent.name} ${x.name}`); if (x.material === K.materials.hair || x.material === K.materials.net) hang.push({ m: x, kind: x.material === K.materials.net ? 'net' : 'hair' }); } }); } for (const h of hang) Object.assign(h.m.userData, { sway: new THREE.Vector3(), swayAt: new THREE.Vector2(...(h.m.userData.net ?? [0, 0])), swayTurn: 0, inhale: 0, swayClock: Math.random() * 6 }); for (const h of hang) if (h.dress && !h.m.userData.skirtTop) { dress(h.m.userData, h.dress); skirt(h.m.userData); } const [near1, far1] = [[S.skin, ''], [S.far, ' far']].map(([q, f]) => { const id = `${name} ${kind}${f}`, g = uncovered(q, H, K.cover, id); if (!nodes.breast) return g; if (!behindOf.has(id)) behindOf.set(id, behind(g, bones.indexOf(B.spine_03), plateOf(K, J[bones.indexOf(B.spine_03)]), H.bones)); return behindOf.get(id); }); if (!only) { body.geometry = near1; const get = (k) => (k === 'index' ? near1.index.array : H.get(k)); g.H = Object.assign(Object.create(H), { get }); /* the view from inside his head cuts the skin anew: it must leave out the same parts, or the arm shows through its guard */ } let isFar = false, small = false; g.detail = (d) => { const c = small ? d > 11.5 : d > 13; if (c !== small) { small = c; body.geometry = c ? far1 : near1; } const f = isFar ? d > 7.5 : d > 9; if (f === isFar) return; isFar = g.isFar = f; hair.visible = !f && !g.kit?.helmet; for (const q of pairs) { const t = f ? q.far : q.near; q.m.geometry = t.g; if (!q.soft) { q.m.parent.position.copy(t.p); q.m.parent.scale.copy(t.s); } } }; g.kit = Object.assign(nodes, { ...g.kit, ...nodes }); if (nodes.galerus) g.galerus = new Galerus(nodes.galerus, B, J, K.soft.map((o) => ({ g: o.geometry, names: o.skeleton.bones.map((b) => b.name) })), { g: near1, names: bones.map((b) => b.name) }); if (nodes.helmet) hair.visible = false; const guards = K.soft.filter((o) => /^greave_/.test(o.parent.name)).length; if (!only) { const on = (l, q) => K.cover?.some((c) => c[0] === l && c[1] === q), pad = (q) => (K.soft.some((o) => o.parent.name === `greave_${q}`) ? 0.024 : on('leg', q) && K.cover.find((c) => c[0] === 'leg' && c[1] === q)[2] < 0.3 ? 0.01 : 0); g.clear = new Arms(B, J, H.bones, S.skin, { l: on('arm', 'l') ? 0.006 : 0, r: on('arm', 'r') ? 0.006 : 0 }, { l: pad('l'), r: pad('r') }); } if (!only && !TUNIC.has(kind)) g.legs = guards > 1 ? 0.165 : guards ? 0.155 : 0.14; return nodes; } };
@@ -341,7 +346,9 @@ function kitMaterial(c, n, m, repeat, sway, sheer, board) { // board: the wooden
     const weave = texture(tile('linen'), at.mul(23));
     k.normalNode = rough3(texture(n,at).rgb, weave, float(.48));
     const thread = weave.a.sub(.5).mul(.52).add(1);
-    const crease = q.r.oneMinus().mul(.36);
+    // The atlas bakes in the folds of a hanging sleeve. Keep the
+    // weave, but let the moving surface supply most of the deep shade.
+    const crease = q.r.oneMinus().mul(.13);
     col = col.mul(thread).mul(vec3(1,.95,.89)).mul(vec3(.68,.87,1).mul(crease).oneMinus());
   } else {
     const d = board ? texture(tile('wood'), at.mul(vec2(5, 12))) : texture(tile('metal'), at.mul(9));
@@ -367,7 +374,7 @@ function kitMaterial(c, n, m, repeat, sway, sheer, board) { // board: the wooden
   if (place) { const low = attribute('high', 'float'), n = mx_noise_float(vec3(at.mul(70), 0.5)).mul(0.5).add(0.5),
     // metal is rubbed bright where it stands out and keeps its brown skin in the hollows; how much it bends over a metre comes from the pixels beside. Hands and cloth polish it in patches, so a mirror lies beside a dull place.
     px = positionWorld.dFdx(), py = positionWorld.dFdy(), bend = normalWorld.dFdx().dot(px).add(normalWorld.dFdy().dot(py)).div(px.dot(px).add(py.dot(py)).max(1e-8)).mul(faceDirection), worn = smoothstep(WORN.from, WORN.to, bend).mul(q.b).toVar(), dull = smoothstep(-WORN.from, -WORN.to, bend).mul(q.b).toVar(), patch = smoothstep(0.25, 0.75, n).sub(0.5).mul(q.b).mul(iron.oneMinus()).toVar() /* not on iron: a blade looked like frost */,
-    polish = clamp(ro.sub(0.4).mul(q.b.mul(WORN.spread - 1).add(1)).add(0.4).sub(q.b.mul(iron.oneMinus()).mul(WORN.smooth)).add(patch.mul(WORN.patch)).sub(worn.mul(.225)).add(dull.mul(.24)), .135, 1), tone = worn.mul(.55).sub(dull.mul(.49)).add(1), dusty = smoothstep(0.3, 0.0, low.add(n.mul(0.08))).mul(n.mul(0.8).add(0.3)).add(smoothstep(0.05, 0.012, low).mul(0.6)).mul(q.b.mul(-0.45).add(1)).clamp(0, 0.9), c2 = mix(col.mul(tone).min(0.95), vec3(0.355, 0.262, 0.165), dusty), r2 = mix(polish, float(0.95), dusty), b2 = q.b.mul(dusty.oneMinus()); k.aoNode = q.r; k.roughnessNode = r2; k.metalnessNode = b2; inPlace(k, c2, { rough: r2, metal: b2, open: q.r }); if (sheer) k.emissiveNode = k.emissiveNode.mul(normalView.z.abs().oneMinus().pow(2).mul(0.7).add(1)); return k; }
+    polish = clamp(ro.sub(0.4).mul(q.b.mul(WORN.spread - 1).add(1)).add(0.4).sub(q.b.mul(iron.oneMinus()).mul(WORN.smooth)).add(patch.mul(WORN.patch)).sub(worn.mul(.225)).add(dull.mul(.24)), .135, 1), tone = worn.mul(.55).sub(dull.mul(.49)).add(1), dusty = smoothstep(0.3, 0.0, low.add(n.mul(0.08))).mul(n.mul(0.8).add(0.3)).add(smoothstep(0.05, 0.012, low).mul(0.6)).mul(q.b.mul(-0.45).add(1)).clamp(0, 0.9), c2 = mix(col.mul(tone).min(0.95), vec3(0.355, 0.262, 0.165), dusty), r2 = mix(polish, float(0.95), dusty), b2 = q.b.mul(dusty.oneMinus()), open = sheer ? q.r.mul(.56).add(.44) : q.r; k.aoNode = open; k.roughnessNode = r2; k.metalnessNode = b2; inPlace(k, c2, { rough: r2, metal: b2, open }); if (sheer) k.emissiveNode = k.emissiveNode.mul(normalView.z.abs().oneMinus().pow(2).mul(0.7).add(1)); return k; }
   k.aoNode = q.r; k.roughnessNode = ro; k.metalnessNode = q.b; return inPlace(k, col, { rough: ro, metal: q.b, open: q.r });
 }
 // A greave that covers the knee is held by the shin. Its upper part leans with the thigh for the most part, as on padding and a strap, so that it
@@ -416,6 +423,54 @@ function sew(g) {
   const lots = new Map(); for (const q of rim) { const k = top(q); (lots.get(k) ?? lots.set(k, []).get(k)).push(q); } for (const l of lots.values()) { if (l.length < 2) continue; const pts = l.flatMap((q) => all[q]), hold = new Map(); a.set(0, 0, 0); const v = new THREE.Vector3(); for (const q of l) a.add(at(q, v)); a.divideScalar(l.length); for (const i of pts) { for (let k = 0; k < 4; k++) hold.set(J.getComponent(i, k), (hold.get(J.getComponent(i, k)) ?? 0) + W.getComponent(i, k)); }
     const w = [...hold].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = w.reduce((s, x) => s + x[1], 0); while (w.length < 4) w.push([0, 0]); for (const i of pts) { P.setXYZ(i, a.x, a.y, a.z); w.forEach(([j, x], k) => { J.setComponent(i, k, j); W.setComponent(i, k, x / sum); }); } }
 }
+// The underarm folds share the sleeve's weights. When he lifts something
+// overhead these folds should unfold from the ribs, not follow the elbow.
+// Keep the cuff and shoulder free and fade the side seam into the ribcage.
+function underarm(o) {
+  const { position:P, skinIndex:J, skinWeight:W } = o.geometry.attributes;
+  const names = o.skeleton.bones.map(b => b.name);
+  const ribs = names.indexOf('spine_03'), shoulder = names.indexOf('upperarm_l');
+  if (ribs < 0 || shoulder < 0) return;
+  const pivot = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[shoulder].clone().invert());
+  const arm = names.map(name => /^(upperarm|lowerarm|clavicle)/.test(name));
+  const point = new THREE.Vector3(), fade = THREE.MathUtils.smoothstep;
+  for (let i=0; i<P.count; i++) {
+    o.applyBoneTransform(i, point.fromBufferAttribute(P,i));
+    const across = Math.abs(point.x)-Math.abs(pivot.x);
+    const hold = .82*fade(pivot.y-point.y,.054,.21)*(1-fade(across,-.018,.117));
+    if (!hold) continue;
+    let transfer=0, anchor=-1, least=0;
+    for (let k=0; k<4; k++) {
+      const j=J.getComponent(i,k), w=W.getComponent(i,k);
+      if (j===ribs) anchor=k;
+      if (arm[j]) {
+        W.setComponent(i,k,w*(1-hold));
+        transfer+=w*hold;
+      }
+      if (W.getComponent(i,k)<W.getComponent(i,least)) least=k;
+    }
+    if (!transfer) continue;
+    if (anchor<0) {
+      // If all four slots are in use, return a small transfer to the
+      // dominant torso bone instead of changing the fourth influence.
+      for (let k=0; k<4; k++) {
+        const j=J.getComponent(i,k);
+        if (names[j]?.startsWith('spine') && (anchor<0 || W.getComponent(i,k)>W.getComponent(i,anchor))) anchor=k;
+      }
+      if (anchor<0) {
+        // With four arm weights split the smallest share gradually.
+        const old=W.getComponent(i,least);
+        if (old>transfer) {
+          W.setComponent(i,least,old+transfer);
+          continue;
+        }
+        anchor=least;
+        J.setComponent(i,anchor,ribs);
+      }
+    }
+    W.setComponent(i,anchor,W.getComponent(i,anchor)+transfer);
+  }
+}
 const SEAM = 0.0026; // S  metres between two edges that are sewn together
 // The upper edge of the arm guard was held by arm and breast point by point, each as the skin beneath it: a raised arm crumpled it in the armpit and tore holes. What the arm does not hold there goes with
 // the collar bone, as much all the way round, less and less down the arm: the edge stays a ring.
@@ -439,7 +494,7 @@ export function loadKit(kind, base = 'assets/hero/', lod = '') { const id = kind
   finishKit(THREE, root, kind);
   root.updateMatrixWorld(true); { const e = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, h = new Float32Array(P.count); for (let i = 0; i < h.length; i++) { e.fromBufferAttribute(P, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, e); else e.applyMatrix4(o.matrixWorld); h[i] = e.y; } o.geometry.setAttribute('high', new THREE.BufferAttribute(h, 1)); }); }
   for (const o of soft) { const I = o.skeleton.boneInverses, g = o.geometry, w8 = g.attributes.skinWeight; g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(w8.count * 4).map((_, i) => w8.getComponent(i >> 2, i & 3)), 4)); /* in steps of 1/255 the shares would no longer add up to one */ evenForearm(o.skeleton.bones.map((b) => b.name), (i) => new THREE.Vector3().setFromMatrixPosition(I[i].clone().invert()), g.attributes.position.count, (p, i) => o.applyBoneTransform(i, p.fromBufferAttribute(g.attributes.position, i)), g.attributes.skinIndex, g.attributes.skinWeight); }
-  if (TUNIC.has(kind)) for (const o of soft) if (o.name === 'worn') sew(o.geometry);
+  if (TUNIC.has(kind)) for (const o of soft) if (o.name === 'worn') { sew(o.geometry); underarm(o); }
   for (const o of soft) if (o.name === 'worn') { // what hangs free: held by the hips and the thighs alone, more the lower it hangs
     const g = o.geometry, names = o.skeleton.bones.map((b) => b.name), hip = names.indexOf('pelvis'), ok = new Set(['pelvis', 'thigh_l', 'thigh_r'].map((x) => names.indexOf(x))), J = g.attributes.skinIndex, W = g.attributes.skinWeight, P = g.attributes.position, n = P.count, s = new Float32Array(n), e = new THREE.Vector3(), at = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[hip].clone().invert()).y, y = new Float32Array(n); let low = 0, any = false; if (!TUNIC.has(kind)) wrapHips(o, names);
     for (let i = 0; i < n; i++) { let hold = 0, all = 0; for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k), j = J.getComponent(i, k); if (ok.has(j)) all += w; if (j === hip) hold += w; } if (all < 0.98 || (o.userData.wrap ? !o.userData.wrap[i] : hold < 0.97)) continue; e.fromBufferAttribute(P, i); o.applyBoneTransform(i, e); y[i] = at + 0.05 - e.y; if (y[i] > 0) { s[i] = 1; low = Math.max(low, y[i]); any = true; } }

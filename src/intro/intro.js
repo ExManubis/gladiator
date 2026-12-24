@@ -12,7 +12,7 @@ const LONG = { dark: 3, wait: 8, helmet: 6, call: 12.15 }, SHORT = { call: 4 }; 
 export const WAY = { floor: 0.38, long: 53.2, short: 48.4, lane: 0.75, side: 1.4, back: 54.6, shut: 46.8, leaves: 44.37, mouth: 41.3, out: 39.5 }; // S  metres, x along the axis, east is +: floor, where they wait, their places left and right of the axis, how far from it a man may go, how far back, how near to the shut gate; the leaves and the edge of the sand (docs/INTRO.md)
 const OPEN = [CRACK, OPENED], OPEN_SHORT = [0.3, 3.7], BAR = [LIFT, REST], CLEAR = 0.8;                                  // S  seconds of `call` between which the leaves move; how far open they must be to pass; BAR: the bar is lifted out and laid down
 const PACE = { walk: 1.8, sand: 2.25, later: 2.4, jog: 2.9, side: 0.9, foe: 2.7 };                          // S  metres a second: the first time in the passage and on the sand, in later bouts, with Shift, sideways and backwards, the other man at most
-const LEAD = [1.6, 5], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
+const LEAD = [2.12, 5.6], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
 const STUCK = { go: 1.15, resume: 3.5 };                                                    // S  seconds without a step: he is waved on; his body goes by itself; the other man stops waiting
 const NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
@@ -150,10 +150,15 @@ export async function addIntro(ctx) {
   // The other man walks beside him, a little ahead, further on the sand, and waits for him only a while.
   function his(dt) {
     const { a, b } = I, mark = I.bout.mark[1 - I.i]; while (I.leg < HIS.length && b.x < HIS[I.leg][0] + 0.6) I.leg++;
-    const inn = b.x > WAY.out, to = inn ? [WAY.out - 1.5, WAY.lane] : HIS[I.leg] ?? mark, last = !inn && I.leg >= HIS.length, dx = to[0] - b.x, dz = to[1] - b.z, d = Math.hypot(dx, dz), lead = a.x - b.x, want = LEAD[0] + (LEAD[1]-LEAD[0])*ease(clamp((37-b.x)/9));
+    const inn = b.x > WAY.out, to = inn ? [WAY.out - 1.5, WAY.lane] : HIS[I.leg] ?? mark, last = !inn && I.leg >= HIS.length, dx = to[0] - b.x, dz = to[1] - b.z, d = Math.hypot(dx, dz), lead = a.x - b.x, want = LEAD[0] + (LEAD[1]-LEAD[0])*ease(clamp((43-b.x)/14));
     if (last && (d < 0.3 || I.there)) { I.there = d < 0.6; b.walks = false; b.wantX = clamp(dx * 2, -0.4, 0.4); b.wantZ = clamp(dz * 2, -0.4, 0.4); b.wantYaw = Math.atan2(a.x - b.x, a.z - b.z); b.watch(a.head[0], a.head[1], a.head[2]); return; }
-    const base = pace(), v = last ? Math.min(base, 0.35 + d * 1.2) : b.x < 3 ? base : clamp(Math.hypot(a.wantX,a.wantZ) + (want - lead) * 1.35, 0, PACE.foe), yaw = Math.atan2(dx, dz), turn = clamp(1.2 - Math.abs(wrap(yaw - b.yaw)) * 0.8); b.walks = v > 0.5; b.turnRate = 3.4;
-    if (v > 0.25) { b.wantYaw = yaw; b.wantX = Math.sin(yaw) * v * turn; b.wantZ = Math.cos(yaw) * v * turn; } else halt(b);
+    // Let him gather his weight before the first step. Avoid a sprint
+    // followed by a stop while the player is still waiting for the cue.
+    const leaving = I.S.beat === 'walk';
+    const start = leaving ? ease(clamp((I.S.t-.1)/.65)) : 1;
+    const base = pace(), limit = leaving ? 2.08 : PACE.foe;
+    const v = last ? Math.min(base, 0.35 + d * 1.2) : b.x < 3 ? base : start * clamp(Math.max(0,-a.wantX) + (want - lead) * 1.12, 0, limit), yaw = Math.atan2(dx, dz), turn = clamp(1.2 - Math.abs(wrap(yaw - b.yaw)) * 0.8); b.walks = v > 0.5; b.turnRate = 3.4;
+    if (v > 0.25) { b.accel = 3.65; b.wantYaw = yaw; b.wantX = Math.sin(yaw) * v * turn; b.wantZ = Math.cos(yaw) * v * turn; } else halt(b);
   }
   // Standing, his body follows only when he looks far round.
   function round(rest) { const a = I.a, g = wrap(I.view.yaw + Math.PI - rest); return rest + Math.sign(g) * Math.max(0, Math.abs(g) - NECK); }
@@ -170,7 +175,33 @@ export async function addIntro(ctx) {
   // Everything back as it was. Safe at any time.
   function end() { if (!I) return; const { bout, from } = I, p = ctx.player?.pos; if (bout.enter === tick) delete bout.enter; delete I.a.ceremony; delete I.b.ceremony; for (const h of parts.men?.men ?? []) delete h.m.ceremony; I = null; call('end'); parts.set?.gate?.(1); if (veil && !veil.hidden) { veil.shown = null; veil.style.transition = `opacity ${CUT}s`; veil.style.opacity = 0; } if (p && from && from[1] > -5) p.set(...from); }
   // Once for every picture, after the men have moved.
-  function frame(dt) { if (I && ctx.fight?.paused) { I.held = 0; I.armed = false; return; } if (!I || !dt) return; black(ease(I.black)); acting(I.S, parts); call('update', dt * (ctx.fight?.slow ?? 1), I.S); }
+  // Follow the planted foot. The sword arm swings with the opposite leg,
+  // while the shield takes longer to reverse and settles after the last step.
+  function carryStride(m, dt) {
+    const pose = m.entrancePose;
+    if (!pose) return;
+    const [left,right] = m.feet;
+    const span = (left.x-right.x)*Math.sin(m.yaw)+(left.z-right.z)*Math.cos(m.yaw);
+    const stride = clamp(span*1.52,-1,1)*clamp(m.speedNow/1.35);
+    const lag = pose.load = (pose.load ?? 0)+(stride-(pose.load ?? 0))*(1-Math.exp(-dt*8));
+    const heavy = m.fork || m.kind === 'hoplomachus';
+    pose[14] += (heavy ? .018 : .05)*stride;
+    pose[13] += .013*Math.abs(stride);
+    if (m.modeL === 1) {
+      pose[23] -= .046*lag;
+      pose[24] += 2.3*lag;
+      pose[25] -= 3.2*lag;
+      pose[22] -= .012*Math.abs(stride-lag);
+    }
+  }
+  function frame(dt) { if (I && ctx.fight?.paused) { I.held = 0; I.armed = false; return; } if (!I || !dt) return; black(ease(I.black)); acting(I.S, parts);
+    const step = dt * (ctx.fight?.slow ?? 1);
+    call('update', step, I.S);
+    if (I.S.beat === 'walk' || I.S.beat === 'sand') {
+      carryStride(I.a,step);
+      carryStride(I.b,step);
+    }
+  }
   // What was pressed in this picture, before play.js forgets it: a tap shorter than a picture counts too, and a key that does nothing brings the hint.
   function taps(set) { if (!I) return; for (const k of set) if (SKIP.includes(k)) { if (!I.input.keys.has(k)) I.tap = true; } else if (!(/walk|sand/.test(I.S.beat) && /^(Key[WASD]|Arrow|Shift|Pad)/.test(k))) parts.words?.need?.(); }
   ctx.updates?.push(frame);

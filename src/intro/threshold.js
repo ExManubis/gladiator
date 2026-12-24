@@ -48,7 +48,7 @@ const MIX_OBEYS = { near: 'fight', own: 'fight', amb: 'ambience', over: 'crowd',
 // The score: second of the beat, sound, place, gain. Places are those of docs/INTRO.md; `me` and `foe` are the men, `band` the musicians, `sand` where the bout before ends.
 const MIX_SCORE = {
   dark: [[0.5, 'breath', 'me', 1.2]],
-  wait: [[0.4, 'whet_run', 'whet', 1], [0.9, 'clash', 'sand', 0.8], [2.2, 'shield', 'sand', 1], [3.1, 'clash', 'sand', 1], [3.5, 'breath', 'me', 1], [4.2, 'mitte', 'house', 0.6], [4.6, 'end_call', 'band', 1], [5.4, 'applause', 'house', 0.5], [6.6, 'cough', 'men', 1], [7.2, 'whet', 'whet', 0.9], [7.7, 'whet', 'whet', 0.7]],
+  wait: [[0.4, 'whet_run', 'whet', 1], [0.9, 'clash', 'sand', 0.8], [2.2, 'shield', 'sand', 1], [3.1, 'clash', 'sand', 1], [3.5, 'breath', 'me', 1], [4.2, 'mitte', 'house', 0.6], [4.6, 'end_call', 'band', 1], [5.4, 'applause', 'house', 0.5], [6.6, 'cough', 'men', 1]],
   helmet: [
     [.50,'armour','carried',.85,'helmet'], [.50,'net','carried',.74,'bare'],
     [1.32,'leather','carried',.82], [2,'breath','me',1],
@@ -252,16 +252,23 @@ export function makeThreshold(ctx) {
     stir += (v - stir) * (1 - Math.exp(-dt / 0.7)); ctx.sound.excitement?.(stir); m.level += (stir - m.level) * (1 - Math.exp(-dt / 0.3));
   }
 
+  let lifted = false;
   const part = {
     at: where, ready: Promise.resolve(), log: null,
     begin(s) { S = s ?? null; on = true; name = ''; stepTime.fill(-10); stepNumber.fill(0); next = slit = roar = 0; wait = breathAt = 0; stir = 0.3; gate = mixLim(S?.gate ?? 1); side = S?.eye?.x < 0 ? -1 : 1; load(); if (fading) { fading.onended = null; fading.disconnect(); fading = null; if (g) { m.place.shut = shut; m.entryStep=foot; } } try { attach(); } catch (e) { console.warn('intro sound:', e); } },
     beat(n, s) { S = s ?? S; if (!on) return; const far = MIX_ORDER.indexOf(n) - MIX_ORDER.indexOf(name) > 1 && name; // Leave missed hinge and voice cues behind after a skip.
       if (n === 'walk' && gate < .8) slit = SLITS.length;
       if (n === 'sand' && roar === 0) roar = 1;
-      name = n; next = 0; if (g) for (const o of live) if (!o.loop && (far ? o.bus !== 'own' : (o.bus === 'music' || o.bus === 'dulled') && n === 'call')) hush(o, 0.5); },   // after a jump nothing of the beats before goes on
+      name = n; next = 0; lifted = false; if (g) for (const o of live) if (!o.loop && (far ? o.bus !== 'own' : (o.bus === 'music' || o.bus === 'dulled') && n === 'call')) hush(o, 0.5); },   // after a jump nothing of the beats before goes on
     update(dt, s) {
       S = s ?? S; if (!on || !(dt > 0)) return; if (!g || ctx.sound?.mixer !== m) attach(); if (!g) return; gate = mixLim(S?.gate ?? 1); if (Math.abs(m.head.x) > 20) side = Math.sign(m.head.x);
       const t = S?.t ?? 0, now = m.ac.currentTime, at = where(m.head), list = MIX_SCORE[name]; mood(dt, at);
+      // The porter has left the whetstone. Sound the peg releasing
+      // when his hands actually take the weight, even after a slow turn.
+      if (name === 'wait' && !lifted && ctx.intro?.parts?.men?.holding) {
+        lifted = true;
+        play(S.bare ? 'net' : 'armour', 'helm', .62, .92);
+      }
       if (list) for (; next < list.length && list[next][0] <= t; next++) { const c = list[next]; if (t - c[0] > 0.7 || (c[4] === 'long' ? S?.short : c[4] && (c[4] === 'bare') !== !!S?.bare) || (c[2] === 'foe' && mixKind(S?.foe) === 'retiarius')) continue; if (c[1] === 'effort') ctx.sound.event?.('effort', [...place(c[2])], {gain:c[3],rate:.91}); else if (c[2] === 'house') ctx.sound.event?.(c[1], undefined, { gain: c[3] }); else play(c[1], c[2], c[3]); }
       if (name === 'call' || name === 'walk') {
         // At low frame rates prefer the first cue and never stack two

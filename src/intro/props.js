@@ -15,12 +15,13 @@ const FLOOR = 0.38, WALL = 1.95, HINGE = [44.37, 2.0], LEAF = 0.055;            
 export const PROP_SPOTS = { whet: [52.0, 0.38, 1.6], seat: [52.62, 0.82, 1.62], bench: [53.1, 0.38, 1.66], jug: [53.98, 0.38, 1.66], brazier: [54.4, 0.38, -1.52], bier: [56.5, 0.38, 1.6], helm: [51.7, 0.38, -1.64], shield: [52.72, 0.38, -1.62], latch: [[44.7, 0, -0.5], [44.7, 0, 0.5]] }; // S
 const HELMETS = ['thraex', 'murmillo'], SHIELD = 'murmillo', HEAD = 1.2;                                 // S  what hangs on the stand, and how high the root of the skull would be over the floor
 const BAR = { long: 3.1, high: 0.15, thick: 0.11, x: HINGE[0] + LEAF + 0.085, y: 1.12, hooks: [0.42, 1.28] }; // S  m  a squared beam in four iron hooks
-const SLOT = { still: 0, bar: 1, left: 2, right: 3, blade: 4 }, SLOTS = 5, A = 0, S = 3;
+const SLOT = { still: 0, bar: 1, left: 2, right: 3, blade: 4, stop: 5 }, SLOTS = 6, A = 0, S = 3;
 // tint (linear), roughness, metal, pattern, grade. Patterns: 0 mineral or metal, 1 wood, 2 cloth and cord, 3 embers, 4 end of a log, 5 thrown clay, 6 iron in the fire
 const LOOKS = {
   oak: [[0.215, 0.15, 0.092], 0.72, 0, 1, S], old: [[0.135, 0.093, 0.06], 0.62, 0, 1, S], pale: [[0.31, 0.225, 0.145], 0.7, 0, 1, S], end: [[0.27, 0.175, 0.1], 0.86, 0, 4, S],
   iron: [[0.085, 0.076, 0.07], 0.56, 0.75, 0, S], brazier: [[0.075, 0.066, 0.06], 0.6, 0.72, 0, A], steel: [[0.52, 0.53, 0.54], 0.27, 1, 0, A], edge: [[0.74, 0.75, 0.76], 0.17, 1, 0, A], bronze: [[0.55, 0.35, 0.15], 0.38, 0.95, 0, A], bone: [[0.55, 0.47, 0.33], 0.45, 0, 0, A],
   stone: [[0.2, 0.205, 0.19], 0.62, 0, 0, A], wet: [[0.075, 0.08, 0.075], 0.13, 0, 0, A], water: [[0.02, 0.022, 0.02], 0.04, 0, 0, A], clay: [[0.42, 0.2, 0.105], 0.84, 0, 5, A], pale_clay: [[0.5, 0.36, 0.22], 0.86, 0, 5, A],
+  wick: [[.85,.56,.14], .9, 0, 7, S],
   ash: [[0.055, 0.051, 0.047], 0.98, 0, 0, A], ember: [[0.012, 0.0105, 0.01], 0.95, 0, 3, A], hot: [[0.09, 0.075, 0.068], 0.7, 0.5, 6, S], cord: [[0.36, 0.27, 0.16], 0.92, 0, 2, S], linen: [[0.42, 0.36, 0.27], 0.94, 0, 2, S], dark: [[0.1, 0.075, 0.066], 0.95, 0, 2, S], leather: [[0.17, 0.075, 0.035], 0.6, 0, 0, S],
 };
 const { add, sub, mul, cross, unit } = V3, T = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
@@ -151,7 +152,27 @@ function bar(m) { // squared beam, worn round where hands and hooks hold it; alo
   m.look('old', SLOT.bar).bevelBox('timber', 0, [0, 0, 0], [0, 0, BAR.long / 2], [0, BAR.high / 2, 0], [BAR.thick / 2, 0, 0], 0.014); m.look('iron', SLOT.bar); for (const s of [-1, 1]) m.bevelBox('m', 0, [0, 0, s * (BAR.long / 2 - 0.09)], [BAR.thick / 2 + 0.004, 0, 0], [0, BAR.high / 2 + 0.004, 0], [0, 0, 0.022], 0.005);
 }
 function hooks(m, s) { // iron hooks nailed to one leaf. Hinge at 0, the leaf shut runs along -s z, its inner face at x = LEAF
+  // A lap on the sand face of the slower leaf lets the other swing
+  // inward first without showing a strip of sky through the joint.
+  if (s < 0) {
+    m.look('old', SLOT.stop).box([-LEAF-.016, 1.5, -.014], .024, 1.495, .084, .005);
+    for (const y of [.28, .81, 1.53, 2.19, 2.72])
+      m.look('iron', SLOT.stop).lump([-LEAF-.041, y, -.055], .014, y*9, .8);
+  }
   m.look('iron', s < 0 ? SLOT.left : SLOT.right); for (const q of BAR.hooks) { const z = -s * (HINGE[1] - q), f = LEAF, d = BAR.thick + 0.036, y = BAR.y - BAR.high / 2, B = (x, yy, a, b, c = 0.021) => m.bevelBox('m', 0, [x, yy, z], [a, 0, 0], [0, b, 0], [0, 0, c], 0.004); B(f + 0.006, y + 0.07, 0.007, 0.19); B(f + d / 2, y - 0.011, d / 2 + 0.006, 0.0085); B(f + d, y + 0.045, 0.0075, 0.062); for (const h of [-0.09, 0.2, 0.235]) m.lump([f + 0.014, y + h, z], 0.0115, h * 50 + q, 0.9); }
+}
+
+// Oil lamps above the work places. The brackets sit against the two
+// walls just beneath the spring of the vault, clear of the helmet rack.
+const sconces = [[52.4,2.105,-1.62], [53.45,2.12,1.62]];
+function sconce(m) {
+  m.look('iron').box([0,-.074,.322], .045,.135,.021,.004);
+  m.rod([[0,-.18,.323],[0,-.18,.26],[0,-.062,.065],[0,-.062,0]], .011);
+  m.rod([[0,-.062,.32],[0,-.062,0]], .015);
+  m.look('bronze').turn([0,0,0], [[0,-.053],[.068,-.053],[.078,-.041],[.049,-.032],
+    [.109,.006],[.112,.022],[.104,.028],[.092,.022],[.053,.008],[0,.008]], 18);
+  m.look('dark').rod([[0,.008,0],[0,.041,-.015]],.009);
+  m.look('wick').turn([0,.034,-.015],[[0,0],[.016,.009],[.019,.025],[.013,.047],[0,.091]],9);
 }
 
 // All groups into one shape. pattern and slot of each corner stand in its attributes.
@@ -182,7 +203,7 @@ function propsMaterial(ctx, rows, fire) {
   const F = mix(vec3(0.04), m.colorNode, kind.y).mul(smoothstep(0.9, 0.2, rough)); if (env) glow = glow.add(pmremTexture(env, reflectVector, rough).rgb.dot(vec3(0.21, 0.72, 0.07)).mul(L.div(L.g.max(1e-3)).clamp(0, 1.6)).mul(F).mul(L.g.mul(1.2).clamp(0, 0.7))); // how bright from the sky, in the colour of the light down here
   // embers: bright where one looks down between them, dark and ashy on top; slow waves of heat run through them
   const wave = mx_noise_float(vec3(vP.xz.mul(9), fire.y.mul(0.35))).mul(0.5).add(0.62), deep = N0.y.mul(-0.75).add(0.62).add(mid.mul(0.55)).add(fine.mul(0.2)).clamp(0, 1), heat = deep.mul(wave).mul(ash.mul(0.6).oneMinus()).mul(smoothstep(0.27, 0.12, vP.xz.sub(vec2(PROP_SPOTS.brazier[0], PROP_SPOTS.brazier[2])).mul(vec2(1, 1.3)).length()).mul(0.75).add(0.25)).toVar();
-  glow = glow.add(mix(vec3(0.55, 0.035, 0.004), vec3(1.5, 0.42, 0.07), heat).mul(heat.mul(heat)).mul(17).mul(ember).mul(fire.x)); const tip = smoothstep(0.17, 0.03, at.x).mul(hot); glow = glow.add(vec3(1.1, 0.13, 0.015).mul(tip.mul(tip)).mul(0.8).mul(fire.x)); m.emissiveNode = glow; return m;
+  glow = glow.add(mix(vec3(0.55, 0.035, 0.004), vec3(1.5, 0.42, 0.07), heat).mul(heat.mul(heat)).mul(17).mul(ember).mul(fire.x)); const tip = smoothstep(0.17, 0.03, at.x).mul(hot); glow = glow.add(vec3(1.1, 0.13, 0.015).mul(tip.mul(tip)).mul(0.8).mul(fire.x)); m.emissiveNode = glow.add(vec3(6,2.6,.46).mul(is(7)).mul(fire.x)); return m;
 }
 
 // Soft dark under things, and the warm light that the walls throw about. Flat pieces a few millimetres off the stone.
@@ -234,6 +255,7 @@ export function makeProps(ctx) {
   const shop = new Joiner(), put = (fn, at, yaw = 0, tilt = 0) => { const m = new Joiner(); fn(m); shop.sector = ''; shop.append(m, new THREE.Matrix4().makeTranslation(...at).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationX(tilt)).elements); };
   put(block, P.whet, 0.25); put(brazier, P.brazier, 0.06); put(bench, P.bench, 0.02); put(jug, P.jug, 2.5); put(stand, P.helm); put(bier, [P.bier[0], FLOOR, P.bier[2] - 0.03], Math.PI, -0.36); put(bar, [0, 0, 0]); put(sword, [0, 0, 0]); put((m) => hooks(m, -1), [0, 0, 0]); put((m) => hooks(m, 1), [0, 0, 0]);
   for (const sign of [-1,1]) put(trestle, [RACK[0]+sign*1.26,FLOOR,RACK[2]]);
+  for (const lamp of sconces) put(sconce, lamp, lamp[2] < 0 ? Math.PI : 0);
   const main = new THREE.Mesh(gather(shop), propsMaterial(ctx, rows, fire)); main.name = 'intro props'; main.receiveShadow = true; main.castShadow = false; main.frustumCulled = false; meshes.push(main);
   const dark = new Cards(), warm = new Cards(), F = FLOOR + 0.004, flat = (q, x, z, k) => dark.add([q[0], F, q[2]], [x, 0, 0], [0, 0, z], k); flat(P.whet, 0.36, 0.33, 0.8); flat(P.brazier, 0.5, 0.4, 0.72); flat(P.bench, 0.78, 0.29, 0.62); flat(P.jug, 0.17, 0.17, 0.75); flat(P.helm, 0.46, 0.33, 0.62); flat(P.bier, 1.2, 0.3, 0.7); flat(P.shield, 0.42, 0.24, 0.7);
   // The braces bear directly on the ramp. The blocks and the bench
@@ -243,7 +265,12 @@ export function makeProps(ctx) {
     dark.add([x, ramp(x,RACK[2])+.006, RACK[2]], [.19,0,0], [0,0,.32], .57);
   }
   flat(P.whet, .49, .45, .26); flat(P.bench, .9, .38, .22);
-  const shadows = movingCards(dark, 21);
+  for (const [x,y,z] of sconces) {
+    const sign = Math.sign(z);
+    warm.add([x,y-.1,sign*(WALL-.025)], [.94,0,0], [0,.82,0], .87);
+    warm.add([x,F+.002,z*.77], [1.32,0,0], [0,0,.92], .32);
+  }
+  const shadows = movingCards(dark, 33);
   const [bx, , bz] = P.brazier; warm.add([bx, F + 0.002, bz + 0.35], [1.7, 0, 0], [0, 0, 1.0], 0.5); warm.add([bx, 1.12, -WALL + 0.012], [1.35, 0, 0], [0, 1.0, 0], 1); // floor and the wall behind
   const daylight = movingCards(warm, 3);
   const u = uv(), force = attribute('force', 'float'), cloud = mx_noise_float(positionLocal.mul(3)).mul(0.2).add(0.95), off = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide };
@@ -270,8 +297,10 @@ export function makeProps(ctx) {
       const foot = m.feet[i], height = Math.max(0, foot.y ?? 0);
       if (height > .16) continue;
       const a = foot.yaw, back = m.body?.toe ? -.055 : .07;
-      shadows.put(foot.x + Math.sin(a)*back, foot.z + Math.cos(a)*back, a,
-        .102 + height*.46, .205 + height*.3, .64*fade*(1-height/.16));
+      const x = foot.x + Math.sin(a)*back, z = foot.z + Math.cos(a)*back;
+      shadows.put(x, z, a, .129 + height*.46, .228 + height*.3, .48*fade*(1-height/.16));
+      // A sharp core stays on the paving until the heel lifts.
+      if (height < .04) shadows.put(x, z, a, .079, .163, .59*fade*(1-height/.04));
     }
   }
   function contact(q) {
@@ -293,11 +322,12 @@ export function makeProps(ctx) {
     shadows.put(rows[bar].w, rows[bar+2].w, Math.atan2(rows[bar].z, rows[bar+2].z),
       .33, 1.75, .19);
     shadows.done();
-    if (gate > .005 && gate < .998) {
-      const k = Math.min(1, gate * 12) * (1 - gate);
-      daylight.put(45.68, edge, Math.PI/2, .08 + 1.7*gate, 1.25, -.16*k, .075);
-      daylight.put(46.43, edge, Math.PI/2, .18 + 1.7*gate, .49, -.063*k, .045);
-      daylight.put(48.66, edge, Math.PI/2, .38 + 1.5*gate, 1.54, -.074*k, .28);
+    const aperture = ctx.intro?.parts?.set?.aperture ?? gate * 2;
+    if (aperture > 0 && gate < .998) {
+      const k = Math.min(1, aperture * 10) * (1 - gate);
+      daylight.put(45.68, edge, Math.PI/2, .08 + .85*aperture, 1.25, -.16*k, .075);
+      daylight.put(46.43, edge, Math.PI/2, .18 + .85*aperture, .49, -.063*k, .045);
+      daylight.put(48.66, edge, Math.PI/2, .38 + .75*aperture, 1.54, -.074*k, .28);
     }
     daylight.done();
   }
@@ -329,23 +359,26 @@ export function makeProps(ctx) {
   let swung = -1; const swing = (g) => { if (g === swung) return; swung = g; for (const s of [-1, 1]) {
     const leaf = ctx.intro?.parts?.set?.leaves?.find(l => l.side === s);
     const w = (leaf?.f ?? g) * Math.PI/2;
-    set(s < 0 ? SLOT.left : SLOT.right, Math.cos(w), -s * Math.sin(w), HINGE[0], 0, s * HINGE[1]);
+    // The tip of each leaf draws in slightly as it clears the arch.
+    if (s < 0) set(SLOT.stop, Math.cos(w), Math.sin(w),
+      leaf?.tx ?? HINGE[0], leaf?.y ?? .26, leaf?.tz ?? 0);
+    set(s < 0 ? SLOT.left : SLOT.right, Math.cos(w), -s * Math.sin(w), leaf?.x ?? HINGE[0], 0, leaf?.z ?? s * HINGE[1]);
   } };
   const blade = (here) => (here ? set(SLOT.blade, Math.cos(Math.PI + 0.37), Math.sin(Math.PI + 0.37), P.whet[0] + 0.21, FLOOR + 0.519, P.whet[2] - 0.061) : set(SLOT.blade, 1, 0, 0, -50, 0));
-  // Three of the eight lamps that always move to the nearest flames come to the embers: no light more than before.
-  const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], [bx - 0.1, FLOOR + 1.2, bz + 0.35]], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
+  // Use the existing pool of eight nearest flames for the coals and both lamps.
+  const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], ...sconces.map(([x,y,z]) => [x,y+.115,z*.84])], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
   let clock = 0; lift(0); swing(0); blade(true); show(); ctx.scene?.add(all);
   return {
     spots: P, ready, mesh: main, group: all, triangles: main.geometry.index.count / 3, barEnds: ends, get barFree() { return last.k >= 0.62; }, // barEnds: where two hands go under it; barFree: the leaves may swing
     bar: lift, blade, helmet(i, here) { if (helmets[i]) { helmets[i].userData.here = here; show(); } },
-    begin(q) { if (over) return; on = true; clock = 0; lift(q?.short ? 1 : 0); contact(q); swing(q?.gate ?? 0); blade(true); light_(true); show(); },
+    begin(q) { if (over) return; on = true; clock = 0; lift(q?.short ? 1 : 0); swung = -1; contact(q); swing(q?.gate ?? 0); blade(true); light_(true); show(); },
     beat() {},
     update(dt, q) { if (!on) return; clock += dt; fire.value.set(1 + 0.07 * Math.sin(clock * 5.1) * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 11.3 + 1), clock); // The hot spot wanders through the coals. The draught from
       // the opening briefly pushes the flame along the vault.
       const wind = Math.sin(Math.PI * (q?.gate ?? 0));
       flames[0][0] = bx + .052 * Math.sin(clock*3.1) + wind*.09;
       flames[1][1] = FLOOR + 1.02 + .062 * Math.sin(clock*5.1) + wind*.085;
-      flames[2][2] = bz + .35 + .045 * Math.sin(clock*2.7 + 1);
+      flames[2][1] = sconces[0][1] + .115 + .017 * Math.sin(clock*2.7 + 1);
       fire.value.x *= 1 + .18*wind;
       if (q?.gate !== undefined) swing(q.gate);
       contact(q); },

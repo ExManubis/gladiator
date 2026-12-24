@@ -15,7 +15,7 @@ const AT_STONE = [51.4, 1.38, 1.62], AT_STAND = [52.02, -1.1], WAITS = [52.02, -
 const HINGE = [44.37, 1.98], LEAF = [1.95, 1.83], BAR_HIGH = 1.34;              // post of a leaf (z to both sides), its length shut and open, height at which it is taken hold of, over the ramp at the posts (the men go up the ramp with it)
 const NEAR = { aside: 0.12, late: 0.2, far: 0.86, close: 0.52 };                          // how the man with the helmet stands to the wearer: beside his middle, on the side of the sword (the board is on the other), and before him
 const WALL = { bring: [50.9, -1.56], tend: [51.2, 1.56], pull: [46.72, 1.58] }; // where they stand when the pair walks out. pull: z to both sides
-const HELM = { wide: 0.136, slim: 0.118, tie: 0.055, under: 0.075, told: 0.025, foot: 0.035 }; // half the way between the palms under the rim, broad or narrow, and under the chin; so far the palms lie below the middle of the helmet, and so far helm.js believes they do; how high they lie over the root of the skull
+const HELM = { wide: 0.167, slim: 0.149, tie: 0.119, under: 0.075, told: 0.025, foot: 0.035 }; // half the way between the palms under the rim, broad or narrow, and under the chin; so far the palms lie below the middle of the helmet, and so far helm.js believes they do; how high they lie over the root of the skull
 const HAND = { along: 0.078, out: 0.027 };                                     // from the wrist to the middle of the palm, along the fingers and out of the palm, for a hand of the size that hero_moves.js counts as 1
 const FAST = 1.8, FAST_GATE = 2.3, TURNS = 9, QUIET = 0.5;                                                // m/s that a guided hand never passes, and at a leaf that pulls it along; radians a second that it turns; s in which it goes over from the clip to its work and back
 
@@ -73,7 +73,7 @@ class Helper { // a man of the games who works for the intro
       m.wantZ = v * cos(yaw);
       m.stop = this.halt(g.x, g.z);
     } else if (far) { m.walks = true; m.accel = 4.5; m.turnRate = 3.6; const yaw = atan2(dx, dz), k = clamp(1.2 - abs(wrap(yaw - m.yaw)) * 0.9), v = min(g.top, 0.35 + d * 1.25) * k; m.wantYaw = yaw; m.wantX = sin(m.yaw) * v; m.wantZ = cos(m.yaw) * v; }
-    else { m.walks = false; m.turnRate = 3.0; const top = min(g.top, g.carry ? 2.65 : this.atGate ? 1.85 : this.hurry ? 1.6 : 1.15); m.accel = g.carry ? 8 : this.atGate ? 7 : 5; if (d < 0.035 && hypot(g.vx, g.vz) < 0.05) { m.wantX = m.wantZ = 0; m.stop = this.halt(g.x, g.z); } else { let x = g.vx + dx * 2.6, z = g.vz + dz * 2.6; const l = hypot(x, z); if (l > top) { x *= top / l; z *= top / l; } m.wantX = x; m.wantZ = z; if (!g.back) m.stop = this.halt(g.x, g.z); } m.wantYaw = g.yaw; }
+    else { m.walks = false; m.turnRate = 3.0; const top = min(g.top, g.carry ? 2.65 : this.atGate ? 1.85 : this.hurry ? 1.6 : 1.15); m.accel = g.carry ? 8 : this.atGate ? 7 : 5; if (d < 0.035 && hypot(g.vx, g.vz) < 0.05) { m.wantX = m.wantZ = 0; m.stop = this.halt(g.x, g.z); } else { const follow = g.carry ? 4.6 : 2.6; let x = g.vx + dx * follow, z = g.vz + dz * follow; const l = hypot(x, z); if (l > top) { x *= top / l; z *= top / l; } m.wantX = x; m.wantZ = z; if (!g.back) m.stop = this.halt(g.x, g.z); } m.wantYaw = g.yaw; }
     for (let i = 0; i < 8; i++) m.lean[i] = this.lean[i]; if (this.looks) m.watch(this.eyes[0], this.eyes[1], this.eyes[2]); else m.look = null;
   }
   halt(x, z) { const s = (this.stopAt ??= [0, 0, 0]); s[0] = x; s[1] = z; s[2] = this.m.ph; return s; }
@@ -148,8 +148,8 @@ function way(keys, t, out) {
   let i = 0; while (keys[i + 1][0] <= t) i++; const a = keys[i], b = keys[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, u2 = u * u, u3 = u2 * u; for (let j = 1; j <= w; j++) { const s = (b[j] - a[j]) / h, l = i ? (a[j] - keys[i - 1][j]) / (a[0] - keys[i - 1][0]) : 0, r = i < n - 2 ? (keys[i + 2][j] - b[j]) / (keys[i + 2][0] - b[0]) : 0, ta = l * s > 0 ? (2 * l * s) / (l + s) : 0, tb = r * s > 0 ? (2 * r * s) / (r + s) : 0; out[j - 1] = (2 * u3 - 3 * u2 + 1) * a[j] + (u3 - 2 * u2 + u) * h * ta + (3 * u2 - 2 * u3) * b[j] + (u3 - u2) * h * tb; } return out;
 }
 // The helmet comes: [second, how far before the wearer's face, how high over his eyes, half the way between the hands], metres. The seconds are those of docs/INTRO.md, 0.1 s early because a hand has weight
-const HELMET_PATH = [[1.1, 0.41, -0.35], [1.7, 0.31, -0.12], [2.1, 0.25, 0.04], [3.05, 0.085, 0.195], [3.35, 0.06, 0.18], [4.1, -0.02, -0.05]], TIE = [0.045, -0.155]; // the middle of the palm: on the cheek pieces when it sits
-const CARRY = [0.13, 1.06, 0.35];                                               // the helmet before his chest: palms to the left and right, up, forward
+const HELMET_PATH = [[1.1, 0.41, -0.35], [1.7, 0.31, -0.12], [2.1, 0.25, 0.04], [3.05, 0.085, 0.195], [3.35, 0.06, 0.18], [3.98, 0.024, -0.048], [4.25, 0.093, -0.17]], TIE = [0.093, -0.17]; // the middle of the palm: on the cheek pieces when it sits
+const CARRY = [0.157, 1.06, 0.35];                                               // the helmet before his chest: palms to the left and right, up, forward
 
 export function makeMen(ctx) {
   const games = ctx?.arena?.games, PT = new Float64Array(4), hands = [[0, 0, 0], [0, 0, 0]], tendHands = [[0, 0, 0], [0, 0, 0]], C3 = vec(); let on = false, S0 = null, bring = null, tend = null, pull = [], all = [], clock = 0, tendT = -1, crown = null, rake = null, foe = null, holding = false, waits = null, went = 0;
@@ -198,9 +198,29 @@ export function makeMen(ctx) {
       h.see(e.x, e.y - .035 - .32 * beatWindow(t, .15, .48, .6, .95), e.z);
       return;
     }
-    if (t < 4.25) { way(HELMET_PATH, t, PT); const f = PT[0], y = e.y + PT[1], w = m.kind === 'secutor' || m.kind === 'provocator' ? HELM.slim : HELM.wide, u = ease((t - 1.4) / 1.0); /* low it lies on his palms, high he has it between them: no wrist bends so far back */ for (const q of h.hands) { const s = -q.m * w;
-      const lead = q.m * .017 * beatWindow(t, 1.1, 1.58, 1.82, 2.64);
-      h.hold(q.s, true, e.x + e.fx * f + wx * s, y + lead, e.z + e.fz * f + wz * s, wx * q.m * (0.6 + 0.4 * u), 0.8 - 0.4 * u, wz * q.m * (0.6 + 0.4 * u), -e.fx + wx * q.m * 0.45 * (1 - u), 0.25 + 0.75 * u, -e.fz + wz * q.m * 0.45 * (1 - u), .32 + .2 * u - .14 * settle, 15, .35 + .2 * u); } if (t < 3.3) h.see(e.x, y + 0.02, e.z); else h.see(e.x, e.y, e.z); }
+    if (t < 4.25) {
+      way(HELMET_PATH, t, PT);
+      const f = PT[0], y = e.y + PT[1];
+      // Centre the weight between his shoulders first. Swinging directly to
+      // the wearer's centreline would pull the far hand through the shell.
+      const centre = .062*(1-ease((t-1.1)/1.13));
+      const underRim = beatWindow(t,1.15,1.55,2.1,2.6);
+      const w = m.kind === 'secutor' || m.kind === 'provocator' ? HELM.slim : HELM.wide;
+      const u = ease((t - 1.4) / 1.0), slide = ease((t-3.91)/.34);
+      // Cup the rim from below. Keep the fingers tangent to the cheeks,
+      // then slide down the outside before pinching the strap below the jaw.
+      for (const q of h.hands) {
+        const span = CARRY[0] + (w-CARRY[0])*ease((t-1.1)/.4) + .015*underRim;
+        const s = -q.m * (span + (HELM.tie-w)*ease((t-4.1)/.15));
+        const lead = q.m * .017 * beatWindow(t, 1.1, 1.58, 1.82, 2.64);
+        const along = .94 - .78*u + .72*slide;
+        h.hold(q.s, true, e.x + e.fx*f + wx*s - e.lx*centre, y + lead, e.z + e.fz*f + wz*s - e.lz*centre,
+          wx*q.m*(.6+.4*u), .8-.65*u, wz*q.m*(.6+.4*u),
+          -e.fx*along - wx*q.m*.06, .23+.74*u-1.42*slide, -e.fz*along - wz*q.m*.06,
+          .32+.08*u-.19*settle-.12*underRim, 17, .35+.2*u);
+      }
+      h.see(e.x, t < 3.3 ? y+.02 : e.y-.11*slide, e.z);
+    }
     else if (t < 5) {
       // Anchor one end while tightening the other. The right hand
       // follows through after the knot, the left steadies the chin.
@@ -208,12 +228,13 @@ export function makeMen(ctx) {
       const pull = beatWindow(t, 4.43, 4.57, 4.64, 4.82);
       const release = ease((t - 4.71) / .28);
       for (const q of h.hands) {
+        const free = ease((t - 4.63 - .08*q.s)/.29);
         const force = q.s ? tug * .35 + pull : tug + pull * .27;
-        const side = -q.m * (HELM.tie + .026 * force + .028 * release);
-        const forward = TIE[0] + .018 * force + .055 * release;
+        const side = -q.m * (HELM.tie + .026 * force + .043 * free);
+        const forward = TIE[0] + .018 * force + .078 * free;
         h.hold(q.s, true, e.x + e.fx * forward + e.lx * side,
-          e.y + TIE[1] - .015 * force - .039 * release, e.z + e.fz * forward + e.lz * side,
-          e.lx * q.m, .2, e.lz * q.m, -e.fx, .75, -e.fz, .54 + .23 * force - .26 * release, 16);
+          e.y + TIE[1] - .015 * force - .071 * free, e.z + e.fz * forward + e.lz * side,
+          e.lx * q.m, .2, e.lz * q.m, -e.fx, -.51, -e.fz, .42 + .23 * force - .26 * free, 16);
       }
       h.see(e.x, e.y - .13 * (1 - release), e.z);
     }
@@ -224,7 +245,7 @@ export function makeMen(ctx) {
     const shift = .014 * h.m.support, draw = .033 * h.m.travel;
     for (const q of h.hands) h.hold(q.s, false, q.m * CARRY[0] + shift,
       CARRY[1] - low + q.m * shift * .42, CARRY[2] - draw, -q.m * .6, .8, 0,
-      -q.m * .45, .2, 1, .34 + .12 * h.m.travel, 13, .4);
+      q.m * .06, .2, 1, .34 + .12 * h.m.travel, 13, .4);
   };
   const wallMan = (h, x, z, S, back = 0) => { // at the wall, out of the way, looking after the pair
     { const p = S.me?.man; if (p && abs(z) > 1.5 && p.z * z > 0 && abs(p.z) > 1 && abs(p.x - h.m.x) < 1.6) z = z > 0 ? 1.7 : -1.7; } /* the player comes close along the wall: flat against it */ h.base = back ? 'stand2' : 'stand'; h.go(x, z, z > 0 ? PI : 0, 1.45); h.rest(); h.bend(0, 0, 0, 0); const o = S.me?.man, q = S.foe?.man; if (o) { const a = o.x + 0.6 < h.m.x && q && q.x > o.x ? q : o; const near = h.at(x, z, 0.4) ? 0.5 : 1.2; h.goal.yaw = clamp(wrap(atan2(a.x - h.m.x, a.z - h.m.z) - h.goal.yaw), -near, near) + h.goal.yaw; h.see(a.head[0], a.head[1], a.head[2]); } else h.looks = false;
@@ -237,7 +258,25 @@ export function makeMen(ctx) {
   }
   function bringIt(h, t, S) { // from the stone to the stand, takes the helmet up, turns, waits with it before his chest
     h.base = 'stand'; if (h.m.base === 'stand' && h.m.intro) { h.go(h.m.x, h.m.z, h.m.yaw); h.rest(); h.bend(0, 0, 0, 0); return; } if (!h.got) { h.go(AT_STAND[0], AT_STAND[1], atan2(STAND[0] - AT_STAND[0], STAND[1] - AT_STAND[1]), 1.35); if (!h.at(AT_STAND[0], AT_STAND[1], 0.2)) { h.rest(); h.bend(0, 0, 0, 0); h.took = 0; h.see(STAND[0], 1.35, STAND[1]); return; }
-      h.took += S.dt; const dx = STAND[0] - AT_STAND[0], dz = STAND[1] - AT_STAND[1], l = hypot(dx, dz), fx = dx / l, fz = dz / l, up = ease((h.took - 0.75) / 0.5); const inset = 0.13 * up + (S.bare ? .045 * (1 - up) : 0); h.bend(-0.03 * (1 - up), 0, 4 * (1 - up), (S.bare ? 34 : 17) * (1 - up)); for (const q of h.hands) h.hold(q.s, true, STAND[0] - fx * inset + fz * q.m * HELM.wide, h.m.y + (S.bare ? 0.86 : RACK_HIGH) + 0.12 * up, STAND[1] - fz * inset - fx * q.m * HELM.wide, -fz * q.m * 0.6, 0.8, fx * q.m * 0.6, fx - fz * q.m * 0.45, 0.2, fz + fx * q.m * 0.45, 0.3, 13, 0.4); h.see(STAND[0], 1.35, STAND[1]); if (h.took > 0.7 && !holding) { holding = true; if (!S.bare) rack(false); } if (h.took > 1.25) h.got = true; return; }
+      h.took = (h.took || 0) + S.dt;
+      const dx = STAND[0] - AT_STAND[0], dz = STAND[1] - AT_STAND[1], l = hypot(dx, dz), fx = dx/l, fz = dz/l;
+      // Lift clear of the peg before drawing in. Keep both hands on the
+      // same path all the way to the carry height as the shoulders rise.
+      const clear = ease((h.took-.7)/.24), draw = ease((h.took-.83)/.42);
+      const y = h.m.y + (S.bare ? .86+.2*draw : RACK_HIGH+.075*clear+(CARRY[1]-RACK_HIGH-.075)*draw);
+      const inset = (l-CARRY[2])*draw + (S.bare ? .045*(1-draw) : 0);
+      h.bend(-.03*(1-draw), 0, 4*(1-draw), (S.bare ? 34 : 17)*(1-draw));
+      for (const q of h.hands) {
+        const open = 1-ease((h.took-.36-.06*q.s)/.24);
+        const side = q.m*(CARRY[0]+.048*open);
+        h.hold(q.s,true, STAND[0]-fx*inset+fz*side, y-.054*open, STAND[1]-fz*inset-fx*side,
+          -fz*q.m*.6,.8,fx*q.m*.6, fx+fz*q.m*.06,.2,fz-fx*q.m*.06,.34-.21*open,16,.4);
+      }
+      h.see(STAND[0], y+.05, STAND[1]);
+      if (h.took > .7 && !holding) { holding = true; if (!S.bare) rack(false); }
+      if (h.took > 1.25) h.got = true;
+      return;
+    }
     const o = S.me?.man; h.bend(0, 0, 0, 0); carry(h); h.go(WAITS[0], WAITS[1], o ? atan2(o.x - WAITS[0], o.z - WAITS[1]) : PI / 2, 1); if (o) h.see(o.head[0], o.head[1], o.head[2]);
   }
   function arms(h, S, dt) { // the man who dresses the other one
@@ -254,10 +293,14 @@ export function makeMen(ctx) {
     const setDown = ease((t - LAND) / (REST - LAND));
     const leave = side < 0 ? 1 : .68;
     const beam = timber(t), at = .84*side;
-    const step = ease(time/.85), depth = .34 + .11*(1-step);
+    const travel = beatWindow(t,2.13,2.9,4.87,5.64);
+    const step = ease(time/.85), depth = .34 + .11*(1-step) - .039*travel;
     const [x,,z] = beam.point(at,0,depth);
     const [nx,,nz] = timber(t+.075).point(at,0,depth);
-    h.go(x, z - side*.41*(1-step), atan2(-beam.c, beam.s) - .56 * setDown * leave, 2.65);
+    // Lead with the outside foot through the turn while keeping the shoulders
+    // nearly square to the load. The inner man has a shorter arc.
+    const lead = (side > 0 ? .25 : .13)*beatWindow(t,2.39,3.55,4.01,5.37);
+    h.go(x, z - side*.41*(1-step), atan2(-beam.c, beam.s) + lead - .56 * setDown * leave, 2.65);
     Object.assign(h.goal, { back:true, carry:true, vx:(nx-x)/.075, vz:(nz-z)/.075 });
     const nod = sin(PI*ease((time-.34)/.48));
     const crouch = ease((time-.52)/.75)*(1-ease((t-LIFT)/.71));
@@ -266,10 +309,16 @@ export function makeMen(ctx) {
     const down = crouch + squat, weight = ease((t-LIFT)/.25)*(1-ease((t-LAND)/.18));
     h.effort = max(weight, strain, down * .6);
     h.nod = 6 * nod;
-    const stepLoad = weight * h.m.support;
-    h.bend(-.216*crouch-.14*squat-.038*weight, -.026*down, 11*down,
-      19*crouch+14*squat+4*strain+3*nod-3*weight,
-      side*(5*nod+2*strain)+2*stepLoad - 9*setDown);
+    const stepLoad = travel*h.m.support;
+    const brace = beatWindow(time,1.22,1.52,1.66,1.92);
+    const catchLoad = beatWindow(time,2.23,2.42,2.49,2.73);
+    const brake = beatWindow(t,5.08,5.48,5.61,5.9);
+    h.lean[0] = .021*stepLoad - side*.016*brace;
+    h.lean[4] = -3.4*stepLoad;
+    h.bend(-.216*crouch-.14*squat-.038*weight-.027*brace-.024*catchLoad-.018*brake,
+      -.026*down-.023*travel+.018*brake, 11*down+2*brace,
+      19*crouch+14*squat+4*strain+3*nod-4*weight+4*catchLoad+5*brake,
+      side*(5*nod+2*strain)+3*stepLoad - 9*setDown - 36*lead);
     // Look to the other man for the lift, pick out the rack before
     // rounding the corner, then turn the head ahead of the feet.
     if (time < .76) h.see(x, h.m.y+1.52,-side*.85);
@@ -279,10 +328,13 @@ export function makeMen(ctx) {
     for (const q of h.hands) {
       if (time < .65+q.s*.09) { h.let(q.s); continue; }
       const release = ease((t - LAND - .025 * q.s) / .23);
-      const grip = beam.point(at+q.m*.165,-.081-.036*release,.012+.11*release);
+      // Feed the fingers underneath first and roll the palms up against
+      // the underside before either end leaves its hooks.
+      const scoop = 1-ease((time-.85-q.s*.07)/.42);
+      const grip = beam.point(at+q.m*.165,-.081-.036*release-.052*scoop,.012+.11*release+.115*scoop);
       q.fast = FAST_GATE;
       h.hold(q.s,true,...grip,-beam.s*beam.u,beam.v,-beam.c*beam.u,
-        -beam.c,.08,beam.s,.43+.2*weight-.24*release,18,.48);
+        -beam.c,.08,beam.s,.43+.2*weight-.24*release-.26*scoop,18,.48);
       if (time > 1.37) q.pin = grip;
     }
   }
@@ -292,6 +344,7 @@ export function makeMen(ctx) {
     const g = clamp(panel?.f ?? leaf(S)), before = S.beat === 'dark' || S.beat === 'wait' || S.beat === 'helmet', done = g > 0.985 || S.beat === 'walk' || S.beat === 'sand' || S.beat === 'ready'; h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand';
     for (const q of h.hands) q.pin = null;
     h.goal.carry = false;
+    h.lean[0] = h.lean[4] = 0;
     h.returnTime = undefined;
     h.atGate = !done;
     h.effort = h.nod = 0;

@@ -8,10 +8,10 @@ import { Fn, If, attribute, cameraPosition, float, max, mix, mrt, mx_noise_float
 
 const HALF = 2, FULL = Math.PI / 2, MEET = 0.003;  // m  half the width between the posts; how far each leaf stops short of the middle
 const AIM = 0.42;             // S  how far to the side the bright sand and stands reach, as a slope, seen from the gate
-const LEFT = [0.09, 0.26, 1.7], SLIP = 0.54, ALONG = 0.27;  // S  light that stays with the gate shut: deep inside, what the strip of open sky before the leaves adds, over how many metres it dies; what comes in under the leaves; what the walls pass on once it stands open
+const LEFT = [0.145, 0.29, 1.7], SLIP = 0.54, ALONG = 0.27;  // S  light that stays with the gate shut: deep inside, what the strip of open sky before the leaves adds, over how many metres it dies; what comes in under the leaves; what the walls pass on once it stands open
 const GAIN = [1.5, 3];        // S  how much more than its share a gap lets in, because the brightest sand and stands lie straight ahead; and that much more again while it is narrow
 const EYE = [0.75, 2.4, 45.5]; // S  the eye opens no less and no further than this while he is inside, x beyond the last: the light grows with the gate, not with what a few rays happen to meet
-const HOLD = 3;             // S  he has been out in the day: with the gate shut the eye stays narrower by this than the lamps would have it, so the dark stays dark
+const HOLD = 2.45;             // S  he has been out in the day: with the gate shut the eye stays narrower by this than the lamps would have it, so the dark stays dark
 const SLICES = [0.12, 0.4, 0.8, 1.35, 2.1, 3.1, 4.4, 6], MOTES = 340, AIR = 0.145, MOTE = 3.2; // m  where the lit air is cut, from the opening inwards; S  brightness
 
 // What the soft light needs to know (src/softlight.js). on: 0 in the whole game but the way in, so it costs one comparison. gap: x of the opening between the tips of the leaves, half its width, share shut, x of the posts.
@@ -60,8 +60,9 @@ export function makeSet(ctx) {
     const e = M.elements; e[0] *= k; e[4] *= k; e[8] *= k; e[12] = 0.03 + (e[12] - 0.03) * k; R.makeRotationY(a); M.premultiply(R); P.makeTranslation(l.x, 0, l.z); M.premultiply(P); return M;
   };
   const place = (u) => {
-    let same = 0, n = 0, gap = 0, tip = 0, mid = 0; for (const l of leaves) { const f = swing(u, l.side > 0 ? 0 : 0.063), k = 1 + (l.stretch - 1) * (1 - ease(0.35, 1, f)), a = (1 - f) * FULL, long = 0.03 + (l.wide - 0.03) * k; l.f = f; l.tx = l.x + long * Math.sin(FULL - a); l.tz = l.z - l.side * long * Math.sin(a); l.o.setMatrixAt(l.i, f >= 1 ? l.was : turn(l, f)); same += f; n++; gap += Math.abs(l.tz); tip += l.tx; mid += l.tz; }
-    for (const { o } of meshes) o.instanceMatrix.needsUpdate = true; if (!n) return 1; now = same / n; gapCentre.value = mid / n; const f = leaves[0]; gateGap.value.set(tip / n, now >= 1 ? HALF : Math.max(0.012, gap / n), 1 - now, f.x); gateFoot.value = f.y - 0.36; return now;
+    let same = 0, n = 0, gap = 0, tip = 0, mid = 0; for (const l of leaves) { const f = swing(u, l.side > 0 ? 0 : 0.063), k = 1 + (l.stretch - 1) * (1 - ease(0.35, 1, f)), a = (1 - f) * FULL, long = 0.03 + (l.wide - 0.03) * k; l.f = f; l.tx = l.x + long * Math.sin(FULL - a); l.tz = l.z - l.side * long * Math.sin(a); l.o.setMatrixAt(l.i, f >= 1 ? l.was : turn(l, f)); same += f; n++; gap += l.side * l.tz; tip += l.tx; mid += l.tz; }
+    // The oak stop overlaps the joint. Only the clear aperture admits light.
+    for (const { o } of meshes) o.instanceMatrix.needsUpdate = true; if (!n) return 1; now = same / n; gapCentre.value = mid / n; const f = leaves[0]; gateGap.value.set(tip / n, now >= 1 ? HALF : Math.max(0, gap / n - MEET - 0.034 * (1 - now)), 1 - now, f.x); gateFoot.value = f.y - 0.36; return now;
   };
   // Under the awning the sun never reaches the gate, and the whole building is dear to draw: the still maps are drawn anew only without it, when the leaves start, half way and at the end.
   const shadows = (force) => { if (ctx.awningOn?.value) return; const s = now >= 1 ? 1 : now > 0.5 ? 0.5 : 0; if (s !== redrawn || force) { redrawn = s; ctx.redrawShadows?.(); } };
@@ -131,12 +132,12 @@ export function makeSet(ctx) {
     }
     if (air) {
       // Cull all translucent slices as soon as the pair clears the arch.
-      air.mesh.visible = ready && out < .9;
+      air.mesh.visible = ready && out < .9 && gap > 0;
       if (air.mesh.visible) air.move(dt, now, out, slit);
     }
   }
   const set = {
-    get open() { return now; }, leaves, // while it runs, each leaf: x, z of its post, tx, tz of its free edge, side -1 or 1; for the men who draw it
+    get open() { return now; }, get aperture() { return gateGap.value.y; }, leaves, // while it runs, each leaf: x, z of its post, tx, tz of its free edge, side -1 or 1; for the men who draw it
     begin() { if (on) return; if (!find()) return; on = true; previous = lastCloud = stop = stage = 0; air?.reset(); for (const { o, ball } of meshes) if (ball) o.boundingSphere.radius += 2.5; watch(); gateOn.value = 1; redrawn = 1; place(0); shadows(); },
     beat() {},
     gate(u) { if (!on) return 1; place(clamp(+u || 0)); shadows(); return now; },
@@ -168,5 +169,5 @@ function makeAir() {
   const mesh = new THREE.Mesh(g, m); mesh.name = 'light in the gate'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.renderOrder = 4; mesh.castShadow = mesh.receiveShadow = false;
   let was = 0, draught = 0.05; return { mesh,
     reset() { was = clock.value = drift.value = gust.value = power.value = 0; draught = .05; },
-    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = (1 + .38 * slit) * Math.min(4, 0.9 / (gateGap.value.y + 0.15)) * (1 - 0.5 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
+    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = ease(0, .065, gateGap.value.y) * (1 + .19 * slit) * Math.min(3, 0.75 / (gateGap.value.y + 0.15)) * (1 - 0.5 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
 }

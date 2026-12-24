@@ -1,4 +1,4 @@
-// The helmet that is put on the player before a bout, seen with his own eyes (docs/INTRO.md, beat `helmet`): held before him, turned, lifted over his brow, let down.
+// The helmet that is put on the player before a bout, seen with his own eyes (docs/INTRO.md, beat `helmet`): held before him, aligned, lifted over his brow, let down.
 // makeHelm(ctx) gives { begin, beat, update, end, at, gaze, grips }.
 //   at, gaze: a point worth looking at and how much, 0..1, for whoever draws his look. grips: [[x, y, z], [x, y, z]], the two places by which the helmet (or the net) can be held just now.
 // It is a copy of his own helmet with the same points and materials, which has a real inner side. The moment it sits it gives way, behind a blink, to the picture of the rim that the fight has always had (view.js).
@@ -10,10 +10,15 @@ import { MOVING, CLOSE } from '../shadows.js';
 const { sin, cos, exp, PI, min } = Math, soft = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 // All places in metres from his eye: right, up, backwards. The frame is that of his body, and while the helmet comes down that of his head.
 const EYE = new THREE.Vector3(0, 0.082, 0.075), HOLES = 0.092, MIDDLE = new THREE.Vector3(0, 0.11, 0); // his eye and the middle of the helmet, in the frame of the helmet ; HOLES: the height of the two holes of the secutor (measured on murmillo, thraex and secutor; it looks along +z)
-// S  the way of the helmet: seconds of the beat, right, up, back, then turned to him (1) or away as he will wear it (0), then how far it tips, radians, beyond facing his eyes: below 0 its crown goes away from him and he looks up into it
+// Seconds, centre relative to eye, fraction of the carrier's yaw, pitch.
+// Carry the bowl ready to wear. Both palms stay on the same cheek pieces
+// from pickup to release. Tip the opening towards the brow as it rises.
 const WAY = [
-  [0, 0.26, -0.62, -0.62, 0.86, 0.1], [0.7, 0.06, -0.33, -0.52, 0.96, 0.02], [1.2, 0, -0.17, -0.46, 1, 0], [1.6, 0, -0.08, -0.43, 0.93, 0], [2.0, -0.005, 0.02, -0.4, 0.45, -0.1],
-  [2.4, 0, 0.16, -0.34, 0.02, -0.5], [3.05, 0, 0.35, -0.12, 0, -0.42], [3.45, 0, 0.31, 0.0, 0, -0.12], [4.12, 0, 0.028, 0.075, 0, 0], [6, 0, 0.028, 0.075, 0, 0]];
+  [0, .26,-.62,-.62, 1, -.06], [.7,.06,-.33,-.52, 1,-.12],
+  [1.2,0,-.17,-.46, 1,-.15], [1.6,0,-.08,-.43, .96,-.21],
+  [2,-.005,.02,-.40, .86,-.33], [2.4,0,.16,-.34, .68,-.50],
+  [3.05,0,.35,-.12, .21,-.42], [3.45,0,.31,0, 0,-.12],
+  [4.12,0,.028,.075, 0,0], [6,0,.028,.075, 0,0]];
 const NET_WAY = [[0, 0.3, -0.7, -0.75, 0, 0], [0.7, 0.05, -0.34, -0.66, 0, 0], [1.3, -0.04, -0.26, -0.6, 0, 0], [2, -0.1, -0.3, -0.52, 0, 0], [6, -0.1, -0.3, -0.52, 0, 0]]; // S  the same for the folded net: the place of its loop before it is in his hand
 const HELD = [3, 3.5], TAKEN = [1.7, 2.75];  // S  between these times the hands of the attendant let go of the way: of the helmet, of the net
 const SEAT = 4.12, WINK = [4.66, 4.84, 4.92, 5.35], USED = 8; // S  it sits; the blink behind which the picture takes its place: closes from, shut from, opens from, open; his eyes are used to the dark in there
@@ -54,8 +59,8 @@ function pierced(g, M) {
 // One mesh for the brow and stitching, one swinging tongue on each side.
 function furnishings(parent, narrow) {
   const hide = new THREE.MeshStandardNodeMaterial({
-    vertexColors: true, roughness: .82, side: THREE.DoubleSide,
-    emissive: 0x140905
+    vertexColors: true, color: 0x765646, roughness: .94, side: THREE.DoubleSide,
+    emissive: 0x050201
   });
   const inverse = new THREE.Quaternion(), point = new THREE.Vector3(), colour = new THREE.Color();
   let pos=[], tint=[], indices=[];
@@ -82,10 +87,10 @@ function furnishings(parent, narrow) {
     pos=[]; tint=[]; indices=[];
     return m;
   }
-  const width=narrow ? .089 : .094;
+  const width=narrow ? .082 : .087;
   // The rolled lower seam of the brow pad sits just above the holes.
   function brow(a,r,y,c) {
-    return [(width+r)*sin(a), .137+y-.019*(1-cos(a)), AXIS+(.096+r)*cos(a), c];
+    return [(width+r)*sin(a), .137+y-.019*(1-cos(a)), AXIS+(.083+r)*cos(a), c];
   }
   surface(84,12,(u,v)=>{
     const a=3.36*(u-.5), b=2*PI*v;
@@ -172,19 +177,19 @@ export function makeHelm(ctx) {
     c.set(along(W, t, 1), along(W, t, 2), along(W, t, 3)); const k = follows ? 1 - soft(hold[0], hold[1], t) : 0; if (k > 0) { v.copy(held).sub(eye).applyQuaternion(q.copy(U).invert()); v.y += W === WAY ? PALM : 0; // Keep the bronze within a finger width of the support while the
       // acceleration of the lift still gives it a little lag.
       X_.copy(palms).sub(held);
-      if (X_.length() > .018) X_.setLength(X_.length()-.018); else X_.setScalar(0);
+      if (X_.length() > .009) X_.setLength(X_.length()-.009); else X_.setScalar(0);
       X_.applyQuaternion(q);
       v.add(X_);
       c.lerp(v, k); const h = hands(); if (!h) { aside = 0; return; } X_.set(h[0][0] - h[1][0], 0, h[0][2] - h[1][2]).applyQuaternion(q); aside = X_.lengthSq() > 1e-4 ? Math.atan2(-X_.z, X_.x) * k : 0; } else aside = 0;
   }
   function place() {
     if (warm > 0 && state !== 'held') { copy.position.set(0, 0, 1.2).applyQuaternion(ctx.camera.quaternion).add(ctx.camera.position); copy.scale.setScalar(0.5); return; } // behind him, so that the machine has it ready
-    frame(soft(2.9, 3.9, t)); middle(WAY, HELD); const turned = along(WAY, t, 4), down = soft(3.2, SEAT, t), tug = jerk(t, TUGS[0]) - jerk(t, TUGS[1]), jar = settle(t - SEAT);
-    R.setFromAxisAngle(X, along(WAY, t, 5) - 0.9 * turned * Math.atan2(-c.y, -c.z) + 0.02 * jar + 0.035 * (jerk(t, TUGS[0]) + jerk(t, TUGS[1]))); R.multiply(q.setFromAxisAngle(Y, PI * (1 + turned) + 0.05 * tug + aside * turned)); // turned about its own height, then tipped
+    frame(soft(2.9, 3.9, t)); middle(WAY, HELD); const align = along(WAY, t, 4), down = soft(3.2, SEAT, t), tug = jerk(t, TUGS[0]) - jerk(t, TUGS[1]), jar = settle(t - SEAT);
+    R.setFromAxisAngle(X, along(WAY, t, 5) + 0.02 * jar + 0.035 * (jerk(t, TUGS[0]) + jerk(t, TUGS[1]))); R.multiply(q.setFromAxisAngle(Y, PI + 0.05 * tug + aside * align)); // turned about its own height, then tipped
     const lean = roll*(1-soft(2.95,3.8,t)) + .019*jar - .024*tug;
     R.premultiply(q.setFromAxisAngle(Z,lean));
     v.copy(MIDDLE).sub(EYE).applyQuaternion(R); c.lerp(v, down); c.y += 0.009 * jar - 0.004 * jerk(t, TUGS[1]);
-    const s = 1 + (LARGE - 1) * soft(0.5, 0.28, c.length()); copy.quaternion.copy(U).multiply(R); copy.scale.setScalar(s);
+    const s = 1 + (LARGE - 1) * soft(.29, .145, c.length()); copy.quaternion.copy(U).multiply(R); copy.scale.setScalar(s);
     fitting?.move(t,copy.quaternion);
     v.copy(c).applyQuaternion(U).add(eye); for (let i = 0; i < 2; i++) { const g = grips[i], x = i ? HALF : -HALF; q.copy(U); X_.set(x, x*sin(lean), 0).applyQuaternion(q).add(v); g[0] = X_.x; g[1] = X_.y; g[2] = X_.z; } at.copy(v);
     X_.copy(MIDDLE).applyQuaternion(copy.quaternion); copy.position.copy(v).sub(X_).sub(eye).multiplyScalar(s).add(eye);
