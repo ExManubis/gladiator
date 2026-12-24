@@ -107,7 +107,9 @@ for (const hz of [30,60,144]) {
 // Compare with a fresh attack to ensure the result converges at contact.
 for (const hz of [30,60,144]) {
   const dt = 1/hz;
-  for (const [first,next] of [['cutR','cutL'],['cutL','cutR'],['cutU','cutD'],['cutD','cutU']]) {
+  const cuts = [['cutR','cutL'],['cutL','cutR'],['cutU','cutD'],['cutD','cutU']];
+  const stabs = cuts.flatMap(([first])=>['thrust','low','over'].map(next=>[first,next]));
+  for (const [first,next] of [...cuts,...stabs,['cutR','cutD'],['cutL','cutD']]) {
     for (const material of ['air','flesh','board']) {
       const s = new Stroke(), m = {speed:1}, f = {top:.25,order:{line:next}};
       const begin = name => { m.act = f.move = {name,ready:.25,hit:.45}; };
@@ -121,9 +123,11 @@ for (const hz of [30,60,144]) {
       f.returnQueued = true;
       for (let t=dt;t<=(material==='air' ? .19 : .10);t+=dt) tick(.45+t);
       const end = s.pose.slice();
-      if (material==='air' && first==='cutR') {
+      if (material==='air' && first==='cutR' && next==='cutL') {
         assert.ok(end[0]<-25,'queued return stays outside the left guard');
       }
+      if (material==='air' && next==='cutD' && first!=='cutU')
+        assert.ok(end[1]>-31,'lift into the overhead before the slash ends');
       begin(next);
       Object.assign(f,{chained:true,halt:null,impact:null,landed:false,pullD:.085,returnQueued:false});
       const p = tick(.19);

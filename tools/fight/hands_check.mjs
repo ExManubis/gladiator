@@ -40,6 +40,17 @@ if (all || what.includes('directional')) {
           [[line,1],[next,2],[line,3]]);
       }
     }
+    for (const [x,first] of [[1,'cutR'],[-1,'cutL']]) {
+      for (const next of ['thrust','cutD']) {
+        const c = duel();
+        c.run([...flick(.1,x*8,0), ...press(.4,'Left',.05),
+          ...(next==='cutD' ? flick(.62,0,-8,.06) : []),
+          ...press(.71,next==='cutD' ? 'Left' : 'Middle',.05),
+          ...(next==='cutD' ? press(1.23,'Middle',.05) : [])],2.2);
+        check([hz,first,next],c.log.filter(e=>e[1]==='drive').map(e=>[e[2].line,e[2].flow]),
+          next==='cutD' ? [[first,1],[next,2],['thrust',3]] : [[first,1],[next,2]]);
+      }
+    }
     const t = duel();
     t.run([...press(.1,'Left',.65), ...flick(.11,0,-7)],1.5);
     check('redirect held cut',t.drives(),['cutD']);

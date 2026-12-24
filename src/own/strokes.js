@@ -137,6 +137,23 @@ const turns = new Map([
 ]);
 const reverse = new Map([[cutL,cutR],[cutR,cutL],[cutU,cutD],[cutD,cutU]]);
 
+// At the end of cutR the sword lies across the shield. Lift it in
+// front of the face for a chop. From the weapon side circle the shoulder.
+// For a thrust bring the elbow back first and let the point stay out.
+const liftAcross = [-5, 6, 10, -1, 4, 3,  1, 9, 5, -12, -6];
+const liftOutside = [6, 6, 4,  2, 4, 1,  7, 9, 1,  11, -4];
+const tuckAcross = [-6, 1, 7,  1,-1,-2,  6,-5,-5, -11,  4];
+const tuckOutside = [2,-4, 3,  1,-2,-2,  3,-6,-6,  14,  4];
+function transition(from, to) {
+  if (!turns.has(from)) return null;
+  if (reverse.get(from)===to) return turns.get(to);
+  if (to===cutD && from===cutR) return liftAcross;
+  if (to===cutD && from===cutL) return liftOutside;
+  if (to===thrust || to===low || to===over)
+    return from===cutR || from===cutU ? tuckAcross : tuckOutside;
+  return null;
+}
+
 function turnInto(pose, start, velocity, arc, u, duration) {
   // Hermite blend into a moving target. Preserve the outgoing tangent,
   // including recoil from a check, then meet the new swing at full speed.
@@ -189,7 +206,7 @@ export class Stroke {
   ready = guard.slice();
   previous = new Float64Array(guard);
   velocity = guard.map(()=>0);
-  gather = 0;
+  gather = new Float64Array(9);
   age = 0;
   reel = 0;
   dodge = 0;
@@ -199,7 +216,7 @@ export class Stroke {
     this.pose = guard.slice();
     this.from = guard.slice();
     this.act = this.stop = this.turn = null;
-    this.gather = 0;
+    this.gather.fill(0);
     this.age = 1;
     this.reel = this.dodge = 0;
   }
@@ -213,8 +230,7 @@ export class Stroke {
     const halt = me?.halt;
     const blocked = keys && halt && halt.what !== 'stab' && me.move === a;
     if (this.act !== a || (keys && t < this.t && m.speed > 0 && !this.stop)) {
-      this.turn = me?.chained && me.move===a && reverse.get(keys)===tracks[this.act?.name]
-        ? turns.get(keys) : null;
+      this.turn = me?.chained && me.move===a ? transition(tracks[this.act?.name],keys) : null;
       if (this.turn) {
         this.duration = (me.pullD || .085) + .11;
         for (let i=0;i<pose.length;i++) {
@@ -223,7 +239,7 @@ export class Stroke {
           this.velocity[i] = Math.max(-limit,Math.min(limit,speed));
         }
       }
-      this.gather = 0;
+      this.gather.fill(0);
       this.act = a;
       this.stop = null;
       this.age = 0;
@@ -281,13 +297,19 @@ export class Stroke {
       const travel = 4*hand + 3*carry*(1.28-.28*carry);
       sample(pose, keys, travel);
       if (cut && air && after>0) {
-        // With a return queued, take the bottom of the arc wide instead
-        // of curling the fist back to centre at the last recovery key.
-        const next = me?.returnQueued && tracks[me.order?.line]===reverse.get(keys);
-        this.gather += ((next ? 1 : 0)-this.gather)*(1-Math.exp(-dt*24));
-        const arc = turns.get(reverse.get(keys));
-        const amount = this.gather*ease((travel-5.6)/1.4);
-        for (let i=0;i<9;i++) pose[i] += amount*(keys[6][i]-keys[7][i]+arc[i]);
+        // A miss leaves time to start the next movement before recovery.
+        // Filter each offset so changing the queued line cannot snap the arm.
+        const next = me?.returnQueued && tracks[me.order?.line];
+        const arc = transition(keys,next);
+        const amount = ease((travel-5.6)/1.4), follow = 1-Math.exp(-dt*24);
+        for (let i=0;i<9;i++) {
+          let offset = 0;
+          if (arc && next===reverse.get(keys)) offset = keys[6][i]-keys[7][i]+arc[i];
+          else if (arc && next===cutD) offset = arc[i]+(i===1 ? 7 : 0);
+          else if (arc) offset = arc[i];
+          this.gather[i] += (offset-this.gather[i])*follow;
+          pose[i] += amount*this.gather[i];
+        }
       }
       if (keys!==bash) {
         const wind = Math.sin(Math.PI*drive);
