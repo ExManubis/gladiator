@@ -402,6 +402,17 @@ export class Mind {
     const f = this.f, S = this.style; if ((this.dashing = (this.dashing ?? 0) - dt) > 0) return; o.right = o.forward = 0; if (Math.hypot(f.man.vx, f.man.vz) > 0.25) this.walked += dt; else this.walked = 0; if (this.walked > WALK && this.mode !== 'out' && !f.attacking && this.threat < 0 && !this.idea) { this.walked = 0; this.path.length = 0; this.stand = rnd(0.25, 0.6); }
     if (this.modeT < 0 && this.mode !== 'wait' && this.mode !== 'rest') this.set('wait', 1);
     if (this.plan?.see && f.attacking) { this.path.length = 0; o.forward = clamp((d - f.reach() + 0.12) * 4, 0, 1); return; } // while the arm shows one thing the feet bring him near enough for the other
+    // A circling or retreating path can carry the point out of range
+    // during the wind-up. Gather toward the chosen line before release.
+    if (this.plan && (f.reach() > 1.9 || f.foe.reach() > 1.9) && !this.plan.feint && !this.said?.far && (f.state === 'draw' || f.state === 'hold')) {
+      const room = f.line === 'low' ? .32 : .22;
+      const gap = d - f.reach(f.line) + room;
+      if (gap > -.1) {
+        this.path.length = 0;
+        o.forward = clamp(gap * 3, 0, .7);
+        return;
+      }
+    }
     if (S.shy && !this.plan && f.state === 'free' && this.now > this.fell && d < f.foe.reach() + 0.35 + 0.3 * this.skill && this.path[0]?.[1] !== -1 && rnd() < (1 + 7 * this.wit) * dt) { this.path.length = 0; this.path.push([this.side(d) * rnd(0.3, 0.9), -1, rnd(0.35, 0.65)]); this.stand = 0; if (this.mode === 'in') this.mode = 'wait'; } // without a board he does not stand where he can be hit: he gives ground in a curve
     const p = this.path[0]; if (p) { if ((p[2] -= dt) < 0) { this.path.shift(); if (!this.path.length) this.stand = this.mode === 'in' ? (this.idea ? 0 : rnd(0, 0.12)) : this.mode === 'out' ? rnd(0.05, 0.25) : rnd(0.12, 0.75) * (this.prey || this.temper === 'press' ? 0.4 : this.temper === 'pause' ? 1.4 : 1); } else { o.right = p[0]; o.forward = p[1]; if (this.mode === 'in' && d < f.reach() + 0.02) o.forward = Math.min(0, p[1]); return; } }
     if (this.now < this.fell) return; // his own weight has carried him on: he stands and gathers himself

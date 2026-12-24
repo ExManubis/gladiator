@@ -230,7 +230,11 @@ class Ending {
   }
   point(A) { const W = this.arm; if (!W) return; for (let i = 12; i < 18; i++) A.lean[i] = 0; A.lean[15] = W[3]; A.lean[16] = W[4]; } // also for eyes.js: the hand that the player carries before his eyes in a fight has no place here
   blow(h) {
-    const j = this.winner, i = this.loser, A = this.fighters[j].man, axis = [0, -1, 0]; if (this.stage === 'dead') return; try { A.toDir(A.axisNow(new Float64Array(3)), axis); } catch { /* a plain figure */ } this.fighters[i].gaveUp = true; this.stage = 'dead'; this.fell = this.s; this.died = this.t; this.killed = this.fighters[i].man; this.dark = this.you(i); this.released = false; this.sound('hush', this.fighters[i].man, 1); this.to('blow');
+    const j = this.winner, i = this.loser, A = this.fighters[j].man, axis = [0, -1, 0]; if (this.stage === 'dead') return;
+    // A live strike can resolve the verdict before strikes() has aimed.
+    // Capture the target before the fall moves the defeated fighter.
+    partAt(this.fighters[i].man, 'neck', this.neck ??= [0, 0, 0]);
+    try { A.toDir(A.axisNow(new Float64Array(3)), axis); } catch { /* a plain figure */ } this.fighters[i].gaveUp = true; this.stage = 'dead'; this.fell = this.s; this.died = this.t; this.killed = this.fighters[i].man; this.dark = this.you(i); this.released = false; this.sound('hush', this.fighters[i].man, 1); this.to('blow');
     this.tell('blow', i, null, { ...h, by: this.fighters[j], dark: this.dark, death: true, cut: 'thrust', dir: axis.slice(), axis, depth: 0.13, len: 0, speed: 4, k: 1, wound: 58, bare: true, bone: 'neck_01', line: 'over' }); this.lies();
   }
   spare() { const i = this.loser; this.fighters[i].gaveUp = true; const B = this.fighters[i].man; this.stage = 'spared'; this.fell = this.s; this.sound('hush', B, 1); this.to('doubt'); this.tell('doubt', this.winner, this.text(this.winner, 'You do not strike. No one moves. All look to the emperor.', 'He does not strike. No one moves. All look to the emperor.')); } // S  no text tells of this
