@@ -1,3 +1,4 @@
+import { LIFT } from './beam.js';
 // The east gate before a bout: its two leaves stand shut and are drawn open, light comes in between them, and dust hangs in it. See docs/INTRO.md.
 // makeSet(ctx) gives { begin, beat, update, end, gate(u), open, leaves }. gate(u): u runs evenly from 0 to 1 in the time the men need (3.5 to 4.5 s looks right); the weight, the
 // sticking and the lag of one leaf are made here. It gives back how far the leaves really are, 0 to 1, as open does.
@@ -74,6 +75,13 @@ export function makeSet(ctx) {
   let previous = 0, lastCloud = 0, stop = 0, stage = 0;
   function reveal(dt, S) {
     const out = S?.at ?? 0;
+    if (S?.beat === 'call' && !S.short && S.t >= LIFT+.36 && !(stop & 4)) {
+      stop |= 4;
+      const dust = ctx.arena?.dust;
+      if (dust?.puff && dust.now) for (const z of [-1.28,-.42,.42,1.28]) {
+        dust.puff(dust.now.value,44.61,1.18,z,.09,z*.04,.075,.14);
+      }
+    }
     const slit = ease(.025, .16, now) * (1 - ease(.18, .66, now));
     if (clean && ctx.light.eye) {
       // Only a player looking into the opening should see the glare.

@@ -1,3 +1,4 @@
+import { LIFT, LAND, REST, CRACK, timber } from './beam.js';
 // The men of the way in (docs/INTRO.md): the attendants and the second referee of the games, borrowed for as long as the intro runs, and the man who waits beside the player.
 // One sharpens at the whetstone, then brings the player his helmet; one arms the other man; two open the leaves of the gate. Then they draw back to the walls:
 // digressisque in diversum ministris (Pseudo-Quintilian 9, fiction, later than AD 95). Who did which of these things, and how, is a guess (S).
@@ -58,7 +59,7 @@ class Helper { // a man of the games who works for the intro
   drive(dt) {
     const m = this.m, g = this.goal, dx = g.x - m.x, dz = g.z - m.z, d = hypot(dx, dz), far = d > (this.walks ? 0.42 : 1.3) && !g.back; this.walks = far; m.wary = 0.2; m.setBase(this.base, 0.5); m.nod = 0; this.busy = d > 0.06 || m.speedNow > 0.12;
     if (far) { m.walks = true; m.accel = 4.5; m.turnRate = 3.6; const yaw = atan2(dx, dz), k = clamp(1.2 - abs(wrap(yaw - m.yaw)) * 0.9), v = min(g.top, 0.35 + d * 1.25) * k; m.wantYaw = yaw; m.wantX = sin(m.yaw) * v; m.wantZ = cos(m.yaw) * v; }
-    else { m.walks = false; m.turnRate = 3.0; const top = min(g.top, this.hurry ? 1.6 : 1.15); m.accel = 5; if (d < 0.035 && hypot(g.vx, g.vz) < 0.05) { m.wantX = m.wantZ = 0; m.stop = this.halt(g.x, g.z); } else { let x = g.vx + dx * 2.6, z = g.vz + dz * 2.6; const l = hypot(x, z); if (l > top) { x *= top / l; z *= top / l; } m.wantX = x; m.wantZ = z; if (!g.back) m.stop = this.halt(g.x, g.z); } m.wantYaw = g.yaw; }
+    else { m.walks = false; m.turnRate = 3.0; const top = min(g.top, g.carry ? 2.65 : this.hurry ? 1.6 : 1.15); m.accel = g.carry ? 8 : 5; if (d < 0.035 && hypot(g.vx, g.vz) < 0.05) { m.wantX = m.wantZ = 0; m.stop = this.halt(g.x, g.z); } else { let x = g.vx + dx * 2.6, z = g.vz + dz * 2.6; const l = hypot(x, z); if (l > top) { x *= top / l; z *= top / l; } m.wantX = x; m.wantZ = z; if (!g.back) m.stop = this.halt(g.x, g.z); } m.wantYaw = g.yaw; }
     for (let i = 0; i < 8; i++) m.lean[i] = this.lean[i]; if (this.looks) m.watch(this.eyes[0], this.eyes[1], this.eyes[2]); else m.look = null;
   }
   halt(x, z) { const s = (this.stopAt ??= [0, 0, 0]); s[0] = x; s[1] = z; s[2] = this.m.ph; return s; }
@@ -80,6 +81,11 @@ class Helper { // a man of the games who works for the intro
       along(h.clipN, G, i, 0, -1, 0); along(h.clipA, G, i, h.m, 0, 0); if (dt > 0) { h.w = clamp(h.w + (h.on ? dt : -dt * 0.45) / QUIET); if (h.w > 0 && h.first) { h.at.set(GA); h.v.fill(0); h.first = false; h.palmNow.set(h.clipN); h.fingNow.set(h.clipA); h.rolled = 0; h.a.set(h.fingNow); h.n.set(h.palmNow); for (let j = 0; j < 3; j++) h.off[j] = X[i * 3 + j] - GA[j]; } if (h.w <= 0) h.first = true;
         if (!h.first) { const a = h.sharp, n = dt * a > 0.3 ? 2 : 1, t = dt / n; for (let q = 0; q < n; q++) { for (let j = 0; j < 3; j++) { h.v[j] += (a * a * ((h.on ? h.want[j] : h.at[j]) - h.at[j]) - 2 * a * h.v[j]) * t; } const l = hypot(h.v[0], h.v[1], h.v[2]); if (l > h.fast) for (let j = 0; j < 3; j++) h.v[j] *= h.fast / l; for (let j = 0; j < 3; j++) h.at[j] += h.v[j] * t; }
           const e = 1 - exp(-dt * 8); if (!h.on) { h.palm.set(h.clipN); h.fingers.set(h.clipA); } for (let j = 0; j < 3; j++) { h.palmNow[j] += (h.palm[j] - h.palmNow[j]) * e; h.fingNow[j] += (h.fingers[j] - h.fingNow[j]) * e; } } h.curlNow += (h.curl - h.curlNow) * (1 - exp(-dt * 9)); }
+      if (h.pin && h.on) {
+        const c = cos(m.yaw), s = sin(m.yaw), x = h.pin[0]-m.x, z = h.pin[2]-m.z;
+        vset(h.at, x*c-z*s, h.pin[1]-m.y, x*s+z*c);
+        h.v.fill(0);
+      }
       if (h.w > 0) { this.arm(h, ease(h.w), dt); any = true; }
     }
     if (any) { for (const h of this.hands) if (h.w > 0) B.curl(h.s, m.f.curl[h.s] * (1 - ease(h.w)) + h.curlNow * ease(h.w), false); B.finish(m); m.dangle(0); m.points(); }
@@ -219,14 +225,59 @@ export function makeMen(ctx) {
     const out = h.m.x > 51.6; h.hurry = S.beat === 'walk'; wallMan(h, out ? h.m.x - (h.m.z < 1 ? 0.3 : 0.9) : WALL.tend[0], out ? 1.22 : WALL.tend[1], S); // first out of his way, then past the block to the wall
   }
   const leaf = (S) => { const o = ctx.intro?.parts?.set?.open; return S.gate > 0 && S.gate < 1 && Number.isFinite(o) ? o : S.gate ?? 0; }; // how far the leaves really are: set.js knows better than S.gate
+  function carryBeam(h, side, t) {
+    const late = side > 0 ? 0 : .12, time = t-late;
+    const beam = timber(t), at = .84*side;
+    const step = ease(time/.85), depth = .34 + .11*(1-step);
+    const [x,,z] = beam.point(at,0,depth);
+    const [nx,,nz] = timber(t+.04).point(at,0,depth);
+    h.go(x, z - side*.41*(1-step), atan2(-beam.c, beam.s), 2.65);
+    Object.assign(h.goal, { back:true, carry:true, vx:(nx-x)/.04, vz:(nz-z)/.04 });
+    const nod = sin(PI*ease((time-.34)/.48));
+    const crouch = ease((time-.52)/.75)*(1-ease((t-LIFT)/.71));
+    const squat = ease((t-5.38)/.69)*(1-ease((time-LAND)/.52));
+    const strain = ease((time-1.1)/.42)*(1-ease((t-2.24)/.54));
+    const down = crouch + squat, weight = ease((t-LIFT)/.25)*(1-ease((t-LAND)/.18));
+    h.bend(-.17*down-.034*weight, -.052*down, 8*down,
+      17*down+4*strain+3*nod-3*weight, side*(5*nod+2*strain));
+    if (time < .87) h.see(x, h.m.y+1.56-.55*nod,-side*.85);
+    else h.see(...beam.point(at*.6,.08));
+    for (const q of h.hands) {
+      if (time < .65+q.s*.09) { h.let(q.s); continue; }
+      const grip = beam.point(at+q.m*.165,-.081,.012);
+      q.fast = FAST_GATE;
+      h.hold(q.s,true,...grip,-beam.s*beam.u,beam.v,-beam.c*beam.u,
+        -beam.c,.08,beam.s,.43+.2*weight,18,.48);
+      if (time > 1.37) q.pin = grip;
+    }
+  }
+
   function opens(h, side, S, dt) { // side: 1 south, -1 north. S.gate says how far the leaf is; he goes with it
-    const g = clamp(leaf(S)), before = S.beat === 'dark' || S.beat === 'wait' || S.beat === 'helmet', done = g > 0.985 || S.beat === 'walk' || S.beat === 'sand' || S.beat === 'ready'; h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand';
+    const g = clamp(ctx.intro?.parts?.set?.leaves?.find(l => l.side === side)?.f ?? leaf(S)), before = S.beat === 'dark' || S.beat === 'wait' || S.beat === 'helmet', done = g > 0.985 || S.beat === 'walk' || S.beat === 'sand' || S.beat === 'ready'; h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand';
+    for (const q of h.hands) q.pin = null;
+    h.goal.carry = false;
+    if (!S.short && !done) {
+      h.base = 'stand';
+      if (before) {
+        h.go(45.03,side*.43,-PI/2);
+        h.rest(); h.bend(0,0,0,0); h.see(44.51,1.12,side*.84); return;
+      }
+      if (S.t < REST) { carryBeam(h,side,S.t); return; }
+      if (S.t < CRACK+.42 && h.m.x > 45.18) {
+        h.go(44.89,side*.41,-PI/2,2.35);
+        h.see(44.5,1.37,side*.3); h.rest();
+        const r = S.t-REST, shake = side < 0 ? sin(PI*ease(r/.67)) : 0;
+        h.bend(-.09*(1-ease(r/.31)),0,0,9*(1-ease(r/.31)));
+        if (shake > 0) h.hold(1,false,-.31,.84+.065*shake*sin(30*r),.25,1,0,0,0,-1,.3,.1,19);
+        return;
+      }
+    }
     if (done) { const x = WALL.pull[0], z = WALL.pull[1] * side; wallMan(h, x, z, S); h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand'; return; }
     h.a = (h.a ?? g) + (g - (h.a ?? g)) * (1 - exp(-dt * 14)); const a = h.a * (PI / 2), sx = sin(a), cz = cos(a), L = LEAF[0] + (LEAF[1] - LEAF[0]) * h.a, ex = HINGE[0] + L * sx, ez = HINGE[1] - L * cz, hx = ex - sx * 0.09, hz = (ez + cz * 0.09) * side; // free edge of the leaf, and where it is taken hold of
     const phi = (-34 + 116 * ease(h.a * 1.05)) * RADIAN, away = 0.46 + 0.06 * sin(PI * h.a) - 0.05 * h.a, x = hx + away * (cos(phi) * cz + sin(phi) * sx), z = min(1.58, hz * side + away * (cos(phi) * sx - sin(phi) * cz)); // he stands behind the leaf, an arm from its edge, gives way before it and round the edge, and ends beyond it
     const G = h.goal, vx = dt > 0 && h.px !== undefined ? (x - h.px) / dt : 0, vz = dt > 0 && h.px !== undefined ? (z - h.pz) / dt : 0; h.px = x; h.pz = z; G.x = x; G.z = z * side; const moving = g > 0.004 && !before; G.vx = moving ? clamp(vx, -1.2, 1.2) : 0; G.vz = moving ? clamp(vz, -1.2, 1.2) * side : 0; G.back = moving; G.top = 1.3;
-    G.yaw = atan2(hx - sx * 0.3 - h.m.x, hz + cz * 0.3 * side - h.m.z); const call = S.beat === 'call', grip = call && S.t > (S.short ? 0.05 : 0.7) && g < 0.8, work = grip && g > 0.003 ? 1 : 0; h.bend(-0.05 * work, -0.05 * work, 2 * work, 7 * work + (grip && !work ? 5 : 0));
-    const y = games.ground?.(44.7, 0, h.m.y) + BAR_HIGH || h.m.y + BAR_HIGH, one = h.m.kind === 'referee', nx = cz, nz = sx * side; // out of the leaf, to the men
+    G.yaw = atan2(hx - sx * 0.3 - h.m.x, hz + cz * 0.3 * side - h.m.z); const call = S.beat === 'call', grip = call && S.t > (S.short ? 0.05 : CRACK-.38) && g < 0.8, work = grip && g > 0.003 ? 1 : 0; h.bend(-0.05 * work, -0.05 * work, 2 * work, 7 * work + (grip && !work ? 5 : 0));
+    const y = games.ground?.(44.7, 0, h.m.y) + BAR_HIGH || h.m.y + BAR_HIGH, one = !!h.m.modeR, nx = cz, nz = sx * side; // out of the leaf, to the men
     for (const q of h.hands) q.fast = grip ? FAST_GATE : FAST; if (grip) for (const q of h.hands) { if (one && q.s) continue; const outer = q.m * side > 0, d = one || !outer ? 0 : 0.13 * (1 - h.a), hi = one ? 0 : outer ? -0.1 : 0.06; h.hold(q.s, true, hx - sx * d + nx * 0.075, y + hi, hz + cz * d * side + nz * 0.075, -nx * 0.6 - sx * 0.4, 0, -nz * 0.6 + cz * 0.4 * side, h.goal.x > hx ? -0.8 : -0.4, 0.2, (hz - h.m.z) * 1.5, 0.72, 20, 0.4); } else h.rest();
     if (before) { const u = (clock + (side > 0 ? 0 : 4)) % 11; if (u < 6) h.see(43, 1.3, 0.1 * side); else if (u < 8) h.see(pull[side > 0 ? 1 : 0]?.m.head[0] ?? 44, 1.5, -0.6 * side); else h.see(53, 1.5, 0); } else if (g < 0.02) h.see(42, 1.4, 0); else h.see(hx, y + 0.2, hz);
   }
@@ -295,7 +346,7 @@ export function makeMen(ctx) {
       m.entrancePose = new Float64Array(36);
       dressed.push(m);
     }
-    bring = make(porter, 'bring'); tend = make(bearer, 'tend'); pull = [make(two, 'north'), make(raker, 'south')]; all = [bring, tend, ...pull].filter(Boolean); for (const h of all) if (h.m.kind !== 'referee') h.hollow(); // only three attendants: the second referee opens the other leaf, and goes to his place on the sand when the pair is out
+    bring = make(porter, 'bring'); tend = make(bearer, 'tend'); pull = [make(two, 'north'), make(raker, 'south')]; all = [bring, tend, ...pull].filter(Boolean); for (const h of all) h.hollow(); // only three attendants: the second referee opens the other leaf, and goes to his place on the sand when the pair is out
     const P = ctx.arena.props; if (P?.set && raker) { rake = { P, set: P.set }; P.hide?.(0); P.set = function (slot, ...a) { if (slot !== 0) return rake?.set.call(P, slot, ...a); }; } // 0: the rake (THING in arena_props.js), which is drawn in the raker's hand
     if (S?.foeHero && foe?.kind !== 'retiarius') crown = new Crown(S.foeHero); const beat = S?.beat || (S?.short ? 'call' : 'dark'); /* intro.js begins before the first beat has a name */ set(S ?? {}, beat);
   }

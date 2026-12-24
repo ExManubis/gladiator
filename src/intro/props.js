@@ -1,3 +1,4 @@
+import { timber, RACK, LIFT, REST } from './beam.js';
 // The things that lie ready in the dark passage of the east gate: block with whetstone and blade, brazier, bench, stand with helmets, shield, bier, jug, and the bar of the gate.
 // All of it that is made here is one mesh and one draw; helmets and shield come from the fighters' own kit. Built once, drawn only while the intro runs.
 // Grades (references from memory, not yet looked up): water whetstones A (Pliny, Natural History 36), iron or bronze braziers on four feet A (Pompeii), a brazier and biers standing ready before a bout A-later (Decl. 9), short sword of the Pompeii form A.
@@ -12,7 +13,6 @@ const FLOOR = 0.38, WALL = 1.95, HINGE = [44.37, 2.0], LEAF = 0.055;            
 export const PROP_SPOTS = { whet: [52.0, 0.38, 1.6], seat: [52.62, 0.82, 1.62], bench: [53.1, 0.38, 1.66], jug: [53.98, 0.38, 1.66], brazier: [54.4, 0.38, -1.52], bier: [56.5, 0.38, 1.6], helm: [51.7, 0.38, -1.64], shield: [52.72, 0.38, -1.62], latch: [[44.7, 0, -0.5], [44.7, 0, 0.5]] }; // S
 const HELMETS = ['thraex', 'murmillo'], SHIELD = 'murmillo', HEAD = 1.2;                                 // S  what hangs on the stand, and how high the root of the skull would be over the floor
 const BAR = { long: 3.1, high: 0.15, thick: 0.11, x: HINGE[0] + LEAF + 0.085, y: 1.12, hooks: [0.42, 1.28] }; // S  m  a squared beam in four iron hooks
-const LIE = [48.72, FLOOR + 0.058, 2.36, 1.54];                                                         // S  where the bar is laid down: across corridor IV, clear of the way; the last number is its turn
 const SLOT = { still: 0, bar: 1, left: 2, right: 3, blade: 4 }, SLOTS = 5, A = 0, S = 3;
 // tint (linear), roughness, metal, pattern, grade. Patterns: 0 mineral or metal, 1 wood, 2 cloth and cord, 3 embers, 4 end of a log, 5 thrown clay, 6 iron in the fire
 const LOOKS = {
@@ -135,6 +135,16 @@ function bier(m) { // two carrying poles, cross pieces, a net of cord; no orname
   // a dark cloth thrown over the upper pole
   m.look('dark').skin((u, v) => { const x = 0.2 + (u - 0.5) * 0.62 + 0.03 * Math.sin(v * 5), s = v * 0.62 - 0.2, r = 0.031, f = 0.011 * Math.sin(u * 27 + v * 2) + 0.007 * Math.sin(u * 51 + 1); let y, z; if (s < 0) { y = W + s; z = -r - 0.004 + f * Math.min(1, -s * 9) * 0.4; } else if (s < r * Math.PI) { const a = s / r; y = W + Math.sin(a) * (r + 0.002); z = -Math.cos(a) * (r + 0.002); } else { const d = s - r * Math.PI; y = W - d * (0.98 + 0.06 * Math.sin(u * 4)); z = r + 0.004 + f * Math.min(1, d * 7) + 0.012 * Math.min(1, d * 5); } return [x, y, z]; }, 64, 34, 0.62, 0.62);
 }
+function trestle(m) {
+  m.look('old');
+  const top = RACK[1] - BAR.high/2 - FLOOR;
+  m.box([0, top-.05, 0], .095,.05,.17);
+  for (const sign of [-1,1]) {
+    m.stick([0,.045,sign*.15], [0,top-.085,sign*.055], .082,.078);
+    m.box([0,top+.035,sign*.114], .048,.045,.024);
+  }
+  m.box([0,.05,0],.115,.05,.205);
+}
 function bar(m) { // squared beam, worn round where hands and hooks hold it; along z, middle at 0
   m.look('old', SLOT.bar).bevelBox('timber', 0, [0, 0, 0], [0, 0, BAR.long / 2], [0, BAR.high / 2, 0], [BAR.thick / 2, 0, 0], 0.014); m.look('iron', SLOT.bar); for (const s of [-1, 1]) m.bevelBox('m', 0, [0, 0, s * (BAR.long / 2 - 0.09)], [BAR.thick / 2 + 0.004, 0, 0], [0, BAR.high / 2 + 0.004, 0], [0, 0, 0.022], 0.005);
 }
@@ -181,6 +191,7 @@ export function makeProps(ctx) {
   const set = (i, c, s, x, y, z) => { rows[i * 3].set(c, 0, s, x); rows[i * 3 + 1].set(0, 1, 0, y); rows[i * 3 + 2].set(-s, 0, c, z); }; // turned about the upright line
   const shop = new Joiner(), put = (fn, at, yaw = 0, tilt = 0) => { const m = new Joiner(); fn(m); shop.sector = ''; shop.append(m, new THREE.Matrix4().makeTranslation(...at).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationX(tilt)).elements); };
   put(block, P.whet, 0.25); put(brazier, P.brazier, 0.06); put(bench, P.bench, 0.02); put(jug, P.jug, 2.5); put(stand, P.helm); put(bier, [P.bier[0], FLOOR, P.bier[2] - 0.03], Math.PI, -0.36); put(bar, [0, 0, 0]); put(sword, [0, 0, 0]); put((m) => hooks(m, -1), [0, 0, 0]); put((m) => hooks(m, 1), [0, 0, 0]);
+  for (const sign of [-1,1]) put(trestle, [RACK[0]+sign*1.26,FLOOR,RACK[2]]);
   const main = new THREE.Mesh(gather(shop), propsMaterial(ctx, rows, fire)); main.name = 'intro props'; main.receiveShadow = true; main.castShadow = false; main.frustumCulled = false; meshes.push(main);
   const dark = new Cards(), warm = new Cards(), F = FLOOR + 0.004, flat = (q, x, z, k) => dark.add([q[0], F, q[2]], [x, 0, 0], [0, 0, z], k); flat(P.whet, 0.36, 0.33, 0.8); flat(P.brazier, 0.5, 0.4, 0.72); flat(P.bench, 0.78, 0.29, 0.62); flat(P.jug, 0.17, 0.17, 0.75); flat(P.helm, 0.46, 0.33, 0.62); flat(P.bier, 1.2, 0.3, 0.7); flat(P.shield, 0.42, 0.24, 0.7);
   const [bx, , bz] = P.brazier; warm.add([bx, F + 0.002, bz + 0.35], [1.7, 0, 0], [0, 0, 1.0], 0.5); warm.add([bx, 1.12, -WALL + 0.012], [1.35, 0, 0], [0, 1.0, 0], 1); // floor and the wall behind
@@ -201,9 +212,23 @@ export function makeProps(ctx) {
   const ready = wear().catch((e) => console.warn('intro props: no helmets:', e.message)).then(() => ctx.warm?.(all)).then(() => { show(); }); // the shapes above show at once; compile makes hidden ones too
 
   // ---- the bar: 0 in its hooks, lifted, carried back, turned, 1 laid down in corridor IV
-  const WAY = [[0, BAR.x, BAR.y, 0, 0], [0.2, BAR.x + 0.02, BAR.y + 0.2, 0, 0], [0.45, 45.5, 1.38, 0, 0.12], [0.8, 48.0, 1.3, 1.3, 1.2], [1, ...LIE]], pose = [0, 0, 0, 0], ends = [[0, 0, 0], [0, 0, 0]], last = { k: -1 };
-  function lift(k) { k = Math.max(0, Math.min(1, k)); if (k === last.k) return ends; last.k = k; let i = 0; while (i < WAY.length - 2 && k > WAY[i + 1][0]) i++; const a = WAY[i], b = WAY[i + 1]; let t = (k - a[0]) / (b[0] - a[0]); t = i === 0 ? t * (2 - t) : t * t * (3 - 2 * t); for (let j = 0; j < 4; j++) pose[j] = lerp(a[j + 1], b[j + 1], t); const c = Math.cos(pose[3]), s = Math.sin(pose[3]); set(SLOT.bar, c, s, pose[0], pose[1], pose[2]); for (const [n, q] of [[0, -0.75], [1, 0.75]]) { ends[n][0] = pose[0] + s * q; ends[n][1] = pose[1] - BAR.high / 2; ends[n][2] = pose[2] + c * q; } return ends; }
-  let swung = -1; const swing = (g) => { if (g === swung) return; swung = g; const w = Math.max(0, Math.min(1, g)) * Math.PI / 2; for (const s of [-1, 1]) set(s < 0 ? SLOT.left : SLOT.right, Math.cos(w), -s * Math.sin(w), HINGE[0], 0, s * HINGE[1]); };
+  const ends = [[0,0,0],[0,0,0]], last = { k: -1 };
+  function lift(k) {
+    if (k === last.k) return ends;
+    last.k = k;
+    const frame = timber(LIFT + k*(REST-LIFT)), { x,y,z,c,s,u,v } = frame;
+    const i = SLOT.bar*3;
+    rows[i].set(c, -s*u, s*v, x);
+    rows[i+1].set(0, v, u, y);
+    rows[i+2].set(-s, -c*u, c*v, z);
+    for (let n=0; n<2; n++) Object.assign(ends[n], frame.point(n ? .84 : -.84, -BAR.high/2));
+    return ends;
+  }
+  let swung = -1; const swing = (g) => { if (g === swung) return; swung = g; for (const s of [-1, 1]) {
+    const leaf = ctx.intro?.parts?.set?.leaves?.find(l => l.side === s);
+    const w = (leaf?.f ?? g) * Math.PI/2;
+    set(s < 0 ? SLOT.left : SLOT.right, Math.cos(w), -s * Math.sin(w), HINGE[0], 0, s * HINGE[1]);
+  } };
   const blade = (here) => (here ? set(SLOT.blade, Math.cos(Math.PI + 0.37), Math.sin(Math.PI + 0.37), P.whet[0] + 0.21, FLOOR + 0.519, P.whet[2] - 0.061) : set(SLOT.blade, 1, 0, 0, -50, 0));
   // Three of the eight lamps that always move to the nearest flames come to the embers: no light more than before.
   const flames = [[bx, FLOOR + 0.92, bz + 0.16], [bx - 0.3, FLOOR + 1.25, bz + 0.1], [bx - 0.1, FLOOR + 1.3, bz + 0.35]], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };

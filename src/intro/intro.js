@@ -1,3 +1,4 @@
+import { LIFT, REST, CRACK, OPENED, timber } from './beam.js';
 // The way in: the player waits in the dark passage of the east gate beside the man he will fight, gets his helmet, the gate opens, and he walks out himself.
 // Beats, parts and what they rest on: docs/INTRO.md, docs/INTRO-HISTORY.md. This file holds the beats, where the bodies go, the look and the skipping; the other files of this folder make the
 // place, the people, the sounds and the words. Each of them may be missing. No three.js here: tools/intro/check.mjs runs it without a picture.
@@ -6,9 +7,9 @@ import { clamp, wrap } from '../arena_man.js';
 
 const PARTS = { set: ['makeSet', () => import('./set.js')], props: ['makeProps', () => import('./props.js')], men: ['makeMen', () => import('./men.js')], helm: ['makeHelm', () => import('./helm.js')], threshold: ['makeThreshold', () => import('./threshold.js')], words: ['makeWords', () => import('./words.js')] };
 export const BEATS = ['dark', 'wait', 'helmet', 'call', 'walk', 'sand'];
-const LONG = { dark: 3, wait: 8, helmet: 6, call: 7.6 }, SHORT = { call: 4 };                  // S  seconds
+const LONG = { dark: 3, wait: 8, helmet: 6, call: 12.15 }, SHORT = { call: 4 };                  // S  seconds
 export const WAY = { floor: 0.38, long: 53.2, short: 48.4, lane: 0.75, side: 1.4, back: 54.6, shut: 46.8, leaves: 44.37, mouth: 41.3, out: 39.5 }; // S  metres, x along the axis, east is +: floor, where they wait, their places left and right of the axis, how far from it a man may go, how far back, how near to the shut gate; the leaves and the edge of the sand (docs/INTRO.md)
-const OPEN = [3.2, 7.2], OPEN_SHORT = [0.3, 3.7], BAR = [1.5, 3.3], CLEAR = 0.8;                                  // S  seconds of `call` between which the leaves move; how far open they must be to pass; BAR: the bar is lifted out and laid down
+const OPEN = [CRACK, OPENED], OPEN_SHORT = [0.3, 3.7], BAR = [LIFT, REST], CLEAR = 0.8;                                  // S  seconds of `call` between which the leaves move; how far open they must be to pass; BAR: the bar is lifted out and laid down
 const PACE = { walk: 1.8, sand: 2.25, later: 2.4, jog: 2.9, side: 0.9, foe: 2.7 };                          // S  metres a second: the first time in the passage and on the sand, in later bouts, with Shift, sideways and backwards, the other man at most
 const LEAD = [1.6, 5], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
@@ -21,7 +22,7 @@ const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum 
   ['wait', 4, 'gate.wait', 'near', true, 3.6],
   ['helmet', 4.3, 'gate.helmet', 'near', true, 2.1],
   ['call', 1.3, 'gate.luck', 'near', true, 2.3],
-  ['call', 3.8, 'gate.go', 'gate'],
+  ['call', CRACK + .24, 'gate.go', 'gate'],
   ['sand', 0.15, 'crowd.emperor', '', true, 3.5],
   ['sand', 4, 'herald.pair'],
 ];
@@ -162,7 +163,10 @@ export async function addIntro(ctx) {
   // What draws the eye while the mouse rests: the gate, the man with the helmet, the house, the referee.
   function draw(dt) {
     const { a, b, S, view, input } = I; if (I.black > 0) { I.black = Math.max(0, I.black - dt / I.fade); } const h = S.beat === 'helmet' ? parts.helm?.gaze ?? 0 : 0; if (input.idle < (h ? 0.5 : LOOK.rest)) return; const e = S.eye, L = I.look, put = (x, y, z) => { L[0] = x; L[1] = y; L[2] = z; }, q = I.bout.refs[0].m;
-    if (h > 0.05 && parts.helm.at) put(...(Array.isArray(parts.helm.at) ? parts.helm.at : [parts.helm.at.x, parts.helm.at.y, parts.helm.at.z])); else if (S.beat === 'wait' && S.t > 3 && S.t < 6.5) put(b.head[0] - 0.5, b.head[1] - 0.15, b.head[2]); else if (S.beat === 'sand' && a.x > 30) put(-16, 16, a.z * 0.5); else if (S.beat === 'sand' && a.x > 6) put(...(MINE[I.myLeg] ? [MINE[Math.min(1, a.x < 20 ? 1 : 0)][0] - 4, 1.5, -4] : [q.x, 1.4, q.z])); else if (S.beat === 'sand') put(I.there ? b.head[0] : q.x, 1.3, I.there ? b.head[2] : q.z); else put(WAY.leaves - 4, 1.2, 0);
+    if (h > 0.05 && parts.helm.at) put(...(Array.isArray(parts.helm.at) ? parts.helm.at : [parts.helm.at.x, parts.helm.at.y, parts.helm.at.z])); else if (S.beat === 'call' && !S.short && S.t < REST + .55) {
+      const beam = timber(S.t);
+      put(beam.x, beam.y + .28, beam.z * .72);
+    } else if (S.beat === 'wait' && S.t > 3 && S.t < 6.5) put(b.head[0] - 0.5, b.head[1] - 0.15, b.head[2]); else if (S.beat === 'sand' && a.x > 30) put(-16, 16, a.z * 0.5); else if (S.beat === 'sand' && a.x > 6) put(...(MINE[I.myLeg] ? [MINE[Math.min(1, a.x < 20 ? 1 : 0)][0] - 4, 1.5, -4] : [q.x, 1.4, q.z])); else if (S.beat === 'sand') put(I.there ? b.head[0] : q.x, 1.3, I.there ? b.head[2] : q.z); else put(WAY.leaves - 4, 1.2, 0);
     const dx = L[0] - e.x, dz = L[2] - e.z, d = Math.hypot(dx, dz); if (d < (h ? 0.1 : 0.6)) return; const w = h || clamp((input.idle - LOOK.rest) / 1.2), k = I.auto ? Math.max(w, 0.5) : w, m = LOOK.top * (h ? 2.2 : 1) * dt * k, g = wrap(Math.atan2(-dx, -dz) - view.yaw), p = clamp(Math.atan2(L[1] - e.y, d), -0.4, 0.3) - view.pitch; view.yaw = wrap(view.yaw + clamp(g * LOOK.pull * (h ? 3 : 1) * dt * k, -m, m)); view.pitch += clamp(p * LOOK.pull * (h ? 3 : 1) * dt * k, -m, m);
   }
   function finish() { const { bout, done, a, b } = I; for (const m of [a, b]) { m.walks = m.through = false; } end(); ctx.crowd?.react?.('hush', 1); bout.go('ready'); done?.(); }

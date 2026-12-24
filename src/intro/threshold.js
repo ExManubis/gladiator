@@ -1,3 +1,4 @@
+import { LIFT, LAND, REST, RACK } from './beam.js';
 // How the way in sounds. In the dark the house is a low rumble through stone, with feet overhead. When the leaves part, single voices come
 // first, then groups, and at the arch the whole bowl: the ear is out before the eye. A helmet makes the world a little duller and his own
 // breath closer. Everything comes from a place: the musicians play where they stand on the sand.
@@ -36,14 +37,20 @@ const MIX_SCORE = {
   dark: [[0.5, 'breath', 'me', 1.2]],
   wait: [[0.4, 'whet_run', 'whet', 1], [0.9, 'clash', 'sand', 0.8], [2.2, 'shield', 'sand', 1], [3.1, 'clash', 'sand', 1], [3.5, 'breath', 'me', 1], [4.2, 'mitte', 'house', 0.6], [4.6, 'end_call', 'band', 1], [5.4, 'applause', 'house', 0.5], [6.6, 'cough', 'men', 1], [7.2, 'whet', 'whet', 0.9], [7.7, 'whet', 'whet', 0.7]],
   helmet: [[0.5, 'armour', 'helm', 1], [2, 'breath', 'me', 1], [3.4, 'armour', 'me', 1, 'bare'], [3.9, 'cheeks', 'me', 0.9, 'helmet'], [4.3, 'tie', 'me', 1, 'helmet'], [5, 'tie', 'foe', 0.8]],
-  call: [[0.2, 'call', 'band', 1], [1.6, 'bar', 'latch', 1, 'long'], [2.83, 'chain', 'leftPost', .8, 'long']],
+  call: [[0.2, 'call', 'band', 1], [LIFT-.15,'effort','northLift',.52,'long'],
+    [LIFT,'bar','latch',1.2,'long'], [LIFT+.22,'effort','southLift',.39,'long'],
+    [LIFT+.58,'chain','northLift',.85,'long'], [LAND-.32,'effort','nearRack',.32,'long'],
+    [LAND,'boom','farRack',.84,'long'], [REST,'set_down','nearRack',.96,'long']],
   walk: [],
   sand: [[2.5, 'pompa', 'band', 1]],
 };
 // Heard when the leaves have come this far: hinge and voices through the slit, one man, then a few, then many.
 const SLITS = [[0.01, 'leaf', 'latch', 1], [0.02, 'c_whoop', 'far0', 0.7], [.075, 'creak', 'leftPost', .85], [0.12, 'c_whoop', 'far1', 0.8], [0.3, 'c_whoop', 'far2', 0.9], [0.45, 'c_cheer', 'far1', 0.6], [0.65, 'c_cheer', 'far0', 0.8], [0.85, 'c_clap', 'far2', 0.8], [.962, 'boom', 'side', 1], [.995, 'boom', 'leftPost', .63]];
 const ROAR = [[0.42, 1], [0.85, 0.7]];                    // S  where() at which the house answers him, and how loudly: the first under the open slot before the arch, so that it breaks as he passes
-const MIX_SPOT = { whet: [52, 1, 1.55], brazier: [54.6, 0.9, -1.5], helm: [51.6, 1.4, -1.6], latch: [44.7, 1.2, 0], side: [45, 1.2, 1.9], leftPost: [45, 1.2, -1.9], men: [55.5, 1.6, 0.9], above: [51.5, 6, -2.5], sand: [14, 1.2, 4], far0: [-52, 16, 6], far1: [-48, 11, -14], far2: [-30, 14, -28], me: [53.2, 1.7, -0.75], foe: [53.2, 1.7, 0.75] };
+const MIX_SPOT = {
+  northLift:[44.9,1.44,-.84], southLift:[44.9,1.44,.84],
+  nearRack:[RACK[0]+1.26,RACK[1],RACK[2]], farRack:[RACK[0]-1.26,RACK[1],RACK[2]],
+  whet: [52, 1, 1.55], brazier: [54.6, 0.9, -1.5], helm: [51.6, 1.4, -1.6], latch: [44.7, 1.2, 0], side: [45, 1.2, 1.9], leftPost: [45, 1.2, -1.9], men: [55.5, 1.6, 0.9], above: [51.5, 6, -2.5], sand: [14, 1.2, 4], far0: [-52, 16, 6], far1: [-48, 11, -14], far2: [-30, 14, -28], me: [53.2, 1.7, -0.75], foe: [53.2, 1.7, 0.75] };
 
 const mixLim = (v) => Math.min(1, Math.max(0, v)), mixSoft = (a, b, v) => { const t = mixLim((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -141,7 +148,7 @@ export function makeThreshold(ctx) {
     update(dt, s) {
       S = s ?? S; if (!on || !(dt > 0)) return; if (!g || ctx.sound?.mixer !== m) attach(); if (!g) return; gate = mixLim(S?.gate ?? 1); if (Math.abs(m.head.x) > 20) side = Math.sign(m.head.x);
       const t = S?.t ?? 0, now = m.ac.currentTime, at = where(m.head), list = MIX_SCORE[name]; mood(dt, at);
-      if (list) for (; next < list.length && list[next][0] <= t; next++) { const c = list[next]; if (t - c[0] > 0.7 || (c[4] === 'long' ? S?.short : c[4] && (c[4] === 'bare') !== !!S?.bare) || (c[2] === 'foe' && mixKind(S?.foe) === 'retiarius')) continue; if (c[2] === 'house') ctx.sound.event?.(c[1], undefined, { gain: c[3] }); else play(c[1], c[2], c[3]); }
+      if (list) for (; next < list.length && list[next][0] <= t; next++) { const c = list[next]; if (t - c[0] > 0.7 || (c[4] === 'long' ? S?.short : c[4] && (c[4] === 'bare') !== !!S?.bare) || (c[2] === 'foe' && mixKind(S?.foe) === 'retiarius')) continue; if (c[1] === 'effort') ctx.sound.event?.('effort', [...place(c[2])], {gain:c[3],rate:.91}); else if (c[2] === 'house') ctx.sound.event?.(c[1], undefined, { gain: c[3] }); else play(c[1], c[2], c[3]); }
       if (name === 'call' || name === 'walk') {
         // At low frame rates prefer the first cue and never stack two
         // gate impacts on the same audio frame.
