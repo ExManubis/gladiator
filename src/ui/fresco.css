@@ -1,0 +1,112 @@
+/* Painted plaster belongs to menu screens only. Keep live scenery for
+   display adjustments, walking, and interruptions to the fight. */
+#intro,#loading,.screen,#keys{
+  --white:#fff0d3;--rest:#e5caa2;--ochre:#e5b977;
+}
+#intro,#loading{--col:5vw;--right:51vw}
+#intro{background:#160e0a;isolation:isolate}
+#intro::before,#loading::before{
+  background:linear-gradient(90deg,#10070482,transparent 71%),linear-gradient(0deg,#100705ac,transparent 21%);
+}
+#intro::before{background-image:linear-gradient(90deg,#10070482,transparent 71%),linear-gradient(0deg,#100705ac,transparent 21%),url('../../assets/ui/title.jpg');background-position:62% center;background-size:cover}
+#intro::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 38%,#ffb36614,transparent 48%);animation:torch 7s ease-in-out infinite alternate}
+@keyframes torch{from{opacity:0}to{opacity:1}}
+#intro .dust{inset:0;pointer-events:none}
+.dust i{position:absolute;width:2px;height:2px;border-radius:50%;background:#ffcb78;box-shadow:0 0 5px #ff8c28;animation:ember 11s linear infinite;opacity:0}
+@keyframes ember{25%,65%{opacity:.68}to{transform:translate(6vw,-28vh)}}
+.calm #intro :is(.dust,.crest) i,.calm #intro::after{animation:none}
+#intro .crest{top:9vh;left:27vw;transform:translateX(-50%);height:calc(12*var(--u));color:var(--ochre)}
+#intro h1.huge,#loading h1.huge{
+  left:0;top:21vh;width:54vw;text-align:center;margin:0;
+  font:780 calc(11.45*var(--u))/1.15 Cinzel,serif;text-transform:uppercase;letter-spacing:-.045em;
+  color:#efd19b;background:linear-gradient(#fff0cc 22%,#edcb90 70%,#ae7840);
+  background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 4px #160800)
+}
+#intro p.line{
+  display:flex;align-items:center;justify-content:center;gap:1.2em;left:0;top:35vh;width:54vw;max-width:none;
+  font:600 2.2rem Cinzel,serif;letter-spacing:.2em;color:var(--ochre);text-transform:uppercase
+}
+#intro .line::before,#intro .line::after{content:'';height:1px;width:18%;background:linear-gradient(90deg,transparent,#dfaf68)}
+#intro .line::after{transform:rotate(180deg)}
+#intro nav.menu-list{
+  top:43vh;left:10vw;width:34vw;gap:0;bottom:auto;
+  padding:0;margin:0;grid-auto-rows:calc(8.35*var(--u))
+}
+#intro nav.menu-list button{
+  display:flex;width:100%;height:100%;min-height:0;align-items:center;gap:5%;padding-left:12%;margin:0;
+  font:600 min(3rem,2.03vw)/1.15 Cinzel,serif;text-transform:uppercase;
+  letter-spacing:.065em;white-space:nowrap;isolation:isolate;text-shadow:0 2px 3px #100703
+}
+#intro button svg{width:1.4em;height:1.4em;color:var(--ochre);pointer-events:none}
+#intro nav.menu-list button:focus{color:#fff0d3}
+#intro button:focus svg{color:inherit}
+#intro button::before,.screen .menu-list button::before{display:none}
+:is(#intro,.screen) .menu-list button{isolation:isolate}
+:is(#intro,.screen) .menu-list button:is(:focus,.held)::after{
+  content:'';position:absolute;z-index:-1;pointer-events:none;inset:-4% -1.3em;
+  background:linear-gradient(96deg,#72160899,#ac2812f2 17%,#92210ee8 64%,#8c190744),url('../../assets/ui/title.jpg') left center/180%;
+  clip-path:polygon(2% 14%,28% 6%,96% 3%,88% 11%,100% 14%,94% 24%,99% 38%,96% 53%,100% 62%,91% 68%,97% 78%,85% 81%,94% 89%,26% 95%,2% 91%,8% 82%,0 74%,4% 68%,1% 43%,6% 33%,0 27%);
+  transform-origin:left;animation:swipe .22s both
+}
+#intro nav button:focus::after{inset:0}
+@keyframes swipe{from{transform:scaleX(.03)}to{transform:scaleX(1)}}
+#keys{font-family:Marcellus,serif;text-shadow:0 1px 5px #000}
+#keys b{display:inline-block;padding:.12em .53em;border:1px solid #deb780a1;border-radius:.2em;font:500 .88em Cinzel,serif}
+#loading .facts p{top:45vh;left:6vw;width:40vw;text-align:center;font-family:Marcellus,serif}
+#loading .progress{left:6vw;right:52vw}
+#loading.failed h1.huge{top:6vh}
+.screen :is(.head,.huge){font-family:Cinzel,serif;color:#f3d09a;font-weight:600}
+.screen :is(.line,.menu-list button,.go){font-family:Marcellus,serif}
+.screen .head{font-size:min(6.7rem,5.8vw)}
+.screen .go:focus,.screen .words input:checked+span{color:#ffd593;text-shadow:0 1px 7px #321305}
+.screen .go::before,.screen .words span::after{background:#e9613c;height:3px}
+.choose.brief:not(.career){--col:5vw;--right:52vw;--off:#c4aa8d}
+.choose.brief:not(.career)::before{
+  background:linear-gradient(90deg,#110a07b8 0%,#1109059c 44%,#11090526 80%),url('../../assets/ui/title.jpg') 62% center/cover
+}
+.choose.brief:not(.career) .men{font-family:Marcellus,serif;gap:.45em 1em}
+.choose.brief:not(.career) .levels{gap:.4em 1em}
+.choose.brief:not(.career) .go{font-size:4rem}
+.choose.pick{--sheet-space:calc(90.4rem/var(--text) + (var(--text) - 1)*30rem)}
+.pick .crumb{z-index:1;pointer-events:none}
+.choose .portraits{
+  display:flex;position:absolute;inset:0 var(--sheet-space) 0 0;background:#130b06;
+  mask-image:linear-gradient(270deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 18%);mask-composite:intersect
+}
+.portraits label{width:25%;background:url('../../assets/ui/fighters.webp') 0 center/400% 100% no-repeat;cursor:pointer;filter:brightness(.5) saturate(.72);transition:filter .38s,transform .38s}
+.portraits label:nth-child(2){background-position:33.333% center}
+.portraits label:nth-child(3){background-position:66.667% center}
+.portraits label:nth-child(4){background-position:100% center}
+.choose:has(#fighter-murmillo:checked) .portraits label:nth-child(1),
+.choose:has(#fighter-thraex:checked) .portraits label:nth-child(2),
+.choose:has(#fighter-secutor:checked) .portraits label:nth-child(3),
+.choose:has(#fighter-retiarius:checked) .portraits label:nth-child(4),
+.portraits label:hover{filter:brightness(1.12);transform:scale(1.025);z-index:1}
+.touch #intro nav.menu-list{bottom:var(--in-b);grid-auto-rows:max(40px,8vh)}
+.touch #intro nav.menu-list button{font-size:clamp(14px,3.8vh,2vw)}
+@media(max-height:460px){
+  .touch #intro .crest{display:none}
+  .touch #intro h1.huge,.touch #loading h1.huge{top:5vh}
+  .touch #intro p.line{top:19vh;font-size:12px}
+  .touch #intro nav.menu-list{top:28vh;width:40vw;left:7vw}
+}
+@media(max-height:520px) {
+  .touch .choose.brief:not(.career) .column{top:8vh;bottom:6vh;gap:3vh;overflow-y:auto;scrollbar-width:thin}
+  .touch .choose.brief:not(.career) :is(.line,.levels,.small,.learn,.against,.teach){font-size:max(13px,2.7rem)}
+  .touch .choose.brief:not(.career) .men{font-size:max(14px,3rem)}
+  .touch .choose.brief:not(.career) small{font-size:12px}
+  .touch .choose.brief:not(.career) .go{font-size:max(17px,4rem)}
+  .touch .choose.brief:not(.career) .begin{flex-wrap:wrap}
+}
+/* Keep controls reachable with enlarged text. The full portraits stay visible. */
+.pick .sheet{overflow-y:auto;scrollbar-width:thin;background:#1a140f;scroll-padding:2rem}
+.pick.big-type .sheet{padding:3rem 3.6rem;gap:.7rem}
+.pick.big-type .men .cut{display:none}
+.pick.big-type .men input:checked~span:last-child{background:#83401f;color:#fff0d3}
+.pick.big-type .men input:focus~span:last-child{outline:2px solid #ffd394}
+.pick.big-type .levels small{font-size:2rem}
+.pick.big-type .other{padding-top:.6rem}
+.pick.big-type .rates{margin-top:.6rem;row-gap:.3rem}
+.pick.big-type h1.cast canvas{height:9rem}
+.pick.big-type .like{line-height:1.15}
+.pick.big-type .levels{margin-top:.8rem}

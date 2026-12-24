@@ -1,4 +1,3 @@
-import { titleName } from './bronze.js';
 // From the first moment to the title: one picture out of the dark, the word, true facts one at a time, and a thin line that fills. Also the short wait before a bout.
 // Runs by itself when the page has a #loading, so the page can load this file before the heavy main.js. Building the world blocks the page for seconds at a time:
 // everything that moves here is opacity or transform and planned ahead, so that it goes on meanwhile.
@@ -53,7 +52,7 @@ export function show() {
   box = $('loading') ?? el('div', { id: 'loading' }); if (!box.isConnected) document.body.append(box);
   const keep = (id, tag) => $(id) ?? el(tag, { id }), step = keep('step', 'span'), size = keep('size', 'small'), bar = keep('bar', 'i'), img = box.querySelector('img') ?? el('img', { alt: '', fetchPriority: 'high', src: 'assets/ui/title.jpg' });
   const shade = el('div', { className: 'shade' }), line = el('div', { className: 'hair', role: 'progressbar', 'aria-labelledby': 'step', 'aria-valuemin': 0, 'aria-valuemax': 100 }, bar); facts = el('div', { className: 'facts' });
-  box.className = ''; box.replaceChildren(img, shade, titleName(), facts, el('div', { className: 'progress' }, line, step, size)); box.hidden = false;
+  box.className = ''; box.replaceChildren(img, shade, el('h1', { className: 'huge', textContent: 'Gladiatores' }), facts, el('div', { className: 'progress' }, line, step, size)); box.hidden = false;
   const fill = () => { const p = Math.min(1, Math.max(0, parseFloat(bar.style.width) / 100 || 0)); if (fill.at === p) return; fill.at = p; bar.style.transform = `scaleX(${p})`; shade.style.opacity = p < 0.6 ? 0.62 - 0.8 * p : 0.35 * (1 - p); /* the light rises with the progress, and at the end it is that of the title */ line.setAttribute('aria-valuenow', Math.round(p * 100)); };
   watch?.disconnect(); watch = new MutationObserver(fill); watch.observe(bar, { attributes: true, attributeFilter: ['style'] }); fill();
   const mine = box; (img.decode?.() ?? Promise.resolve()).catch(() => {}).then(() => mine.classList.add('lit')); // the light comes when the whole picture is there

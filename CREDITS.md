@@ -84,3 +84,8 @@ Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in i
 ## Voices (`tools/voice/refs`, later `assets/voice`)
 
 - Spoken by Qwen3-TTS (`Qwen/Qwen3-TTS-12Hz-1.7B-Base` and `-VoiceDesign`) by the Qwen team, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base. The speech is made by a computer. The speakers (`tools/voice/refs`) are invented out of written descriptions; no real person is imitated. How: docs/VOICE-MAKING.md
+
+## Fresco menus
+
+- Title and fighter lineup — original AI-generated artwork for Gladiatores, inspired by Pompeian wall paintings.
+- Cinzel by Natanael Gama and Marcellus by Brian J. Bonislawsky, SIL Open Font License 1.1. The licenses are in vendor/Cinzel-LICENSE.txt and vendor/Marcellus-LICENSE.txt.

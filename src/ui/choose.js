@@ -87,6 +87,15 @@ export function chooseScreen({ kind = 'murmillo', level = 0, off = {} }, act) {
     for (const i of men.querySelectorAll('input')) if (i.checked) i.dataset.first = ''; else delete i.dataset.first; // where the focus falls back to: always the chosen man
     if (node.isConnected) { scene('choose', now); for (const e of [name, marks, like, mine, arms, rates, foe]) { e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); } }
   }
+  // The portraits are alternate labels for the same radio controls.
+  const portraits = el('div', { className: 'portraits', 'aria-hidden': 'true' });
+  for (const input of men.querySelectorAll('input')) {
+    input.id = 'fighter-' + input.value;
+    portraits.append(el('label', { htmlFor: input.id, title: MEN[input.value][0] }));
+  }
+  node.append(portraits);
+  node.classList.toggle('big-type', prefs().text > 1);
+  sheet.addEventListener('focusin', e => e.target.closest('label,button')?.scrollIntoView({ block: 'nearest' }));
   const step = (n) => { const l = [...men.querySelectorAll('input')], i = l[l.findIndex((e) => e.checked) + n]; if (i) pick(i); }, pick = (i) => { if (!i.checked) { i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); sound('move'); } i.focus({ preventScroll: true }); };
   node.addEventListener('ui-page', (e) => { e.preventDefault(); step(e.detail); }); node.addEventListener('ui-digit', (e) => { const i = men.querySelectorAll('input')[e.detail - 1]; if (i) pick(i); });
   const legend = [['take', 'Go on'], ['back', 'Back']]; node.addEventListener('focusin', (e) => { legend[0][1] = e.target === into ? 'Into the arena' : 'Go on'; keys(); });
