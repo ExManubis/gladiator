@@ -94,6 +94,8 @@ export function chooseScreen({ kind = 'murmillo', level = 0, off = {} }, act) {
     portraits.append(el('label', { htmlFor: input.id, title: MEN[input.value][0] }));
   }
   node.append(portraits);
+  node.classList.toggle('big-type', prefs().text > 1);
+  sheet.addEventListener('focusin', e => e.target.closest('label,button')?.scrollIntoView({ block: 'nearest' }));
   const step = (n) => { const l = [...men.querySelectorAll('input')], i = l[l.findIndex((e) => e.checked) + n]; if (i) pick(i); }, pick = (i) => { if (!i.checked) { i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); sound('move'); } i.focus({ preventScroll: true }); };
   node.addEventListener('ui-page', (e) => { e.preventDefault(); step(e.detail); }); node.addEventListener('ui-digit', (e) => { const i = men.querySelectorAll('input')[e.detail - 1]; if (i) pick(i); });
   const legend = [['take', 'Go on'], ['back', 'Back']]; node.addEventListener('focusin', (e) => { legend[0][1] = e.target === into ? 'Into the arena' : 'Go on'; keys(); });

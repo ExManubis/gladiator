@@ -98,3 +98,15 @@
   .touch .choose.brief:not(.career) .go{font-size:max(17px,4rem)}
   .touch .choose.brief:not(.career) .begin{flex-wrap:wrap}
 }
+/* Keep controls reachable with enlarged text. The full portraits stay visible. */
+.pick .sheet{overflow-y:auto;scrollbar-width:thin;background:#1a140f;scroll-padding:2rem}
+.pick.big-type .sheet{padding:3rem 3.6rem;gap:.7rem}
+.pick.big-type .men .cut{display:none}
+.pick.big-type .men input:checked~span:last-child{background:#83401f;color:#fff0d3}
+.pick.big-type .men input:focus~span:last-child{outline:2px solid #ffd394}
+.pick.big-type .levels small{font-size:2rem}
+.pick.big-type .other{padding-top:.6rem}
+.pick.big-type .rates{margin-top:.6rem;row-gap:.3rem}
+.pick.big-type h1.cast canvas{height:9rem}
+.pick.big-type .like{line-height:1.15}
+.pick.big-type .levels{margin-top:.8rem}
