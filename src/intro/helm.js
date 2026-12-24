@@ -160,16 +160,22 @@ export function makeHelm(ctx) {
   function frame(w) { // U: from his body's frame to the world, w: 0 his body, 1 his head
     const cam = ctx.camera; eye.copy(cam.position); U.setFromAxisAngle(Y, (now?.me?.man?.yaw ?? view()?.yaw + PI) + PI); if (w > 0) U.slerp(cam.quaternion, w);
   }
-  const held = new THREE.Vector3(), speed = new THREE.Vector3(); let follows = false; function follow(dt) { // between his hands, but with weight: a hand that jerks does not jerk the bronze
+  const palms = new THREE.Vector3(), held = new THREE.Vector3(), speed = new THREE.Vector3(); let follows = false; function follow(dt) { // between his hands, but with weight: a hand that jerks does not jerk the bronze
     const h = hands(); if (!h) { follows = false; roll *= exp(-9*dt); return; }
     const slope = Math.atan2(h[0][1]-h[1][1], Math.max(.18,Math.hypot(h[0][0]-h[1][0],h[0][2]-h[1][2])));
     roll += (Math.max(-.17,min(.17,slope))-roll)*(1-exp(-11*dt));
-    X_.set((h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2, (h[0][2] + h[1][2]) / 2); if (!follows) { follows = true; held.copy(X_); speed.set(0, 0, 0); return; }
+    X_.set((h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2, (h[0][2] + h[1][2]) / 2); palms.copy(X_); if (!follows) { follows = true; held.copy(X_); speed.set(0, 0, 0); return; }
     for (let n = Math.max(1, Math.ceil(dt / 0.01)), s = dt / n; n > 0; n--) { speed.addScaledVector(v.copy(X_).sub(held).multiplyScalar(HEAVY * HEAVY).addScaledVector(speed, -2 * HEAVY), s); held.addScaledVector(speed, s); }
   }
   let aside = 0; // how far the man who holds it stands turned out of the line, radians
   function middle(W, hold) { // where the way leads now, or where the attendant has his hands
-    c.set(along(W, t, 1), along(W, t, 2), along(W, t, 3)); const k = follows ? 1 - soft(hold[0], hold[1], t) : 0; if (k > 0) { v.copy(held).sub(eye).applyQuaternion(q.copy(U).invert()); v.y += W === WAY ? PALM : 0; c.lerp(v, k); const h = hands(); if (!h) { aside = 0; return; } X_.set(h[0][0] - h[1][0], 0, h[0][2] - h[1][2]).applyQuaternion(q); aside = X_.lengthSq() > 1e-4 ? Math.atan2(-X_.z, X_.x) * k : 0; } else aside = 0;
+    c.set(along(W, t, 1), along(W, t, 2), along(W, t, 3)); const k = follows ? 1 - soft(hold[0], hold[1], t) : 0; if (k > 0) { v.copy(held).sub(eye).applyQuaternion(q.copy(U).invert()); v.y += W === WAY ? PALM : 0; // Keep the bronze within a finger width of the support while the
+      // acceleration of the lift still gives it a little lag.
+      X_.copy(palms).sub(held);
+      if (X_.length() > .018) X_.setLength(X_.length()-.018); else X_.setScalar(0);
+      X_.applyQuaternion(q);
+      v.add(X_);
+      c.lerp(v, k); const h = hands(); if (!h) { aside = 0; return; } X_.set(h[0][0] - h[1][0], 0, h[0][2] - h[1][2]).applyQuaternion(q); aside = X_.lengthSq() > 1e-4 ? Math.atan2(-X_.z, X_.x) * k : 0; } else aside = 0;
   }
   function place() {
     if (warm > 0 && state !== 'held') { copy.position.set(0, 0, 1.2).applyQuaternion(ctx.camera.quaternion).add(ctx.camera.position); copy.scale.setScalar(0.5); return; } // behind him, so that the machine has it ready
@@ -233,7 +239,7 @@ export function makeHelm(ctx) {
   const Z = new THREE.Vector3(0, 0, 1);
 
   function put() { state = 'on'; if (now) now.helmet = 1; helm.gaze = 0; if (copy) copy.visible = false; wears(true); offer(1); tie(); }
-  function clean() { put(); picture(1); if (dark) for (const d of dark) d.remove(); dark = null; lids = 0; copy?.removeFromParent(); fitting?.dispose(); fitting = null; follows = false; roll = 0; copy = null; parts = []; own = []; net = guard = null; state = 'off'; now = hero = null; }
+  function clean() { const edge = rim(); if (edge) edge.style.filter = ''; put(); picture(1); if (dark) for (const d of dark) d.remove(); dark = null; lids = 0; copy?.removeFromParent(); fitting?.dispose(); fitting = null; follows = false; roll = 0; copy = null; parts = []; own = []; net = guard = null; state = 'off'; now = hero = null; }
 
   function begin(S = {}) {
     if (state !== 'off') clean(); now = S; hero = S.hero ?? ctx.arena?.actors?.find((a) => a.man === (S.me ?? ctx.fight?.me)?.man) ?? null; t = 0; since = 9; shown = -1; if (!hero?.nodes) { now.helmet = 1; hero = null; return; }
@@ -255,6 +261,14 @@ export function makeHelm(ctx) {
       const brace = .16*jerk(t,SEAT-.065,.21) + .075*jerk(t,TUGS[1],.2);
       shade(Math.max(wink,brace), edge(t) * soft(3.3, SEAT, t)); if (t >= WINK[1]) { since = t - WINK[1]; picture(0.5); } else picture(0);
       if (t >= 5.9) { put(); lids = -t; } return;
+    }
+    if (own.length && lids <= 0) {
+      const metal = rim();
+      if (metal) {
+        const sun = soft(.1,.94,now.at ?? 0);
+        const light = .51+.23*(now.gate ?? 0)+.26*sun;
+        metal.style.filter = light > .995 ? '' : 'brightness('+light.toFixed(2)+')';
+      }
     }
     // it sits: what is left of the dark goes, the rim comes to rest
     if (lids > 0) { since += dt; lids = Math.max(0, 1 - since / 0.5); shade(lids * lids * (3 - 2 * lids), 0); picture(lids > 0 ? 0.5 : 1); if (lids <= 0 && since < 1.6) lids = 1e-6; if (since >= 1.6) { lids = 0; picture(1); shade(0, 0); } }

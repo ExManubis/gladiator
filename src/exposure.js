@@ -32,14 +32,23 @@ export function makeEye({ camera, bvh, light, awningOn, ground, balance }) {
     camera.updateMatrixWorld(); const all = !now || dt > 1; for (let k = 0; k < (all ? N : 2); k++) { seen[i] = Math.log(Math.max(0.0005, look(spots[i], i))); i = (i + 1) % N; }
     let s = 0, f = 0; for (let k = 0; k < N; k++) { s += seen[k]; f += lamps[k]; } sorted.set(seen); sorted.sort(); const bright = Math.exp(sorted[Math.floor(N * 0.875)]);
     let want = Math.min(MAX, Math.max(MIN, Math.min(KEY * (0.5 / Math.exp(s / N)) ** STRENGTH, WHITE[+(camera.position.y < 3)] / bright, GLARE / Math.exp(sorted[N - 2]), PEAK / Math.exp(sorted[N - 1]))));
-    const held = light.eye; if (held && Math.abs(camera.position.x) > held[2]) want = Math.min(held[1], Math.max(held[0], want)); // in the passage of the way in, src/intro/set.js
+    const held = light.eye;
+    if (held) {
+      // Release the passage limits across the last two metres rather
+      // than in one frame at the threshold. Keep the sky within range.
+      const f = Math.max(0, Math.min(1, (camera.position.x - held[2] + 1) / 2));
+      want += (Math.min(held[1], Math.max(held[0], want)) - want) * f*f*(3-2*f);
+    } // in the passage of the way in, src/intro/set.js
     if (want > SHADE[0] && camera.position.y < 3) { const open = Math.max(0, Math.min(1, (locate(camera.position.x, camera.position.z).d - ARENA + 1) / 3)) * Math.max(0, 1 - (f / N) * 4); want *= (want / SHADE[0]) ** (-SHADE[1] * open); }
-    lamp = all ? f / N : lamp + (f / N - lamp) * (1 - Math.exp(-dt * 0.8));
+    lamp = all ? f / N : lamp + (f / N - lamp) * (1 - Math.exp(-dt * (.8 + 1.25*(held?.[4] ?? 0))));
     if (balance) { const g = LAMP_COLOUR.map((c) => (c / lum(LAMP_COLOUR)) ** (-USED_TO * lamp)), t = lum(LAMP_COLOUR.map((c, q) => c * g[q])) / lum(LAMP_COLOUR); balance.value.set(g[0] / t, g[1] / t, g[2] / t); }
     // A sliver of daylight briefly outruns the pupil. The raised
     // target then decays before the player reaches the arch.
     const glare = held?.[3] ?? 0;
-    if (glare) want = Math.min(MAX, want * (1 + .24 * glare));
+    if (glare) {
+      const room = Math.max(0, PEAK * 1.16 / Math.exp(sorted[N - 1]) - want);
+      want = Math.min(MAX, want + Math.min(room, want * .24 * glare));
+    }
     const rate = want < now ? 2.6 - 1.3 * glare : 1.1 + .8 * glare;
     return now && !all ? now * Math.exp(Math.log(want / now) * (1 - Math.exp(-dt * rate))) : want;
   };

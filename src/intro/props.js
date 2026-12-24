@@ -6,6 +6,8 @@ import { timber, RACK, LIFT, REST } from './beam.js';
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraViewMatrix, color, faceDirection, float, int, mix, mx_noise_float, mx_noise_vec3, normalLocal, positionGeometry, positionLocal, positionWorld, reflectVector, pmremTexture, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { Mason, V3, rand } from '../mason.js';
+import { CX } from '../plan.js';
+import { ARENA_Y, DEPTH, L1, PLAN, RING } from '../spec.js';
 import { loadKit } from '../hero_body.js';
 import { softLight, evidence, GRADE } from '../materials.js';
 
@@ -186,6 +188,46 @@ function propsMaterial(ctx, rows, fire) {
 // Soft dark under things, and the warm light that the walls throw about. Flat pieces a few millimetres off the stone.
 class Cards { constructor() { this.p = []; this.u = []; this.c = []; } add(o, x, y, k) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { this.p.push(...add(o, add(mul(x, i), mul(y, j)))); this.u.push(i, j); this.c.push(k); } } mesh(m, name) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('force', new THREE.Float32BufferAttribute(this.c, 1)); const o = new THREE.Mesh(g, m); o.name = m.name = name; o.castShadow = o.receiveShadow = false; return o; } }
 
+// The floor slopes down to the sand. Keep contact shadows level with
+// each piece of paving even when a man straddles the change in gradient.
+const ramp = (x, z) => {
+  // Same radial section as gateFloor in seating.js, clamped at the sand.
+  const dx = x - CX, depth = PLAN.outerLong/2 - CX - Math.sqrt(dx*dx + z*z);
+  return L1 + (ARENA_Y - L1)*Math.max(0, Math.min(1, (depth - RING.IV[1])/(DEPTH - RING.IV[1])));
+};
+const CORNERS = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+function movingCards(cards, count) {
+  const offset = cards.c.length;
+  for (let i = 0; i < count; i++) cards.add([49,FLOOR,0], [0,0,0], [0,0,0], 0);
+  let p, f, cursor = 0;
+  return {
+    bind(mesh) {
+      mesh.frustumCulled = false;
+      p = mesh.geometry.attributes.position;
+      f = mesh.geometry.attributes.force;
+      p.setUsage(THREE.DynamicDrawUsage); f.setUsage(THREE.DynamicDrawUsage);
+    },
+    // The local long axis follows yaw. A taper gives the shaft of
+    // daylight its wider, softer end inside the passage.
+    put(x,z,yaw,width,length,strength,taper = 0) {
+      if (cursor >= count) return;
+      const base = offset + 6 * cursor++, sin = Math.sin(yaw), cos = Math.cos(yaw);
+      for (let j = 0; j < 6; j++) {
+        const v = CORNERS[2*j+1], along = length*v, side = CORNERS[2*j]*(width + taper*v);
+        const a = x + sin*along + cos*side, b = z + cos*along - sin*side;
+        p.setXYZ(base+j, a, ramp(a,b)+.01, b);
+        f.setX(base+j, strength);
+      }
+    },
+    done() {
+      f.array.fill(0, offset + 6*cursor);
+      p.clearUpdateRanges(); p.addUpdateRange(offset*3, 18*count); p.needsUpdate = true;
+      f.clearUpdateRanges(); f.addUpdateRange(offset, 6*count); f.needsUpdate = true;
+      cursor = 0;
+    },
+  };
+}
+
 export function makeProps(ctx) {
   const P = PROP_SPOTS, rows = Array.from({ length: SLOTS * 3 }, (_, i) => new THREE.Vector4(+(i % 3 === 0), +(i % 3 === 1), +(i % 3 === 2), 0)), fire = uniform(new THREE.Vector2(1, 0)), all = new THREE.Group(), meshes = []; all.name = 'intro props';
   const set = (i, c, s, x, y, z) => { rows[i * 3].set(c, 0, s, x); rows[i * 3 + 1].set(0, 1, 0, y); rows[i * 3 + 2].set(-s, 0, c, z); }; // turned about the upright line
@@ -194,11 +236,71 @@ export function makeProps(ctx) {
   for (const sign of [-1,1]) put(trestle, [RACK[0]+sign*1.26,FLOOR,RACK[2]]);
   const main = new THREE.Mesh(gather(shop), propsMaterial(ctx, rows, fire)); main.name = 'intro props'; main.receiveShadow = true; main.castShadow = false; main.frustumCulled = false; meshes.push(main);
   const dark = new Cards(), warm = new Cards(), F = FLOOR + 0.004, flat = (q, x, z, k) => dark.add([q[0], F, q[2]], [x, 0, 0], [0, 0, z], k); flat(P.whet, 0.36, 0.33, 0.8); flat(P.brazier, 0.5, 0.4, 0.72); flat(P.bench, 0.78, 0.29, 0.62); flat(P.jug, 0.17, 0.17, 0.75); flat(P.helm, 0.46, 0.33, 0.62); flat(P.bier, 1.2, 0.3, 0.7); flat(P.shield, 0.42, 0.24, 0.7);
+  // The braces bear directly on the ramp. The blocks and the bench
+  // also cast a broader, lighter penumbra towards the back of the vault.
+  for (const sign of [-1, 1]) {
+    const x = RACK[0] + sign*1.26;
+    dark.add([x, ramp(x,RACK[2])+.006, RACK[2]], [.19,0,0], [0,0,.32], .57);
+  }
+  flat(P.whet, .49, .45, .26); flat(P.bench, .9, .38, .22);
+  const shadows = movingCards(dark, 21);
   const [bx, , bz] = P.brazier; warm.add([bx, F + 0.002, bz + 0.35], [1.7, 0, 0], [0, 0, 1.0], 0.5); warm.add([bx, 1.12, -WALL + 0.012], [1.35, 0, 0], [0, 1.0, 0], 1); // floor and the wall behind
+  const daylight = movingCards(warm, 3);
   const u = uv(), force = attribute('force', 'float'), cloud = mx_noise_float(positionLocal.mul(3)).mul(0.2).add(0.95), off = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide };
   const shade = new THREE.MeshBasicNodeMaterial(off), light = new THREE.MeshBasicNodeMaterial({ ...off, blending: THREE.AdditiveBlending }), e = smoothstep(1, 0.25, u.x.abs()).mul(smoothstep(1, 0.2, u.y.abs())); shade.colorNode = vec3(0.004, 0.003, 0.002); shade.opacityNode = e.mul(force);
   light.colorNode = vec3(0); light.emissiveNode = vec3(1, 0.36, 0.09).mul(u.dot(u).mul(-3.2).exp().sub(0.041).max(0)).mul(smoothstep(1, 0.6, u.length())).mul(force).mul(cloud).mul(0.028).mul(fire.x);
+  // Negative force marks the moving wash from the gate. The coals
+  // keep their own colour and pulse, well away from this light.
+  const wash = smoothstep(1, .32, u.x.abs()).mul(smoothstep(1, .36, u.y.abs()))
+    .mul(cloud).mul(force.negate().max(0));
+  light.emissiveNode = light.emissiveNode.mul(step(0, force)).add(vec3(1,.87,.67).mul(wash));
   const under = dark.mesh(shade, 'intro props shade'), pool = warm.mesh(light, 'intro props warmth'); under.renderOrder = 1; pool.renderOrder = 2; meshes.push(under, pool); all.add(...meshes);
+
+  shadows.bind(under); daylight.bind(pool);
+  function castMan(m, gate) {
+    if (!m?.feet || m.shown === false || m.x < 41.25 || m.x > 57 || Math.abs(m.z) > 2.45) return;
+    const fade = Math.min(1, Math.max(0, (m.x - 41.25) * 1.3));
+    // Daylight stretches the shadow away from the aperture. In the
+    // dark the diffuse occlusion stays close to the soles.
+    const fall = gate * Math.min(1, Math.max(0, (54 - m.x)/6));
+    const yaw = Math.PI*.5 - Math.atan2(m.z, Math.max(3, m.x - 44));
+    const reach = .58 * fall;
+    shadows.put(m.x + reach, m.z + m.z*reach*.15, yaw, .43, .46 + reach, fade*(.31 + .22*fall));
+    for (let i = 0; i < 2; i++) {
+      const foot = m.feet[i], height = Math.max(0, foot.y ?? 0);
+      if (height > .16) continue;
+      const a = foot.yaw, back = m.body?.toe ? -.055 : .07;
+      shadows.put(foot.x + Math.sin(a)*back, foot.z + Math.cos(a)*back, a,
+        .102 + height*.46, .205 + height*.3, .64*fade*(1-height/.16));
+    }
+  }
+  function contact(q) {
+    const gate = q?.gate ?? 0, leaves = ctx.intro?.parts?.set?.leaves;
+    const helpers = ctx.intro?.parts?.men?.men;
+    castMan(q?.me?.man, gate); castMan(q?.foe?.man, gate);
+    if (helpers) for (const h of helpers) if (!h.gone) castMan(h.m, gate);
+    let used = 0, edge = 0;
+    if (leaves) for (const leaf of leaves) {
+      const bit = leaf.side > 0 ? 1 : 2;
+      if (used & bit) continue;
+      used |= bit;
+      const x = leaf.tx - leaf.x, z = leaf.tz - leaf.z;
+      shadows.put(leaf.x + x*.5 + .058, leaf.z + z*.5, Math.atan2(x,z),
+        .16, Math.hypot(x,z)*.56, .42);
+      edge += leaf.tz * .5;
+    }
+    const bar = SLOT.bar * 3;
+    shadows.put(rows[bar].w, rows[bar+2].w, Math.atan2(rows[bar].z, rows[bar+2].z),
+      .33, 1.75, .19);
+    shadows.done();
+    if (gate > .005 && gate < .998) {
+      const k = Math.min(1, gate * 12) * (1 - gate);
+      daylight.put(45.68, edge, Math.PI/2, .08 + 1.7*gate, 1.25, -.16*k, .075);
+      daylight.put(46.43, edge, Math.PI/2, .18 + 1.7*gate, .49, -.063*k, .045);
+      daylight.put(48.66, edge, Math.PI/2, .38 + 1.5*gate, 1.54, -.074*k, .28);
+    }
+    daylight.done();
+  }
 
   // helmets and shield, from the lighter kit of the fighters
   const kit = [], helmets = []; let on = false, over = false; const show = () => { for (const m of meshes) m.visible = on; for (const g of helmets) g.traverse((m) => { if (m.isMesh) m.visible = on && g.userData.here; }); };
@@ -231,14 +333,22 @@ export function makeProps(ctx) {
   } };
   const blade = (here) => (here ? set(SLOT.blade, Math.cos(Math.PI + 0.37), Math.sin(Math.PI + 0.37), P.whet[0] + 0.21, FLOOR + 0.519, P.whet[2] - 0.061) : set(SLOT.blade, 1, 0, 0, -50, 0));
   // Three of the eight lamps that always move to the nearest flames come to the embers: no light more than before.
-  const flames = [[bx, FLOOR + 0.92, bz + 0.16], [bx - 0.3, FLOOR + 1.25, bz + 0.1], [bx - 0.1, FLOOR + 1.3, bz + 0.35]], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
+  const flames = [[bx, FLOOR + 0.82, bz + 0.16], [bx - 0.23, FLOOR + 1.02, bz + 0.1], [bx - 0.1, FLOOR + 1.2, bz + 0.35]], lamps = ctx.LAMPS, light_ = (yes) => { if (!lamps) return; for (const f of flames) { const i = lamps.indexOf(f); if (yes && i < 0) lamps.push(f); if (!yes && i >= 0) lamps.splice(i, 1); } };
   let clock = 0; lift(0); swing(0); blade(true); show(); ctx.scene?.add(all);
   return {
     spots: P, ready, mesh: main, group: all, triangles: main.geometry.index.count / 3, barEnds: ends, get barFree() { return last.k >= 0.62; }, // barEnds: where two hands go under it; barFree: the leaves may swing
     bar: lift, blade, helmet(i, here) { if (helmets[i]) { helmets[i].userData.here = here; show(); } },
-    begin(q) { if (over) return; on = true; clock = 0; lift(q?.short ? 1 : 0); swing(q?.gate ?? 0); blade(true); light_(true); show(); },
+    begin(q) { if (over) return; on = true; clock = 0; lift(q?.short ? 1 : 0); contact(q); swing(q?.gate ?? 0); blade(true); light_(true); show(); },
     beat() {},
-    update(dt, q) { if (!on) return; clock += dt; fire.value.set(1 + 0.07 * Math.sin(clock * 5.1) * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 11.3 + 1), clock); if (q?.gate !== undefined) swing(q.gate); },
+    update(dt, q) { if (!on) return; clock += dt; fire.value.set(1 + 0.07 * Math.sin(clock * 5.1) * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 11.3 + 1), clock); // The hot spot wanders through the coals. The draught from
+      // the opening briefly pushes the flame along the vault.
+      const wind = Math.sin(Math.PI * (q?.gate ?? 0));
+      flames[0][0] = bx + .052 * Math.sin(clock*3.1) + wind*.09;
+      flames[1][1] = FLOOR + 1.02 + .062 * Math.sin(clock*5.1) + wind*.085;
+      flames[2][2] = bz + .35 + .045 * Math.sin(clock*2.7 + 1);
+      fire.value.x *= 1 + .18*wind;
+      if (q?.gate !== undefined) swing(q.gate);
+      contact(q); },
     end() { on = false; light_(false); show(); },
     dispose() { over = true; this.end(); all.removeFromParent(); },
   };

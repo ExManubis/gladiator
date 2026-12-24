@@ -15,6 +15,7 @@ const HOLD = 3;             // S  he has been out in the day: with the gate shut
 const SLICES = [0.12, 0.4, 0.8, 1.35, 2.1, 3.1, 4.4, 6], MOTES = 340, AIR = 0.145, MOTE = 3.2; // m  where the lit air is cut, from the opening inwards; S  brightness
 
 // What the soft light needs to know (src/softlight.js). on: 0 in the whole game but the way in, so it costs one comparison. gap: x of the opening between the tips of the leaves, half its width, share shut, x of the posts.
+const gapCentre = uniform(0);
 export const gateOn = uniform(0), gateGap = uniform(new THREE.Vector4(46.3, HALF, 0, 44.37)), gateFoot = uniform(-0.1);
 const lean = (t) => t.div(t.mul(t).div(AIM * AIM).add(1).sqrt()), through = (z, d, s) => lean(s.sub(z).div(d)).add(lean(s.add(z).div(d)));
 // Share of the daylight in the baked grid that still arrives in the passage. 1 everywhere else.
@@ -22,7 +23,7 @@ export const gateLight = Fn(() => {
   const k = float(1).toVar();
   If(gateOn.greaterThan(0.5), () => {
     const p = positionWorld, z = p.z, g = gateGap, d = p.x.sub(g.x).max(0.3).toVar(), all = through(z, d, float(HALF)).toVar(), s = g.y.div(HALF), in_ = p.x.sub(g.w).toVar();
-    const part = through(z, d, g.y).mul(g.z.mul(GAIN[1]).add(GAIN[0])).add(s.mul(0.08)).div(all.add(0.08)).min(1), under = p.y.sub(gateFoot).max(0).div(-0.4).exp().mul(in_.max(0).div(-1.5).exp()).mul(SLIP);
+    const part = through(z.sub(gapCentre), d, g.y).mul(g.z.mul(GAIN[1]).add(GAIN[0])).add(s.mul(0.08)).div(all.add(0.08)).min(1), under = p.y.sub(gateFoot).max(0).div(-0.4).exp().mul(in_.max(0).div(-1.5).exp()).mul(SLIP);
     const rest = in_.max(0).div(-LEFT[2]).exp().mul(LEFT[1]).add(LEFT[0]).add(under).add(s.mul(ALONG)).min(1), here = smoothstep(-0.04, 0.03, in_).mul(smoothstep(3.75, 2.9, p.y)).mul(smoothstep(62, 58, p.x)).mul(smoothstep(8, 2.4, z.abs()));
     k.assign(mix(float(1), mix(max(part, rest), float(1), g.z.oneMinus().pow(6)), here));
   });
@@ -30,7 +31,7 @@ export const gateLight = Fn(() => {
 });
 const leanN = (t) => t / Math.sqrt(1 + (t * t) / (AIM * AIM)), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 function shareAt(p) { // the same in numbers, for the eye
-  const g = gateGap.value, d = Math.max(0.3, p.x - g.x), t = (s) => leanN((s - p.z) / d) + leanN((s + p.z) / d), s = g.y / HALF, in_ = p.x - g.w, i = Math.max(0, in_), part = Math.min(1, (t(g.y) * (GAIN[0] + GAIN[1] * g.z) + s * 0.08) / (t(HALF) + 0.08));
+  const g = gateGap.value, d = Math.max(0.3, p.x - g.x), t = (s, z = p.z) => leanN((s - z) / d) + leanN((s + z) / d), s = g.y / HALF, in_ = p.x - g.w, i = Math.max(0, in_), part = Math.min(1, (t(g.y, p.z - gapCentre.value) * (GAIN[0] + GAIN[1] * g.z) + s * 0.08) / (t(HALF) + 0.08));
   const rest = Math.min(1, LEFT[0] + LEFT[1] * Math.exp(-i / LEFT[2]) + SLIP * Math.exp(-Math.max(0, p.y - gateFoot.value) / 0.4 - i / 1.5) + s * ALONG), here = ease(-0.04, 0.03, in_) * (1 - ease(2.9, 3.75, p.y)) * (1 - ease(58, 62, p.x)) * (1 - ease(2.4, 8, Math.abs(p.z))), k = Math.max(part, rest);
   return 1 + here * (k + (1 - k) * (1 - g.z) ** 6 - 1);
 }
@@ -59,15 +60,15 @@ export function makeSet(ctx) {
     const e = M.elements; e[0] *= k; e[4] *= k; e[8] *= k; e[12] = 0.03 + (e[12] - 0.03) * k; R.makeRotationY(a); M.premultiply(R); P.makeTranslation(l.x, 0, l.z); M.premultiply(P); return M;
   };
   const place = (u) => {
-    let same = 0, n = 0, gap = 0, tip = 0; for (const l of leaves) { const f = swing(u, l.side > 0 ? 0 : 0.063), k = 1 + (l.stretch - 1) * (1 - ease(0.35, 1, f)), a = (1 - f) * FULL, long = 0.03 + (l.wide - 0.03) * k; l.f = f; l.tx = l.x + long * Math.sin(FULL - a); l.tz = l.z - l.side * long * Math.sin(a); l.o.setMatrixAt(l.i, f >= 1 ? l.was : turn(l, f)); same += f; n++; gap += Math.abs(l.tz); tip += l.tx; }
-    for (const { o } of meshes) o.instanceMatrix.needsUpdate = true; if (!n) return 1; now = same / n; const f = leaves[0]; gateGap.value.set(tip / n, now >= 1 ? HALF : Math.max(0.012, gap / n), 1 - now, f.x); gateFoot.value = f.y - 0.36; return now;
+    let same = 0, n = 0, gap = 0, tip = 0, mid = 0; for (const l of leaves) { const f = swing(u, l.side > 0 ? 0 : 0.063), k = 1 + (l.stretch - 1) * (1 - ease(0.35, 1, f)), a = (1 - f) * FULL, long = 0.03 + (l.wide - 0.03) * k; l.f = f; l.tx = l.x + long * Math.sin(FULL - a); l.tz = l.z - l.side * long * Math.sin(a); l.o.setMatrixAt(l.i, f >= 1 ? l.was : turn(l, f)); same += f; n++; gap += Math.abs(l.tz); tip += l.tx; mid += l.tz; }
+    for (const { o } of meshes) o.instanceMatrix.needsUpdate = true; if (!n) return 1; now = same / n; gapCentre.value = mid / n; const f = leaves[0]; gateGap.value.set(tip / n, now >= 1 ? HALF : Math.max(0.012, gap / n), 1 - now, f.x); gateFoot.value = f.y - 0.36; return now;
   };
   // Under the awning the sun never reaches the gate, and the whole building is dear to draw: the still maps are drawn anew only without it, when the leaves start, half way and at the end.
   const shadows = (force) => { if (ctx.awningOn?.value) return; const s = now >= 1 ? 1 : now > 0.5 ? 0.5 : 0; if (s !== redrawn || force) { redrawn = s; ctx.redrawShadows?.(); } };
 
   // the eye: a shut gate hides the bright sand behind it, and what lies in the passage is darker than the grid says
   const block = (ray) => { const o = ray.origin, d = ray.direction; for (const l of leaves) { const ex = l.tx - l.x, ez = l.tz - l.z, det = d.x * ez - d.z * ex; if (Math.abs(det) < 1e-6) continue; const ax = l.x - o.x, az = l.z - o.z, t = (ax * ez - az * ex) / det, s = (ax * d.z - az * d.x) / det, y = o.y + d.y * t; if (t > 0 && s > 0 && s < 1 && y > l.y && y < l.y + l.high) return o.x > l.x ? 0.012 : 0.08; } return null; };
-  const watch = () => { const g = ctx.light; if (!g?.at || clean) return; const at = g.at, own = Object.hasOwn(g, 'at'); g.at = (p) => { const v = at(p), k = shareAt(p); v.sky *= k; v.bounce *= k; if (p.x > gateGap.value.w && p.x < 62 && Math.abs(p.z) < 9 && p.y < 3.8) v.bounce += (HOLD - 1) * (1 - now ** 3) * (v.sky + v.bounce + v.lamp); /* lamp counts about as much, see exposure.js */ return v; }; g.gate = block; g.eye = [...EYE, 0]; clean = () => { if (own) g.at = at; else delete g.at; delete g.gate; delete g.eye; clean = null; }; };
+  const watch = () => { const g = ctx.light; if (!g?.at || clean) return; const at = g.at, own = Object.hasOwn(g, 'at'); g.at = (p) => { const v = at(p), k = shareAt(p); v.sky *= k; v.bounce *= k; if (p.x > gateGap.value.w && p.x < 62 && Math.abs(p.z) < 9 && p.y < 3.8) v.bounce += (HOLD - 1) * (1 - now ** 3) * (v.sky + v.bounce + v.lamp); /* lamp counts about as much, see exposure.js */ return v; }; g.gate = block; g.eye = [...EYE, 0, 0]; clean = () => { if (own) g.at = at; else delete g.at; delete g.gate; delete g.eye; clean = null; }; };
 
   try { air = makeAir(); scene.add(air.mesh); if (ctx.warm) { ready = false; Promise.resolve(ctx.warm(air.mesh)).finally(() => { ready = true; }); } } catch (e) { console.warn('No dust in the gate:', e.message); }
   // The door has a first catch, a long sweep and two separate stops.
@@ -82,11 +83,15 @@ export function makeSet(ctx) {
         dust.puff(dust.now.value,44.61,1.18,z,.09,z*.04,.075,.14);
       }
     }
-    const slit = ease(.025, .16, now) * (1 - ease(.18, .66, now));
+    const gap = gateGap.value.y;
+    const slit = ease(.02, .16, gap) * (1 - ease(.22, 1.16, gap));
     if (clean && ctx.light.eye) {
       // Only a player looking into the opening should see the glare.
       const forward = ctx.camera?.matrixWorld?.elements?.[8] ?? 1;
-      ctx.light.eye[3] = slit * (1 - ease(.35, .63, out)) * ease(.25, .92, forward);
+      const facing = ease(.25, .92, forward);
+      const arch = ease(.34, .54, out) * (1 - ease(.57, .81, out));
+      ctx.light.eye[3] = (slit * (1 - ease(.35, .63, out)) + .44 * arch * now) * facing;
+      ctx.light.eye[4] = now * ease(.05, .72, out);
     }
     if (S?.beat === 'call' && now > previous && now - previous < .35) {
       const loose = previous < .035 && now >= .035, sweep = now - lastCloud >= .14;
@@ -116,9 +121,19 @@ export function makeSet(ctx) {
     const next = out >= .85 ? 3 : out >= .42 && now > .8 ? 2 : now >= .26 ? 1 : 0;
     if (next > stage) {
       stage = next;
-      ctx.crowd?.react?.(['', 'clap', 'cheer', 'stand'][stage], [0, .23, .54, .69][stage], [44.37, 1.5, 0], false, true);
+      // A regular pair draws more people to their feet than two
+      // newcomers. Leave room for the herald to elicit the larger cheer.
+      const p = S?.profile;
+      const known = clamp(Math.max(p?.fame ?? 0, p?.rivalFame ?? 0) + (p?.meetings ? .1 : 0));
+      const strength = stage === 1 ? .2 + .24*known : stage === 2 ? .4 + .31*known : .44 + .36*known;
+      ctx.crowd?.react?.(stage === 1 ? 'clap' : stage === 2 ? 'cheer' : 'stand',
+        strength, [44.37, 1.5, 0], false, true);
     }
-    if (air) { air.mesh.visible = ready; air.move(dt, now, out, slit); }
+    if (air) {
+      // Cull all translucent slices as soon as the pair clears the arch.
+      air.mesh.visible = ready && out < .9;
+      if (air.mesh.visible) air.move(dt, now, out, slit);
+    }
   }
   const set = {
     get open() { return now; }, leaves, // while it runs, each leaf: x, z of its post, tx, tz of its free edge, side -1 or 1; for the men who draw it
@@ -126,7 +141,7 @@ export function makeSet(ctx) {
     beat() {},
     gate(u) { if (!on) return 1; place(clamp(+u || 0)); shadows(); return now; },
     update(dt, S) { if (on && dt > 0) reveal(dt, S); },
-    end() { if (!on) return; on = false; clean?.(); gateOn.value = 0; for (const l of leaves) l.o.setMatrixAt(l.i, l.was); for (const { o, ball } of meshes) { o.instanceMatrix.needsUpdate = true; if (ball) o.boundingSphere.copy(ball); } now = 1; gateGap.value.z = 0; gateGap.value.y = HALF; shadows(); if (air) air.mesh.visible = false; },
+    end() { if (!on) return; on = false; clean?.(); gateOn.value = gapCentre.value = 0; for (const l of leaves) l.o.setMatrixAt(l.i, l.was); for (const { o, ball } of meshes) { o.instanceMatrix.needsUpdate = true; if (ball) o.boundingSphere.copy(ball); } now = 1; gateGap.value.z = 0; gateGap.value.y = HALF; shadows(); if (air) air.mesh.visible = false; },
   };
   return set;
 }
@@ -138,15 +153,20 @@ function makeAir() {
   SLICES.forEach((d, i) => quad([d, 1.5, 0], [0, ((SLICES[i + 1] ?? 8) - (SLICES[i - 1] ?? 0)) / 2, i])); for (let i = 0; i < MOTES; i++) quad([r() ** 1.4 * 8, r() * 2.6, (r() - 0.5) * 3.8], [1, 0.0012 + 0.0022 * r() ** 3, r() * 100]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(at, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 3)); g.setIndex(index);
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), k = attribute('kind', 'vec3'), clock = uniform(0), drift = uniform(0), power = uniform(0), base = positionLocal, u = uv(), mote = k.x;
-  const s = k.z, wave = (a, b) => clock.mul(a).add(s.mul(b)).sin(), p = vec3(base.x.add(drift).add(wave(0.23, 1.7).mul(0.12)).mod(8), base.y.add(wave(0.31, 2.3).mul(0.1)).add(clock.mul(-0.012)).mod(2.6).add(0.15), base.z.add(wave(0.19, 3.1).mul(0.16))), spot = vec3(p.x.add(gateGap.x), p.y, p.z);
+  const gust = uniform(0);
+  const s = k.z, wave = (a, b) => clock.mul(a).add(s.mul(b)).sin(), p = vec3(base.x.add(drift).add(wave(0.23, 1.7).mul(0.12)).mod(8), base.y.add(wave(0.31, 2.3).mul(0.1).add(gust.mul(wave(2.1, 4.7).mul(.08).add(.11)))).add(clock.mul(-0.012)).mod(2.6).add(0.15), base.z.add(wave(0.19, 3.1).mul(0.16).add(wave(1.7, 2.08).mul(gust).mul(.14)))), spot = vec3(p.x.add(gateGap.x), p.y, p.z);
   const to = cameraPosition.sub(spot).toVar(), far = to.length().max(0.05), n = to.div(far), side = vec3(n.z, 0, n.x.negate()).normalize(), size = k.y.max(far.mul(0.0009)), card = spot.add(side.mul(u.x).add(n.cross(side).mul(u.y)).mul(size));
   m.positionNode = mix(vec3(base.x.add(gateGap.x), base.y.add(u.y.mul(1.7)), u.x.mul(3.4)), card, mote);
-  const faint = varying(mix(float(1), k.y.div(size).pow(2).mul(wave(0.9, 5.3).mul(0.35).add(0.65)), mote)), w = positionWorld, d = w.x.sub(gateGap.x).max(0.05).toVar(), lit = through(w.z, d, gateGap.y).mul(d.mul(-0.22).exp()).toVar();
-  const way = w.z.div(d.add(0.25)), up = w.y.sub(1.3).div(d.add(0.7)), rays = mx_noise_float(vec3(way.mul(9), up.mul(2.2), clock.mul(0.07))).mul(0.9).add(mx_noise_float(vec3(w.xy.mul(1.1), w.z.mul(1.6).add(clock.mul(0.06)))).mul(0.35)).add(0.75).max(0.1);
-  const slice = lit.mul(k.y).mul(rays).mul(AIR).mul(smoothstep(2.85, 2.1, w.y)).mul(smoothstep(1.95, 1.2, w.z.abs())).mul(max(smoothstep(0.35, 0.9, w.y), smoothstep(2.6, 1.2, d))), grain = lit.mul(faint).mul(MOTE).mul(smoothstep(1, 0.2, u.length()));
-  m.colorNode = vec3(0); m.emissiveNode = vec3(1, 0.87, 0.68).mul(mix(slice, grain, step(0.5, mote))).mul(power).mul(smoothstep(0.35, 1.6, positionView.length())); m.mrtNode = mrt({ share: vec4(0) }); // the second picture stays as it is, see NOTES.md
+  const faint = varying(mix(float(1), k.y.div(size).pow(2).mul(wave(0.9, 5.3).mul(0.35).add(0.65)), mote)), w = positionWorld, d = w.x.sub(gateGap.x).max(0.05).toVar(), lit = through(w.z.sub(gapCentre), d, gateGap.y).mul(d.mul(-0.22).exp()).toVar();
+  const way = w.z.sub(gapCentre).div(d.add(0.25)), up = w.y.sub(1.3).div(d.add(0.7)), rays = mx_noise_float(vec3(way.mul(9), up.mul(2.2), clock.mul(0.07))).mul(0.9).add(mx_noise_float(vec3(w.xy.mul(1.1), w.z.mul(1.6).add(clock.mul(0.06)))).mul(0.35)).add(0.75).max(0.1);
+  // Break the shaft into a bright centre and a feathered halo. The
+  // width follows the physical gap, including the late second leaf.
+  const penumbra = d.mul(.32).add(.095);
+  const beam = smoothstep(penumbra, 0, w.z.sub(gapCentre).abs().sub(gateGap.y));
+  const slice = lit.mul(beam.mul(.63).add(.54)).mul(k.y).mul(rays).mul(AIR).mul(smoothstep(2.85, 2.1, w.y)).mul(smoothstep(1.95, 1.2, w.z.abs())).mul(max(smoothstep(0.35, 0.9, w.y), smoothstep(2.6, 1.2, d))), grain = lit.mul(faint).mul(MOTE).mul(smoothstep(1, 0.2, u.length()));
+  m.colorNode = vec3(0); m.emissiveNode = mix(vec3(.94,.92,.89), vec3(1,.79,.53), mote).mul(mix(slice, grain, step(0.5, mote))).mul(power).mul(smoothstep(0.35, 1.6, positionView.length())); m.mrtNode = mrt({ share: vec4(0) }); // the second picture stays as it is, see NOTES.md
   const mesh = new THREE.Mesh(g, m); mesh.name = 'light in the gate'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.renderOrder = 4; mesh.castShadow = mesh.receiveShadow = false;
   let was = 0, draught = 0.05; return { mesh,
-    reset() { was = clock.value = drift.value = power.value = 0; draught = .05; },
-    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); drift.value = (drift.value + draught * dt) % 8; power.value = (1 + .38 * slit) * Math.min(4, 0.9 / (gateGap.value.y + 0.15)) * (1 - 0.5 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
+    reset() { was = clock.value = drift.value = gust.value = power.value = 0; draught = .05; },
+    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = (1 + .38 * slit) * Math.min(4, 0.9 / (gateGap.value.y + 0.15)) * (1 - 0.5 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
 }

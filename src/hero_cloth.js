@@ -57,7 +57,10 @@ export class Loincloth {
   // one short step. t: how far from the last place of the limbs to the new one
   fall(h, t, drag) {
     const { p, q, net, limbs } = this, k = Math.exp(-drag * h), g = 9.81 * h * h, T = net.who, span = net.span, free = net.free; for (const l of limbs) { const a = l.was.elements, b = l.now.elements; for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) l.E[c * 3 + r] = a[c * 4 + r] + (b[c * 4 + r] - a[c * 4 + r]) * t; }
-    const H = limbs[2].E; for (let c = 0, i = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++, i += 3) { if (!r) { const x = net.rest[i], y = net.rest[i + 1] + this.up[c], z = net.rest[i + 2]; for (let e = 0; e < 3; e++) q[i + e] = p[i + e] = H[e] * x + H[3 + e] * y + H[6 + e] * z + H[9 + e]; continue; } for (let e = 0; e < 3; e++) { const v = (p[i + e] - q[i + e]) * k; q[i + e] = p[i + e]; p[i + e] += v - (e === 1 ? g : 0); } }
+    const H = limbs[2].E; for (let c = 0, i = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++, i += 3) { if (!r) { const x = net.rest[i], y = net.rest[i + 1] + this.up[c], z = net.rest[i + 2]; for (let e = 0; e < 3; e++) q[i + e] = p[i + e] = H[e] * x + H[3 + e] * y + H[6 + e] * z + H[9 + e]; continue; } for (let e = 0; e < 3; e++) { const v = (p[i + e] - q[i + e]) * k; q[i + e] = p[i + e]; p[i + e] += v - (e === 1 ? g : 0); }
+      // Air pressure on the free hem, before cloth and thigh constraints.
+      if (this.wind) p[i] += this.wind * 1.45 * h*h * r/(ROWS-1);
+    }
     for (let turn = 0; turn < 3; turn++) { for (let i = 0; i < T.length; i += 2) { const a = T[i], b = T[i + 1], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d2 = x * x + y * y + z * z, to = d2 > span[i + 1] ? span[i + 1] : d2 < span[i] ? span[i] : 0; if (to === 0) continue; const wa = free[a], wb = free[b], f = (1 - Math.sqrt(to / (d2 + 1e-12))) / (wa + wb || 1), u = f * wa, v = f * wb; p[a] += x * u; p[a + 1] += y * u; p[a + 2] += z * u; p[b] -= x * v; p[b + 1] -= y * v; p[b + 2] -= z * v; } if (turn !== 1) this.lie(turn === 2); }
   }
   lie(rub) { // out of thighs and hips, and off the sand

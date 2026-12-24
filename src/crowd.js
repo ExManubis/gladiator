@@ -84,7 +84,11 @@ export async function addCrowd(ctx) {
     const slot = floor(clock.add(j2.x).div(j1.w)), code = MOOD.element(int(mood.mul(16).add(slot.mul(step1).add(beat).mod(16)).add(0.5))).toVar();
     If(mood.lessThan(2.5), () => { Loop(4, ({ i }) => {
       const a = WA.element(i), b = WB.element(i), s = WS.element(i), d = j0.xz.sub(a.xy).length(), r1 = fract(threshold.add(s.x)), r2 = fract(h2.add(s.y)), r3 = fract(h1.mul(7).add(h2.mul(3)).add(s.z)), from = a.z.add(d.div(a.w)).add(fract(party.add(s.z)).mul(.72)).add(r3.mul(.42)), on = r1.lessThan(b.y.mul(smoothstep(0.5, 1, d.div(b.z)).oneMinus())).and(clock.greaterThanEqual(from)).and(clock.lessThan(from.add(b.w.mul(r2.mul(0.9).add(0.55))))), r4 = fract(h2.mul(5).add(s.x));
-      If(on, () => { age.assign(clock.sub(from)); If(b.x.lessThan(1.5), () => { code.assign(r4.lessThan(0.38).select(5, r4.lessThan(0.8).select(4, 3))); }).ElseIf(b.x.lessThan(2.5), () => { code.assign(r4.lessThan(.53).select(7, r4.lessThan(.82).select(2, 0))); }).ElseIf(b.x.lessThan(3.5), () => { code.assign(3); }).ElseIf(b.x.lessThan(4.5), () => { code.assign(r4.lessThan(0.85).select(5, 4)); }).Else(() => { code.assign(r4.lessThan(0.3).select(2, 0)); }); });
+      If(on, () => {
+        const before = float(0).toVar(); before.assign(code);
+        If(b.x.lessThan(1.5), () => { code.assign(r4.lessThan(0.38).select(5, r4.lessThan(0.8).select(4, 3))); }).ElseIf(b.x.lessThan(2.5), () => { code.assign(r4.lessThan(.53).select(7, r4.lessThan(.82).select(2, 0))); }).ElseIf(b.x.lessThan(3.5), () => { code.assign(3); }).ElseIf(b.x.lessThan(4.5), () => { code.assign(r4.lessThan(0.85).select(5, 4)); }).Else(() => { code.assign(r4.lessThan(0.3).select(2, 0)); });
+        If(before.notEqual(code), () => { age.assign(clock.sub(from)); });
+      });
     }); });
     If(code.sub(5).abs().lessThan(0.5).and(floor(flags.div(2)).mod(2).greaterThan(0.5)), () => { code.assign(4); }); return vec2(code, age);
   });
@@ -96,8 +100,10 @@ export async function addCrowd(ctx) {
     const k = o4(i), z = A[k + 6], row = z % 64, mood = Math.floor(row / 16), beat = row % 16, period = A[k + 7], phase = A[k + 8], slot = Math.floor((t + phase) / period), flags = A[k + 13]; let code = MOODS[mood * 16 + ((slot * Math.floor(z / 64) + beat) % 16)]; since = slot * period - phase; if (mood > 2.5) return code;
     const h1 = H1[i] * BIT, h2 = H2[i] * BIT, party = (flags >> 4) * BIT;
     for (let w = 0; w < 4; w++) { const a = wa[w], b = wb[w]; if (t > a.z + 60 || t < a.z) continue; const s = ws[w], d = Math.hypot(A[k] - a.x, A[k + 2] - a.y), r1 = fr((h2 < .52 ? party : h1) + s.x), r2 = fr(h2 + s.y), from = a.z + d / a.w + fr(party + s.z) * .72 + fr(h1 * 7 + h2 * 3 + s.z) * .42, end = from + b.w * (r2 * 0.9 + 0.55), r4 = fr(h2 * 5 + s.x);
-      if (r1 >= b.y * (1 - smooth(0.5, 1, d / b.z)) || t < from) continue; if (t >= end) { since = Math.max(since, end); continue; } since = from;
-      code = b.x < 1.5 ? (r4 < 0.38 ? 5 : r4 < 0.8 ? 4 : 3) : b.x < 2.5 ? (r4 < .53 ? 7 : r4 < .82 ? 2 : 0) : b.x < 3.5 ? 3 : b.x < 4.5 ? (r4 < 0.85 ? 5 : 4) : r4 < 0.3 ? 2 : 0; }
+      if (r1 >= b.y * (1 - smooth(0.5, 1, d / b.z)) || t < from) continue; if (t >= end) { since = Math.max(since, end); continue; } const before = code;
+      code = b.x < 1.5 ? (r4 < 0.38 ? 5 : r4 < 0.8 ? 4 : 3) : b.x < 2.5 ? (r4 < .53 ? 7 : r4 < .82 ? 2 : 0) : b.x < 3.5 ? 3 : b.x < 4.5 ? (r4 < 0.85 ? 5 : 4) : r4 < 0.3 ? 2 : 0;
+      if (before !== code) since = from;
+    }
     return code === 5 && flags & FLAG.noRise ? 4 : code;
   }
 
@@ -121,11 +127,14 @@ export async function addCrowd(ctx) {
       const cell = j1.x.mul(IMP.poses).add(picture).mul(IMP.az * 2).add(row.mul(IMP.az)).add(view).toVar(), cx = cell.mod(IMP.cols), cy = floor(cell.div(IMP.cols)), p = positionLocal.xy.toVar();
       vC.assign(vec2(cx.add(p.x.add(0.5).mul(1 - 2 * pad)).add(pad).div(IMP.cols), cy.add(1).sub(p.y.mul(1 - 2 * pad).add(pad)).div(IMP.rows))); vR.assign(r); vU.assign(u); vF.assign(f); vT.assign(unpackTint(j2.z)); vO.assign(unpackTint(j2.w));
       const live = clock.mul(h2.mul(.7).add(.6)).add(h1.mul(6.28)).sin();
-      const sway = live.mul(st.z.add(.023));
+      // Separate a quick upper-body answer from the slower rocking
+      // already in the picture. The lower edge remains planted.
+      const crest = smoothstep(.08, .42, elapsed).mul(smoothstep(1.6, .48, elapsed));
+      const sway = live.mul(st.z.add(.023)).add(crest.mul(st.z).mul(h2.sub(.5)).mul(2.4));
       const bob = clock.mul(h1.mul(1.5).add(5)).add(h2.mul(6.28)).sin().mul(st.z).add(live.mul(.012));
       const fold = smoothstep(.36, .72, elapsed).mul(.16).sub(step(.72, elapsed).mul(smoothstep(.72, 1.15, elapsed).oneMinus().mul(.29).add(.16)));
       const startle = smoothstep(.03, .38, elapsed).mul(smoothstep(.46, 1.2, elapsed).oneMinus()).mul(.065);
-      const chest = bob.add(rising.select(fold, flinch.select(startle, 0)));
+      const chest = bob.add(rising.select(fold, flinch.select(startle, crest.mul(st.z).mul(1.4))));
       const height = p.y.mul(h * (1 - 2 * pad)).add(h * pad).mul(st.w).add(IMP.base);
       const up = height.add(height.mul(.64).mul(chest));
       const cut = floor(j3.w.div(1024)), packed = j3.w.mod(1024), front = isFlag(j3.y, FLAG.front);
@@ -214,8 +223,14 @@ export async function addCrowd(ctx) {
     // At the first sight of the pair only the benches round the gate
     // applaud. Carry the subsequent response from there to the far end.
     const opening = entrance && kind === 'clap';
+    // Bring a cluster at one shoulder of the arch to its feet before
+    // the opposite side answers. The visible wave travels around the
+    // seating, distinct from the calls from centre sand later on.
+    const arrival = entrance && kind === 'stand';
+    const offset = entrance ? (opening ? -12 : arrival ? -7 : 12) : 0;
     const id = KIND[kind]; if (!id) return; const t = clock.value, radius = opening ? 53 : own ? 12 + R() * 22 : 1e4, x = point ? point.x ?? point[0] : 0, z = point ? point.z ?? point[2] : 0; for (const l of [wa, wb, ws]) { const first = l.shift(); l.push(first); }
-    strength = clamp1(strength); wa[3].set(x, z, t + (own ? 0 : 0.25), opening ? 32 : entrance ? 60 : own ? 9 : point ? WAVE : 400); wb[3].set(id, id === KIND.hush ? 1 : strength, radius, { cheer: 5 + 5 * strength, groan: 3.5, clap: 5 + 6 * strength, stand: 7 + 6 * strength, hush: 7 }[kind]); ws[3].set(((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, 0); was.t = -9;
+    strength = clamp1(strength); wa[3].set(x, z + offset, t + (own ? 0 : entrance ? .08 : .25),
+      opening ? 32 : arrival ? 42 : entrance ? 53 : own ? 9 : point ? WAVE : 400); wb[3].set(id, id === KIND.hush ? 1 : strength, radius, { cheer: 5 + 5 * strength, groan: 3.5, clap: 5 + 6 * strength, stand: arrival ? 4.2 + 3.6 * strength : 7 + 6 * strength, hush: 7 }[kind]); ws[3].set(((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, 0); was.t = -9;
     if (!own) lastWord = t; const s = own ? strength * 0.25 : strength; if (id === KIND.hush) level *= 0.2; else level = Math.max(level, s * { cheer: 1, groan: 0.6, clap: 0.5, stand: 0.95 }[kind]); if (id === KIND.clap) applause = Math.max(applause, s);
   }
   ctx.updates.push((dt, t) => {

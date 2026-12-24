@@ -28,7 +28,8 @@ export class Expression {
     const speed = unit(m.speedNow/1.65);
     const intent = m.fighter ? Math.max(drive, m.bladeWard ? .64 : 0, a ? .38 : 0, strain*.42)
       : Math.max(signal ? .68 : 0, m.busy ? .19 : 0, speed*.27);
-    this.work = follow(this.work, intent, dt, 20, 6);
+    const cue = m.ceremony;
+    this.work = follow(this.work, Math.max(intent,cue?.effort ?? 0), dt, 20, 6);
     this.notice = follow(this.notice, Math.max(attention ? .68 : 0,shift), dt, 9, 3);
     this.wince = follow(this.wince, unit(pain), dt, 36, 7);
     const effort=this.work, focus=this.notice, hurt=this.wince;
@@ -36,7 +37,7 @@ export class Expression {
     const air = Math.sin(m.breath), exhale = .5-.5*Math.cos(m.breath-.18);
     const force = m.fighter ? (.28*drive+.38*hurt+.29*strain*exhale)
       : signal ? .23+.08*Math.sin(m.ct*17) : (.03+.05*speed)*exhale;
-    this.jaw = follow(this.jaw, Math.min(.48,force), dt, 23, 9);
+    this.jaw = follow(this.jaw, Math.min(.48,force+(cue?.air ?? 0)*(.55+.45*exhale)), dt, 23, 9);
     const lift = .5+.5*Math.sin(this.phase+t*1.52+.45*Math.sin(this.phase+3.1*t));
     if (t>this.next) {
       this.lid += dt;
@@ -45,7 +46,7 @@ export class Expression {
         this.next=t+1.6+Math.random()*3.8;
       }
     }
-    const blink = Math.max(pulse(this.lid,.055,.174),flinch,1-live);
+    const blink = Math.max(pulse(this.lid,.055,.174),flinch,1-live,cue?.blink ?? 0);
     // A downward glance lowers the upper lid. The blink and squint both
     // displace the lids, so damp the latter near closure.
     const down = unit(-m.eyes[1]*3)*.22;
@@ -54,7 +55,7 @@ export class Expression {
       blink:.5+.5*closed,
       brow:live*unit(.16*(+ref)+.24*focus+.51*effort+.27*hurt),
       up:live*unit(.36*hurt+.15*strain+.21*shift+.15*lift*(1-effort)),
-      squint:live*(1-closed)*(.025+.05*focus+.12*effort+.17*hurt),
+      squint:live*(1-closed)*(.025+.05*focus+.12*effort+.17*hurt+(cue?.eyes ?? 0)),
       grit:live*(.10+.15*focus+.46*effort+.12*hurt)*(1-this.jaw),
       snarl:live*(.25*drive+.4*hurt+.08*strain),
       shout:horn ? 0 : live*this.jaw+.085*(1-live)

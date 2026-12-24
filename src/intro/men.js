@@ -49,7 +49,7 @@ class Helper { // a man of the games who works for the intro
     m.update = this.run; m.left = this.none; m.hooks.push(this.hook); // the games go on giving him orders in every step; these come last
   }
   hollow() { const m = this.m; delete m.left; m.left(0); m.left = this.none; m.modeR = 0; } // nothing in his hands
-  put(x, z, yaw, games) { const m = this.m; m.base = null; m.setBase(this.base); m.place(x, z, yaw, FLOOR_Y); m.y = games.ground?.(x, z, FLOOR_Y) ?? m.y; Object.assign(this.goal, { x, z, yaw, vx: 0, vz: 0 }); for (const h of this.hands) { h.w = 0; h.first = true; } }
+  put(x, z, yaw, games) { const m = this.m; m.base = null; m.setBase(this.base); m.place(x, z, yaw, FLOOR_Y); m.y = games.ground?.(x, z, FLOOR_Y) ?? m.y; Object.assign(this.goal, { x, z, yaw, vx: 0, vz: 0, back: false, carry: false }); for (const h of this.hands) { h.w = 0; h.first = true; h.pin = null; h.on = false; } }
   release() { // everything as it was; where he stands is settled by the caller
     const m = this.m, w = this.was; if (m.update === this.run) delete m.update; if (m.left === this.none) delete m.left; const i = m.hooks.indexOf(this.hook); if (i >= 0) m.hooks.splice(i, 1);
     if (m.modeL !== w.modeL) m.left(w.modeL); m.modeR = w.modeR; m.names = w.names; const alive = w.job && (w.job.pair ? !!w.job.pair.men : true) && (w.job.man ? w.job.man.shown || w.job.man.carried : true); m.job = alive ? w.job : null; m.holds = w.holds?.free?.[0]?.by === m ? w.holds : null;
@@ -57,9 +57,23 @@ class Helper { // a man of the games who works for the intro
   }
   // ---- orders for the body, in every step of the games
   drive(dt) {
-    const m = this.m, g = this.goal, dx = g.x - m.x, dz = g.z - m.z, d = hypot(dx, dz), far = d > (this.walks ? 0.42 : 1.3) && !g.back; this.walks = far; m.wary = 0.2; m.setBase(this.base, 0.5); m.nod = 0; this.busy = d > 0.06 || m.speedNow > 0.12;
-    if (far) { m.walks = true; m.accel = 4.5; m.turnRate = 3.6; const yaw = atan2(dx, dz), k = clamp(1.2 - abs(wrap(yaw - m.yaw)) * 0.9), v = min(g.top, 0.35 + d * 1.25) * k; m.wantYaw = yaw; m.wantX = sin(m.yaw) * v; m.wantZ = cos(m.yaw) * v; }
-    else { m.walks = false; m.turnRate = 3.0; const top = min(g.top, g.carry ? 2.65 : this.hurry ? 1.6 : 1.15); m.accel = g.carry ? 8 : 5; if (d < 0.035 && hypot(g.vx, g.vz) < 0.05) { m.wantX = m.wantZ = 0; m.stop = this.halt(g.x, g.z); } else { let x = g.vx + dx * 2.6, z = g.vz + dz * 2.6; const l = hypot(x, z); if (l > top) { x *= top / l; z *= top / l; } m.wantX = x; m.wantZ = z; if (!g.back) m.stop = this.halt(g.x, g.z); } m.wantYaw = g.yaw; }
+    const m = this.m, g = this.goal, dx = g.x - m.x, dz = g.z - m.z, d = hypot(dx, dz), far = d > (this.walks ? 0.42 : 1.3) && !g.back; this.walks = far; m.wary = .2 + .55 * (this.effort ?? 0); m.setBase(this.base, 0.5); m.nod = this.nod ?? 0; this.busy = d > 0.06 || m.speedNow > 0.12;
+    if (this.returnTime != null) {
+      // The outside carrier has the long way back. Step off sideways
+      // while turning, then walk through, braking into the gate stance.
+      const yaw = atan2(dx, dz), end = ease((.72 - d) / .55);
+      const turn = abs(wrap(yaw - m.yaw));
+      const speed = min(g.top, sqrt(12 * d), d / max(.17, this.returnTime - .38));
+      const v = d < .04 ? 0 : speed * (1 - .6 * ease((turn - .48) / 1.13));
+      m.walks = d > .34 && turn < .94;
+      m.accel = 8;
+      m.turnRate = 4.55;
+      m.wantYaw = yaw + wrap(g.yaw - yaw) * end;
+      m.wantX = v * sin(yaw);
+      m.wantZ = v * cos(yaw);
+      m.stop = this.halt(g.x, g.z);
+    } else if (far) { m.walks = true; m.accel = 4.5; m.turnRate = 3.6; const yaw = atan2(dx, dz), k = clamp(1.2 - abs(wrap(yaw - m.yaw)) * 0.9), v = min(g.top, 0.35 + d * 1.25) * k; m.wantYaw = yaw; m.wantX = sin(m.yaw) * v; m.wantZ = cos(m.yaw) * v; }
+    else { m.walks = false; m.turnRate = 3.0; const top = min(g.top, g.carry ? 2.65 : this.atGate ? 1.85 : this.hurry ? 1.6 : 1.15); m.accel = g.carry ? 8 : this.atGate ? 7 : 5; if (d < 0.035 && hypot(g.vx, g.vz) < 0.05) { m.wantX = m.wantZ = 0; m.stop = this.halt(g.x, g.z); } else { let x = g.vx + dx * 2.6, z = g.vz + dz * 2.6; const l = hypot(x, z); if (l > top) { x *= top / l; z *= top / l; } m.wantX = x; m.wantZ = z; if (!g.back) m.stop = this.halt(g.x, g.z); } m.wantYaw = g.yaw; }
     for (let i = 0; i < 8; i++) m.lean[i] = this.lean[i]; if (this.looks) m.watch(this.eyes[0], this.eyes[1], this.eyes[2]); else m.look = null;
   }
   halt(x, z) { const s = (this.stopAt ??= [0, 0, 0]); s[0] = x; s[1] = z; s[2] = this.m.ph; return s; }
@@ -78,7 +92,7 @@ class Helper { // a man of the games who works for the intro
     const m = this.m, B = m.body, { G, X } = B; let any = false;
     for (const h of this.hands) {
       const i = h.s ? BONE_AT.hand_r : BONE_AT.hand_l, k = B.palm; along(GA, G, i, h.m * HAND.along * k, -HAND.out * k, 0); for (let j = 0; j < 3; j++) GA[j] += X[i * 3 + j]; // where the clip has this palm
-      along(h.clipN, G, i, 0, -1, 0); along(h.clipA, G, i, h.m, 0, 0); if (dt > 0) { h.w = clamp(h.w + (h.on ? dt : -dt * 0.45) / QUIET); if (h.w > 0 && h.first) { h.at.set(GA); h.v.fill(0); h.first = false; h.palmNow.set(h.clipN); h.fingNow.set(h.clipA); h.rolled = 0; h.a.set(h.fingNow); h.n.set(h.palmNow); for (let j = 0; j < 3; j++) h.off[j] = X[i * 3 + j] - GA[j]; } if (h.w <= 0) h.first = true;
+      along(h.clipN, G, i, 0, -1, 0); along(h.clipA, G, i, h.m, 0, 0); if (dt > 0) { h.w = clamp(h.w + (h.on ? dt / (this.atGate ? .31 : QUIET) : -dt / (this.atGate ? .4 : QUIET / .45))); if (h.w > 0 && h.first) { h.at.set(GA); h.v.fill(0); h.first = false; h.palmNow.set(h.clipN); h.fingNow.set(h.clipA); h.rolled = 0; h.a.set(h.fingNow); h.n.set(h.palmNow); for (let j = 0; j < 3; j++) h.off[j] = X[i * 3 + j] - GA[j]; } if (h.w <= 0) h.first = true;
         if (!h.first) { const a = h.sharp, n = dt * a > 0.3 ? 2 : 1, t = dt / n; for (let q = 0; q < n; q++) { for (let j = 0; j < 3; j++) { h.v[j] += (a * a * ((h.on ? h.want[j] : h.at[j]) - h.at[j]) - 2 * a * h.v[j]) * t; } const l = hypot(h.v[0], h.v[1], h.v[2]); if (l > h.fast) for (let j = 0; j < 3; j++) h.v[j] *= h.fast / l; for (let j = 0; j < 3; j++) h.at[j] += h.v[j] * t; }
           const e = 1 - exp(-dt * 8); if (!h.on) { h.palm.set(h.clipN); h.fingers.set(h.clipA); } for (let j = 0; j < 3; j++) { h.palmNow[j] += (h.palm[j] - h.palmNow[j]) * e; h.fingNow[j] += (h.fingers[j] - h.fingNow[j]) * e; } } h.curlNow += (h.curl - h.curlNow) * (1 - exp(-dt * 9)); }
       if (h.pin && h.on) {
@@ -134,7 +148,7 @@ function way(keys, t, out) {
   let i = 0; while (keys[i + 1][0] <= t) i++; const a = keys[i], b = keys[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, u2 = u * u, u3 = u2 * u; for (let j = 1; j <= w; j++) { const s = (b[j] - a[j]) / h, l = i ? (a[j] - keys[i - 1][j]) / (a[0] - keys[i - 1][0]) : 0, r = i < n - 2 ? (keys[i + 2][j] - b[j]) / (keys[i + 2][0] - b[0]) : 0, ta = l * s > 0 ? (2 * l * s) / (l + s) : 0, tb = r * s > 0 ? (2 * r * s) / (r + s) : 0; out[j - 1] = (2 * u3 - 3 * u2 + 1) * a[j] + (u3 - 2 * u2 + u) * h * ta + (3 * u2 - 2 * u3) * b[j] + (u3 - u2) * h * tb; } return out;
 }
 // The helmet comes: [second, how far before the wearer's face, how high over his eyes, half the way between the hands], metres. The seconds are those of docs/INTRO.md, 0.1 s early because a hand has weight
-const LIFT = [[1.1, 0.41, -0.35], [1.7, 0.31, -0.12], [2.1, 0.25, 0.04], [3.05, 0.085, 0.195], [3.35, 0.06, 0.18], [4.1, -0.02, -0.05]], TIE = [0.045, -0.155]; // the middle of the palm: on the cheek pieces when it sits
+const HELMET_PATH = [[1.1, 0.41, -0.35], [1.7, 0.31, -0.12], [2.1, 0.25, 0.04], [3.05, 0.085, 0.195], [3.35, 0.06, 0.18], [4.1, -0.02, -0.05]], TIE = [0.045, -0.155]; // the middle of the palm: on the cheek pieces when it sits
 const CARRY = [0.13, 1.06, 0.35];                                               // the helmet before his chest: palms to the left and right, up, forward
 
 export function makeMen(ctx) {
@@ -165,7 +179,17 @@ export function makeMen(ctx) {
     let close = NEAR.far + (NEAR.close - NEAR.far) * (0.24 * ease((t - 0.7) / 1.0) + 0.76 * ease((t - 1.95) / 1.05)); if (bare) close = max(close, 0.64); else close += 0.09 * ease((t - 3.3) / 0.8); /* clear of the brim */ if (t > 5) close += 0.16 * ease((t - 5) / 0.6); const p = stands(m, close, bare ? 0.02 : NEAR.aside + (NEAR.late - NEAR.aside) * ease((t - 2.2) / 0.9)), yaw = atan2(m.x + e.fx * 0.05 - p[0], m.z + e.fz * 0.05 - p[2]); h.go(p[0], p[2], yaw, 1.25);
     if (bare) { // the net goes into his left hand, low; for the other man: a last pull at the strap of the shoulder guard
       const u = ease((t - 1.1) / 1.6), v = ease((t - 4.4) / 0.6), offset = h === tend ? .16 : .24, x = e.x + e.lx * offset * u + e.fx * (0.42 - 0.18 * u), z = e.z + e.lz * offset * u + e.fz * (0.42 - 0.18 * u), y = m.y + 1.12 - 0.08 * u; h.bend(-0.04 * u, 0, 3 * u, 19 * u); h.see(x, y, z);
-      if (t < 1.1) carry(h); else if (v < 0.5) for (const q of h.hands) { const s = q.m * 0.11; h.hold(q.s, true, x - e.lx * s, y, z - e.lz * s, e.lx * q.m * 0.6, 0.6, e.lz * q.m * 0.6, -e.fx, 0.1, -e.fz, 0.45); } else h.rest(); return;
+      if (t < 1.1) carry(h);
+      else for (const q of h.hands) {
+        const tug = q.s ? beatWindow(t,4.04,4.22,4.28,4.52) : beatWindow(t,3.55,3.77,3.85,4.03);
+        const loose = ease((t-4.42-.11*q.s)/.29);
+        if (loose >= 1) { h.let(q.s); continue; }
+        const s = q.m * (.11 + .019*tug + .024*loose);
+        const reach = .027*tug + .06*loose;
+        h.hold(q.s,true,x-e.lx*s+e.fx*reach,y+.019*tug-.05*loose,z-e.lz*s+e.fz*reach,
+          e.lx*q.m*.6,.6,e.lz*q.m*.6,-e.fx,.1,-e.fz,.45+.21*tug-.23*loose);
+      }
+      return;
     }
     const high = clamp((t - 1.2) / 1.6) * (1 - ease((t - 3.3) / 0.9)); const over = ease((t - 2.2) / 0.8), sx = -cos(h.m.yaw), sz = sin(h.m.yaw), q0 = ease((t - 3.2) / 0.9), wx = sx + (e.lx - sx) * q0, wz = sz + (e.lz - sz) * q0; h.bend(0.055 * high - .033 * load - .018 * settle, 0.04 * high * over + .012 * load, (1 + 2 * high) * over + 2 * load, 4 * load + 3 * settle + 7 * over * (1 - ease((t - 3.4) / 0.7)) - 5 * ease((t - 1.1) / 0.4) * (1 - over)); // his face stays behind the helmet until it is above; his hands lie to his own left and right of it, at the end to those of the wearer
     if (t < 1.1) {
@@ -174,7 +198,7 @@ export function makeMen(ctx) {
       h.see(e.x, e.y - .035 - .32 * beatWindow(t, .15, .48, .6, .95), e.z);
       return;
     }
-    if (t < 4.25) { way(LIFT, t, PT); const f = PT[0], y = e.y + PT[1], w = m.kind === 'secutor' || m.kind === 'provocator' ? HELM.slim : HELM.wide, u = ease((t - 1.4) / 1.0); /* low it lies on his palms, high he has it between them: no wrist bends so far back */ for (const q of h.hands) { const s = -q.m * w;
+    if (t < 4.25) { way(HELMET_PATH, t, PT); const f = PT[0], y = e.y + PT[1], w = m.kind === 'secutor' || m.kind === 'provocator' ? HELM.slim : HELM.wide, u = ease((t - 1.4) / 1.0); /* low it lies on his palms, high he has it between them: no wrist bends so far back */ for (const q of h.hands) { const s = -q.m * w;
       const lead = q.m * .017 * beatWindow(t, 1.1, 1.58, 1.82, 2.64);
       h.hold(q.s, true, e.x + e.fx * f + wx * s, y + lead, e.z + e.fz * f + wz * s, wx * q.m * (0.6 + 0.4 * u), 0.8 - 0.4 * u, wz * q.m * (0.6 + 0.4 * u), -e.fx + wx * q.m * 0.45 * (1 - u), 0.25 + 0.75 * u, -e.fz + wz * q.m * 0.45 * (1 - u), .32 + .2 * u - .14 * settle, 15, .35 + .2 * u); } if (t < 3.3) h.see(e.x, y + 0.02, e.z); else h.see(e.x, e.y, e.z); }
     else if (t < 5) {
@@ -226,60 +250,127 @@ export function makeMen(ctx) {
   }
   const leaf = (S) => { const o = ctx.intro?.parts?.set?.open; return S.gate > 0 && S.gate < 1 && Number.isFinite(o) ? o : S.gate ?? 0; }; // how far the leaves really are: set.js knows better than S.gate
   function carryBeam(h, side, t) {
-    const late = side > 0 ? 0 : .12, time = t-late;
+    const late = side > 0 ? 0 : .09, time = t-late;
+    const setDown = ease((t - LAND) / (REST - LAND));
+    const leave = side < 0 ? 1 : .68;
     const beam = timber(t), at = .84*side;
     const step = ease(time/.85), depth = .34 + .11*(1-step);
     const [x,,z] = beam.point(at,0,depth);
-    const [nx,,nz] = timber(t+.04).point(at,0,depth);
-    h.go(x, z - side*.41*(1-step), atan2(-beam.c, beam.s), 2.65);
-    Object.assign(h.goal, { back:true, carry:true, vx:(nx-x)/.04, vz:(nz-z)/.04 });
+    const [nx,,nz] = timber(t+.075).point(at,0,depth);
+    h.go(x, z - side*.41*(1-step), atan2(-beam.c, beam.s) - .56 * setDown * leave, 2.65);
+    Object.assign(h.goal, { back:true, carry:true, vx:(nx-x)/.075, vz:(nz-z)/.075 });
     const nod = sin(PI*ease((time-.34)/.48));
     const crouch = ease((time-.52)/.75)*(1-ease((t-LIFT)/.71));
     const squat = ease((t-5.38)/.69)*(1-ease((time-LAND)/.52));
     const strain = ease((time-1.1)/.42)*(1-ease((t-2.24)/.54));
     const down = crouch + squat, weight = ease((t-LIFT)/.25)*(1-ease((t-LAND)/.18));
-    h.bend(-.17*down-.034*weight, -.052*down, 8*down,
-      17*down+4*strain+3*nod-3*weight, side*(5*nod+2*strain));
-    if (time < .87) h.see(x, h.m.y+1.56-.55*nod,-side*.85);
-    else h.see(...beam.point(at*.6,.08));
+    h.effort = max(weight, strain, down * .6);
+    h.nod = 6 * nod;
+    const stepLoad = weight * h.m.support;
+    h.bend(-.216*crouch-.14*squat-.038*weight, -.026*down, 11*down,
+      19*crouch+14*squat+4*strain+3*nod-3*weight,
+      side*(5*nod+2*strain)+2*stepLoad - 9*setDown);
+    // Look to the other man for the lift, pick out the rack before
+    // rounding the corner, then turn the head ahead of the feet.
+    if (time < .76) h.see(x, h.m.y+1.52,-side*.85);
+    else if (t > LAND + .04) h.see(44.66, 1.49, .43 * side);
+    else if (t > 2.58 && t < 5.3) h.see(...timber(min(5.62,t+.71)).point(at,.18));
+    else h.see(...beam.point(at*.7,.08));
     for (const q of h.hands) {
       if (time < .65+q.s*.09) { h.let(q.s); continue; }
-      const grip = beam.point(at+q.m*.165,-.081,.012);
+      const release = ease((t - LAND - .025 * q.s) / .23);
+      const grip = beam.point(at+q.m*.165,-.081-.036*release,.012+.11*release);
       q.fast = FAST_GATE;
       h.hold(q.s,true,...grip,-beam.s*beam.u,beam.v,-beam.c*beam.u,
-        -beam.c,.08,beam.s,.43+.2*weight,18,.48);
+        -beam.c,.08,beam.s,.43+.2*weight-.24*release,18,.48);
       if (time > 1.37) q.pin = grip;
     }
   }
 
   function opens(h, side, S, dt) { // side: 1 south, -1 north. S.gate says how far the leaf is; he goes with it
-    const g = clamp(ctx.intro?.parts?.set?.leaves?.find(l => l.side === side)?.f ?? leaf(S)), before = S.beat === 'dark' || S.beat === 'wait' || S.beat === 'helmet', done = g > 0.985 || S.beat === 'walk' || S.beat === 'sand' || S.beat === 'ready'; h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand';
+    const panel = ctx.intro?.parts?.set?.leaves?.find(l => l.side === side);
+    const g = clamp(panel?.f ?? leaf(S)), before = S.beat === 'dark' || S.beat === 'wait' || S.beat === 'helmet', done = g > 0.985 || S.beat === 'walk' || S.beat === 'sand' || S.beat === 'ready'; h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand';
     for (const q of h.hands) q.pin = null;
     h.goal.carry = false;
+    h.returnTime = undefined;
+    h.atGate = !done;
+    h.effort = h.nod = 0;
     if (!S.short && !done) {
       h.base = 'stand';
       if (before) {
         h.go(45.03,side*.43,-PI/2);
-        h.rest(); h.bend(0,0,0,0); h.see(44.51,1.12,side*.84); return;
-      }
-      if (S.t < REST) { carryBeam(h,side,S.t); return; }
-      if (S.t < CRACK+.42 && h.m.x > 45.18) {
-        h.go(44.89,side*.41,-PI/2,2.35);
-        h.see(44.5,1.37,side*.3); h.rest();
-        const r = S.t-REST, shake = side < 0 ? sin(PI*ease(r/.67)) : 0;
-        h.bend(-.09*(1-ease(r/.31)),0,0,9*(1-ease(r/.31)));
-        if (shake > 0) h.hold(1,false,-.31,.84+.065*shake*sin(30*r),.25,1,0,0,0,-1,.3,.1,19);
+        const ready = S.beat === 'helmet' ? ease((S.t-4.6)/1.15) : 0;
+        const glance = (clock + (side < 0 ? 2.2 : 0)) % 6.7;
+        h.rest();
+        h.bend(-.017 * ready,0,0,3*ready,side*3*sin(.94*clock));
+        if (glance < 1.5 || ready > .3) h.see(44.66,1.53,-side*.49);
+        else if (glance < 3.2) h.see(44.52,1.8,side*1.65);
+        else h.see(44.51,1.12,side*.84);
         return;
       }
+      if (S.t < REST) { carryBeam(h,side,S.t); return; }
+      const distance = hypot(h.m.x - 44.83,h.m.z - side*.41);
+      if (S.t < CRACK && distance > .19 && !h.arrived) {
+        const r = S.t - REST;
+        h.returnTime = CRACK - .29 - S.t;
+        h.go(44.83,side*.41,-PI/2,side > 0 ? 2.74 : 2.38);
+        h.see(44.46,1.38,side*.31);
+        h.rest();
+        const rise = 1 - ease(r/.34);
+        h.bend(-.09*rise,0,0,9*rise+3, -6*rise);
+        // Open the fingers and bring the palms back under the elbows
+        // before allowing the walk to take over.
+        for (const q of h.hands) q.curl = .14;
+        return;
+      }
+      h.arrived = true;
     }
     if (done) { const x = WALL.pull[0], z = WALL.pull[1] * side; wallMan(h, x, z, S); h.base = h.m.kind === 'referee' ? 'staffwalk' : 'stand'; return; }
-    h.a = (h.a ?? g) + (g - (h.a ?? g)) * (1 - exp(-dt * 14)); const a = h.a * (PI / 2), sx = sin(a), cz = cos(a), L = LEAF[0] + (LEAF[1] - LEAF[0]) * h.a, ex = HINGE[0] + L * sx, ez = HINGE[1] - L * cz, hx = ex - sx * 0.09, hz = (ez + cz * 0.09) * side; // free edge of the leaf, and where it is taken hold of
-    const phi = (-34 + 116 * ease(h.a * 1.05)) * RADIAN, away = 0.46 + 0.06 * sin(PI * h.a) - 0.05 * h.a, x = hx + away * (cos(phi) * cz + sin(phi) * sx), z = min(1.58, hz * side + away * (cos(phi) * sx - sin(phi) * cz)); // he stands behind the leaf, an arm from its edge, gives way before it and round the edge, and ends beyond it
-    const G = h.goal, vx = dt > 0 && h.px !== undefined ? (x - h.px) / dt : 0, vz = dt > 0 && h.px !== undefined ? (z - h.pz) / dt : 0; h.px = x; h.pz = z; G.x = x; G.z = z * side; const moving = g > 0.004 && !before; G.vx = moving ? clamp(vx, -1.2, 1.2) : 0; G.vz = moving ? clamp(vz, -1.2, 1.2) * side : 0; G.back = moving; G.top = 1.3;
-    G.yaw = atan2(hx - sx * 0.3 - h.m.x, hz + cz * 0.3 * side - h.m.z); const call = S.beat === 'call', grip = call && S.t > (S.short ? 0.05 : CRACK-.38) && g < 0.8, work = grip && g > 0.003 ? 1 : 0; h.bend(-0.05 * work, -0.05 * work, 2 * work, 7 * work + (grip && !work ? 5 : 0));
-    const y = games.ground?.(44.7, 0, h.m.y) + BAR_HIGH || h.m.y + BAR_HIGH, one = !!h.m.modeR, nx = cz, nz = sx * side; // out of the leaf, to the men
-    for (const q of h.hands) q.fast = grip ? FAST_GATE : FAST; if (grip) for (const q of h.hands) { if (one && q.s) continue; const outer = q.m * side > 0, d = one || !outer ? 0 : 0.13 * (1 - h.a), hi = one ? 0 : outer ? -0.1 : 0.06; h.hold(q.s, true, hx - sx * d + nx * 0.075, y + hi, hz + cz * d * side + nz * 0.075, -nx * 0.6 - sx * 0.4, 0, -nz * 0.6 + cz * 0.4 * side, h.goal.x > hx ? -0.8 : -0.4, 0.2, (hz - h.m.z) * 1.5, 0.72, 20, 0.4); } else h.rest();
-    if (before) { const u = (clock + (side > 0 ? 0 : 4)) % 11; if (u < 6) h.see(43, 1.3, 0.1 * side); else if (u < 8) h.see(pull[side > 0 ? 1 : 0]?.m.head[0] ?? 44, 1.5, -0.6 * side); else h.see(53, 1.5, 0); } else if (g < 0.02) h.see(42, 1.4, 0); else h.see(hx, y + 0.2, hz);
+    // Match the actual stretched leaf. Its free edge lurches forward
+    // before the long pull and the two leaves move at different times.
+    const a = g * PI/2, sx = sin(a), cz = cos(a);
+    const len = LEAF[0] + (LEAF[1] - LEAF[0]) * g;
+    const ex = panel?.tx ?? HINGE[0] + len*sx;
+    const ez = panel?.tz ?? side*(HINGE[1] - len*cz);
+    const hx = ex - .11*sx, hz = ez + side*.11*cz;
+    const phi = (-34 + 116 * ease(g*1.05)) * RADIAN;
+    const away = .45 + .035*sin(PI*g) - .04*g;
+    const x = hx + away*(cos(phi)*cz + sin(phi)*sx);
+    const z = side*min(1.58, hz*side + away*(cos(phi)*sx - sin(phi)*cz));
+    const yaw = atan2(hx - sx*.24 - h.m.x, hz + cz*.24*side - h.m.z);
+    h.go(x,z,yaw,1.85);
+    if (g > .001 && dt > 0 && h.px != null) {
+      h.goal.back = true;
+      h.goal.vx = clamp((x-h.px)/dt,-1.85,1.85);
+      h.goal.vz = clamp((z-h.pz)/dt,-1.65,1.65);
+    }
+    h.px = x; h.pz = z;
+    const y = (games.ground?.(44.7,0,h.m.y) ?? h.m.y) + BAR_HIGH;
+    const reach = S.t - (S.short ? 0 : CRACK-.52);
+    const ready = ease(reach/.33);
+    const effort = ready * (1 - ease((g-.65)/.25));
+    const draw = effort * ease(g/.09);
+    h.effort = effort;
+    h.bend(-.033*effort-.036*draw,-.042*draw,3*effort,6*effort-9*draw,side*7*draw);
+    for (const q of h.hands) {
+      const outer = q.m * side > 0;
+      const release = ease((g - (outer ? .64 : .74))/.125);
+      q.fast = FAST_GATE;
+      if (before || reach < (outer ? .065 : 0) || release >= 1) {
+        h.let(q.s); q.curl = .16;
+        continue;
+      }
+      const inset = outer ? .155 : 0;
+      const depth = .071 + .095*release;
+      const grip = [hx - sx*inset + cz*depth, y + (outer ? -.105 : .064) - .065*release,
+        hz + side*(cz*inset + sx*depth)];
+      h.hold(q.s,true,...grip,-cz,0,-sx*side, -.5*sx,.64,.5*side*cz,
+        .29 + .39*ready*(1-release),21,.43);
+      if (ready > .86 && release < .75) q.pin = grip;
+    }
+    if (g < .035) h.see(hx,y+.065,hz);
+    else if (g < .57) h.see(hx+.25,y+.11,hz+side*.17);
+    else h.see(WALL.pull[0],h.m.y+1.39,side*1.28);
   }
   const beatWindow = (t, from, peak, hold, end) => ease((t - from) / (peak - from)) * (1 - ease((t - hold) / (end - hold)));
   // ---- the other man. He breathes, his weight goes from one leg to the other, he settles the board on his arm; a glance to his neighbour, short, and away
@@ -290,14 +381,36 @@ export function makeMen(ctx) {
     const list = GLANCE[S.beat]; if (!list) { if (waits) free(); return; } if (!waits) { waits = { lean: m.lean.slice(), nod: m.nod, wary: m.wary, fatigue: m.fatigue, pant: m.pant, now: null, k: 0, roll: 0, at: rnd(1.2, 2.4), L: new Float64Array(36) }; }
     m.setBase(m.fork ? 'lowerFork' : 'lower', 0.5); m.wary = .15 + .35 * nerves; m.fatigue += ((profile.injured ? .52 : .25) - m.fatigue) * min(1, dt * 0.7); m.pant += (.06 + .32 * nerves - m.pant) * min(1, dt); let what = list[0][1]; for (const q of list) if (S.t >= q[0]) what = q[1]; const you = S.me?.man, fx = sin(m.yaw), fz = cos(m.yaw), w = waits, L = w.L, side = you ? (you.x - m.x) * cos(m.yaw) - (you.z - m.z) * sin(m.yaw) : 0; let nod = 0, turn = 0;
     const contact = S.beat === 'wait' ? S.t - 3.2 : S.beat === 'call' ? S.t - 2.9 : -1;
-    const hold = profile.aggressive ? 1.46 : profile.friend ? 1.15 : profile.veteran ? .92 : .94 - .46 * nerves;
+    const reply = S.beat === 'wait';
+    const hold = profile.aggressive ? (reply ? 1.94 : 1.08) : profile.friend ? (reply ? 1.58 : 1.03) : profile.veteran ? 1.16 : 1.08 - .46 * nerves;
     if (contact >= 0 && contact < hold) what = 'you';
     else if (what === 'you') what = S.beat === 'wait' ? 'floor' : 'gate';
-    if (profile.friend && what === 'you') nod = 7 * beatWindow(contact, .1, .34, .41, .72);
-    if (what === 'you' && you) { m.watch(you.head[0], you.head[1] - 0.05, you.head[2]); turn = (side > 0 ? 1 : -1) * (profile.aggressive ? 19 : profile.friend ? 14 : 10); } else if (what === 'gate') m.watch(44.2, 1.35, 0); else if (what === 'helm') { const o = tend?.L.world; if (o && tendT < 4.4) m.watch((tend.L.world[0] + tend.R.world[0]) / 2, min(m.head[1] + 0.1, (tend.L.world[1] + tend.R.world[1]) / 2), (tend.L.world[2] + tend.R.world[2]) / 2); else m.watch(m.x + fx * 3, 1.0, m.z + fz * 3); } else if (what === 'hands') m.watch(m.x + fx * 0.6 - cos(m.yaw) * 0.3, m.y + 0.8, m.z + fz * 0.6 + sin(m.yaw) * 0.3); else m.watch(m.x + fx * (what === 'low' ? 5 : 2.6), m.y, m.z + fz * (what === 'low' ? 5 : 2.6) - side * 0.1);
+    if (profile.friend && what === 'you') nod = 7 * beatWindow(contact, .24, .52, .59, .93);
+    if (profile.aggressive && what === 'you') nod = -4 * beatWindow(contact, .32, .62, 1.2, 1.63);
+    // The rack catches his eye on impact. A nervous fighter braces
+    // before the doors give and breaks his stare at the first flash.
+    const impact = S.beat === 'call' && !S.short ? beatWindow(S.t, LAND, LAND+.09, LAND+.16, LAND+.55) : 0;
+    const flare = S.beat === 'call' ? beatWindow(S.gate, .005, .07, .14, .38) : 0;
+    nod += (2 + 5*nerves) * impact + (2 + 4*nerves) * flare;
+    if (S.beat === 'call' && !S.short && S.t > LAND-.48 && S.t < LAND+.56) what = 'rack';
+    if (what === 'you' && you) { m.watch(you.head[0], you.head[1] - 0.05, you.head[2]); turn = (side > 0 ? 1 : -1) * (profile.aggressive ? 19 : profile.friend ? 14 : 10); } else if (what === 'rack') m.watch(...timber(S.t).point(.35,.07));
+    else if (what === 'gate') m.watch(44.2, 1.35, 0); else if (what === 'helm') { const o = tend?.L.world; if (o && tendT < 4.4) m.watch((tend.L.world[0] + tend.R.world[0]) / 2, min(m.head[1] + 0.1, (tend.L.world[1] + tend.R.world[1]) / 2), (tend.L.world[2] + tend.R.world[2]) / 2); else m.watch(m.x + fx * 3, 1.0, m.z + fz * 3); } else if (what === 'hands') m.watch(m.x + fx * 0.6 - cos(m.yaw) * 0.3, m.y + 0.8, m.z + fz * 0.6 + sin(m.yaw) * 0.3); else m.watch(m.x + fx * (what === 'low' ? 5 : 2.6), m.y, m.z + fz * (what === 'low' ? 5 : 2.6) - side * 0.1);
     if (tendT > 2.2 && tendT < 4.2 && m.kind !== 'retiarius') nod = 9 * ease((tendT - 2.2) / 0.7) * (1 - ease((tendT - 3.6) / 0.6)); m.nod += (nod - m.nod) * min(1, dt * 6); // he bows his head a little to the helmet
     if ((w.at -= dt) < 0) { w.at = rnd(3.2, 5.6); w.roll = 1; w.kind = (w.kind ?? -1) + 1; } w.roll = max(0, w.roll - dt / 1.3); const u = 1 - w.roll, b = w.roll > 0 ? sin(PI * u) ** 2 : 0, arm = w.kind % 3; // now and then: the board is set higher on the arm, the shoulders are loosened, the grip on the hilt is tried
     L.fill(0); L[7] = turn; if (b) { if (arm === 0) { if (m.modeL === 1) { L[22] = 0.055 * b; L[23] = 0.02 * b; } L[6] = -2 * b; L[1] = 0.008 * b; } else if (arm === 1) { L[6] = 5 * b; L[8] = 3 * b; L[1] = -0.012 * b; } else { L[13] = 0.05 * b; L[15] = 9 * sin(PI * 2 * u) * b; L[7] += 3 * b; } } if (S.beat === 'call' && S.t > 3) L[2] = 0.02 * ease((S.t - 3) / 1.5); const fit = !m.fork ? beatWindow(tendT, 1.8, 2.8, 3.96, 4.75) : 0;
+    // The eyes meet first, then the weight comes forward across
+    // the front foot. Relax the sword shoulder before the fitting.
+    if (reply && profile.aggressive) {
+      const close = beatWindow(contact, .2, .79, 1.16, 1.83);
+      L[0] += .023 * Math.sign(side) * close;
+      L[2] += .037 * close;
+      L[6] += 4.5 * close;
+      L[13] += .051 * close;
+      L[16] += (m.fork ? 2 : 6) * close;
+    }
+    L[1] -= .015 * impact;
+    L[6] += 2.4 * impact + 2.1 * flare;
+    if (m.modeL === 1) L[22] += .033 * flare;
     for (let i = 0; i < 36; i++) m.entrancePose[i] += L[i] * (1 - fit * .85);
   }
   function free() { const m = foe, w = waits; waits = null; if (!m || !w) return; m.lean.set(w.lean); m.nod = w.nod; m.wary = w.wary; m.pant = w.pant; m.fatigue = w.fatigue; m.look = null; }

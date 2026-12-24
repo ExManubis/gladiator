@@ -1,4 +1,5 @@
-import { LIFT, REST, CRACK, OPENED, timber } from './beam.js';
+import { acting, direct } from './direction.js';
+import { LIFT, REST, CRACK, OPENED } from './beam.js';
 // The way in: the player waits in the dark passage of the east gate beside the man he will fight, gets his helmet, the gate opens, and he walks out himself.
 // Beats, parts and what they rest on: docs/INTRO.md, docs/INTRO-HISTORY.md. This file holds the beats, where the bodies go, the look and the skipping; the other files of this folder make the
 // place, the people, the sounds and the words. Each of them may be missing. No three.js here: tools/intro/check.mjs runs it without a picture.
@@ -13,8 +14,8 @@ const OPEN = [CRACK, OPENED], OPEN_SHORT = [0.3, 3.7], BAR = [LIFT, REST], CLEAR
 const PACE = { walk: 1.8, sand: 2.25, later: 2.4, jog: 2.9, side: 0.9, foe: 2.7 };                          // S  metres a second: the first time in the passage and on the sand, in later bouts, with Shift, sideways and backwards, the other man at most
 const LEAD = [1.6, 5], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
-const STUCK = { wave: 9, go: 2.4, alone: 6 };                                                    // S  seconds without a step: he is waved on; his body goes by itself; the other man stops waiting
-const LOOK = { rest: 1.4, pull: 0.7, top: 0.38 }, NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
+const STUCK = { go: 1.15, resume: 3.5 };                                                    // S  seconds without a step: he is waved on; his body goes by itself; the other man stops waiting
+const NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
 const HOLD = 0.7, FADE = 2.2, CUT = 0.55;                             // S  seconds of holding that lead to the sand; from black, first and after a jump
 const SKIP = ['Space', 'Enter', 'NumpadEnter', 'PadA'], RUN = ['ShiftLeft', 'ShiftRight', 'PadB'];
 const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum seconds
@@ -72,7 +73,7 @@ export async function addIntro(ctx) {
     if (i === 0) bout.mark.reverse(); // his own mark is the nearer one: the other man goes on and turns round to him
     for (const [m, z] of [[a, -WAY.lane], [b, WAY.lane]]) { m.place(x, z, -Math.PI / 2, WAY.floor); m.walks = false; m.setBase(m.fork ? 'lowerFork' : 'lower', 0.01); }
     bout.refs.forEach((r, n) => { r.m.place(-7 + n * 0.8, n ? -4.7 : -0.3, Math.PI / 2, ctx.arena?.sand ?? r.m.y); }); view.yaw = Math.PI / 2; view.pitch = -0.02; view.set = false; view.slow = null;
-    const p = ctx.player?.pos; I = { ...o, S, short, a, b, i, idle: 0, said: 0, still: 0, foeStill: 0, held: 0, armed: false, auto: false, waved: false, leg: 0, myLeg: 0, black: 1, fade: FADE, far: x, look: [0, 0, 0], from: p ? [p.x, p.y, p.z] : null };
+    const p = ctx.player?.pos; I = { ...o, S, short, a, b, i, idle: 0, said: 0, still: 0, manual: false, held: 0, armed: false, auto: false, leg: 0, myLeg: 0, black: 1, fade: FADE, far: x, pan: 0, tilt: 0, from: p ? [p.x, p.y, p.z] : null };
     if (p) p.set(x, WAY.floor, -WAY.lane); // the walk's own body waits here meanwhile: below ground it would hide the house
     ctx.voice?.prepare?.('herald');
     bout.enter = tick; parts.set?.gate?.(0); parts.props?.bar?.(short ? 1 : 0); black(1); call('begin', S); go(short ? 'call' : 'dark'); return S;
@@ -102,7 +103,7 @@ export async function addIntro(ctx) {
     if (free) { mine(dt); his(dt); } else for (const [m, z] of [[a, -WAY.lane], [b, WAY.lane]]) { halt(m); m.wantYaw = m === a ? round(-Math.PI / 2) : -Math.PI / 2; const x = I.short ? WAY.short : WAY.long; m.wantX = clamp((x - m.x) * 2, -0.5, 0.5); m.wantZ = clamp((z - m.z) * 2, -0.5, 0.5); }
     rail(a); rail(b); if (free && a.x < WAY.out - 3) bout.fence(a, true); if (free && b.x < WAY.out - 3) bout.fence(b, true); draw(dt);
     if (S.beat === 'walk' && a.x < WAY.out) go('sand'); if (I.short && S.beat === 'sand' && a.x < BLINK && !I.jumped) { cut(); spot(AFTER[0], AFTER[1], HIS.length - 2, 0.6); } const [mx, mz] = bout.mark[I.i], at = (bout.mark[0][0] + bout.mark[1][0]) / 2, u = { x: at, z: mz }; bout.refs[0].go(at, mz + 1.2, a.x < 14 ? { x: a.x, z: a.z } : u, 'watch', 1.3); bout.refs[1]?.go(at + 0.8, mz - 3.2, { x: b.x, z: b.z }, 'watch', 1.3);
-    if (S.beat === 'sand' && Math.hypot(a.x - mx, a.z - mz) < 1.5 && I.there) { const g = wrap(Math.atan2(a.x - b.x, a.z - b.z) - I.view.yaw); I.facing = (I.facing ?? 0) + dt; if (Math.abs(g) < FACE.gap || I.facing > FACE.wait) finish(); else I.view.yaw = wrap(I.view.yaw + clamp(g * 4, -FACE.turn, FACE.turn) * dt); }
+    if (S.beat === 'sand' && Math.hypot(a.x - mx, a.z - mz) < 1.5 && I.there) { const g = wrap(Math.atan2(a.x - b.x, a.z - b.z) - I.view.yaw); I.facing = (I.facing ?? 0) + dt; if (Math.abs(g) < FACE.gap || I.facing > FACE.wait) finish(); else if (input.idle > .55) I.view.yaw = wrap(I.view.yaw + clamp(g * 4, -FACE.turn, FACE.turn) * dt); }
   }
   const pace = () => (I.short ? PACE.later : I.S.beat === 'sand' ? PACE.sand : PACE.walk);
   function speak(S) {
@@ -139,18 +140,19 @@ export async function addIntro(ctx) {
   }
   // His own steps. He goes where he looks; along the passage the walls lead him.
   function mine(dt) {
-    const { a, S, input, view } = I, o = I.me.order, run = RUN.some((k) => input.keys.has(k)), f = o.forward, r = o.right; if (f || r) { I.still = 0; I.auto = false; } else I.still += dt;
-    if (!I.auto && I.still > STUCK.wave && !I.waved) { I.waved = true; I.bout.tell('word', I.i, S.beat === 'walk' ? 'Walk through the gate.' : 'The referee waves you on.'); if (parts.words?.line) parts.words.line('walk'); } if (I.still > STUCK.go) I.auto = true; if (I.still === 0) I.waved = false;
+    const { a, S, input, view } = I, o = I.me.order, run = RUN.some((k) => input.keys.has(k)), f = o.forward, r = o.right; if (f || r) { I.still = 0; I.auto = false; I.manual = true; } else I.still += dt;
+    if (I.still > (I.manual ? STUCK.resume : STUCK.go)) I.auto = true;
     const top = run ? PACE.jog : pace(); let yaw = view.yaw + Math.PI, k = 0, s = 0;
     if (I.auto) { while (I.myLeg < MINE.length && a.x < MINE[I.myLeg][0] + 0.5) I.myLeg++; const m = a.x > WAY.out ? [WAY.out - 1, -WAY.lane] : MINE[I.myLeg] ?? I.bout.mark[I.i], d = Math.hypot(m[0] - a.x, m[1] - a.z); yaw = Math.atan2(m[0] - a.x, m[1] - a.z); k = Math.min(top, d * 1.5); } else { const l = Math.hypot(f, r) || 1; k = (f / l) * (f > 0 ? (r ? Math.min(top, 1.6) : top) : PACE.side) * Math.min(1, l); s = (r / l) * PACE.side * Math.min(1, l); }
+    if (I.auto && I.myLeg === MINE.length && k < .45) { k = 0; yaw = -Math.PI/2; }
     a.walks = k > 0.3 && Math.abs(s) < k; a.wantYaw = k || s ? yaw : round(a.yaw); const sn = Math.sin(yaw), cs = Math.cos(yaw); a.wantX = sn * k - cs * s; a.wantZ = cs * k + sn * s; I.far = Math.min(I.far, a.x);
   }
   // The other man walks beside him, a little ahead, further on the sand, and waits for him only a while.
   function his(dt) {
-    const { a, b } = I, mark = I.bout.mark[1 - I.i]; I.foeStill = I.still > STUCK.alone ? I.foeStill + dt : 0; while (I.leg < HIS.length && b.x < HIS[I.leg][0] + 0.6) I.leg++;
-    const inn = b.x > WAY.out, to = inn ? [WAY.out - 1.5, WAY.lane] : HIS[I.leg] ?? mark, last = !inn && I.leg >= HIS.length, dx = to[0] - b.x, dz = to[1] - b.z, d = Math.hypot(dx, dz), lead = a.x - b.x, want = inn || b.x > 34 ? LEAD[0] : LEAD[1];
+    const { a, b } = I, mark = I.bout.mark[1 - I.i]; while (I.leg < HIS.length && b.x < HIS[I.leg][0] + 0.6) I.leg++;
+    const inn = b.x > WAY.out, to = inn ? [WAY.out - 1.5, WAY.lane] : HIS[I.leg] ?? mark, last = !inn && I.leg >= HIS.length, dx = to[0] - b.x, dz = to[1] - b.z, d = Math.hypot(dx, dz), lead = a.x - b.x, want = LEAD[0] + (LEAD[1]-LEAD[0])*ease(clamp((37-b.x)/9));
     if (last && (d < 0.3 || I.there)) { I.there = d < 0.6; b.walks = false; b.wantX = clamp(dx * 2, -0.4, 0.4); b.wantZ = clamp(dz * 2, -0.4, 0.4); b.wantYaw = Math.atan2(a.x - b.x, a.z - b.z); b.watch(a.head[0], a.head[1], a.head[2]); return; }
-    const base = pace(), v = last ? Math.min(base, 0.35 + d * 1.2) : I.foeStill ? base : clamp(base + (want - lead) * 0.9, 0, PACE.foe), yaw = Math.atan2(dx, dz), turn = clamp(1.2 - Math.abs(wrap(yaw - b.yaw)) * 0.8); b.walks = v > 0.5; b.turnRate = 3.4;
+    const base = pace(), v = last ? Math.min(base, 0.35 + d * 1.2) : b.x < 3 ? base : clamp(Math.hypot(a.wantX,a.wantZ) + (want - lead) * 1.35, 0, PACE.foe), yaw = Math.atan2(dx, dz), turn = clamp(1.2 - Math.abs(wrap(yaw - b.yaw)) * 0.8); b.walks = v > 0.5; b.turnRate = 3.4;
     if (v > 0.25) { b.wantYaw = yaw; b.wantX = Math.sin(yaw) * v * turn; b.wantZ = Math.cos(yaw) * v * turn; } else halt(b);
   }
   // Standing, his body follows only when he looks far round.
@@ -160,20 +162,15 @@ export async function addIntro(ctx) {
     const inn = m.x > WAY.mouth - 1.5, G = 5, lim = (gap) => gap * G; if (inn) { m.wantZ = Math.min(m.wantZ, lim(WAY.side - m.z)); m.wantZ = Math.max(m.wantZ, -lim(WAY.side + m.z)); }
     m.wantX = Math.min(m.wantX, lim((I.S.beat === 'sand' && m.x < WAY.out + 1 ? WAY.out : WAY.back) - m.x)); if (I.S.gate < CLEAR) m.wantX = Math.max(m.wantX, -lim(m.x - WAY.shut));
   }
-  // What draws the eye while the mouse rests: the gate, the man with the helmet, the house, the referee.
   function draw(dt) {
-    const { a, b, S, view, input } = I; if (I.black > 0) { I.black = Math.max(0, I.black - dt / I.fade); } const h = S.beat === 'helmet' ? parts.helm?.gaze ?? 0 : 0; if (input.idle < (h ? 0.5 : LOOK.rest)) return; const e = S.eye, L = I.look, put = (x, y, z) => { L[0] = x; L[1] = y; L[2] = z; }, q = I.bout.refs[0].m;
-    if (h > 0.05 && parts.helm.at) put(...(Array.isArray(parts.helm.at) ? parts.helm.at : [parts.helm.at.x, parts.helm.at.y, parts.helm.at.z])); else if (S.beat === 'call' && !S.short && S.t < REST + .55) {
-      const beam = timber(S.t);
-      put(beam.x, beam.y + .28, beam.z * .72);
-    } else if (S.beat === 'wait' && S.t > 3 && S.t < 6.5) put(b.head[0] - 0.5, b.head[1] - 0.15, b.head[2]); else if (S.beat === 'sand' && a.x > 30) put(-16, 16, a.z * 0.5); else if (S.beat === 'sand' && a.x > 6) put(...(MINE[I.myLeg] ? [MINE[Math.min(1, a.x < 20 ? 1 : 0)][0] - 4, 1.5, -4] : [q.x, 1.4, q.z])); else if (S.beat === 'sand') put(I.there ? b.head[0] : q.x, 1.3, I.there ? b.head[2] : q.z); else put(WAY.leaves - 4, 1.2, 0);
-    const dx = L[0] - e.x, dz = L[2] - e.z, d = Math.hypot(dx, dz); if (d < (h ? 0.1 : 0.6)) return; const w = h || clamp((input.idle - LOOK.rest) / 1.2), k = I.auto ? Math.max(w, 0.5) : w, m = LOOK.top * (h ? 2.2 : 1) * dt * k, g = wrap(Math.atan2(-dx, -dz) - view.yaw), p = clamp(Math.atan2(L[1] - e.y, d), -0.4, 0.3) - view.pitch; view.yaw = wrap(view.yaw + clamp(g * LOOK.pull * (h ? 3 : 1) * dt * k, -m, m)); view.pitch += clamp(p * LOOK.pull * (h ? 3 : 1) * dt * k, -m, m);
+    if (I.black > 0) I.black = Math.max(0, I.black - dt / I.fade);
+    direct(I, parts, dt);
   }
   function finish() { const { bout, done, a, b } = I; for (const m of [a, b]) { m.walks = m.through = false; } end(); ctx.crowd?.react?.('hush', 1); bout.go('ready'); done?.(); }
   // Everything back as it was. Safe at any time.
-  function end() { if (!I) return; const { bout, from } = I, p = ctx.player?.pos; if (bout.enter === tick) delete bout.enter; I = null; call('end'); parts.set?.gate?.(1); if (veil && !veil.hidden) { veil.shown = null; veil.style.transition = `opacity ${CUT}s`; veil.style.opacity = 0; } if (p && from && from[1] > -5) p.set(...from); }
+  function end() { if (!I) return; const { bout, from } = I, p = ctx.player?.pos; if (bout.enter === tick) delete bout.enter; delete I.a.ceremony; delete I.b.ceremony; for (const h of parts.men?.men ?? []) delete h.m.ceremony; I = null; call('end'); parts.set?.gate?.(1); if (veil && !veil.hidden) { veil.shown = null; veil.style.transition = `opacity ${CUT}s`; veil.style.opacity = 0; } if (p && from && from[1] > -5) p.set(...from); }
   // Once for every picture, after the men have moved.
-  function frame(dt) { if (I && ctx.fight?.paused) { I.held = 0; I.armed = false; return; } if (!I || !dt) return; black(ease(I.black)); call('update', dt * (ctx.fight?.slow ?? 1), I.S); }
+  function frame(dt) { if (I && ctx.fight?.paused) { I.held = 0; I.armed = false; return; } if (!I || !dt) return; black(ease(I.black)); acting(I.S, parts); call('update', dt * (ctx.fight?.slow ?? 1), I.S); }
   // What was pressed in this picture, before play.js forgets it: a tap shorter than a picture counts too, and a key that does nothing brings the hint.
   function taps(set) { if (!I) return; for (const k of set) if (SKIP.includes(k)) { if (!I.input.keys.has(k)) I.tap = true; } else if (!(/walk|sand/.test(I.S.beat) && /^(Key[WASD]|Arrow|Shift|Pad)/.test(k))) parts.words?.need?.(); }
   ctx.updates?.push(frame);

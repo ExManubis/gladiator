@@ -123,13 +123,26 @@ export class Mixer {
     // Keep the actual footplant, including weight, side and timing.
     // Inside the entrance the floor rings through the existing room
     // response. On the sand the sole immediately goes soft again.
-    if (name === 'tread' && this.place.shut && Math.abs(pos[0]) > 41.3 && Math.abs(pos[2]) < 3.2) {
-      if (this.o.set(...pos).distanceTo(this.head) > 12) return;
-      if (this.index.fx.stone?.length) {
-        name = 'stone';
-        gain *= .94;
-        rate *= .92;
-        dull = Math.min(dull, 7300);
+    if (name==='tread' && this.place.shut) {
+      const along=Math.abs(pos[0]), passage=along>41.3 && Math.abs(pos[2])<3.2;
+      if (passage && this.o.set(...pos).distanceTo(this.head)>12) return;
+      if (this.live<34 && this.vol.fight>0 && this.buf.fx) this.entryStep?.(pos,gain,rate);
+      if (passage && this.index.fx.stone?.length) {
+        // At the mouth there is loose sand over stone. Crossfade the
+        // short heel strike into the existing soft sole without a second
+        // contact event or a randomly timed walking loop.
+        const hard=ease(41.3,42.2,along);
+        if (hard>.06 && hard<.94 && this.buf.fx && this.live<36) {
+          const [at,dur]=this.choose('stone',this.index.fx.stone);
+          this.fire(this.buf.fx,pos,.48*this.vol.fight*gain*hard,rate*.92,
+            delay,at+this.shift.fx,dur,NEAR,6900);
+          gain*=1-hard;
+        } else if (hard>=.94) {
+          name='stone';
+          gain*=.84;
+          rate*=.92;
+          dull=Math.min(dull,7300);
+        }
       }
     }
     const bank = Object.hasOwn(CONTACT_SOUNDS,name) ? 'contact' : 'fx';
