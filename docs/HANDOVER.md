@@ -23,11 +23,7 @@ If anything is doubtful, leave the page as it is. To go back, pack an older comm
 
 ## What is live
 
-Main `6f0620c`, since 2026-12-23, 22:25 UTC. Fought in the packed page from the menu until blows fell. The career and the school were last tried at `0730273`, just before the ending's second round (#27) and a change of one name (#29).
-
-Merged after it, not live:
-- #30, the prompt for getting out of the net (`src/fight/hud.js`, `fight.css`). Tried only outside a bout, with made-up states: fight as or against a retiarius before it goes on the page.
-- #31, notes, tools and speaker files for the Latin voices. That handoff covered the original Qwen experiments.
+Main `6af6a53`, since 2026-12-24, 20:46 UTC. In the packed page blows fell in the arena and in the career, and the first lesson in the school ran. The prompt for getting out of the net was not tried there in a bout with a retiarius.
 
 ## Known faults
 
