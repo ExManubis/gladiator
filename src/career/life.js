@@ -160,7 +160,7 @@ export function fought(S, r) {
   const liked = (r.favour ?? 50) - 50, up = m.fights - 1 > S.fights.length + 3; S.fame = clamp(S.fame + liked * 0.2 + { V: 6, S: 5, M: -3, P: 0 }[mark] + (mark !== 'V' ? 0 : hard(S) ? 18 : up ? 8 : 0) /* the harder name is the shorter way to the wooden sword */, 0, 100); S.trained = clamp(S.trained + 0.02, 0.4, 0.95);
   const pay = Math.round(((hard(S) ? 2 : 1) * price({ ...S, fights: S.fights.slice(0, -1) }) * ORIGINS[S.origin].share) / 10) * 10, gold = mark === 'V' ? Math.max(1, Math.round((r.favour ?? 50) / 25)) * (S.last ? 2 : 1) : 0; met.pay = pay; met.gold = gold;
   if (mark !== 'P') { S.money += pay + gold * 100; lines.push(gold ? `Your share is ${pay} sesterces, and ${gold === 1 ? 'one gold piece' : `${COUNT[gold] ?? gold} gold pieces`} for the win.` : `Your share is ${pay} sesterces.`); if (S.stake && mark === 'V') { S.money += S.stake * 2; lines.push('The guard pays your bet.'); } }
-  if (S.promise && r.winner === 'me') { met.promise = his !== 'P'; S.comrades = Math.max(0, S.comrades + (his === 'P' ? -3 : r.spared ? 2 : 0)); if (his === 'P') lines[1] = `You had given ${m.name} your hand.`; else if (r.spared) lines[1] = 'You kept your word. The whole school knows it.'; } S.stake = 0;
+  if (S.promise && r.winner === 'me') { met.promise = his !== 'P'; S.comrades = Math.max(0, S.comrades + (his === 'P' ? -3 : r.spared ? 2 : 0)); if (his === 'P') lines[1] = `You broke your promise to ${m.name}.`; else if (r.spared) lines[1] = 'You kept your word. The whole school knows it.'; } S.stake = 0;
   if (S.promise && m.rival) { if (his === 'P') { S.comrades = 0; (S.flags ??= {}).broke = true; } else if (mark === 'V') m.owes = true; } // S  what is between these two counts for more: he holds back a little the next time, or nobody in the school sits with you
   tell(S, others(S)); S.after = afterwards(S, m, mark, his); S.wasLast = S.last; const sword = !!r.sword || (mark === 'V' && due && r.sword === undefined);
   if (mark === 'P') S.end = 'dead'; else if (sword || g.last) S.end = 'sword'; if (S.end) { S.given = sword; S.epitaph = stone(S); return { mark, lines: lines.slice(0, 2) }; }
@@ -169,17 +169,17 @@ export function fought(S, r) {
 // One thing the school lets him feel when he comes back, shown once
 function afterwards(S, m, mark, his) {
   const n = S.fights.length, lost = m.met.filter((x) => x.mark === 'M').length, won = m.met.filter((x) => x.mark === 'V').length;
-  if (m.rival && his === 'P') return S.promise ? `You had given ${m.name} your hand. At supper there is room on both sides of you.` : `You came on the same day, ${m.name} and you. The clerk draws a line through one of the two names.`;
+  if (m.rival && his === 'P') return S.promise ? `You broke your promise to ${m.name}. At supper, nobody sits beside you.` : `You and ${m.name} joined the school on the same day. Today the clerk crosses ${m.name} off the roster.`;
   if (his === 'P' && m.pupil) return `You taught ${m.name} to stand. Nobody here says it aloud.`;
   if (his === 'P' && m.ours) return `The place of ${m.name} at the table stays empty. Nobody looks at you.`;
   if (his === 'P' && S.fights.filter((f) => f.his === 'P').length === 1) return 'You wash for a long time. The water has been clear for a while.';
   if (S.fights.at(-1).promise) return `${m.name} sits down beside you as if nothing had been. His hand shakes a little.`;
   if (S.news.includes(S.rival)) return `${rival(S).name} went out through the gate before you, and joked about the rain. You keep his bowl until somebody takes it.`;
   if (m.rival && m.met.length > 2) return `Three times you have stood against ${m.name}. The steward says he will not write that pair again.`;
-  if (m.rival && n === 1) return { V: `At supper ${m.name} asks you for the salt. It is the first word he has said to you since.`, M: `${m.name} has kept a bowl for you. He does not look at the bandage.`, S: 'You both walked out. Nobody here has a word for it.' }[mark];
-  if (n === 1) return { V: 'The others make room for you at the table.', M: 'Nobody speaks to you until you have eaten. Then the oldest says: you came back.', S: 'You both walked out. Nobody here has a word for it.' }[mark];
+  if (m.rival && n === 1) return { V: `At supper ${m.name} asks you for the salt. It is the first word he has said to you since.`, M: `${m.name} has kept a bowl for you. He does not look at the bandage.`, S: 'The bout ended in a draw. You both came home.' }[mark];
+  if (n === 1) return { V: 'The others make room for you at the table.', M: 'Nobody speaks to you until you have eaten. Then the oldest says: you came back.', S: 'The bout ended in a draw. You both came home.' }[mark];
   if (mark === 'M' && lost > 1) return `${big(COUNT[lost])} times now ${m.name} has beaten you. You know how he breathes.`;
-  if (mark === 'V' && won === 1 && lost) return `You have beaten the man who beat you. It is quieter than you had thought.`;
+  if (mark === 'V' && won === 1 && lost) return `You finally beat ${m.name}. You expected more cheering.`;
   if (mark === 'M') return [`${m.name} stood over you and looked up at the rows. You remember his feet.`, 'They let you go. On the way in somebody pats you on the shoulder, and does not say what for.', 'The doctor asks where it hurts. You point at the wrong arm first.', `They let you go. All evening you go through the one step that ${m.name} saw before you did.`][n % 4];
   if (mark === 'S') return 'You are both alive, and nobody won. The trainer looks at you a little longer than usual.';
   return '';

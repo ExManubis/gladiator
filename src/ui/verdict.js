@@ -29,24 +29,27 @@ export function gather(o) { // { me, foe, level, time, blows, winner: 'me' 'foe'
 export function marks(s) { return s.winner === 'me' ? ['V', s.dead ? 'P' : 'M'] : s.winner === 'foe' ? [s.dead ? 'P' : 'M', 'V'] : ['S', 'S']; } // [yours, his]; S is a value in the code only
 
 // Report a recorded wound without claiming it decided the bout.
-const a = (kind) => `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}`;
 const part = (what, kind) => { const net = kind === 'retiarius'; return { head: 'head', neck: 'neck', chest: 'chest', belly: 'belly', armR: net ? 'right arm' : 'sword arm', handR: 'right forearm', armL: net ? 'left arm' : 'shield arm', handL: 'left forearm', thighL: 'left thigh', thighR: 'right thigh', shinL: 'left shin', shinR: 'right shin' }[what] ?? null; }; // null: nobody knows where
 export function tell(o, s = gather(o), opponent = 'Your opponent') {
   if (s.winner === undefined) return plain(o.text);
-  if (s.winner === null) return 'Both fighters were spared.';
-  const won = s.winner === 'me', loser = won ? opponent : 'You';
-  if (s.how === 'spared') return `The emperor denied mercy. ${won ? 'You' : opponent} refused to strike.`;
-  const fate = s.dead ? 'The emperor denied mercy.' : `The emperor spared ${won ? 'him' : 'you'}.`;
+  const target = opponent === 'Your opponent' ? 'your opponent' : opponent;
+  if (s.winner === null) return `You and ${target} both survived.`;
+  const won = s.winner === 'me', loser = won ? opponent : 'You', winner = won ? 'You' : opponent, victim = won ? target : 'you';
+  const order = won ? `The emperor ordered you to kill ${target}.` : 'The emperor ordered your execution.';
+  if (s.how === 'spared') return `${order} ${winner} refused to strike.`;
+  const fate = s.dead ? order : `The emperor spared ${victim}.`;
   if (s.reason === 'would not fight') return `${loser} refused to fight. ${fate}`;
   if (s.reason === 'gave in') return `${loser} surrendered. ${fate}`;
   const wound = s.blows.filter(b => b && b.who === s.winner && b.wound > 7 && b.line !== 'bash' && !b.death && !(s.dead && b.what === 'neck' && b.wound > 60))
     .reduce((best, b) => b.wound > (best?.wound ?? 0) ? b : best, null);
   const where = wound && part(wound.what, won ? s.foe : s.me);
   if (!where) return fate;
-  const blow = /^cut/.test(wound.line) ? 'cut' : /^(over|low|thrust)$/.test(wound.line) ? 'thrust' : 'strike';
-  return `${won ? 'Your' : 'His'} ${blow} wounded ${won ? 'his' : 'your'} ${where}. ${fate}`;
+  const blow = /^cut/.test(wound.line) ? 'slashed' : /^(over|low|thrust)$/.test(wound.line) ? 'stabbed' : 'struck';
+  const prep = blow === 'slashed' ? 'across' : 'in';
+  const ruling = won && !s.dead ? 'The emperor spared your opponent.' : fate;
+  return `${winner} ${blow} ${victim} ${prep} the ${where}. ${ruling}`;
 }
-const FATE = { V: 'won', M: 'spared', P: 'died' }, fate = (s, m) => (m === 'M' && s.how === 'spared' ? 'survived' : FATE[m]), MEANS = { V: 'won', M: 'lost, spared', P: 'died', S: 'draw, both spared' };
+const MEANS = { V: 'won', M: 'lost, spared', P: 'died', S: 'draw, both spared' };
 const written = new WeakMap(); // each bout goes into the record once, whatever is shown twice
 function enter(s, mark, foeMark, name) { const known = s.me && s.foe && s.winner !== undefined; if (!known) return null; if (written.has(s.key)) return written.get(s.key); const was = record.of(s.me), R = { name, fights: was.fights + 1, wins: was.wins + (mark === 'V'), marks: [...was.marks, mark] }; written.set(s.key, R); record.add({ me: s.me, foe: s.foe, level: s.level, mark, foeMark, name, time: Math.round(s.time ?? 0) }); return R; }
 
@@ -56,13 +59,13 @@ function enter(s, mark, foeMark, name) { const known = s.me && s.foe && s.winner
 export function overScreen(o, act) {
   const s = gather(o), [mark, foeMark] = marks(s), draw = mark === 'S', dead = mark === 'P'; let foe = null; try { if (s.me && s.foe) foe = record.opponent(s.me, s.level, s.foe); } catch { /* he stays without a name */ }
   const C = o.career ?? null, R = C ? null : enter(s, mark, foeMark, foe?.name) /* the career keeps its own record */, name = C?.foe ?? R?.name ?? foe?.name ?? null, title = s.winner === undefined ? 'It is over' : draw ? 'Draw' : mark === 'V' ? 'You won' : dead ? 'You died' : 'You lost', text = tell(o, s, name ?? 'Your opponent');
-  const him = s.winner === undefined ? '' : name ? (draw ? `You and ${name}, ${a(s.foe)}` : `${name}, ${a(s.foe)}`) : draw ? '' : s.foe ? `The ${s.foe}` : 'Your opponent', L = el('canvas', { className: 'letter' }), ground = plaster(el('canvas'), mark.charCodeAt(0)); ground.className = 'ground';
+  const him = s.winner === undefined ? '' : [name ?? 'Your opponent', s.foe].filter(Boolean).join(' · '), L = el('canvas', { className: 'letter' }), ground = plaster(el('canvas'), mark.charCodeAt(0)); ground.className = 'ground';
   const go = (what) => () => { close(node); if (what === 'choose' && !act.choose) { act.leave(); $('fight')?.click(); } else act[what](); }, put = (words, what, props) => button(words, go(what), { disabled: true, ...props });
-  const acts = C ? [button(C.label ?? 'Continue', () => { close(node); C.go(); }, { disabled: true, className: (C.label ?? '').length > 24 ? 'main long' : 'main' }), put('Leave bout', 'leave')] : [o.next && act.next ? put(o.next, 'next', { className: 'main' }) : null, put('Fight again', 'again', { className: o.next && act.next ? '' : 'main' }), put('Change gladiator', 'choose'), put('Leave bout', 'leave')].filter(Boolean);
+  const acts = C ? [button(C.label ?? 'Continue', () => { close(node); C.go(); }, { disabled: true, className: (C.label ?? '').length > 14 ? 'main long' : 'main' }), put('Main menu', 'leave')] : [o.next && act.next ? put(o.next, 'next', { className: 'main' }) : null, put('Fight again', 'again', { className: o.next && act.next ? '' : 'main' }), put('Change gladiator', 'choose'), put('Main menu', 'leave')].filter(Boolean);
   const count = R && `${R.fights} ${R.fights === 1 ? 'bout' : 'bouts'} · ${R.wins} ${R.wins === 1 ? 'win' : 'wins'}`;
   const tally = C?.lines?.length ? el('div', { className: 'tally' }, C.lines.slice(0, 2).map((t) => el('span', { textContent: t }))) : R && el('div', { className: 'tally' }, el('span', { textContent: count }), el('span', { className: 'marks', role: 'img', 'aria-label': `Results: ${R.marks.slice(-12).map((m) => MEANS[m]).join('; ')}` }, R.marks.slice(-12).map((m) => letter(m, 30)))), news = el('p', { className: 'told', role: 'status' });
   const node = el('section', { id: 'verdict', className: mark, 'aria-label': 'The end of the bout' }, el('div', { className: 'dusk' }), el('div', { className: 'col' },
-    el('div', { className: 'wall' }, ground, s.winner === undefined ? null : L, el('div', { className: 'names part' }, el('h1', { className: 'head', textContent: title }), him ? el('p', { className: 'him' }, draw ? null : letter(foeMark, 40), el('span', {}, him, draw ? null : el('small', { textContent: fate(s, foeMark) }))) : null)),
+    el('div', { className: 'wall' }, ground, s.winner === undefined ? null : L, el('div', { className: 'names part' }, el('h1', { className: 'head', textContent: title }), him ? el('p', { className: 'him' }, draw ? null : letter(foeMark, 40), el('span', { textContent: him })) : null)),
     el('div', { className: 'part' }, el('p', { className: 'line', textContent: text }), tally), el('nav', { className: 'menu-list part', 'aria-label': 'What next' }, acts[0], el('div', {}, acts.slice(1)))), news);
   const legend = [], parts = [...node.querySelectorAll('.part')], born = performance.now(); const gone = new AbortController(); let quick = calm(), timer = 0, end = null, writing = null, ready = false;
   const wait = (ms) => new Promise((r) => { end = r; timer = setTimeout(r, quick ? 0 : ms); }), skip = () => { if (quick || performance.now() - born < 1200) return; quick = true; node.classList.add('now'); clearTimeout(timer); end?.(); writing?.finish(); };
@@ -71,9 +74,9 @@ export function overScreen(o, act) {
   (async () => {
     if (quick) node.classList.add('now'); await wait({ V: 600, M: 800, P: 1500, S: 700 }[mark]); /* a win is written at once, a death waits */
     if (s.winner !== undefined) { writing = writeLetter(L, mark, { ms: quick ? 0 : { V: 1100, M: 1700, P: 2400, S: 3600 }[mark], stroke: (i) => (!draw || i % 4 === 0) && !quick && sound('mark') }); await writing; writing = null; await wait({ V: 900, M: 1000, P: 1700, S: 900 }[mark]); }
-    if (!node.isConnected) return; news.textContent = [`${title}.`, him && (draw ? `${him}.` : `${him}, ${fate(s, foeMark)}.`), text, count].filter(Boolean).join(' '); parts[0].classList.add('on'); await wait(dead ? 1100 : 650); parts[1].classList.add('on');
+    if (!node.isConnected) return; news.textContent = [`${title}.`, him && `${him}.`, text, count].filter(Boolean).join(' '); parts[0].classList.add('on'); await wait(dead ? 1100 : 650); parts[1].classList.add('on');
     const mine = R && tally.querySelector('.marks canvas:last-child'); if (mine) { await wait(dead ? 1000 : 750); if (!node.isConnected) return; mine.classList.add('set'); if (!quick) sound('mark'); } await wait(dead ? 700 : mine ? 500 : 900); /* last of all his own row gets its new letter */ if (!node.isConnected) return;
     ready = true; const seen = performance.now(); let still = seen + (quick ? 850 : 1000); hush(still - seen);
-    for (const e of ['keyup', 'pointerup', 'ui-up']) document.addEventListener(e, () => { const now = performance.now(); if (now < still && now < seen + 4000 && node.isConnected) { still = now + 700; hush(700); } }, { signal: gone.signal }); /* somebody still hammering a key has not read it yet: wait until the hand rests */ parts[2].classList.add('on'); for (const b of acts) b.disabled = false; legend.push(['take', 'Choose'], ['back', 'Leave']); keys(); if (top() === node) first(node);
+    for (const e of ['keyup', 'pointerup', 'ui-up']) document.addEventListener(e, () => { const now = performance.now(); if (now < still && now < seen + 4000 && node.isConnected) { still = now + 700; hush(700); } }, { signal: gone.signal }); /* somebody still hammering a key has not read it yet: wait until the hand rests */ parts[2].classList.add('on'); for (const b of acts) b.disabled = false; legend.push(['take', 'Choose'], ['back', 'Main menu']); keys(); if (top() === node) first(node);
   })(); return node;
 }
