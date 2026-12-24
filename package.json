@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.js",
+    "studio": "node tools/studio/server.mjs",
+    "studio:check": "node tools/studio/check.mjs",
+    "studio:trace": "node tools/studio/trace.mjs",
+    "playtest": "node tools/studio/playtest.mjs",
     "test": "node tools/test.mjs",
     "pack": "node tools/pack.js",
     "check": "node tools/check.js",

@@ -3,9 +3,10 @@
 A first-person gladiator game in a full-scale model of the Colosseum as it stood in about AD 95. It runs in the browser, on three.js with WebGPU (WebGL 2 as a fallback). Historical accuracy comes first, and every guess is marked as one.
 
     npm start        http://localhost:5173 (needs only Node)
-    npm ci --ignore-scripts && npm test     every check that needs no browser, about two minutes
+    npm ci --ignore-scripts && npm test     every check that needs no browser
     npm run pack     makes dist/, the page as it is published
 
+- [Studio](docs/STUDIO.md) for movement comparisons, character inspection, combat input replay and release checks
 - How it is built: NOTES.md, and docs/ for each part
 - How to change it: CONTRIBUTING.md
 - How to take it over, update the page, and what is still wrong: docs/HANDOVER.md

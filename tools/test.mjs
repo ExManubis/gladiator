@@ -6,7 +6,7 @@ const ALL = { voice: 'tools/voice/voice_check.mjs 6', footwork: 'tools/hero/foot
   lives: 'tools/career/lives.mjs 1000', events: 'tools/career/events_check.mjs 1000',
   strokes: 'tools/fight/strokes_check.mjs', sparks: 'tools/fight/sparks_check.mjs', camera: 'tools/fight/head_check.mjs',
   intercept: 'tools/fight/intercept_check.mjs', referee: 'tools/fight/referee_check.mjs',
-  expressions: 'tools/hero/expression_check.mjs', sand: 'tools/hero/sand_step_check.mjs', crowd: 'tools/crowd/motion_check.mjs',
+  ankles: 'tools/studio/trace.mjs referee attendant', expressions: 'tools/hero/expression_check.mjs', sand: 'tools/hero/sand_step_check.mjs', crowd: 'tools/crowd/motion_check.mjs',
   way: 'tools/intro/check.mjs', gatemen: 'tools/intro/men_check.mjs' };
 const want = process.argv.slice(2), unknown = want.filter((n) => !ALL[n]); if (unknown.length) { console.error(`no check called ${unknown.join(', ')}. There are: ${Object.keys(ALL).join(', ')}`); process.exit(2); }
 const queue = Object.keys(ALL).filter((n) => !want.length || want.includes(n)), root = fileURLToPath(new URL('..', import.meta.url)), failed = [];

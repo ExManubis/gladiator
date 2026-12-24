@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gladiatores · Studio</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tools/studio/studio.css">
+</head><body>
+<header>
+  <div class="brand"><svg width="35" height="35" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22a16 16 0 0 1 32 0M9 22a12 12 0 0 1 24 0M3 22h36M10 26h8v11l-8-4zm22 0h-8v11l8-4z"/></svg>Gladiatores <span>Studio</span></div>
+  <nav id="modes" aria-label="Workspace"></nav>
+  <button id="compare" aria-pressed="false" title="Match this scene with the baseline revision"><span aria-hidden="true">◫</span> Compare</button>
+</header>
+<main>
+<section id="desk">
+  <div id="stages">
+    <article id="old" hidden><div class="plate">Baseline <span id="rev"></span></div></article>
+    <article id="new"><div class="plate">Working build</div></article>
+    <div id="busy" role="status">Preparing the stage…</div>
+  </div>
+  <div id="track">
+    <div id="transport">
+      <button id="start" title="Return to start" aria-label="Return to start">↤</button>
+      <button id="prev" title="Previous frame (left arrow)" aria-label="Previous frame">‹</button>
+      <button id="play" class="gold" title="Play or pause (space)">Play</button>
+      <button id="next" title="Next frame (right arrow)" aria-label="Next frame">›</button>
+      <select aria-label="Playback speed" id="speed"><option value=".125">⅛×</option><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option></select>
+      <label class="inline"><input type="checkbox" id="loop" checked> Loop</label>
+      <output id="time">0.00 s</output>
+    </div>
+    <input id="frame" aria-label="Timeline" type="range" min="0" max="360" value="0">
+    <div id="landings" hidden aria-label="Foot contacts"></div>
+    <div id="ticks"></div>
+  </div>
+  <div id="readout"><span id="name">Preparing</span><span id="info"></span></div>
+</section>
+<aside>
+  <section><h2>Scene</h2>
+    <label id="actor">Character<select id="who"></select></label>
+    <label id="action">Sequence<select id="scene"></select></label>
+    <label id="jointRow" class="inline"><input id="joints" type="checkbox"> Joint view</label>
+    <label id="paceRow">Pace <output id="paceOut"></output><input type="range" id="pace" min=".65" max="2.35" value="1.4" step=".05"></label>
+    <div id="recorder" hidden>
+      <button id="record">● Record</button> <button id="save">Save take</button>
+      <p>WASD to move, J and H to cut, R for overhead, E to thrust, K to guard, F to shove or cast, T to rise, Q to hook and Space to step. Escape ends a take early. Maximum 10 seconds.</p>
+      <div id="events"></div>
+    </div>
+  </section>
+  <section><h2>Camera <button id="reset">Reset</button></h2>
+    <select id="view" aria-label="Camera framing"></select>
+    <div id="orbit">
+      <label>Orbit <output id="angleOut"></output><input id="angle" type="range" min="-180" max="180" value="28"></label>
+      <label>Distance <output id="zoomOut"></output><input id="zoom" type="range" min=".5" max="2" value="1" step=".05"></label>
+      <label>Elevation <output id="riseOut"></output><input id="rise" type="range" min="-.8" max="1.4" value=".12" step=".02"></label>
+    </div>
+    <div id="lightRow">
+      <label>Sun angle <output id="lightOut"></output><input id="light" type="range" min="-180" max="180" value="42"></label>
+      <div class="checks"><label class="inline"><input type="checkbox" id="grid" checked> Grid</label><label class="inline" id="helmetRow"><input type="checkbox" id="unmask"> Hide helmet</label></div>
+    </div>
+    <label id="exposureRow">Exposure <output id="exposureOut"></output><input id="exposure" type="range" min=".5" max="2" value="1" step=".05"></label>
+  </section>
+  <section id="support" hidden><h2>Foot contact</h2>
+    <div id="distances"></div>
+    <button id="narrow">Go to closest stance</button>
+    <p>Measured from the start to this frame. Choose a footfall on the timeline to inspect it.</p>
+  </section>
+  <section id="metrics"><h2>Stage performance</h2>
+    <div class="numbers"><div><strong id="rate">—</strong>FPS</div><div><strong id="p95">—</strong>p95 ms</div><div><strong id="cpu">—</strong>Sim ms</div></div>
+    <canvas id="history" width="460" height="76" aria-label="Recent frame intervals"></canvas>
+    <div id="draw"></div>
+  </section>
+  <section><div class="tools"><button id="link">Copy scene link</button><button id="snap">Save frame</button></div><p id="note" role="status">Drag the scene to orbit. Use the arrow keys to step through frames.</p></section>
+</aside>
+</main>
+<script type="module" src="/tools/studio/app.js"></script>
+</body></html>

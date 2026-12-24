@@ -19,7 +19,18 @@ import { addFight } from '../../src/fight/play.js';
 const q = new URLSearchParams(location.search), say = (t) => { document.getElementById('step').textContent = t; }, t0 = performance.now();
 const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: q.has('webgl') }); renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.3; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.getElementById('view').append(renderer.domElement); await renderer.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.08, 2500); camera.rotation.order = 'YXZ'; addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-const ctx = { THREE, scene, camera, renderer, light: lightGrid(await loadLight('assets/light.bin')), mats: {}, params: q, updates: [], picks: [], awningOn, toggles: {}, stage: true }; await addLight(ctx); useMoves(await loadMoves()); heroLight(ctx.light, arenaEnv(renderer, scene.getObjectByName('sky'), new THREE.Vector3(...sunDirection())));
+const ctx = { THREE, scene, camera, renderer, light: lightGrid(await loadLight('assets/light.bin')), mats: {}, params: q, updates: [], picks: [], awningOn, toggles: {}, stage: true };
+// Studio's joint camera reads the same actor transforms without baking reflections.
+if (q.has('joints')) {
+  ctx.markDynamic = () => {};
+  ctx.addSoftLight = material => material;
+  ctx.draw = () => {};
+  renderer.domElement.hidden = true;
+} else {
+  await addLight(ctx);
+  heroLight(ctx.light, arenaEnv(renderer, scene.getObjectByName('sky'), new THREE.Vector3(...sunDirection())));
+}
+useMoves(await loadMoves());
 { // sand and a wall, only so that there is a floor and a horizon
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 1 }), p = positionWorld, n = mx_fractal_noise_float(p.mul(1.3), 3).mul(0.5).add(mx_noise_float(p.mul(60)).mul(0.25)); m.colorNode = vec3(0.56, 0.44, 0.29).mul(n.mul(0.3).add(0.95)); m.normalNode = bumpMap(mx_fractal_noise_float(p.mul(4), 3).mul(0.02).add(mx_noise_float(p.mul(45)).mul(0.003)), float(1)); ctx.addSoftLight(m, m.colorNode); const g = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), m); g.receiveShadow = true; g.name = 'school floor'; scene.add(g);
   const w = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); w.colorNode = mx_noise_float(p.mul(vec3(3, 1.6, 3))).mul(0.5).add(0.5).mul(vec3(0.5, 0.4, 0.3)).mul(positionWorld.y.div(5).floor().mul(0.12).add(0.75)); const pts = []; for (let i = 0; i <= 80; i++) { const a = (i / 80) * Math.PI * 2; pts.push([Math.cos(a) * 42, Math.sin(a) * 25]); } const v = [], idx = []; pts.forEach(([x, z], i) => { v.push(x, 0, z, x * 1.0, 4, z, x * 1.7, 24, z * 1.9); if (i < 80) for (const k of [0, 1]) { const a = i * 3 + k; idx.push(a, a + 1, a + 4, a, a + 4, a + 3); } }); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); b.setIndex(idx); b.computeVertexNormals(); const wall = new THREE.Mesh(b, w); wall.name = 'stage'; scene.add(wall);
