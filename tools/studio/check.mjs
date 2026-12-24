@@ -53,7 +53,17 @@ try {
   await at(90);
   assert.match(await page.textContent('#info'),/2 attacks/);
   await snap('combat');
-  await page.click('#record');await page.keyboard.down('j');
+  const outcome=()=>page.frames()[1].evaluate(()=>{
+    const f=window.colosseum.fight;
+    const {thrown,hits,blocked,missed}=f.me.stats;
+    return [thrown,hits,blocked,missed,f.me.state,Math.round(f.me.far()*100)];
+  });
+  const first=await outcome();
+  await page.click('#start');await ready();await at(0);
+  await page.locator('#frame').evaluate(x=>{x.value=90;x.dispatchEvent(new Event('input'));});
+  await at(90);
+  assert.deepEqual(await outcome(),first,'Input replay changed the exchange');
+  await page.click('#record');await ready();await page.keyboard.down('j');
   await page.waitForFunction(()=>Number(document.querySelector('#frame').value)>12);
   await page.keyboard.up('j');await page.click('#record');
   const events=await page.evaluate(()=>JSON.parse(localStorage['gladiatores.take']));

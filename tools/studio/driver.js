@@ -103,6 +103,8 @@ export function create(mode) {
       o=config;
       len=mode==='model'?Math.max(1,Math.round(m.M.get(o.scene).time*60)):duration(o)*60;
       reset();
+      // Apply the camera mode before simulating a linked frame, just as on playback.
+      if(g)look();
       return len;
     },
     async seek(target, config, wait=true) {

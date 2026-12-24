@@ -127,7 +127,7 @@ function configure(frame){
   timeline();clock();labels();
 }
 async function load(frame=0,selected=$('scene').value){
-  window.studioReady=ready=false;stop();
+  window.studioReady=ready=false;stop();dirty=false;
   const tag=++generation;
   $('old').hidden=!compare;
   for(const el of document.querySelectorAll('iframe'))el.remove();
@@ -217,11 +217,20 @@ async function show(tag){
   current=target;clock();metrics(results);
 }
 function seek(to){
-  desired=Math.max(0,Math.min(total,to));dirty=true;
+  desired=Math.max(0,Math.min(total,to));
+  // A new bout in the same stage retains the other pairs and their random
+  // stream. Rebuild both stages together when the combat clock goes back.
+  if(mode==='combat'&&desired<current){
+    const resume=playing;
+    load(desired).then(()=>{if(resume&&ready)play();});
+    return;
+  }
+  dirty=true;
 }
 function play(){
   if(playing)return stop();
   $('play').blur();
+  if(current>=total&&mode==='combat'){playing=true;seek(0);return;}
   if(current>=total)seek(0);
   last=0;residue=0;history=[];playing=true;labels();
 }
@@ -254,7 +263,7 @@ for(const [id,m] of Object.entries(modes)){
 $('compare').onclick=()=>{compare=!compare;load(current);};
 $('joints').onchange=()=>load(current);
 $('who').onchange=()=>load();
-$('scene').onchange=()=>{stop();configure(0);seek(0);};
+$('scene').onchange=()=>{stop();if(mode==='combat')return load(0);configure(0);seek(0);};
 $('view').onchange=()=>{labels();dirty=true;};
 $('play').onclick=play;
 $('start').onclick=()=>{stop();seek(0);};
@@ -276,9 +285,11 @@ $('stages').onpointermove=e=>{
   $('angle').value=((drag[1]+(e.clientX-drag[0])*.48+1980)%360)-180;labels();dirty=true;
 };
 $('stages').onlostpointercapture=()=>{drag=null;};
-$('record').onclick=()=>{
+$('record').onclick=async()=>{
   if(recording)return stop();
-  stop();events=[];$('scene').value='custom';configure(0);seek(0);
+  stop();events=[];$('scene').value='custom';
+  await load(0);
+  if(!ready||mode!=='combat'||$('scene').value!=='custom')return;
   recording=true;play();
   note('Recording keyboard input. Stop the take to replay it.');
 };
