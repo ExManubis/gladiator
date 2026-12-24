@@ -6,7 +6,7 @@ For someone who starts here and knows nothing of what came before. Written 2026-
 
 1. `README.md` says what it is, `CONTRIBUTING.md` how a change reaches main and who owns which file, `NOTES.md` how the page is built. Each part has its own file in `docs/`.
 2. Follow the playtest workflow in CONTRIBUTING.md. Use `npm run dev` once and `npm run ready` for each playable change.
-3. Run focused checks alongside playtesting. GitHub runs `npm test` and `npm run test:release` for pull requests.
+3. Follow AGENTS.md. Leave playtesting to the player unless explicitly asked.
 
 ## Updating the page
 

@@ -44,7 +44,6 @@ The phonetic direction follows [the AD 95 reconstruction](voice-sounds.md), incl
     python3 -I tools/voice/check_pack.py STAGING
     node tools/voice/voice_check.mjs 6 STAGING
 
-The Python audio checks need NumPy and FFmpeg. After installing the validated MP3s and index under `assets/voice/`, run `npm run test:focus -- voice`. With `npm start` in another shell, run each browser test separately. Set CHROME to the Chromium executable and PORT to the server port if needed.
 
     node tools/voice/referee_check.mjs
     node tools/voice/cast_check.mjs
@@ -91,7 +90,6 @@ Put the models into that folder: `qwen-base/` and `qwen-design/` (all files of t
     OMP_WAIT_POLICY=PASSIVE python tools/voice/render.py --script tools/voice/script.json --out ~/takes --n 4 --resume
     python tools/voice/stage_takes.py ~/takes ~/staged
     python -I tools/voice/pack_voice.py ~/staged
-    node tools/voice/voice_check.mjs && npm test
 
 - `--resume` goes on where it stopped. `--only id,id*` makes single lines; `--first id,id` does those before the others; `--shard i/k` splits the work over machines.
 - It takes about 2.5 seconds for a second of speech, 3 to 4 hours for everything on 4 cores.

@@ -1,4 +1,4 @@
-"""Measures every clip: feet, joints, shield against body, seams of loops, sudden changes of speed. Used by moves.py -check and alone."""
+"""Geometry measurements used by the cut authoring tool."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mocap import *
@@ -7,7 +7,7 @@ def through(m, hw, hh, sag, P, r):
     """how deep points P (F, k, 3) with radius r are inside the plate"""
     v = np.einsum('tji,tkj->tki', m.S, P - m.c[:, None]); a, b, d = v[..., 0] / hw, v[..., 1] / hh, v[..., 2]; q = r - np.abs(d + sag * a * a); return np.where((np.abs(a) < 1.02) & (np.abs(b) < 1.02), np.maximum(q, 0), 0)
 def line(a, b, n): k = np.linspace(0, 1, n)[None, :, None]; return a[:, None] + (b - a)[:, None] * k
-def check(m, SHIELD, blade=.5):
+def measure(m, SHIELD, blade=.5):
     J, R, out = m.J, m.R, {}; j = lambda b: J[:, ID[b]]; fps = FPS
     for i, q in enumerate('lr'):
         s = 0
@@ -34,15 +34,3 @@ def check(m, SHIELD, blade=.5):
     if m.loop: e = np.linalg.norm(Rot.from_matrix((R[0] @ T(R[-1]))).as_rotvec(), axis=1)[use] * 57.3; out['seam'] = float((e - np.max([w[0], w[1], w[-1], w[-2]], 0)[use]).max()); out['seamP'] = float((np.linalg.norm(m.P[0] - m.P[-1]) - max(np.linalg.norm(m.P[1] - m.P[0]), np.linalg.norm(m.P[-1] - m.P[-2]))) * 100)
     return out
 def SPANS(m): d = np.diff(np.concatenate([[0], m.astype(int), [0]])); return list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
-LIMIT = dict(slide=1, under=.5, wrist=68, wristtwist=80, elbow=150, knee=150, armback=78, armcross=62, ankle=62, hipturn=72, neck=80, jerk=45, seam=4, seamP=1, **{'sh-head': .1, 'sh-legs': .1, 'sh-arm': .1, 'sh-blade': .1, 'sh-torso': .1})
-def report(C, SHIELD, only=''):
-    bad = {}; top = {}
-    for m in C:
-        if only and only not in m.name: continue
-        r = check(m, SHIELD)
-        for k, v in r.items():
-            top[k] = max(top.get(k, (0, '')), (round(float(v), 2), m.name))
-            if v > (70 if k == 'jerk' and 'hit' in m.meta else LIMIT[k]): bad.setdefault(m.name, {})[k] = round(float(v), 1) if k != 'jerk' else (round(v), *m.worst)  # a blow may be twice as sudden as the recorded punches (34)
-    for n, b in bad.items(): print(n, b)
-    print('worst', top); return bad
-if __name__ == '__main__': a = sys.argv[1:]; sys.argv = sys.argv[:1]; import moves; report(moves.build(), moves.SHIELD, a[0] if a else '')

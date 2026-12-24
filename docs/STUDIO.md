@@ -20,18 +20,7 @@ Open [Studio](http://127.0.0.1:5198/). The optional revision selects the left si
 
 The performance panel shows recent playback intervals, the 95th percentile and time spent simulating the latest displayed frame on the working side. Seeking forward may simulate many ticks. Comparing two WebGL scenes adds cost. Use **P** in the game to sample up to 180 game frames. The update and draw values are CPU measurements. GPU latency is not measured separately. The latest summary is also available as `window.colosseum.timings()`.
 
-## Repeatable checks
-
-```sh
-npm run studio:trace -- attendant referee
-node tools/studio/trace.mjs --json > /tmp/footfalls.json
-npm run test:focus -- walk footwork way
-npm run studio:check -- --joints
-```
-
-The trace runs the actual hero rigs at 60 Hz and 1.4 m/s, including the initial settling time. Without names it tests all eight characters. For a full visual check, omit `--joints`. Start Studio before its browser check. Set CHROME to your Chromium executable and CAPTURE to an existing directory to keep screenshots. Software WebGL can take several minutes per stage. The default executable on Linux is /usr/bin/chromium.
-
-## Verify the playable build
+## Serve a packaged build
 
 Use a fresh output folder. The packer replaces its own output on subsequent runs. Keep it separate from a release currently being played.
 
@@ -39,12 +28,3 @@ Use a fresh output folder. The packer replaces its own output on subsequent runs
 node tools/pack.js dist
 ROOT=dist PORT=5197 node tools/serve.js
 ```
-
-In a second terminal run the following commands.
-
-```sh
-node tools/studio/verify.mjs dist 5197
-npm run playtest
-```
-
-The verifier checks source bytes against archive offsets and lengths, checks the asset index and compares every served file to the build. Omit the port for an offline archive check. The playtest drives the packed title screen, selection, brief, entry, two directional attacks, player meters, pause, resume, restart and exit. It places the opponent in reach for the attack test. It uses WebGL and a fixed clock. Use `npm run playtest -- --logic` for a faster check on a machine without a GPU. That option intercepts the bundle in the test browser to skip reflection baking and shader warmup, omits city and school and skips the final draw. It does not change the stored package or server response for other users. Verify the default graphical path on target hardware.

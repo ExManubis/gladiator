@@ -55,7 +55,6 @@ How it runs. `src/fight/bout.js` hands over to `Ending` (`src/fight/ending.js`) 
 Hooks in files of others: `hud.js` (the "Go on" line comes after 3 s), `bout.js` (crier, referee), `controls.js` (no blows with the palm in hand), `arena_fight.js` (carrying), `hero_moves.js` (`onSand`: a dead body lies on the sand; staff walk upright unless `busy`), `src/intro/men.js` (sets `busy`), `view.js` (near meshes before the view goes into a man).
 
 How to test.
-- `npm run test:focus -- ending bout`: verify endings and whole bouts without a browser.
 - Pictures: `PORT=5243 node tools/serve.js` in one shell, then `PORT=5243 node tools/ending/film.mjs /tmp/out "win-refused-strike:murmillo every=5 most=60" "lose-killed:thraex every=4 most=40"`. That is the light stage, with an onlooker's view below; `FULL=1` is the real arena (loading takes 100 s, then 2 to 5 minutes for each ending). Serve a copy (`git archive HEAD`) if you go on editing: a changed file breaks a run. Film two endings in one run as well: faults that need an earlier fight show only then.
 - `node tools/ending/sound_check.mjs` for the sound.
 

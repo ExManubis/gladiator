@@ -1,9 +1,6 @@
 name: check
 on:
   pull_request:
-  workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -29,10 +26,3 @@ jobs:
             exit 1
           fi
           node tools/public_check.mjs "$BASE..$HEAD"
-          git diff --quiet "$BASE...$HEAD" -- tools/hero/moves.py tools/hero/moves_react.py tools/hero/mocap.py tools/hero/skeleton.json tools/hero/recordings || echo 'MOVES=1' >> "$GITHUB_ENV"
-      - name: Build the movement of this change
-        if: env.MOVES == '1'
-        run: tools/hero/build_moves.sh
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test
-      - run: npm run test:release

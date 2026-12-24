@@ -3,9 +3,6 @@
 Three.js 0.187 with its WebGPU renderer. It falls back to WebGL 2 where WebGPU is missing. No build step.
 
     npm start        local server on http://localhost:5173 (needs only Node)
-    npm test         quick module check after installing dependencies
-    npm run test:release    release checks
-    npm run check    measures the model against the reference and walks the main routes
     npm run bake     rebuilds assets/light.bin; run after changing geometry or the sun
 
 Use `npm ci --ignore-scripts` for development tools. The page itself uses the copies in `vendor/`.
@@ -121,7 +118,6 @@ All stone has a slope-scaled polygon offset, because thin edges seen from the si
 Rows follow Bomgardner: 12, 19 and 7 in stone, with at least 11 in wood (attested). 20, 8 and 8 rows would fill the section just as well,
 so the fit proves nothing; 12, 19 and 7 is used because it is published as a scheme. The Arval record of AD 80 needs at least 8 in the lower zone.
 A row is 0.73 m deep (Beste and Rea). Its rise of 0.44 m comes from the slope of 31 degrees. The walkway widths and the split of the
-middle zone after its tenth row are guesses. Change `CAVEA` in `src/spec.js` to try other counts; `npm run check` tells what breaks.
 The second and third floors lie at 13.0 and 24.45 m, about 2 m above the cornices outside, as on the section of 1888, so the arches stand on the pedestals.
 `L2` and `L3` are the cornice lines of the outside wall. For floors use `FLOOR`.
 

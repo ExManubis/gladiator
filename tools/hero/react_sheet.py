@@ -3,7 +3,6 @@ The ground marks (every 25 cm) stand still in the world, so a foot that slides s
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); A_ = sys.argv[1:]; sys.argv = sys.argv[:1]
 from moves import *; import moves_react as MR; from sheet import *
-import check
 BL = dict(murmillo=(.55, 0), secutor=(.55, 0), provocator=(.5, 0), thraex=(.5, 0), hoplomachus=(1.2, .75), retiarius=(1.45, .55), referee=(1.15, .35))
 def strip(m, fr, w=128, h=168, k=78, views=(np.pi / 2 * 1.0 - .15, -.25)):
     J = m.J; p = getattr(m, 'path', np.zeros((m.F, 2))); kd = m.name.split('/')[0]; im = Image.new('RGB', (w * len(fr), h * len(views)), (205, 195, 175)); d = ImageDraw.Draw(im); hw, hh = SHIELD.get(kd, (.3, .4)); L = BL.get(kd, (1., .3)); wide = max(1, np.ptp(J[:, 0, 2] + p[:, 1]))
@@ -29,11 +28,3 @@ if __name__ == '__main__':
     o = Image.new('RGB', (max(i.width for i in I), sum(i.height for i in I)), (205, 195, 175)); y = 0
     for i in I: o.paste(i, (0, y)); y += i.height
     o.save(A_[0], quality=88)
-    for m in done:  # how far a standing foot moves in the world, and what check.py says
-        p = getattr(m, 'path', None); r = check.check(m, SHIELD) if (m.W is not None or m.S is not None) and 'trident' not in m.meta else {}
-        if p is not None and m.meta.get('step') is None:
-            s = 0; b = m.J[:, B('ball_l', 'ball_r')][..., [0, 2]] + p[:, None]
-            for i in range(2):
-                for x, y in spans(m.on[:, i]): s = max(s, np.linalg.norm(b[x:y, i] - b[x, i], axis=1).max())
-            r['slide'] = s * 100
-        J = m.J; bad = {k_: round(float(v), 1) for k_, v in r.items() if v > (70 if k_ == 'jerk' else check.LIMIT[k_])}; low = J[..., 1].min(); print(m.name, m.F, f'{m.t[-1]:.2f}s', {k: v for k, v in m.meta.items() if k != 'path'}, 'BAD' if bad else 'ok', bad, getattr(m, 'worst', '') if 'jerk' in bad else '', f'low {low:.2f}')

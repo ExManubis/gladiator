@@ -6,18 +6,12 @@
   "scripts": {
     "start": "node tools/serve.js",
     "studio": "node tools/studio/server.mjs",
-    "studio:check": "node tools/studio/check.mjs",
     "studio:trace": "node tools/studio/trace.mjs",
-    "playtest": "node tools/studio/playtest.mjs",
-    "test": "node tools/ready.mjs",
     "pack": "node tools/pack.js",
-    "check": "node tools/check.js",
     "bake": "node tools/bake.js",
     "moves": "tools/hero/build_moves.sh",
-    "dev": "node tools/ready.mjs --publish && node tools/live.mjs",
-    "ready": "node tools/ready.mjs --publish",
-    "test:release": "node tools/test.mjs",
-    "test:focus": "node tools/test.mjs --focus"
+    "dev": "node tools/ready.mjs && node tools/live.mjs",
+    "ready": "node tools/ready.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

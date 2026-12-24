@@ -41,7 +41,6 @@ The gain came from src/own/arm.js, which showed next to nothing of the draw, and
 9. In the full packed page as thraex the loincloth (`kit soft`) shows torn into long spikes at the lower left, the same points each time, when a script steps the page by hand and draws with no time passed. Bouts at 6, 15 and 60 pictures a second in the stage never tore it. So it may be the script and not the game; not settled, nor whether it is older than the last changes of the fight.
 10. Buttons of a gamepad are ignored after a pause until they are let go. No person has judged pad or trident at length.
 
-**Checks**: `npm run test:release`, and beside it `delay_check` (the man himself), `press_check` (the picture), `body_check`, `hands_check`, `gesture_check`, `mind_check`, `own_check` (what he sees of himself) in tools/fight. `cuts.bin` comes from `tools/hero/moves_cuts.py`; `moves.bin` is built by GitHub and is never committed.
 
 ## Ideas that everything serves
 1. **Shapes decide, not dice.** A blow wounds when the blade really gets past the shield (src/fight/contact.js). Openings come from distance, a shield drawn aside or sagging, a feint, a shove, a flank.

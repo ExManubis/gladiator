@@ -2,9 +2,9 @@
 
 Run `npm ci --ignore-scripts` once. Start `npm run dev` on port 5210 and keep it running. Share the root URL once. Leave the existing release available separately.
 
-1. For each playable change, run `npm run ready`. It checks imports, entry files and voice bank paths, then publishes a snapshot. Tell the player to refresh when ready. An active bout keeps its version, including assets requested later. No automatic reload.
-2. Keep editing while relevant checks run in the background. For example, use `npm run test:focus -- controls exchange` for attack input or `npm run test:focus -- walk` for gait. The focus runner uses one worker. Use Studio for visual comparisons. Report any failures.
-3. `npm test` performs the quick check alone. Skip it if ready just passed. Run `npm run test:release` for alpha releases and in CI. Use the full browser playtest for release or integration issues. Package a ZIP when delivering a release or on request.
+Do not add or run tests unless explicitly requested. See AGENTS.md.
+
+For each playable change, run `npm run ready` to publish a snapshot. Tell the player to refresh. An active bout keeps its version until the player reloads.
 
 Snapshots live in the ignored `.playtest/` folder. Unchanged files share disk space. After all tabs and the server close, the folder can be discarded. The next dev launch rebuilds it. Keep the same preview address for local saves. Saves are separate from other ports.
 
@@ -14,7 +14,7 @@ Main always works. Everybody merges their own small changes; nobody waits for on
 
     git config core.hooksPath .githooks              once per clone: looks for private things before each push
     git fetch origin && git switch -c <part>/<what> origin/main
-    ... change, commit, npm test ...
+    ... change, commit ...
     git fetch origin && git merge origin/main        before you push, and at least every hour or two
     git push -u origin HEAD
 

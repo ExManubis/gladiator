@@ -24,7 +24,7 @@ for (const [w, h] of [[1600, 900], [900, 600], [420, 760]]) {
   await pg.route('**/pic/**', (r) => r.fulfill({ contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(dir + new URL(r.request().url()).pathname.slice(4)) }));
   if (process.env.FONT) await pg.route('**/testfont', (r) => r.fulfill({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(process.env.FONT) }));
   for (const [name, pic, dim, opts, js] of SHOTS) {
-    await pg.goto(`${base}/tools/intro/words_test.html`); await pg.waitForFunction(() => window.ok);
+    await pg.goto(`${base}/tools/intro/words_view.html`); await pg.waitForFunction(() => window.ok);
     if (process.env.FONT) await pg.evaluate(async (b) => { const f = new FontFace('Optima', Uint8Array.from(atob(b), (c) => c.charCodeAt(0))); await f.load(); document.fonts.add(f); }, readFileSync(process.env.FONT).toString('base64'));
     await pg.evaluate(async ([pic, dim, opts]) => { await picture('/pic/' + pic, dim); S.opts = opts; }, [pic, dim, opts]); await pg.evaluate(js + ';0'); await pg.waitForTimeout(1300);
     const wide = await pg.evaluate(() => [...document.querySelectorAll('.way p')].some((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight; })); if (wide) check(`${name} ${w} stays in the window`, false);
@@ -36,7 +36,7 @@ for (const [w, h] of [[1600, 900], [900, 600], [420, 760]]) {
   }
   check(`${w}x${h} no messages under the strict policy ${said.join(' | ').slice(0, 300)}`, !said.length); await pg.close();
 }
-const pg = await br.newPage(); await pg.goto(`${base}/tools/intro/words_test.html`); await pg.waitForFunction(() => window.ok);
+const pg = await br.newPage(); await pg.goto(`${base}/tools/intro/words_view.html`); await pg.waitForFunction(() => window.ok);
 const r = await pg.evaluate(async () => {
   const { inWords, recordInWords, makeWords } = await import('/src/intro/words.js'), on = (c) => !!document.querySelector(`${c}.way-on`), q = {};
   q.numbers = [0, 1, 14, 20, 51, 100].map(inWords).join() === 'no,one,fourteen,twenty,fifty-one,100';

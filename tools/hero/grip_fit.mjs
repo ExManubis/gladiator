@@ -1,7 +1,7 @@
 // Finds how each hand closes on what it holds, with the real skin and the real triangles of the gear, and writes src/hero_grips.js. Again after every change of a body, of hands.py or of a grip in kit_arms.py.   node tools/hero/grip_fit.mjs [type ...]     ONLY=l: left hands alone
 // The clips lay a haft across the hand always in the same way; only its slant in the palm changes. So the fist is worked out here once for a few slants (about ten seconds each), and the page only mixes between them.
 // In the frame of the hand: across (from the little finger to the forefinger), along (from the wrist to the middle finger), out (out of the palm). A fist is: place of the haft against `palm` of Fist in src/hero.js, and the turns of 15 joints.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { THREE as T, makeHero, pose, ROOT } from './node_hero.mjs'; import { pieces, inside } from './grip_check.mjs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { THREE as T, makeHero, pose, ROOT } from './node_hero.mjs'; import { pieces, inside } from './grip_geometry.mjs';
 const { MeshBVH } = await import(new URL('vendor/three-mesh-bvh.js', ROOT)), FILE = new URL('src/hero_grips.js', ROOT), D = Math.PI / 180, NAMES = ['index', 'middle', 'ring', 'pinky', 'thumb'], { max, min, abs } = Math, HIT = {}, sq = (x) => x * x, over = (x) => (x > 0 ? x * x : 0), V = new T.Vector3(), N = new T.Vector3();
 const PRESS = 0.0012, SLANTS = { weapon: [18, 27, 9, 0], shield: [11] }; // metres that skin gives way under a haft; degrees
 // walks down along each number in turn, with ever smaller steps
