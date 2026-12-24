@@ -125,6 +125,41 @@ function sample(out, keys, time) {
   }
 }
 
+// Tangent in the picture at contact, used to distinguish sliding along
+// metal from being driven backwards by the flat of a shield.
+function rebound(pose, start, rest, stop, age, keys, force) {
+  const metal = stop.what==='metal', shaft = stop.what==='shaft';
+  const t = Math.max(0, age-stop.hold);
+  if (t>=.295) { for (let i=0;i<pose.length;i++) pose[i]=rest[i]; return; }
+  mix(pose,start,rest,ease(metal ? (t-.085)/.20 : t/(shaft ? .21 : .295)));
+  const x = keys===cutR ? -1 : keys===cutL ? 1 : 0;
+  const y = keys===cutD ? -1 : keys===cutU ? 1 : 0;
+  const side = x || 1;
+  const spring = force*Math.sin(Math.PI*clamp(t/(metal ? .152 : .185)));
+  if (metal) {
+    // The edge skates tangentially and rings briefly in the grip.
+    const ring = force*Math.sin(2*Math.PI*15*t)*Math.exp(-24*t);
+    pose[0] += 13*side*spring;
+    pose[1] += (y ? 6*y : 8)*spring + 1.5*ring;
+    pose[2] -= 4*spring;
+    pose[6] += 8*side*spring;
+    pose[9] += side*(21*spring + 7*ring);
+    pose[10] -= 8*spring;
+  } else {
+    // Fist stops first. Elbow folds, shoulder yields, then both recoil.
+    const fold = force*Math.sin(Math.PI*clamp(t/.13));
+    pose[0] -= (shaft ? 14 : 6)*x*spring;
+    pose[1] += (3-8*y)*spring;
+    pose[2] -= (shaft ? 9 : 14)*spring;
+    pose[5] -= 4*spring;
+    pose[6] += (6-4*x)*fold;
+    pose[7] -= 5*fold;
+    pose[8] -= 11*fold;
+    pose[10] -= 13*fold;
+  }
+  pose[2] = Math.max(12,pose[2]);
+}
+
 export class Stroke {
   pose = guard.slice();
   from = guard.slice();
@@ -158,6 +193,15 @@ export class Stroke {
       this.from = pose.slice();
     }
     if (blocked && !this.stop) {
+      // A shield can intercept the sweep before the nominal hit key.
+      // Reach the checked pose during the hold instead of freezing the
+      // previous frame high above the rim. Keep the elbow partially bent.
+      this.checked = pose.slice();
+      if (t<hit && hit>top && keys!==bash) {
+        const reach = clamp((t-top)/(hit-top));
+        sample(this.checked,keys,3.8+.2*reach);
+        this.checked[2] -= 5*(1-reach);
+      }
       this.stop = halt;
       this.age = 0;
       this.from = pose.slice();
@@ -179,19 +223,54 @@ export class Stroke {
     rest[9] += 22*this.reel - 13*this.dodge;
     const start = this.from;
     if (this.stop) {
-      // The weapon checked on a rim rebounds from its current pose.
-      // Never scrub the whole wind-up backwards when the clip reverses.
-      const back = Math.max(0, this.age-this.stop.hold);
-      mix(pose, start, rest, ease(back/.255));
-      const kick = Math.sin(Math.PI*clamp(back/.16));
-      pose[2] -= 8*kick;
-      pose[1] += 4*kick;
-      pose[10] -= 10*kick;
+      const settle = Math.min(.048,this.stop.hold);
+      if (this.age<settle) mix(pose,start,this.checked,ease(this.age/settle));
+      else rebound(pose,this.checked,rest,this.stop,this.age,keys,me?.impact?.force ?? 1);
+      if (me?.impact?.at) this.contact = 1-ease((this.age-this.stop.hold)/.055);
     } else if (keys && hit > top) {
       const after = t-hit, drive = clamp((t-top)/(hit-top));
       const draw = ease(Math.min(this.age/(keys===bash ? .16 : .138), t/top));
-      const carry = clamp(after/.19);
-      sample(pose, keys, 4*drive + 3*carry*(1.28-.28*carry));
+      const cut = keys===cutR || keys===cutL || keys===cutD || keys===cutU;
+      const charge = me?.charge || 0;
+      const body = me?.impact?.material==='flesh';
+      const air = !me?.landed && keys!==bash;
+      const carry = clamp(after/(body ? .255 : air && cut ? .215 : .19));
+      // Leave contact at the simulation's hit key. Shoulder starts the
+      // drive ahead of the elbow and the loaded hand catches up last.
+      const lead = drive*(1-drive);
+      const hand = drive - lead*(cut ? .32+.14*charge : .18);
+      const travel = 4*hand + 3*carry*(1.28-.28*carry);
+      sample(pose, keys, travel);
+      if (keys!==bash) {
+        const wind = Math.sin(Math.PI*drive);
+        pose[5] += 5*wind;
+        pose[8] += 4*wind;
+        pose[3] += (keys===cutR ? -3 : 2)*wind;
+        pose[9] += (keys===cutL ? 10 : -10)*wind;
+      }
+      if (after>0 && keys!==bash) {
+        const x = keys===cutR ? -1 : keys===cutL ? 1 : 0;
+        const y = keys===cutD ? -1 : keys===cutU ? 1 : 0;
+        if (body) {
+          // The combat clock already slows in tissue. Lean into the
+          // arrested edge and release it with the elbow trailing.
+          const drag = Math.sin(Math.PI*clamp(after/.16))*me.impact.force;
+          pose[2] += (cut ? 6 : 4)*drag;
+          pose[5] += 3*drag;
+          pose[6] -= 6*x*drag;
+          pose[7] -= 6*y*drag;
+          pose[10] -= 7*drag;
+        } else if (air) {
+          const coast = Math.sin(Math.PI*carry)*(1+.3*charge);
+          pose[0] += 7*x*coast;
+          pose[1] += (6*y-2)*coast;
+          pose[2] += (cut ? 2 : 5)*coast;
+          pose[3] += 4*x*coast;
+          pose[5] += 4*coast;
+          pose[6] += 8*x*coast;
+          pose[7] += 6*y*coast;
+        }
+      }
       // A low arc while folding in prepares the reverse stroke.
       if (keys===cutL) pose[1] -= 12*(1-draw);
       if (me?.behind) {
@@ -199,10 +278,13 @@ export class Stroke {
         pose[1] += 9;
       }
       const load = (me?.charge || 0)*(1-drive);
-      pose[2] -= 3*load;
+      pose[2] -= 4*load;
+      pose[5] -= 3*load;
+      pose[8] -= 5*load;
+      pose[6] += (keys===cutL ? -4 : 4)*load;
       pose[1] += (keys===cutU || keys===low ? -3 : 3)*load;
       mix(pose, start, pose, draw);
-      mix(pose, pose, rest, ease((after-.135)/.185));
+      mix(pose, pose, rest, ease((after-(air ? .175 : .135))/(air ? .215 : .185)));
       if (keys!==bash) this.contact = draw * ease((drive-.60)/.4) * (1-ease(after/.086));
     } else {
       // A feint is a withdrawal from the player's actual last pose.

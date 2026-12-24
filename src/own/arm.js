@@ -53,10 +53,12 @@ function gripTurn(along, roll, flex) {
 
 // Intersect the actual strike sightline with a sphere about the wrist.
 // Only steer near contact, and only through a small, bounded deviation.
-function sight(weight) {
+function sight(weight, at, eye) {
   if (!weight || tip.dot(FORWARD)<.2) return;
   a.subVectors(tip,W).applyQuaternion(turn);
-  b.copy(tip).normalize();
+  if (at) b.fromArray(at).sub(eye).applyQuaternion(invYaw);
+  else b.copy(tip);
+  b.normalize();
   const t = b.dot(wrist);
   const z = t + Math.sqrt(Math.max(0,a.lengthSq()-wrist.lengthSq()+t*t));
   b.multiplyScalar(z).sub(wrist).normalize();
@@ -166,7 +168,8 @@ export class OwnArm {
     const look = cam.rotation.x;
     pitch.setFromAxisAngle(a.set(1,0,0),.8*look+.15*Math.hypot(look,.04));
     // Carry the whole pose toward the same ray as the combat rig.
-    const steer = 1-Math.exp(-dt*21);
+    const pinned = this.stroke.stop && this.stroke.age<=this.stroke.stop.hold;
+    const steer = pinned ? 0 : 1-Math.exp(-dt*21);
     this.offsetX = (this.offsetX ?? 0)*(1-steer)+(me?.order?.aimYaw || 0)*steer;
     this.offsetY = (this.offsetY ?? 0)*(1-steer)+(me?.order?.aimPitch || 0)*steer;
     pitch.multiply(q.setFromAxisAngle(a.set(1,0,0),this.offsetY));
@@ -182,7 +185,7 @@ export class OwnArm {
     this.last.copy(wrist);
 
     gripTurn(this.along,pose[9]*RAD,pose[10]*RAD);
-    sight(this.stroke.contact);
+    sight(this.stroke.contact,me?.impact?.at,eye);
     a.copy(this.along).applyQuaternion(palm).applyQuaternion(turn);
     const bend = a.angleTo(fore);
     if (bend>43*RAD) {

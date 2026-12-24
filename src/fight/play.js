@@ -133,7 +133,24 @@ export async function addFight(ctx) {
   function event(kind, who, d = {}) {
     ctx.voice?.on?.(kind, who, d, bout); feel?.on(kind, who, d); ending.hear(kind, who, d); if (who === foe) glint?.on(kind, who); if (who === me) { hands?.heard(kind, d); if (kind === 'drive' && view && !calm()) { along(view, d.line, d.charge); ebb = { t: KICK.ebb[0], line: d.line, charge: d.charge }; } } if (kind === 'begin') hud.helpLeft = Math.min(hud.helpLeft, 1.5); if (kind === 'appeal') hud.help(null); if (mode !== 'bout') d = { ...d, say: null }; if (d.say && kind !== 'wound') { hud.say(d.say, { kind, hold: kind === 'begin' ? 1.1 : 2.4 }); if (/appeal|verdict/.test(kind)) hud.left = 3.5; if (kind === 'order' && who === me) hud.left = 9; } if (!view) return; const by = d.by?.man, m = who?.man, x = by ? m.x - by.x : 0, z = by ? m.z - by.z : 0, l = Math.hypot(x, z) || 1, k = d.k ?? 1;
     if (who === me) { if (kind === 'block') view.push(x / l, -0.1, z / l, 0.5 * k); if (kind === 'parry') view.push(x / l, 0, z / l, 0.22 * k); if (kind === 'armour') view.push(x / l, d.what === 'head' ? 0.7 : 0, z / l, 0.75 * k); if (kind === 'wound') { view.push(x / l, -0.3, z / l, 1.05 * k); hud.hit(0.35 + (d.wound ?? 10) / 40); hurt(me, d); } if (kind === 'shove') view.push(x / l, 0.2, z / l, d.firm ? 0.7 : 1.35); if (kind === 'foiled') view.kick(0.5, 0.2, -0.3, 0.6); if (kind === 'dash') view.kick(-me.dashR * 0.35, -0.15, -me.dashF * 0.3, 0.5); if (kind === 'netted') view.push(x / l, -0.5, z / l, 0.7); if (kind === 'untangled') view.kick(0.3, 0.3, 0, 0.5); if (kind === 'tug') { tugs = -tugs; view.kick(0.5 * tugs, 0.25, 0.2, 0.45); } if (kind === 'beaten') told ??= 'beaten'; }
-    if (who === foe && d.by === me && /block|parry|armour|wound|shove/.test(kind)) view.kick(0, 0, -0.3, kind === 'shove' ? 0.9 : 0.55); if (who === foe && kind === 'wound') hurt(foe, d);
+    // One impulse per swing, even when the edge crosses several body parts.
+    if (who === me && (kind === 'draw' || kind === 'drive')) me.impact = null;
+    if (who === me && kind === 'miss') me.impact = { material:'air', force:1 };
+    if (who === foe && d.by === me && !d.same && /^(block|parry|armour|wound)$/.test(kind)) {
+      const material = kind === 'wound' ? 'flesh' : kind === 'armour' ? 'metal'
+        : kind === 'parry' || d.what === 'shaft' ? 'shaft' : 'board';
+      const force = clamp((d.k ?? 1)*(d.cut === 'graze' ? .35 : d.knock ? .72 : 1),.25,1.35);
+      me.impact = {material,force,at:d.at?.slice()};
+      if (!calm()) {
+        const lateral = me.line === 'cutL' ? 1 : me.line === 'cutR' ? -1 : 0;
+        if (material === 'board') view.kick(-.15*lateral,.09,-.54,force);
+        else if (material === 'metal') view.kick(.18*lateral,.16,-.16,force);
+        else if (material === 'shaft') view.kick(-.27*lateral,.12,-.23,force);
+        else view.kick(.11*lateral,-.09,.08,force);
+      }
+    }
+    if (who === foe && d.by === me && kind === 'shove') view.kick(0,0,-.3,.9);
+    if (who === foe && kind === 'wound') hurt(foe, d);
     if (kind === 'wound' && by && !d.death) { const s = { t: Math.round(begun * 10) / 10, who: who === me ? 'foe' : 'me', line: d.line ?? null, what: d.what, wound: d.wound ?? 0 }; story.push(s); }
     if (mode !== 'bout') return; const word = { me: { parry: 'Turned aside', shove: d.firm ? '' : 'You are thrown back', wound: `You are hit: ${NAME[d.what] ?? 'body'}`, foiled: '', armour: `Your ${armour(d.what)} held`, astray: 'The net missed. F draws it back', netted: 'You are in the net. Press again and again', untangled: 'You are free', home: 'The net is back in your hand' }, foe: { parry: 'He turned it aside', shove: d.firm ? 'He stood firm' : 'He is thrown back', wound: `You hit his ${NAME[d.what] ?? 'body'}`, armour: `His ${armour(d.what)} held`, astray: 'His net missed', netted: 'Your net has him', untangled: 'He has thrown it off. F draws it back', home: 'He has his net again' } }[who === me ? 'me' : 'foe'][kind], why = vain(kind, who, d); if (why) hud.say(why, { hold: 0.6, quiet: true, small: true }); else if (word) hud.say(word, { kind, mine: who === me, hold: /netted|astray|untangled/.test(kind) ? 1.8 : 1.1, quiet: true, small: !/netted|astray|untangled|wound/.test(kind) });
   }
