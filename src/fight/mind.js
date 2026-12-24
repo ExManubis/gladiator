@@ -306,10 +306,15 @@ export class Mind {
     // The approach above uses the longest available line. A short cut can
     // need one more step even after the point could reach. Preserve feints,
     // deliberate long attempts and the timing of an immediate counter.
-    if (!I.i && !I.sharp && !p.feint && !p.wide && !hot && I.t < .78 && d > f.reach(b.line) + .13) {
+    const reach = f.reach(b.line);
+    if (!I.i && !I.sharp && !p.feint && !p.wide && !hot && d > reach + .08) {
+      // The approach has a dead band. Put the desired distance inside
+      // weapon range so we keep advancing until the stroke can land.
+      I.closeTo = reach - .12;
       if (this.mode !== 'in') this.set('in', .8);
       return;
     }
+    I.closeTo = null;
     if (!I.sharp && !I.i && !p.feint && p.at !== 'board' && !p.again && b.open < 0.4 && (I.watch = (I.watch ?? rnd(0.2, 0.9) * k) - dt) > 0) return; this.begin(b, p, I); // he waits a little for the gap
   }
   // his exchange is over: often he steps off and looks the other man over before the next one
@@ -369,7 +374,7 @@ export class Mind {
     else { const r = rnd(); if (r < round) this.path.push([side * q, rnd(-0.12, 0.2), rnd(0.28, 0.6)]); else if (r < round + 0.16) this.path.push([0, q, rnd(0.18, 0.26)], [0, 0, rnd(0.02, 0.1)], [side * 0.2, -q, rnd(0.2, 0.32)]); else if (r < round + 0.3) this.path.push([side * 0.3, -q, rnd(0.18, 0.3)]); else this.stand = rnd(0.15, 0.6); }
   }
   want() {
-    const f = this.f, S = this.style, r = f.foe.reach(), own = f.reach(), sway = 0.12 * Math.sin(this.now * 0.5 + this.drift); if (this.mode === 'in') return own + 0.12; if (this.mode === 'rest') return r + 0.95; if (this.mode === 'out') return r + S.out + 0.3; if (this.prey) return own + 0.35; if (this.habit.bash > 2) return Math.max(f.least() + 0.9, own + 0.2);
+    const f = this.f, S = this.style, r = f.foe.reach(), own = f.reach(), sway = 0.12 * Math.sin(this.now * 0.5 + this.drift); if (this.mode === 'in') return this.idea?.closeTo ?? own + 0.12; if (this.mode === 'rest') return r + 0.95; if (this.mode === 'out') return r + S.out + 0.3; if (this.prey) return own + 0.35; if (this.habit.bash > 2) return Math.max(f.least() + 0.9, own + 0.2);
     return this.temper === 'pause' ? r + S.out + 0.4 : this.temper === 'press' ? Math.min(r + S.out, Math.max(own + 0.3, S.out > 0.55 ? r + 0.35 : 0)) + sway : this.temper === 'bait' ? r + 0.12 + sway * 0.5 : r + S.out + sway;
   }
   // which way round: he keeps to one way for a while, turns when it leads away from the place of the fight
