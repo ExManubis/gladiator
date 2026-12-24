@@ -104,6 +104,27 @@ function stand(m) { // two posts on a sledge foot, a rail, a shelf; round heads 
   // on the shelf: rolls of linen wrapping for arm and leg, tied, and a loop of straps on the rail
   for (const [x, z, r, a] of [[-0.12, 0.02, 0.05, 0.2], [0.0, 0.05, 0.043, -0.35], [-0.055, -0.045, 0.047, 0.1]]) { const c = Math.cos(a), s = Math.sin(a), n = 90; m.look('linen').skin((u, v) => { const w = u * T * 6, q = r * (0.12 + 0.88 * u) + 0.0008 * Math.sin(w * 3), e = (v - 0.5) * 0.105; return [x + Math.cos(w) * q * c - e * s, 0.414 + r + Math.sin(w) * q, z + Math.cos(w) * q * s + e * c]; }, n, 2, 1.6, 0.1); m.look('cord').rod(arc(20, (u) => [x + Math.cos(u * T) * (r + 0.002) * c, 0.414 + r + Math.sin(u * T) * (r + 0.002), z + Math.cos(u * T) * (r + 0.002) * s]), 0.0028, 5, false); }
   m.look('leather'); for (let i = 0; i < 3; i++) m.skin((u, v) => { const t = u * T, d = 0.2 + 0.03 * i; return [0.03 + i * 0.03 + 0.032 * Math.sin(t) + (v - 0.5) * 0.006, 0.81 - d / 2 + (d / 2 + 0.002) * Math.cos(t), 0.027 * Math.max(-1, Math.min(1, 1.6 * Math.cos(t * 0.5 + 0.01) * (i % 2 ? 1 : 1))) + (v - 0.5) * 0.017 + i * 0.003]; }, 30, 1, 0.5, 0.017);
+  // The spare chin ties are folded back through bronze keepers. Leave the
+  // second shelf free where the attendant reaches in for the helmet.
+  for (let i=0;i<3;i++) {
+    const x=.03+i*.03, y=.693-i*.018, z=.043+i*.003;
+    m.look('leather').box([x,y,.031+i*.003],.010,.061,.003,.0015);
+    m.look('bronze').rod([[x-.012,y-.007,z],[x+.012,y-.007,z],
+      [x+.012,y+.007,z],[x-.012,y+.007,z],[x-.012,y-.007,z]],.0018,6,false);
+    m.rod([[x,y-.007,z],[x,y+.009,z+.001]],.0013,6,false);
+    for(const dy of [-.041,.039]) m.rod([[x,y+dy,z-.011],[x,y+dy,z-.006]],.0033,8);
+  }
+  // Waxed cord and the awl for punching a replacement tie.
+  m.look('old').turn([.136,.414,.075],[[.024,0],[.024,.006],[.012,.008],[.012,.052],[.024,.054],[.024,.06],[0,.06]],14);
+  const coil=[];
+  for(let i=0;i<=108;i++) {
+    const angle=T*i/12;
+    coil.push([.136+.017*Math.cos(angle),.424+.039*i/108,.075+.017*Math.sin(angle)]);
+  }
+  m.look('cord').rod(coil,.0024,5);
+  m.look('pale').rod([[.17,.423,.113],[.231,.423,.102]],t=>.006+.004*Math.sin(t*Math.PI),10);
+  m.look('iron').rod([[.23,.423,.102],[.268,.416,.095]],t=>.003*(1-t)+.00035,7);
+
 }
 function bier(m) { // two carrying poles, cross pieces, a net of cord; no ornament. Along x, its long edge on the floor and leaning back to the wall: y is across it, z out of it
   const L = 1.12, W = 0.6, sag = (x, y) => -0.045 * (1 - (x / 0.86) ** 2) * Math.sin((y / W) * Math.PI);

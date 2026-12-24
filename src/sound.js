@@ -120,6 +120,18 @@ export class Mixer {
   fresh(name, list) { const now = this.ac.currentTime, t = (this.heard ??= {})[name] ??= list.map(() => -99), old = [...t.keys()].filter((i) => now - t[i] > 7), i = old.length ? pick(old) : t.indexOf(Math.min(...t)); if (now - t[i] < 5) return null; t[i] = now; return list[i]; }   // for calls that come thick: nobody hears the same one again soon, rather nothing
   choose(name, list) { let i; do i = (Math.random() * list.length) | 0; while (i === this.was[name] && list.length > 1); this.was[name] = i; return list[i]; }   // never the same one twice in a row
   shot(name, pos, { gain = 1, rate = 1, delay = 0, dull = 18000, inner = false } = {}) {
+    // Keep the actual footplant, including weight, side and timing.
+    // Inside the entrance the floor rings through the existing room
+    // response. On the sand the sole immediately goes soft again.
+    if (name === 'tread' && this.place.shut && Math.abs(pos[0]) > 41.3 && Math.abs(pos[2]) < 3.2) {
+      if (this.o.set(...pos).distanceTo(this.head) > 12) return;
+      if (this.index.fx.stone?.length) {
+        name = 'stone';
+        gain *= .94;
+        rate *= .92;
+        dull = Math.min(dull, 7300);
+      }
+    }
     const bank = Object.hasOwn(CONTACT_SOUNDS,name) ? 'contact' : 'fx';
     const list = bank==='contact' ? CONTACT_SOUNDS[name] : this.index.fx[name], b = this.buf[bank];
     if (!list || !b || this.live>44) return;

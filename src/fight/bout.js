@@ -145,11 +145,24 @@ export class Bout {
     if (on < 0.3) { const v = m.wantX * x + m.wantZ * z; if (v < 0) { m.wantX -= x * v; m.wantZ -= z * v; } } if (d < 1 && on < l && Math.abs(off) > 0.9) { const s = Math.sign(off), v = (m.wantX * z - m.wantZ * x) * s, k = Math.max(0, v + 0.6); m.wantX -= z * s * k; m.wantZ += x * s * k; }
   }
   ready(dt) { // a word, the horns, begin
-    const [a, b] = this.fighters.map((f) => f.man), ref = this.refs[0], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i, ['strike', 'bash', 'dash']); else { const m = this.body(i, dt); step(m, ...this.mark[i], 0.7); face(m, this.fighters[1 - i].man.x, this.fighters[1 - i].man.z); m.watch(ref.m.head[0], ref.m.head[1], ref.m.head[2]); } });
+    const [a, b] = this.fighters.map((f) => f.man), ref = this.refs[0], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; this.fighters.forEach((f, i) => { if (this.you(i)) this.steer(dt, i, ['strike', 'bash', 'dash']); else { const m = this.body(i, dt); step(m, ...this.mark[i], 0.7); face(m, this.fighters[1 - i].man.x, this.fighters[1 - i].man.z); const p = this.entrance, other = this.fighters[1 - i].man;
+      const lock = p ? clamp((this.s - (p.aggressive ? 0.55 : 1.55)) / 0.55) : 0;
+      const nod = p?.friend || p?.meetings ? Math.sin(Math.PI * clamp((this.s - 2.1) / 0.72)) ** 2 : 0;
+      const look = j => ref.m.head[j] * (1 - lock) + other.head[j] * lock;
+      m.watch(look(0), look(1) - nod * 0.7, look(2));
+      if (p) {
+        const brace = Math.sin(Math.PI * clamp((this.s - 1.3) / 2.6)) ** 2;
+        m.lean[6] = 3 * nod + (p.aggressive ? 5 : 2) * brace;
+        m.lean[1] = -0.024 * brace;
+        m.lean[7] = (p.aggressive ? -6 : 3) * brace;
+      }
+    } });
     if (this.cue('lower', 0)) { a.guard(1); b.guard(1); if (!this.you(0)) pose(a, 'lower'); if (!this.you(1)) pose(b, 'lower'); }
     if (this.cue('word', 0.4)) this.tell('ready', null, this.player === null ? 'The referee speaks to both gladiators.' : 'Wait for the referee’s signal.'); if (this.cue('guard', 2)) for (const f of this.fighters) f.man.guard(0.6);
     if (this.cue('horns', 2.6)) { this.sound('ready'); this.sound('hush', null, 0.5); } this.part(2.8, 0.9);
-    const w = { x: this.s < 1.5 ? a.x : b.x, z: this.s < 1.5 ? a.z : b.z }; if (this.s < 3) ref.go(mx, mz + 0.55 + 0.25 * this.s, w, 'bar'); else ref.go(mx, mz + 3, { x: mx, z: mz }, 'signal', 2.4); this.refs[1]?.go(mx + 0.8, mz - 3.2, { x: mx, z: mz });
+    const turn = clamp((this.s - 1.05) / 0.85), w = { x: a.x + (b.x - a.x) * turn, z: a.z + (b.z - a.z) * turn };
+    const retreat = 0.55 + 0.65 * (1 - clamp(this.s / 0.85)) + 1.12 * clamp((this.s - 1.85) / 1.15);
+    if (this.s < 3) ref.go(mx, mz + retreat, w, 'bar'); else ref.go(mx, mz + 3, { x: mx, z: mz }, 'signal', 2.4); this.refs[1]?.go(mx + 0.8, mz - 3.2, { x: mx, z: mz });
     if (this.s > 4.4 && Math.hypot(ref.m.x - a.x, ref.m.z - a.z) > 1.7 && Math.hypot(ref.m.x - b.x, ref.m.z - b.z) > 1.7) { a.walks = b.walks = false; this.go('fight'); this.sound('clamour', null, 0.6); this.tell('begin', null, 'Begin.'); for (const r of this.refs) { r.phi = Math.atan2(r.m.x - mx, r.m.z - mz); r.think = 2; } }
   }
 

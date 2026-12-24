@@ -12,9 +12,9 @@ import { lean } from '../lean.js';
 const DEEP_X = 53, SAND_X = 37, ARCH_X = 44.37;           // metres from the middle along the long axis; the leaves hang at ARCH_X
 const HALF_WAY = 2.1, MIX_LEAF_W = 1.83, LEAF_TOP = 2.9;       // the leaves: half the gap between the posts, width of one, height of the top over y 0
 const MIX_FADE = 1, MIX_TICK = 0.04;                               // seconds
-const STONE_HZ = 210, STONE_GAIN = 0.95;                   // S  what the shut leaves and the vault leave of the crowd
-const SLIT_OPEN = 0.5;                                          // S  how much of the way to full brightness the open leaves alone give, deep in the passage
-const ROAR_LIFT = 1.9;                                          // S  the roar as he comes out stands this much over the usual mix, and sinks back on the sand
+const STONE_HZ = 165, STONE_GAIN = 0.59;                   // S  what the shut leaves and the vault leave of the crowd
+const SLIT_OPEN = 0.38;                                          // S  how much of the way to full brightness the open leaves alone give, deep in the passage
+const ROAR_LIFT = 2.05;                                          // S  the roar as he comes out stands this much over the usual mix, and sinks back on the sand
 const LEAF_HZ = 420, LEAF_GAIN = 0.4;                      // S  the horn and single voices behind shut leaves
 const HELM_DB = -5, HELM_HZ = 2200;                        // S  a closed helmet at its strongest
 const MIX_HELM = { secutor: 1, provocator: 0.8, murmillo: 0.65, thraex: 0.6, hoplomachus: 0.6, retiarius: 0 };   // S  two small eye holes; then grilles, more or less open; the net man has none
@@ -26,7 +26,7 @@ const PART_OF = { set_down: ['buckle', 0], cheeks: ['buckle', 1], tie: ['buckle'
 // Until then, or when the file fails: what is in the other files. [name, gain against the new recording, speed, nothing above this many Hz]
 const MIX_INSTEAD = { call: ['cornua', 1], end_call: ['tuba1', 0.5, 1, 500], pompa: ['band', 1], whet: ['scrape', 0.8, 0.9], bar: ['gate', 0.8], leaf: ['creak', 1.6, 0.75], boom: ['gate', 0.8, 0.8], cheeks: ['armour', 1], tie: ['armour', 0.8, 0.9], inhelm: ['breath', 0.8, 0.95, 1500] };
 // S  how loud, and whose volume it obeys: near and amb in the passage, own inside the head, over through the vault, the others outside. `house` in the score is the whole audience
-const MIX_LEVEL = { call: [1.4, 'music'], end_call: [0.13, 'dulled'], pompa: [1, 'music'], whet: [0.055, 'near'], whet_run: [0.055, 'near'], bar: [0.11, 'near'], leaf: [0.09, 'near'], boom: [0.13, 'near'], set_down: [0.15, 'near'], cheeks: [0.25, 'near'], tie: [0.22, 'near'], armour: [0.12, 'near'], cough: [0.09, 'near'], inhelm: [0.3, 'own'], breath: [0.06, 'own'], clash: [1.6, 'far'], shield: [1.8, 'far'], c_whoop: [0.85, 'voices'], c_cheer: [0.9, 'voices'], c_clap: [0.8, 'voices'] };
+const MIX_LEVEL = { call: [1.4, 'music'], end_call: [0.13, 'dulled'], pompa: [1, 'music'], whet: [0.055, 'near'], whet_run: [0.055, 'near'], bar: [.17, 'near'], leaf: [.145, 'near'], boom: [.21, 'near'], chain: [.075, 'near'], creak: [.065, 'near'], set_down: [0.15, 'near'], cheeks: [0.25, 'near'], tie: [0.22, 'near'], armour: [0.12, 'near'], cough: [0.09, 'near'], inhelm: [0.3, 'own'], breath: [0.06, 'own'], clash: [1.6, 'far'], shield: [1.8, 'far'], c_whoop: [0.85, 'voices'], c_cheer: [0.9, 'voices'], c_clap: [0.8, 'voices'] };
 const MIX_LOOP = { stamp: [0.075, 'over', 'above'], coal: [0.05, 'amb', 'brazier'], murmur: [0.08, 'near', 'men'], inhelm: [0.14, 'own', null] };   // S  how loud at the most; ride() leads them
 const MIX_OBEYS = { near: 'fight', own: 'fight', amb: 'ambience', over: 'crowd', far: 'fight', music: 'music', dulled: 'music', voices: 'crowd' }, OUTSIDE = { far: true, music: true, voices: true }, MIX_REACH = { music: 20, dulled: 40, voices: 30 };   // MIX_REACH: metres of full strength
 // dulled: a recording that already sounds as if behind the gate
@@ -36,14 +36,14 @@ const MIX_SCORE = {
   dark: [[0.5, 'breath', 'me', 1.2]],
   wait: [[0.4, 'whet_run', 'whet', 1], [0.9, 'clash', 'sand', 0.8], [2.2, 'shield', 'sand', 1], [3.1, 'clash', 'sand', 1], [3.5, 'breath', 'me', 1], [4.2, 'mitte', 'house', 0.6], [4.6, 'end_call', 'band', 1], [5.4, 'applause', 'house', 0.5], [6.6, 'cough', 'men', 1], [7.2, 'whet', 'whet', 0.9], [7.7, 'whet', 'whet', 0.7]],
   helmet: [[0.5, 'armour', 'helm', 1], [2, 'breath', 'me', 1], [3.4, 'armour', 'me', 1, 'bare'], [3.9, 'cheeks', 'me', 0.9, 'helmet'], [4.3, 'tie', 'me', 1, 'helmet'], [5, 'tie', 'foe', 0.8]],
-  call: [[0.2, 'call', 'band', 1], [1.6, 'bar', 'latch', 1, 'long']],
+  call: [[0.2, 'call', 'band', 1], [1.6, 'bar', 'latch', 1, 'long'], [2.83, 'chain', 'leftPost', .8, 'long']],
   walk: [],
   sand: [[2.5, 'pompa', 'band', 1]],
 };
 // Heard when the leaves have come this far: hinge and voices through the slit, one man, then a few, then many.
-const SLITS = [[0.01, 'leaf', 'latch', 1], [0.02, 'c_whoop', 'far0', 0.7], [0.12, 'c_whoop', 'far1', 0.8], [0.3, 'c_whoop', 'far2', 0.9], [0.45, 'c_cheer', 'far1', 0.6], [0.65, 'c_cheer', 'far0', 0.8], [0.85, 'c_clap', 'far2', 0.8], [0.97, 'boom', 'side', 1]];
+const SLITS = [[0.01, 'leaf', 'latch', 1], [0.02, 'c_whoop', 'far0', 0.7], [.075, 'creak', 'leftPost', .85], [0.12, 'c_whoop', 'far1', 0.8], [0.3, 'c_whoop', 'far2', 0.9], [0.45, 'c_cheer', 'far1', 0.6], [0.65, 'c_cheer', 'far0', 0.8], [0.85, 'c_clap', 'far2', 0.8], [.962, 'boom', 'side', 1], [.995, 'boom', 'leftPost', .63]];
 const ROAR = [[0.42, 1], [0.85, 0.7]];                    // S  where() at which the house answers him, and how loudly: the first under the open slot before the arch, so that it breaks as he passes
-const MIX_SPOT = { whet: [52, 1, 1.55], brazier: [54.6, 0.9, -1.5], helm: [51.6, 1.4, -1.6], latch: [44.7, 1.2, 0], side: [45, 1.2, 1.9], men: [55.5, 1.6, 0.9], above: [51.5, 6, -2.5], sand: [14, 1.2, 4], far0: [-52, 16, 6], far1: [-48, 11, -14], far2: [-30, 14, -28], me: [53.2, 1.7, -0.75], foe: [53.2, 1.7, 0.75] };
+const MIX_SPOT = { whet: [52, 1, 1.55], brazier: [54.6, 0.9, -1.5], helm: [51.6, 1.4, -1.6], latch: [44.7, 1.2, 0], side: [45, 1.2, 1.9], leftPost: [45, 1.2, -1.9], men: [55.5, 1.6, 0.9], above: [51.5, 6, -2.5], sand: [14, 1.2, 4], far0: [-52, 16, 6], far1: [-48, 11, -14], far2: [-30, 14, -28], me: [53.2, 1.7, -0.75], foe: [53.2, 1.7, 0.75] };
 
 const mixLim = (v) => Math.min(1, Math.max(0, v)), mixSoft = (a, b, v) => { const t = mixLim((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -113,27 +113,46 @@ export function makeThreshold(ctx) {
   }
   function ride(tau = 0.09) {
     const at = where(m.head), t = m.ac.currentTime, top = m.ac.sampleRate / 2, to = (p, v) => (tau ? p.setTargetAtTime(v, t, tau) : p.setValueAtTime(v, t)), free = mixSoft(0.5, 0.7, at);
-    const door = Math.max(Math.sqrt(gate), free), heard = door * (SLIT_OPEN + (1 - SLIT_OPEN) * mixSoft(0, 0.6, at)), late = name === 'sand' ? mixSoft(12, 4, S?.t ?? 0) : 1, lift = 1 + (ROAR_LIFT - 1) * mixSoft(0.15, 0.55, at) * door * late;   // the root: sound leads light
-    to(g.lp.frequency, STONE_HZ * (top / STONE_HZ) ** heard); to(g.gain.gain, (STONE_GAIN + (1 - STONE_GAIN) * mixSoft(0, 0.8, heard)) * lift); to(g.door.frequency, LEAF_HZ * (top / LEAF_HZ) ** door); to(g.doorGain.gain, LEAF_GAIN + (1 - LEAF_GAIN) * door); to(g.doorSend.gain, 0.3 * (1 - mixSoft(0.3, 0.6, at)));
+    // First a few voices through the slit, then the whole bowl as
+    // the listener crosses the arch. Hang back in the tunnel and
+    // the swell stays ahead of you instead of playing on a timer.
+    const door = Math.max(Math.sqrt(gate), free);
+    const heard = door * (SLIT_OPEN + (1 - SLIT_OPEN) * mixSoft(.08, .73, at));
+    const drawBreath = name === 'call' ? 1 - .34 * (1 - mixSoft(.02, .26, gate)) : 1;
+    const late = name === 'sand' ? mixSoft(12, 4, S?.t ?? 0) : 1, lift = 1 + (ROAR_LIFT - 1) * mixSoft(.24, .69, at) * door * late;   // the root: sound leads light
+    to(g.lp.frequency, STONE_HZ * (top / STONE_HZ) ** heard); to(g.gain.gain, (STONE_GAIN + (1 - STONE_GAIN) * mixSoft(0, 0.8, heard)) * lift * drawBreath); to(g.door.frequency, LEAF_HZ * (top / LEAF_HZ) ** door); to(g.doorGain.gain, LEAF_GAIN + (1 - LEAF_GAIN) * door); to(g.doorSend.gain, 0.3 * (1 - mixSoft(0.3, 0.6, at)));
     const helm = S?.bare ? 0 : mixLim(S?.helmet ?? 0) * (MIX_HELM[mixKind(S?.me)] ?? 0.65); to(g.shelf.gain, HELM_DB * helm); for (const k in MIX_OBEYS) to(g[k].gain, m.vol[MIX_OBEYS[k]] * (k === 'own' ? m.menu : 1)); to(g.nearWet.gain, m.vol.fight); to(g.ambWet.gain, m.vol.ambience); to(g.overWet.gain, m.vol.crowd); to(g.dulledWet.gain, m.vol.music);
     if (buffer && !looping && tau) startLoops(); if (looping) { const quiet = name === 'call' && gate < 0.2 ? 0.3 : 1; lead('stamp', (0.45 + 0.8 * stir) * quiet * (1 - mixSoft(0.1, 0.5, at)), 0.4); lead('coal', name ? 1 - mixSoft(0.1, 0.5, at) : 0, 0.8); lead('murmur', name === 'wait' ? 1 : name === 'dark' || name === 'helmet' ? 0.6 : 0, 0.8); lead('inhelm', Math.sqrt(helm) * (name === 'sand' ? 1 - 0.6 * mixSoft(5, 13, S?.t ?? 0) : 1), 0.5); }
     return helm;
   }
   // How stirred the house is. The arena says the same a few times a second; the level itself is led here, so that it does not matter who speaks last.
   function mood(dt, at) {
-    const t = S?.t ?? 0; let v = 0.3; if (name === 'wait') v = t < 4.4 ? 0.4 : 0.75 - 0.45 * mixSoft(5.5, 9, t); if (name === 'call') v = t < 0.6 ? 0.3 : 0.06 + 0.3 * gate; if (name === 'walk') v = 0.36 + 0.55 * mixSoft(0.1, 0.55, at); if (name === 'sand') v = 0.92 - 0.45 * mixSoft(4, 13, t);
+    const t = S?.t ?? 0; let v = 0.3; if (name === 'wait') v = t < 4.4 ? 0.4 : 0.75 - 0.45 * mixSoft(5.5, 9, t); if (name === 'call') v = t < 0.6 ? 0.3 : 0.06 + 0.3 * gate; if (name === 'walk') v = .36 + .64 * mixSoft(.18, .69, at); if (name === 'sand') v = 1 - .53 * mixSoft(2, 12, t);
     stir += (v - stir) * (1 - Math.exp(-dt / 0.7)); ctx.sound.excitement?.(stir); m.level += (stir - m.level) * (1 - Math.exp(-dt / 0.3));
   }
 
   const part = {
     at: where, ready: Promise.resolve(), log: null,
     begin(s) { S = s ?? null; on = true; name = ''; next = slit = roar = 0; wait = breathAt = 0; stir = 0.3; gate = mixLim(S?.gate ?? 1); side = S?.eye?.x < 0 ? -1 : 1; load(); if (fading) { fading.onended = null; fading.disconnect(); fading = null; if (g) m.place.shut = shut; } try { attach(); } catch (e) { console.warn('intro sound:', e); } },
-    beat(n, s) { S = s ?? S; if (!on) return; const far = MIX_ORDER.indexOf(n) - MIX_ORDER.indexOf(name) > 1 && name; name = n; next = 0; if (g) for (const o of live) if (!o.loop && (far ? o.bus !== 'own' : (o.bus === 'music' || o.bus === 'dulled') && n === 'call')) hush(o, 0.5); },   // after a jump nothing of the beats before goes on
+    beat(n, s) { S = s ?? S; if (!on) return; const far = MIX_ORDER.indexOf(n) - MIX_ORDER.indexOf(name) > 1 && name; // Leave missed hinge and voice cues behind after a skip.
+      if (n === 'walk' && gate < .8) slit = SLITS.length;
+      if (n === 'sand' && roar === 0) roar = 1;
+      name = n; next = 0; if (g) for (const o of live) if (!o.loop && (far ? o.bus !== 'own' : (o.bus === 'music' || o.bus === 'dulled') && n === 'call')) hush(o, 0.5); },   // after a jump nothing of the beats before goes on
     update(dt, s) {
       S = s ?? S; if (!on || !(dt > 0)) return; if (!g || ctx.sound?.mixer !== m) attach(); if (!g) return; gate = mixLim(S?.gate ?? 1); if (Math.abs(m.head.x) > 20) side = Math.sign(m.head.x);
       const t = S?.t ?? 0, now = m.ac.currentTime, at = where(m.head), list = MIX_SCORE[name]; mood(dt, at);
       if (list) for (; next < list.length && list[next][0] <= t; next++) { const c = list[next]; if (t - c[0] > 0.7 || (c[4] === 'long' ? S?.short : c[4] && (c[4] === 'bare') !== !!S?.bare) || (c[2] === 'foe' && mixKind(S?.foe) === 'retiarius')) continue; if (c[2] === 'house') ctx.sound.event?.(c[1], undefined, { gain: c[3] }); else play(c[1], c[2], c[3]); }
-      if (name === 'call' || name === 'walk') { let first = true; while (slit < SLITS.length && gate >= SLITS[slit][0]) { const c = SLITS[slit++]; if (first || slit === SLITS.length) play(c[1], c[2], c[3]); first = false; } }
+      if (name === 'call' || name === 'walk') {
+        // At low frame rates prefer the first cue and never stack two
+        // gate impacts on the same audio frame.
+        let first = true, struck = false;
+        while (slit < SLITS.length && gate >= SLITS[slit][0]) {
+          const c = SLITS[slit++], impact = c[1] === 'boom';
+          if (first || (impact && !struck)) play(c[1], c[2], c[3]);
+          if (impact) struck = true;
+          first = false;
+        }
+      }
       if (name === 'walk' || name === 'sand') while (roar < ROAR.length && at >= ROAR[roar][0]) { ctx.sound.event?.('cheer', undefined, { gain: ROAR[roar][1] }); roar++; }
       if ((wait -= dt) > 0) return; wait = MIX_TICK; const helm = ride();
       if (!looping && helm > 0.3 && now > breathAt) breathAt = now + Math.max(2.2, play('inhelm', 'me', 0.5 + 0.7 * helm) + 0.1) + Math.random() * 0.8;

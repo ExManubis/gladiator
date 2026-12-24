@@ -210,16 +210,19 @@ export async function addCrowd(ctx) {
 
   // ---- a life of its own, and the sound
   let level = 0, applause = 0, said = 0, nextOwn = 6 + R() * 8, lastWord = -99, nextTalk = 0;
-  function react(kind, strength = 1, point = null, own = false) {
-    const id = KIND[kind]; if (!id) return; const t = clock.value, radius = own ? 12 + R() * 22 : 1e4, x = point ? point.x ?? point[0] : 0, z = point ? point.z ?? point[2] : 0; for (const l of [wa, wb, ws]) { const first = l.shift(); l.push(first); }
-    strength = clamp1(strength); wa[3].set(x, z, t + (own ? 0 : 0.25), own ? 9 : point ? WAVE : 400); wb[3].set(id, id === KIND.hush ? 1 : strength, radius, { cheer: 5 + 5 * strength, groan: 3.5, clap: 5 + 6 * strength, stand: 7 + 6 * strength, hush: 7 }[kind]); ws[3].set(((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, 0); was.t = -9;
+  function react(kind, strength = 1, point = null, own = false, entrance = false) {
+    // At the first sight of the pair only the benches round the gate
+    // applaud. Carry the subsequent response from there to the far end.
+    const opening = entrance && kind === 'clap';
+    const id = KIND[kind]; if (!id) return; const t = clock.value, radius = opening ? 53 : own ? 12 + R() * 22 : 1e4, x = point ? point.x ?? point[0] : 0, z = point ? point.z ?? point[2] : 0; for (const l of [wa, wb, ws]) { const first = l.shift(); l.push(first); }
+    strength = clamp1(strength); wa[3].set(x, z, t + (own ? 0 : 0.25), opening ? 32 : entrance ? 60 : own ? 9 : point ? WAVE : 400); wb[3].set(id, id === KIND.hush ? 1 : strength, radius, { cheer: 5 + 5 * strength, groan: 3.5, clap: 5 + 6 * strength, stand: 7 + 6 * strength, hush: 7 }[kind]); ws[3].set(((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, ((R() * 1024) | 0) * BIT, 0); was.t = -9;
     if (!own) lastWord = t; const s = own ? strength * 0.25 : strength; if (id === KIND.hush) level *= 0.2; else level = Math.max(level, s * { cheer: 1, groan: 0.6, clap: 0.5, stand: 0.95 }[kind]); if (id === KIND.clap) applause = Math.max(applause, s);
   }
   ctx.updates.push((dt, t) => {
     if (!group.visible) return; const start = performance.now(), cam = ctx.camera;
     if (was.p.distanceToSquared(cam.position) > 0.0016 || Math.abs(was.q.dot(cam.quaternion)) < 0.999995 || t - was.t > 0.12 || t < was.t) { was.p.copy(cam.position); was.q.copy(cam.quaternion); was.t = t; near(t); }
     level *= Math.exp(-dt / 5); applause *= Math.exp(-dt / 4); if (t > nextTalk) { nextTalk = t + 0.5; forget(t); if (Math.abs(level - said) > 0.02) { said = level; ctx.sound?.excitement(level); ctx.sound?.clapping(applause); } }
-    if (t > nextOwn) { nextOwn = t + (t - lastWord > 30 ? 5 : 12) + R() * 9; const p = people[(R() * N) | 0]; react(R() < 0.45 ? 'clap' : R() < 0.7 ? 'cheer' : 'groan', 0.3 + R() * 0.45, p, true); } // a corner of the house stirs
+    if (t > nextOwn && !ctx.intro?.on) { nextOwn = t + (t - lastWord > 30 ? 5 : 12) + R() * 9; const p = people[(R() * N) | 0]; react(R() < 0.45 ? 'clap' : R() < 0.7 ? 'cheer' : 'groan', 0.3 + R() * 0.45, p, true); } // a corner of the house stirs
     count.ms = performance.now() - start;
   });
 

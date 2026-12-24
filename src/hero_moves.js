@@ -560,7 +560,7 @@ export class HeroMan extends Man {
     if (this.gait) { const s = this.stance, k = this.scaleLeg; s[0] = 0.085 * k; s[1] = 0.03; s[2] = 0.085 * k; s[3] = 0.03; s[4] = 6; s[5] = 7; } else if ((this.moving || this.preparing) && this.fighter) { M.feet(M.get(`${this.kind}/guard`), 0, NEXT); this.feetFrom(NEXT); } else { if (this.act) { M.feet(this.now, clamp(this.act.hit && this.t < this.act.hit ? this.act.hit : this.ct + 0.12, 0, this.now.time), NEXT); this.feetFrom(NEXT); } else this.feetFrom(f); } this.strides(dt); this.steps(dt); this.bear(dt); this.alive(dt);
     const recoil = this.reaction?.step(dt);
     if (this.reaction && !recoil) this.reaction = null;
-    const c = this.cur, v = this.vel, b = this.base[CODE] > 0 && !FROM.has(this.base) ? this.base : null; for (let i = 0; i < SPRUNG; i++) { const w = QUICK[i], g = (b ? b[i] : 0) + this.lean[i] + this.live[i] + (recoil?.[i] ?? 0); v[i] += (w * w * (g - c[i]) - 1.1 * w * v[i]) * dt; c[i] += v[i] * dt; } for (let i = 0; i < 3; i++) this.fix[i] *= exp(-dt * 13); this.fixWas.set(this.fix);
+    const c = this.cur, v = this.vel, b = this.base[CODE] > 0 && !FROM.has(this.base) ? this.base : null; for (let i = 0; i < SPRUNG; i++) { const w = QUICK[i], g = (b ? b[i] : 0) + this.lean[i] + this.live[i] + (this.entrancePose?.[i] ?? 0) + (recoil?.[i] ?? 0); v[i] += (w * w * (g - c[i]) - 1.1 * w * v[i]) * dt; c[i] += v[i] * dt; } for (let i = 0; i < 3; i++) this.fix[i] *= exp(-dt * 13); this.fixWas.set(this.fix);
     const rate = 1.7 + 2.6 * this.fatigue + 0.9 * this.pant; this.breath += dt * rate; this.solve(dt);
   }
   // Follow the feet actually on the sand, including short lateral steps where

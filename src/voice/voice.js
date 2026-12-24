@@ -97,7 +97,8 @@ export function makeVoice(ctx) {
     }
     me.from = at0 + (o.delay ?? 0) + lag; me.until = at0 + (me.last ?? t + lag); const F = ctx.fight, p = me.at?.(), kind = o.as === 'foe' || !o.as ? F?.foe?.man.kind : o.as, fill = o.fill ?? {}, name = who === 'gladiator' ? fill.name ?? opponent() ?? (kind ? big(kind) : TITLE.gladiator) : TITLE[who] ?? '';
     me.line = { id: l.id, cue, who, name, la: plain(o.say?.la ?? l.la), en: o.say?.en ?? (o.lineId ? l.en : o.text ?? l.en), time: t - (o.delay ?? 0), near: !!p && far(p) < NEARBY, shown: !!o.text, replaces: o.replaces ?? null };
-    live.add(me); balance(); spoken.push(clock); return { id: l.id, la: me.line.la, en: me.line.en, time: me.until - at0, stop: () => end(me) };
+    const second = cue === 'herald.pair' && list.find(([, , q]) => q.id === 'herald.side.second');
+    live.add(me); balance(); spoken.push(clock); return { secondAt: second ? second[1] + lag : undefined, id: l.id, la: me.line.la, en: me.line.en, time: me.until - at0, stop: () => end(me) };
   }
   // The same words from two or three stands, each another recording of them, a little apart in time. list: one line, or several in a row (counting)
   function seat(m, i) {
@@ -172,7 +173,7 @@ export function makeVoice(ctx) {
     if (o.fill && cue === 'career.died') return died(cue, o); if (recorded === cue && o.fill && cue.startsWith('herald.')) return announce(cue, o);
     const voice = o.text ? null : voiceOf(recorded, o.as ?? (STAYS.test(cue) ? cue.split('.')[0] : null));
     const fit = o.text ? (l) => says(l, o) && fitsKind(l, o) : suitsMoment(cue, o);
-    const was = wasLine[recorded], l = draw(recorded, (q) => by(q, voice, room(cue, o)) && fit(q));
+    const was = wasLine[recorded], l = draw(recorded, (q) => by(q, voice, room(cue, o)) && fit(q) && (!o.lineId || q.id === o.lineId));
     const h = l && start(cue, l, [[l, 0]], { ...o, voice });
     if (l && !h) { wasLine[recorded] = was; bags[recorded].push(l); } return h; // somebody else is speaking: it was not said
   }

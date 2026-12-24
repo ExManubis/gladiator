@@ -34,7 +34,7 @@ const WAY_CSS = `
 
 // seconds: S, set by reading the words aloud twice
 const PLACE_IN = 0.7, PLACE_OUT = 3.2; // from 0.7 s into `dark` to 3.2 s into `wait`
-const PAIR_IN = 2.2, SECOND_MAN = 0.9, PAIR_OUT = 10; // first the house, then the names
+const PAIR_IN = 4, SECOND_MAN = 4.5, PAIR_OUT = 14; // first the house, then the names
 const SKIP_IN = 4.6, SKIP_FOR = 5, IDLE_WALK = 2.2, IDLE_SAND = 11, MOVED = 0.35, NEED_FOR = 3.5, TAP = 0.12;
 
 const WAY_ONES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], WAY_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -81,7 +81,7 @@ export function makeWords() {
       if ((look -= dt) < 0) { look = 0.5; try { pad = false; for (const g of navigator.getGamepads?.() ?? []) if (g?.connected && g.mapping === 'standard') pad = true; } catch { /* not allowed in this frame */ } }
       if (forcedFor > 0) forcedFor -= dt; if (needed > 0) needed -= dt; const now = forcedFor > 0 ? forced : '';
       const where = (b === 'dark' && t > PLACE_IN && !S.short) || (b === 'wait' && placed && t < PLACE_OUT) || now === 'dark'; if (where) placed = true; show('place', place, where);
-      const names = (b === 'sand' && t > PAIR_IN && t < PAIR_OUT) || now === 'sand'; show('pair', pair, names); show('me', men[0], names); show('foe', men[1], names && (now === 'sand' || t > PAIR_IN + SECOND_MAN));
+      const names = (b === 'sand' && t > PAIR_IN && t < (S.pairEnd ? S.pairEnd + 1 : PAIR_OUT)) || now === 'sand'; show('pair', pair, names); show('me', men[0], names); show('foe', men[1], names && (now === 'sand' || t > (S.secondAt ?? PAIR_IN + SECOND_MAN)));
       // the hint: the first time by itself, later only when he stands still or presses a key that does nothing
       const free = b === 'walk' || b === 'sand', idle = free && still > (b === 'walk' ? IDLE_WALK : IDLE_SAND), first = !taught && b === 'wait' && t > SKIP_IN || (S.short && b === 'call' && t > 1); if ((first && t > SKIP_IN + SKIP_FOR) || (free && placed)) taught = true;
       const walk = now === 'walk' || idle || (free && needed > 0), skip = now === 'skip' || first || (!free && needed > 0), hold = held > TAP;

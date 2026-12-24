@@ -36,6 +36,11 @@ export function makeEye({ camera, bvh, light, awningOn, ground, balance }) {
     if (want > SHADE[0] && camera.position.y < 3) { const open = Math.max(0, Math.min(1, (locate(camera.position.x, camera.position.z).d - ARENA + 1) / 3)) * Math.max(0, 1 - (f / N) * 4); want *= (want / SHADE[0]) ** (-SHADE[1] * open); }
     lamp = all ? f / N : lamp + (f / N - lamp) * (1 - Math.exp(-dt * 0.8));
     if (balance) { const g = LAMP_COLOUR.map((c) => (c / lum(LAMP_COLOUR)) ** (-USED_TO * lamp)), t = lum(LAMP_COLOUR.map((c, q) => c * g[q])) / lum(LAMP_COLOUR); balance.value.set(g[0] / t, g[1] / t, g[2] / t); }
-    return now && !all ? now * Math.exp(Math.log(want / now) * (1 - Math.exp(-dt * (want < now ? 2.6 : 1.1)))) : want;
+    // A sliver of daylight briefly outruns the pupil. The raised
+    // target then decays before the player reaches the arch.
+    const glare = held?.[3] ?? 0;
+    if (glare) want = Math.min(MAX, want * (1 + .24 * glare));
+    const rate = want < now ? 2.6 - 1.3 * glare : 1.1 + .8 * glare;
+    return now && !all ? now * Math.exp(Math.log(want / now) * (1 - Math.exp(-dt * rate))) : want;
   };
 }
