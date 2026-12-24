@@ -1,6 +1,7 @@
 // The title, the nine places, the pause of the walk with its switches, how sure we are of all this, and the credits. Look: docs/UI.md, CSS block "title". No three.js here.
 // api (from main.js): places [names], enter(i or nothing) into the walk, go(i) to a place, resume() the walk, title() back to the title, toggle(id), on(id).
 import { $, el, button, open, clear, first, top, scene, shown, sound, prefs, game, calm, keys as legend } from './kit.js';
+import { paintTitle } from './fresco.js';
 import { PARTS, PART, GRADE_NAME } from '../spec.js';
 
 // What one sees at each place, in the order of PLACES in main.js. Words and doubts: WORDS.md 2, corrected by the historian. Change nothing here without a source.
@@ -40,6 +41,7 @@ export function makeTitle(api) {
   const career = item('Career', () => game()?.career?.open?.(), 'man', { id: 'career', hidden: true }), school = item('The school', () => { const s = game()?.school; if (s?.open) s.open(); else s?.start?.(prefs().kind ?? 'murmillo'); }, 'eyes', { id: 'school', hidden: true }); // there as soon as somebody has put career or school on ctx
   const list = el('nav', { className: 'menu-list', 'aria-label': 'Main menu' }, career, fight, school, enter, goTo, item('Settings', settings, 'eyes'), item('How we know', () => knowScreen(api), 'way'));
   intro.replaceChildren(el('h1', { className: 'huge', textContent: 'Gladiatores' }), el('p', { className: 'line', textContent: 'Rome, about AD 95' }), list); keep(api);
+  paintTitle(intro, list);
   const mark = () => { const c = game(), there = (b, on) => { if (b.hidden === !!on) b.hidden = !on; }; there(career, c?.career?.open); there(school, c?.school?.open ?? c?.school?.start); const many = !career.hidden || !school.hidden; there(goTo, !many); list.classList.toggle('many', many); const best = [career, fight, enter].find((b) => !b.hidden); for (const b of [career, fight, enter]) { b.classList.toggle('main', b === best); if (b === best) b.dataset.first = ''; else delete b.dataset.first; } }; // the first command is the large one
   list.addEventListener('focusin', (e) => { if (top() === intro && e.target.dataset.look) look('title', { look: e.target.dataset.look }); });
   // main.js and play.js show and hide the title and the fight: whenever it appears, the first choice has the mark and the camera comes back.
@@ -124,7 +126,7 @@ const MORE = { // name: [the line in the list, the first words of the page, what
   Credits: ['Whose work this game stands on, and on what terms.', 'This game stands on work that others have shared.', null],
 };
 const CREDITS = [['Movement', 'ACCAD at The Ohio State University. Carnegie Mellon University.'], ['Bodies', 'Digital Reality Lab, MakeHuman, Meta.'], ['Stone, sand, sky', 'Poly Haven.'], ['Sound', 'Recordists of Freesound. Versilian Studios.'], ['Letters', 'Ysabeau by Christian Thalmann.'], ['Programs', 'three.js. three-mesh-bvh by Garrett Johnson.']];
-const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau']]; // tools/pack.js puts them into credits.txt
+const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau'], ['vendor/Cinzel-LICENSE.txt', 'Cinzel'], ['vendor/Marcellus-LICENSE.txt', 'Marcellus']]; // tools/pack.js puts them into credits.txt
 const COUNT = Object.fromEntries(Object.keys(MEANS).map((g) => [g, PARTS.filter((p) => p[1] === g).length]));
 // One line as long as all the parts of the building together, in the four colours: how much of it is known, and how well. lit(g): only this one shines.
 function share() { const l = Object.keys(MEANS).map((g) => { const i = el('i', { data: { grade: g } }); i.style.flexGrow = COUNT[g]; return i; }), e = el('div', { className: 'share', 'aria-hidden': 'true' }, l); e.lit = (g) => { for (const i of l) i.classList.toggle('dim', !!g && i.dataset.grade !== g); }; return e; }

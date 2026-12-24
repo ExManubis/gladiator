@@ -1,12 +1,17 @@
 # The presentation: menus, loading, the display of the fight
 
-**The look is to be replaced: read `MENUS-NEXT.md` first.** How the parts work together, below, still holds.
+## Fresco menus
 
-Idea: **nothing but the picture, and one painted letter.** The camera does the work. The lit man or thing holds one half of the picture, a few large words stand in the dark of the other half. No panels, boxes, frames, icons, gold, marble, laurels.
-When a bout ends, a letter is painted beside the names as the ancients wrote it: V (vicit), M (missus), P (periit). A draw has no letter there: the brush writes STANTES MISSI once for both (known from later inscriptions), ST in a row of results; 'S' is a value in the code only. It is the only red the interface has, the only brush, and the only thing that is written before your eyes.
+Loading and the title share the gladiator painting in `assets/ui/title.jpg`. The selection screen uses four strips of `assets/ui/fighters.webp` in the same order as `MEN`. Each portrait labels the matching radio input, so picking a painted figure and choosing its name use the same event path.
+
+`src/ui/fresco.css` is loaded last on the game and bench pages. It sets Cinzel headings, Marcellus commands, ochre highlights, a red brush mark and the layout of the painted screens. `src/ui/fresco.js` adds the crossed swords, command icons and drifting dust. `src/ui/fresco-fonts.js` loads the faces from binary data under the strict content policy. The combat display keeps Ysabeau. The pause, settings and walking screens keep their live views.
+
+The dimensions below describe the underlying layout before the Fresco overrides. The earlier directions in `MENUS-NEXT.md` document the design study.
+
+When a bout ends, a letter is painted beside the names as the ancients wrote it: V (vicit), M (missus), P (periit). A draw has no letter there: the brush writes STANTES MISSI once for both (known from later inscriptions), ST in a row of results; 'S' is a value in the code only.
 
 ## Rules
-- Type: Ysabeau only. Weight `--big` (330) for one large word a screen: `.huge` 18.4rem for the title and "Paused", `.head` 8.6rem elsewhere, its baseline at `--head` (26rem). The rest 5.2 (the first command, `.main`), 3.4, 2.8, 2.4rem, keys 2.3rem (15px at 1280 x 720): nothing smaller. Sentence case.
+- Base type: Ysabeau. Weight `--big` (330) for one large word a screen: `.huge` 18.4rem for the title and "Paused", `.head` 8.6rem elsewhere, its baseline at `--head` (26rem). The rest 5.2 (the first command, `.main`), 3.4, 2.8, 2.4rem, keys 2.3rem (15px at 1280 x 720): nothing smaller. Sentence case.
 - Colour: `--white` bone; `--rest` for what is not chosen; `--off` for what cannot be. Red (`--red`) only for the painted results and blood.
 - Mark: a stroke 2px high at the left of what has the focus, or an underline among words side by side. One mark on screen, wherever the hand is.
 - Layout: one column of words at `--col` (54.5 % of the width), the thing itself left of it. Verdict and pause keep the same column.
