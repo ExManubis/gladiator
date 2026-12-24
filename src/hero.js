@@ -1,6 +1,7 @@
 // The fighters, referees and helpers as seen from close by: body and kit of hero_body.js, moved by hero_moves.js.
 import * as THREE from 'three/webgpu';
-import { makeBody, netMaterials, LID } from './hero_body.js';
+import { Expression } from './hero_expression.js';
+import { makeBody, netMaterials } from './hero_body.js';
 import { Net, netMesh } from './net.js';
 import { HeroMan, HeroSkin } from './hero_moves.js';
 import { BONE, WEAPON, SHIELD } from './arena_man.js';
@@ -175,36 +176,20 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
   // the dagger in the belt goes with the hips, its hilt lies on the waist: when he bends, the hilt leans with him about the edge of the belt
   let lean = null; if (nodes.dagger) { const D = nodes.dagger, g = D.getObjectByName('grip_r_dagger'), at = new THREE.Vector3(0, 0.05, 0).applyQuaternion(g.quaternion).add(g.position), S1 = b.B.spine_01, S2 = b.B.spine_02, was = S1.quaternion.clone().multiply(S2.quaternion).invert(), no = new THREE.Quaternion(), q = new THREE.Quaternion(); lean = () => { q.copy(S1.quaternion).multiply(S2.quaternion).multiply(was); D.quaternion.copy(no).slerp(q, 0.7); D.position.copy(at).applyQuaternion(D.quaternion).negate().add(at); }; }
   const back = {}, B = man.body; for (const [use, h] of Object.entries(hold)) { h.o.matrixAutoUpdate = false; h.o.traverse((m) => { if (m.isMesh) m.frustumCulled = false; }); b.root.add(h.o); back[use] = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...(use === 'weapon' ? B.wq : B.sq))).invert(); }
-  let net = null; if (nodes.net) { nodes.net.removeFromParent(); man.thrown = new Net(man, n + 7); net = netMesh(THREE, man.thrown, await netMaterials(base)); man.hooks.push((m, dt) => man.thrown.update(dt)); } let far = 0, blinkAt = 1 + Math.random() * 3, lid = 0, last = 0, effort = 0, release = 0; const meshes = []; b.root.traverse((m) => { if (m.isMesh) meshes.push(m); }); if (net) meshes.push(net.web, net.line);
+  let net = null; if (nodes.net) { nodes.net.removeFromParent(); man.thrown = new Net(man, n + 7); net = netMesh(THREE, man.thrown, await netMaterials(base)); man.hooks.push((m, dt) => man.thrown.update(dt)); } const expression = new Expression(n, kind); let far = 0, last = 0, release = 0; const meshes = []; b.root.traverse((m) => { if (m.isMesh) meshes.push(m); }); if (net) meshes.push(net.web, net.line);
   return { kind, man, b, nodes, hold, fists, root: b.root, meshes, hero: true, apart: net?.group, // apart: his net lies in the world, not on him
     show(on) { b.root.visible = on; if (net) net.group.visible = on; }, level(d) { far = d; b.detail?.(d); },
     // the picture is taken from inside his head: helmet, eyes and lashes are not drawn (his shadow lacks the helmet too)
     inside(on) { man.firstPerson = on; man.mine = on && !!nodes.galerus; for (const m of [b.mouth, b.lash, ...b.eye]) m.visible = !on; if (on || !nodes.helmet) b.hair.visible = !on; for (const k of ['helmet', 'crest']) if (nodes[k]) nodes[k].visible = !on; },
     draw(t = last) { const dt = Math.min(0.1, Math.max(0, t - last)); last = t; const deep = Math.abs(man.y - ARENA_Y) < 0.05 ? SINK : 0; b.root.position.set(man.x, man.y - deep, man.z); b.root.rotation.y = man.yaw; heroSkin.apply(man); if (nodes.shoe_l) { b.B.ball_l.quaternion.identity(); b.B.ball_r.quaternion.identity(); } else if (deep) { b.B.ball_l.quaternion.multiply(TOES); b.B.ball_r.quaternion.multiply(TOES); } HELD2.r = !!man.modeR && !!hold.weapon; HELD2.l = (man.modeL === 1 && !!hold.shield) || man.modeL === 2; b.twist(HELD2); lean?.(); b.look(man.eyes[0], -man.eyes[1]);
-      if (t > blinkAt) { lid += dt * 9; if (lid > 1) { lid = 0; blinkAt = t + 1.5 + Math.random() * 4; } }
-      const a = man.act, hurt = /^hit|^stagger/.test(a?.name);
-      const drive = a?.hit ? Math.max(0, 1 - Math.abs(man.t - a.hit) / .24) : 0;
-      const pain = hurt ? Math.max(0, 1 - man.t / .45) : 0;
-      const spent = man.fighter ? Math.max(0,((man.fatigue || 0)-.42)/.58) : 0;
-      const strain = Math.min(1,spent);
-      const gasp = strain*(.5+.5*Math.sin(6*t));
-      const brace = man.bladeWard ? .62 : 0;
-      const target = man.fighter ? Math.max(pain, drive, brace, .44*strain, a ? .36 : 0) : 0;
-      effort += (target - effort) * (1 - Math.exp(-dt * (target > effort ? 18 : 6)));
-      b.face({
-        blink: Math.max(LID, Math.sin(lid * Math.PI), pain * .92),
-        brow: effort*.7, up: pain*.31+strain*.14, grit: effort*.64*(1-.5*gasp),
-        squint: .06+effort*.36+strain*.16, snarl: drive*.38, shout: pain*.26+gasp*.22
-      });
+      const a = man.act, strain = Math.min(1,Math.max(0,((man.fatigue || 0)-.42)/.58));
       // the things in his hands, or on the sand where he let them go: arena_rig keeps their place as two more bones
       if (far < 12 && fists.l.grip) { const up = b.B.upperarm_l; up.position.copy(up.userData.at ??= up.position.clone()); } // reach() may have moved the shoulder
       const { R, P } = B; let moved = false; for (const [use, h] of Object.entries(hold)) { const w = use === 'weapon', i = w ? WEAPON : SHIELD, o = i * 9, held = w ? man.modeR : man.modeL === 1; h.o.visible = !!held || !!man.free[w ? 0 : 1]; if (!h.o.visible) continue; qm3(M1, R, o, 0, 0, 0); const r = w ? B.grip0 : B.plate.rel; V1.set(r[0], r[1], r[2]).applyMatrix4(M1); M1.multiply(back[use]); M1.multiply(M2.makeTranslation(0, 0, w ? -slide : -BOSS)); const e = M1.elements; e[12] += P[i * 3] + V1.x; e[13] += P[i * 3 + 1] + V1.y + (held ? 0 : deep); e[14] += P[i * 3 + 2] + V1.z; h.o.matrix.copy(M1).multiply(h.local); h.o.matrixWorldNeedsUpdate = true;
         if (held && far < 12) { b.root.updateWorldMatrix(true, false); const m = M3.copy(M1), k = m.elements, side = w ? 'r' : 'l'; HC.set(k[12], k[13], k[14]); b.B[`hand_${side}`].updateWorldMatrix(true, false); if (w) HA.set(k[8], k[9], k[10]); else HA.set(k[0], k[1], k[2]); const f = fists[side], r = THICK[h.o.name] ?? 0.0135; if (f.grip) { f.free = w ? man.cross : 0; f.hold(HC, HA, !w || h.o.name === 'sword', V1, w ? null : HN.set(k[8], k[9], k[10])); if (w && man.cross > 0) f.beside(HC, HA, V1, man.cross); reach(b, side, V1); moved = true; } else f.seat(HC, HA, r, V1); HC.add(V1); { const e = h.o.matrix.elements; e[12] += V1.x; e[13] += V1.y; e[14] += V1.z; } if (!f.grip) f.close(HC, HA, r); if (w && man.modeL === 2) { b.B.hand_l.updateWorldMatrix(true, false); if (fists.l.grip) { fists.l.hold(HC, HA, null, V1); reach(b, 'l', V1, HA); const open = THREE.MathUtils.smoothstep(V1.length(), 0.004, 0.03); if (open > 0) for (const j of fists.l.joints) j.quaternion.slerp(NONE, 0.85 * open); /* still too far: he lets go of it */ } else fists.l.close(HC, HA, r); } } }
       if (moved) b.twist(HELD2);
-      if (this.boutPose && far<12) {
-        const blink = this.boutPose.draw(this,dt);
-        if (blink>0 || this.boutPose.dead) b.face({blink:this.boutPose.dead ? 1 : Math.max(LID,blink,pain*.92)});
-      }
+      const flinch = this.boutPose && far<12 ? this.boutPose.draw(this,dt) : 0;
+      expression.draw(this,dt,t,flinch,horn);
       if (far<12 && man.modeR && hold.weapon && !man.fork && man.base===man.kit?.guard) {
         const loose = .64 + .14*Math.sin(t*3.1) + .22*strain;
         const close = a?.hit ? 1 : man.bladeWard ? .9 : 0;
