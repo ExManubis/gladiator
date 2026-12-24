@@ -420,7 +420,9 @@ export class HeroMan extends Man {
       const sign = i ? -1 : 1, side = wx * c - wz * n;
       const weight = ease((abs(side) - .08) / .55);
       const width = sign * ((out[0] - q.x) * c - (out[1] - q.z) * n);
-      const open = sign * side > 0 ? min(.62, .35 + abs(side) * .27) : .15;
+      // The ankle sits about 5 cm inboard of the ball on these turned-out feet.
+      // Leave room for both sandals when the trailing leg closes.
+      const open = sign * side > 0 ? min(.62, .35 + abs(side) * .27) : .235;
       const shift = sign * max(0, .09 + weight * (open - .09) - width);
       const depth = sign * ((out[0] - q.x) * n + (out[1] - q.z) * c);
       const square = weight * sign * clamp(depth - .17, 0, .18);
