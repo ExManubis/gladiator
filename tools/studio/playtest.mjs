@@ -55,7 +55,7 @@ try{
    if(mode!=='menu')break;
    await pg.waitForTimeout(950);
    const entered=await pg.evaluate(()=>{
-    const opts=[...document.querySelectorAll('button')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')&&!e.disabled&&e.textContent.includes('Into the arena'));
+    const opts=[...document.querySelectorAll('.choose .go')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')&&!e.disabled);
     if(!opts.length)return false;
     const button=opts.find(b=>b.closest('.brief'))||opts.find(b=>b.closest('.pick'))||opts[0]; button.click();return button.closest('section')?.className||'closed';
    });

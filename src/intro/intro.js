@@ -102,7 +102,7 @@ export async function addIntro(ctx) {
   // His own steps. He goes where he looks; along the passage the walls lead him.
   function mine(dt) {
     const { a, S, input, view } = I, o = I.me.order, run = RUN.some((k) => input.keys.has(k)), f = o.forward, r = o.right; if (f || r) { I.still = 0; I.auto = false; } else I.still += dt;
-    if (I.still > STUCK.wave && !I.waved) { I.waved = true; I.bout.tell('word', I.i, S.beat === 'walk' ? 'The gate is open. Go on.' : 'The referee waves you on.'); if (parts.words?.line) parts.words.line('walk'); } if (I.still > STUCK.go) I.auto = true; if (I.still === 0) I.waved = false;
+    if (I.still > STUCK.wave && !I.waved) { I.waved = true; I.bout.tell('word', I.i, S.beat === 'walk' ? 'Walk through the gate.' : 'The referee waves you on.'); if (parts.words?.line) parts.words.line('walk'); } if (I.still > STUCK.go) I.auto = true; if (I.still === 0) I.waved = false;
     const top = run ? PACE.jog : pace(); let yaw = view.yaw + Math.PI, k = 0, s = 0;
     if (I.auto) { while (I.myLeg < MINE.length && a.x < MINE[I.myLeg][0] + 0.5) I.myLeg++; const m = a.x > WAY.out ? [WAY.out - 1, -WAY.lane] : MINE[I.myLeg] ?? I.bout.mark[I.i], d = Math.hypot(m[0] - a.x, m[1] - a.z); yaw = Math.atan2(m[0] - a.x, m[1] - a.z); k = Math.min(top, d * 1.5); } else { const l = Math.hypot(f, r) || 1; k = (f / l) * (f > 0 ? (r ? Math.min(top, 1.6) : top) : PACE.side) * Math.min(1, l); s = (r / l) * PACE.side * Math.min(1, l); }
     a.walks = k > 0.3 && Math.abs(s) < k; a.wantYaw = k || s ? yaw : round(a.yaw); const sn = Math.sin(yaw), cs = Math.cos(yaw); a.wantX = sn * k - cs * s; a.wantZ = cs * k + sn * s; I.far = Math.min(I.far, a.x);

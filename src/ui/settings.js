@@ -10,31 +10,31 @@ const learn = async () => { try { lesson.list ??= (await import('../fight/contro
 const wide = (v) => Math.round((Math.atan(Math.tan((v * Math.PI) / 360) * (innerWidth / innerHeight)) * 360) / Math.PI); // the vertical angle as the horizontal one of this window
 const part = (v) => (v ? String(Math.round(v * 100)) : 'Off'), level = { min: 0, max: 1, step: 0.05, show: part }, ON = [[false, 'Off'], [true, 'On']];
 const PAGES = {
-  sight: ['Sight', [
-    ['fov', 'Field of view', 'In degrees, from the left edge to the right. Wider shows more of the sand, narrower brings him closer.', { min: 65, max: 100, show: (v) => `${wide(v)}°` }],
-    ['mouse', 'Mouse speed', 'Higher turns your head further for the same movement. It counts for the right stick too.', { min: 0.25, max: 2.5, step: 0.05, show: (v) => v.toFixed(2) }],
-    ['invert', 'Look up and down', { false: 'Push the mouse away to look up.', true: 'Push the mouse away to look down.' }, [[false, 'Normal'], [true, 'Reversed']]],
-    ['assist', 'Keep your opponent in view', 'Your head follows him a little when he steps round you.', ON],
-    ['helmet', 'Helmet rim', 'How much of your helmet you see. A real one may have shown you less. The retiarius wears none.', level],
+  sight: ['Camera', [
+    ['fov', 'Field of view', 'A wider view shows more of the arena.', { min: 65, max: 100, show: (v) => `${wide(v)}°` }],
+    ['mouse', 'Look sensitivity', 'Adjust how quickly the camera turns with the mouse or right stick.', { min: 0.25, max: 2.5, step: 0.05, show: (v) => v.toFixed(2) }],
+    ['invert', 'Invert vertical look', { false: 'Push the mouse away to look up.', true: 'Push the mouse away to look down.' }, [[false, 'Normal'], [true, 'Reversed']]],
+    ['assist', 'Camera assist', 'Follow your opponent as he circles.', ON],
+    ['helmet', 'Helmet rim', 'Adjust how much of the helmet rim you see.', level],
   ]],
-  bout: ['Bout', [
-    ['blood', 'Blood', { full: 'On the men, the weapons and the sand.', less: 'Keeps the wounds small.', off: 'Shows none.' }, [['full', 'Full'], ['less', 'Less'], ['off', 'Off']]],
-    ['meters', 'Player bars', 'Your health and stamina. Full also shows significant wounds.', [['full','Full'],['minimal','Minimal'],['off','Off']]],
-    ['signs', 'Breath and wounds', 'The edge of the view darkens when you are out of breath and reddens with wounds.', ON],
-    ['words', 'Words for every blow', 'A short line for what each blow did.', ON],
-    ['cutBy', 'Combat controls', { directional: 'Choose a guard. Hold left until the gold sight appears, aim and release. Tab toggles target lock.', buttons: 'Left button to slash, R to hack. Shift reverses either. Aim freely.', mouse: 'The blade goes the way your mouse goes as you press.', step: 'The blade goes the way you step as you press.' }, [['directional', 'Directional'], ['buttons', 'Buttons'], ['mouse', 'Mouse'], ['step', 'Steps']]],
+  bout: ['Combat', [
+    ['blood', 'Blood', { full: 'On the men, the weapons and the sand.', less: 'Keeps the wounds small.', off: 'Shows none.' }, [['full', 'Full'], ['less', 'Reduced'], ['off', 'Off']]],
+    ['meters', 'Health and stamina', 'Your health and stamina. Full also shows significant wounds.', [['full','Full'],['minimal','Minimal'],['off','Off']]],
+    ['signs', 'Injury and fatigue effects', 'The edge of the view darkens when you are out of breath and reddens with wounds.', ON],
+    ['words', 'Hit messages', 'A short line for what each blow did.', ON],
+    ['cutBy', 'Combat controls', { directional: 'Choose a guard with the mouse. Hold left click to aim. Release to strike. Tab toggles target lock.', buttons: 'Left click or J to slash. R to chop. Hold Shift to reverse.', mouse: 'Swipe as you attack to set the direction of your cut.', step: 'Move as you attack to set the direction of your cut.' }, [['directional', 'Guard direction'], ['buttons', 'Attack buttons'], ['mouse', 'Mouse swipe'], ['step', 'Movement direction']]],
   ]],
   sound: ['Sound', [
-    ['volume', 'Everything', 'All sound together, the menus too.', level], ['crowd', 'The crowd', 'The people in the seats.', level], ['fight', 'The fight', 'Iron, wood, feet and breath.', level],
-    ['music', 'Music', 'Trumpet, horn and organ. Mosaics show them beside the fights. The tunes are ours.', level], ['ambience', 'The building', 'Wind, ropes, birds and distant voices.', level],
-    ['voice', 'Voices', 'What the men say aloud, where a line is spoken.', level],
-    ['subtitles', 'Subtitles', { both: 'Spoken words in English, the Latin small below.', en: 'Spoken words in English only.', off: 'Spoken words are not written out.' }, [['both', 'Both'], ['en', 'English'], ['off', 'Off']]],
+    ['volume', 'Master volume', 'All game and menu audio.', level], ['crowd', 'Crowd', 'The people in the seats.', level], ['fight', 'Combat', 'Iron, wood, feet and breath.', level],
+    ['music', 'Music', 'Arena music.', level], ['ambience', 'Ambience', 'Wind, ropes, birds and distant voices.', level],
+    ['voice', 'Voices', 'Spoken dialogue.', level],
+    ['subtitles', 'Subtitles', { both: 'English translation with Latin underneath.', en: 'English translation only.', off: 'Hide dialogue subtitles.' }, [['both', 'English + Latin'], ['en', 'English'], ['off', 'Off']]],
   ]],
-  picture: ['Picture', [
-    ['quality', 'Quality', { auto: 'Looks for a steady picture on this machine.', high: 'Everything, whatever it costs. For a strong machine.', medium: 'Fewer pixels and softer shadows.', low: 'Half the pixels. For a machine that struggles.' }, [['auto', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]],
-    ['cap', 'Limit to 60 pictures a second', { true: 'Calm and even. The machine stays cooler and quieter.', false: 'As many as the screen can show. The machine works harder.' }, ON],
-    ['text', 'Size of words', 'Every word on the screen, also in the bout.', [[1, 'Normal'], [1.15, 'Larger'], [1.3, 'Largest']]],
-    ['calm', 'Less movement', 'Steadies the camera in combat, removes sparks and keeps the menus still.', ON],
+  picture: ['Display', [
+    ['quality', 'Quality', { auto: 'Adjusts detail to maintain a steady frame rate.', high: 'Highest detail. Uses more GPU power.', medium: 'Fewer pixels and softer shadows.', low: 'Lower resolution for better performance.' }, [['auto', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]],
+    ['cap', 'Limit to 60 FPS', { true: 'Reduce power use and heat.', false: 'Allow higher frame rates.' }, ON],
+    ['text', 'Text size', 'Applies to menus and combat.', [[1, 'Normal'], [1.15, 'Larger'], [1.3, 'Largest']]],
+    ['calm', 'Reduce motion', 'Steadies the camera in combat, removes sparks and keeps the menus still.', ON],
   ]],
   controls: ['Controls', null],
 };
@@ -44,19 +44,19 @@ const ORDER = Object.keys(PAGES);
 // Keys and sentences come from CONTROLS alone; an action that is not in GROUPS stands under Move
 const MEN = [['murmillo', 'Murmillo'], ['thraex', 'Thraex'], ['secutor', 'Secutor'], ['retiarius', 'Retiarius'], ['walk', 'The walk']];
 const GROUPS = [['Strike', ['cut', 'gather', 'thrust', 'behind', 'feint', 'hook', 'net']], ['Guard', ['cover', 'ward', 'shove']], ['Move', null]]; // null: everything else
-const SHORT = { gather: 'Heavy blow', behind: 'From cover', net: 'Net', hook: 'Hook', look: 'Aim', ward: 'Ward off' }, FIRST = ['cut', 'gather', 'thrust', 'cover', 'ward', 'shove', 'net'], WALKS = ['Walk', 'Look', 'Run', 'The nine places'];
+const SHORT = { gather: 'Charge attack', behind: 'Guarded thrust', net: 'Net', hook: 'Hook', look: 'Aim', ward: 'Block with trident' }, FIRST = ['cut', 'gather', 'thrust', 'cover', 'ward', 'shove', 'net'], WALKS = ['Walk', 'Look', 'Run', 'The nine places'];
 const WALK = [
   ['Move', [['W A S D', 'Walk', 'The arrow keys do the same.'], ['Mouse', 'Look', 'If the pointer stays free, hold the button and drag.'], ['Shift', 'Run', 'Hold it while you walk.'], ['Space', 'Jump', 'While you fly it lifts you.'], ['F', 'Fly', 'Through the air and through walls. Press again to come down.']]],
   ['Go to', [['1 to 9', 'The nine places', 'From the street outside to the rooms under the arena.']]],
-  ['Show', [['E', 'Colours of evidence', 'What is attested, reconstructed, disputed or a guess.'], ['V', 'Awning', 'Draws the awning over the seats, or takes it away.'], ['G', 'Games', 'The men in the arena, there or not.'], ['C', 'Crowd', 'The people in the seats, there or not.']]],
-  ['Other', [['M', 'Sound', 'On or off.'], ['P', 'Frame rate', 'How many pictures a second this machine makes.'], ['Esc', 'Pause', 'Stops the walk and brings back the pointer.']]],
+  ['Show', [['E', 'Evidence overlay', 'What is attested, reconstructed, disputed or a guess.'], ['V', 'Awning', 'Draws the awning over the seats, or takes it away.'], ['G', 'Arena activity', 'Show gladiators and referees.'], ['C', 'Crowd', 'Show spectators.']]],
+  ['Other', [['M', 'Sound', 'On or off.'], ['P', 'Frame rate', 'Show frames per second.'], ['Esc', 'Pause', 'Stops the walk and brings back the pointer.']]],
 ];
 const NAME = { Left: 'Left button', Right: 'Right button', Middle: 'Wheel button', Side: 'Side button', WheelUp: 'Wheel up', WheelDown: 'Wheel down', Escape: 'Esc', ShiftLeft: 'Shift', ShiftRight: 'Shift', 'Right+Left': 'Right + left button' }, PAD = { back: 'Back', start: 'Start', 'left stick': 'Left stick', 'right stick': 'Right stick' };
 const key = (k) => NAME[k] ?? k.replace(/^(Key|Digit|Arrow)/, ''), small = (k) => (k.length > 1 && !/^(Shift|Space|Esc)$/.test(k) ? k[0].toLowerCase() + k.slice(1) : k);
 function hands(c, pad) { // [the one that is shown, all others]
   const l = pad ? [PAD[c.pad] ?? c.pad.replace('+', ' + ')] : !c.keys.length ? ['Mouse'] : c.action === 'move' ? [c.keys.map(key).join(' ')] : [...new Set(c.keys.map(key))]; return [c.hold ? `Hold ${pad ? l[0] : small(l[0])}` : l[0], l.slice(1).map(small)];
 }
-const says = (c, pad, man) => prefs().cutBy==='directional' && c.action==='cut' ? (pad ? 'Tilt to select a guard. Hold RT, centre the stick, then aim and release.' : 'Move toward your starting side. Hold left until the gold sight appears, aim with the mouse, then release.') : prefs().cutBy==='directional' && c.action==='look' ? (pad ? 'Click the right stick to toggle target lock.' : 'Tab toggles target lock. Up and down arrows adjust aim height while locked.') : c.action === 'thrust' && man === 'retiarius' ? 'Straight to the place you look at. Look low to go under his shield.' : c.action === 'thrust' && man === 'secutor' ? 'Straight to the place you look at. High for his head, low for his legs.' : c.action === 'feint' && man === 'retiarius' ? 'Ward off while your arm is back. He guards against a blow that never comes.' : c.action === 'cut' && prefs().cutBy === 'buttons' && man === 'retiarius' ? (pad ? 'RT slashes, LB + RT reverses. B hacks down with the shaft.' : 'Left button or J slashes. Shift reverses the slash. R or middle hacks down with the shaft.') : c.action === 'cut' && prefs().cutBy === 'buttons' ? (pad ? 'RT slashes, B hacks. Hold LB to reverse either.' : 'Left button or J slashes, R or middle hacks. Hold Shift to reverse either. H cuts from the left, T rises with a sword.') : c.action === 'cut' && prefs().cutBy === 'step' ? 'Step as you press: the blade goes the way you step.' : pad ? c.text.replace(/\b(the|your) mouse\b/gi, 'the right stick') : c.text;
+const says = (c, pad, man) => prefs().cutBy==='directional' && c.action==='cut' ? (pad ? 'Tilt to select a guard. Hold RT, centre the stick, then aim and release.' : 'Move the mouse to choose a guard. Hold left click to aim. Release to strike.') : prefs().cutBy==='directional' && c.action==='look' ? (pad ? 'Click the right stick to toggle target lock.' : 'Tab locks or unlocks your target. While locked, use ↑ and ↓ to aim higher or lower.') : c.action === 'thrust' && man === 'retiarius' ? 'Straight to the place you look at. Look low to go under his shield.' : c.action === 'thrust' && man === 'secutor' ? 'Straight to the place you look at. High for his head, low for his legs.' : c.action === 'feint' && man === 'retiarius' ? 'Ward off while your arm is back. He guards against a blow that never comes.' : c.action === 'cut' && prefs().cutBy === 'buttons' && man === 'retiarius' ? (pad ? 'RT slashes, LB + RT reverses. B hacks down with the shaft.' : 'Left button or J slashes. Shift reverses the slash. R or middle hacks down with the shaft.') : c.action === 'cut' && prefs().cutBy === 'buttons' ? (pad ? 'RT slashes, B hacks. Hold LB to reverse either.' : 'Left button or J slashes, R or middle hacks. Hold Shift to reverse either. H cuts from the left, T rises with a sword.') : c.action === 'cut' && prefs().cutBy === 'step' ? 'Move as you attack to set the direction of your cut.' : pad ? c.text.replace(/\b(the|your) mouse\b/gi, 'the right stick') : c.text;
 const also = (l) => (l.length ? `Also ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l.at(-1)}` : l[0]}.` : '');
 
 const NS = 'http://www.w3.org/2000/svg', art = (...kids) => { const s = document.createElementNS(NS, 'svg'); for (const [k, v] of [['class', 'sign-art'], ['viewBox', '-100 -100 200 200'], ['aria-hidden', 'true'], ['fill', '#f3ecdf']]) s.setAttribute(k, v); for (const [d, turn, line] of [...kids, ['M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0']]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); if (turn) p.setAttribute('transform', turn); if (line) for (const [k, v] of [['fill', 'none'], ['stroke', '#f3ecdf'], ['stroke-width', line], ['stroke-linecap', 'round']]) p.setAttribute(k, v); s.append(p); } return s; };
@@ -109,7 +109,7 @@ function voices() {
     e.currentTarget.setAttribute('aria-current', 'true');
     latin.textContent = '';
     if (!prefs().voice || !prefs().volume || game()?.sound?.mixer?.muted) {
-      meaning.textContent = 'Sound is off. Check the volume and the Voices setting.'; return;
+      meaning.textContent = 'Turn up Master volume and Voices to listen.'; return;
     }
     meaning.textContent = 'Loading…';
     playing = samples.play(id, (line) => {
@@ -121,7 +121,7 @@ function voices() {
   open(node, { keys: [['take', 'Listen'], ['back', 'Back']], closed: () => { resize.disconnect(); stopTaste(); } });
   samples.cast().then((actors) => {
     if (!node.isConnected) return;
-    meaning.textContent = actors.length ? 'Choose a speaker. Choose again to hear another take where available.' : 'No recordings are available.';
+    meaning.textContent = actors.length ? 'Choose a speaker. Select again for another take.' : 'No recordings are available.';
     list.replaceChildren(...actors.map(({ id, name }) => button(name, (e) => play(id, e), { data: { actor: id } })));
     first(list);
     visible();
@@ -142,7 +142,7 @@ export function settingsScreen(tab = 'sight') {
   function teach(id = null) { // one blow, or the five
     const c = all.get(id), k = [id, man, pad, prefs().cutBy, all.size].join(' '); if (k === card) return; card = k; about.classList.toggle('five', !c); named.hidden = !c; if (c) { const l = marks(id, pad, man); drawn.replaceChildren(...l); about.classList.toggle('bare', !l.length); named.textContent = c.key; text.replaceChildren(c.about, ...(c.also ? [' ', el('span', { textContent: c.also })] : [])); return; }
     about.classList.remove('bare'); drawn.replaceChildren(...(man === 'walk' ? WALKS : FIRST).filter((n) => all.has(n)).map((n) => { const q = all.get(n); return el('span', { on: { click: () => pick(n) } }, man === 'walk' ? el('strong', { textContent: q.key }) : FAMILY[n](man), el('em', { textContent: q.title }), man === 'walk' ? null : el('small', { textContent: q.key })); }));
-    tell(man === 'walk' ? 'The walk through the building needs keys, and a mouse to look.' : prefs().cutBy==='directional' ? (pad ? 'Right stick guard · RT cut · RB thrust · LT block · RS lock' : 'Mouse guard · Left cut · Middle thrust · Right block · Tab lock · Shift sprint') : prefs().cutBy === 'buttons' ? (pad ? 'RT slash · B hack · LB reverse · RB thrust' : 'Left slash · R hack · Shift reverse · E thrust · Space step · F shove or net') : `A cut goes the way ${prefs().cutBy === 'step' ? 'you step' : pad ? 'the right stick goes' : 'your mouse goes'}. ${{ retiarius: 'Look low to thrust under his shield.', secutor: 'Look high to thrust at his head, low at his legs.' }[man] ?? 'Look high to thrust over his shield, low to thrust under it.'}`);
+    tell(man === 'walk' ? 'Use the keyboard to move and the mouse to look around.' : prefs().cutBy==='directional' ? (pad ? 'Right stick guard · RT cut · RB thrust · LT block · RS lock' : 'Mouse guard · Left cut · Middle thrust · Right block · Tab lock · Shift sprint') : prefs().cutBy === 'buttons' ? (pad ? 'RT slash · B hack · LB reverse · RB thrust' : 'Left slash · R hack · Shift reverse · E thrust · Space step · F shove or net') : `A cut goes the way ${prefs().cutBy === 'step' ? 'you step' : pad ? 'the right stick goes' : 'your mouse goes'}. ${{ retiarius: 'Look low to thrust under his shield.', secutor: 'Look high to thrust at his head, low at his legs.' }[man] ?? 'Look high to thrust over his shield, low to thrust under it.'}`);
   }
   function look(row = null) { // the picture: the men on the page of the controls, else what the row in hand changes
     const s = now === 'controls' && man !== 'walk' ? ['choose', { man }] : ['settings', { row, over }], k = JSON.stringify(s); if (k !== looks) { looks = k; scene(...s); }
@@ -159,10 +159,10 @@ export function settingsScreen(tab = 'sight') {
   // everything on this page as it was when the game was new; asked first, at the same place
   let asking = false;
   function reset(ask = false, focus = true) {
-    asking = ask; const rows = PAGES[now][1]; foot.hidden = !rows; if (!rows) return; foot.dataset.about = ask ? `Set everything under ${PAGES[now][0]} back to how it was when the game was new?` : 'Everything on this page as it was when the game was new.';
+    asking = ask; const rows = PAGES[now][1]; foot.hidden = !rows; if (!rows) return; foot.dataset.about = ask ? `Reset ${PAGES[now][0]} to defaults?` : 'Restore defaults for this page.';
     const hearVoices = now === 'sound' && game()?.voice?.samples;
-    foot.replaceChildren(...(ask ? [button('Keep it', () => reset()), button('Reset', () => { stopTaste(); for (const [k] of rows) setPref(k, SETTINGS[k]); page.replaceChildren(...rows.map(line)); reset(); })] : [button('Reset this page', () => reset(true))]));
-    if (hearVoices && !ask) foot.prepend(button('Hear the voices', voices, { data: { about: 'Listen to each speaker in Latin, with an English translation.' } }));
+    foot.replaceChildren(...(ask ? [button('Cancel', () => reset()), button('Reset', () => { stopTaste(); for (const [k] of rows) setPref(k, SETTINGS[k]); page.replaceChildren(...rows.map(line)); reset(); })] : [button('Reset this page', () => reset(true))]));
+    if (hearVoices && !ask) foot.prepend(button('Preview voices', voices, { data: { about: 'Listen to each speaker in Latin, with an English translation.' } }));
     foot.classList.toggle('words', ask || !!hearVoices); if (focus) { foot.firstChild.focus({ preventScroll: true }); hear(); }
   }
   foot.addEventListener('focusout', (e) => { if (asking && e.relatedTarget && !foot.contains(e.relatedTarget)) reset(false, false); });
@@ -179,7 +179,7 @@ export function settingsScreen(tab = 'sight') {
     }).filter((c) => !c.men || c.men.includes(man)), named = GROUPS.flatMap((g) => g[1] ?? []); L = GROUPS.map(([g, a]) => [g, (a ? a.map((n) => mine.find((c) => c.action === n)).filter(Boolean) : mine.filter((c) => !named.includes(c.action))).map((c) => { const [one, rest] = hands(c, P); return { id: c.action, title: SHORT[c.action] ?? c.title, key: one, about: says(c, P, man) || 'Stops the bout. Settings and controls are there too.', also: also(rest) }; })]).filter(([, l]) => l.length); }
     all = new Map(L.flatMap(([, l]) => l).map((c) => [c.id, c])); card = '';
     list.replaceChildren(...L.map(([g, l]) => { const r = choice(g, l.map((c) => [c.id, c.title]), l.some((c) => c.id === last[g]) ? last[g] : l[0].id, { on: (v) => { last[g] = v; hear(); } }); r.dataset.group = g; return r; }));
-    if (!L.length) list.replaceChildren(el('p', { className: 'small', textContent: lesson.list ? 'The list of the controls could not be read.' : '' }));
+    if (!L.length) list.replaceChildren(el('p', { className: 'small', textContent: lesson.list ? 'Couldn’t load controls. Try again.' : '' }));
     if (was) { if (all.has(was)) pick(was); else page.querySelector('.who input:checked')?.focus({ preventScroll: true }); } if (now === 'controls') hear();
   }
   function draw() {

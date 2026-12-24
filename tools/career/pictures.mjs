@@ -26,9 +26,9 @@ const seen = new Set(), look = async (name) => {
   if (!r) return null; if (r.piles !== 1) say(`${r.piles} screens at once`); if (!r.focus) say(`${r.label}: nothing has the focus`); for (const o of r.out) say(`${r.label}: ${o}`); const key = r.label; if (!seen.has(key) || r.out.length) { seen.add(key); await p.waitForTimeout(950); await p.screenshot({ path: `${dir}/${String(++n).padStart(2, '0')}-${key.toLowerCase().replace(/[^a-z]+/g, '-')}.jpg`, quality: 80, type: 'jpeg' }); if (r.gone) console.log(`${r.label}: ${r.gone} lines left out for want of room`); await contrast(r.label); } return r; };
 const press = (t) => p.evaluate((t) => { const b = [...document.querySelectorAll('#shell>.career:not([hidden]) nav button')].find((x) => x.textContent === t); b.click(); }, t);
 let r, i = 0, records = 0; for (; i < 140; i++) {
-  r = await look(); if (!r) { await p.waitForTimeout(100); continue; } const b = r.buttons; if (r.label === 'A new man' && i > 3) break;
+  r = await look(); if (!r) { await p.waitForTimeout(100); continue; } const b = r.buttons; if (r.label === 'New career' && i > 3) break;
   if (b.includes('Your record') && records < 2 && i > 30) { records++; await press('Your record'); await look(); await press('What is known, and what is not'); await look(); await press('Back'); await press('Back'); continue; }
-  const pick = b.find((x) => /^(Into the arena|A new man comes|Rest$)/.test(x)) ?? (r.label === 'The wooden sword' ? 'Keep the wooden sword' : b[Math.min(b.length - 1, /Watch/.test(b[1] ?? '') ? 1 : 0)]); await press(pick);
+  const pick = b.find((x) => /^(Enter arena|Start a new career|Rest$)/.test(x)) ?? (r.label === 'The wooden sword' ? 'Retire and teach' : b[Math.min(b.length - 1, /Study/.test(b[1] ?? '') ? 1 : 0)]); await press(pick);
 }
-if (r?.label !== 'A new man') say(`stopped at ${r?.label}`); else if (r.buttons.includes('The men before you')) { await look(); await press('The men before you'); await look(); }
+if (r?.label !== 'New career') say(`stopped at ${r?.label}`); else if (r.buttons.includes('The men before you')) { await look(); await press('The men before you'); await look(); }
 console.log(`${i} steps, ${n} pictures in ${dir}, screens: ${[...seen].join(', ')}`); console.log(bad ? `${bad} faults` : 'ok'); await br.close(); process.exit(bad ? 1 : 0);

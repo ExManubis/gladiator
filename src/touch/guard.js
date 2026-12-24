@@ -17,7 +17,7 @@ export function check() {
   const old = read(); if (!old) return Promise.resolve(); now = null; write();
   return new Promise((go) => {
     const box = document.createElement('div'), put = (tag, text, name) => { const e = document.createElement(tag); e.textContent = text; if (name) e.className = name; box.append(e); return e; }; box.id = 'stopped'; box.setAttribute('role', 'alertdialog');
-    put('h2', 'The game was stopped'); put('p', 'The browser closed it, most likely because this device ran out of memory. Closing other tabs and apps may help.');
+    put('h2', 'The game was stopped'); put('p', 'The game closed unexpectedly. Try closing other apps before restarting.');
     put('p', `It got as far as: ${old.step}.${old.more ? ` ${old.more}` : ''}`, 'small'); put('button', 'Try again').addEventListener('click', () => { box.remove(); go(); }); document.body.append(box);
   });
 }

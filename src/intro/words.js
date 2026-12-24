@@ -64,7 +64,7 @@ export function makeWords() {
   }
   const today = (S) => { const d = S?.opts?.day, t = wayText(d?.title); return d?.last ? (t ? `${t}. The last pair of the day` : 'The last pair of the day') : t; };
   function fill(S) {
-    const o = S?.opts ?? {}; place.children[0].textContent = 'The east gate, under the seats'; place.children[1].textContent = today(S) || 'Rome, about AD 95';
+    const o = S?.opts ?? {}; place.children[0].textContent = 'East Gate'; place.children[1].textContent = today(S) || 'Rome, about AD 95';
     ['me', 'foe'].forEach((who, i) => {
       const kind = wayKind(S?.[who]), name = wayText(o.names?.[who]), rec = recordInWords(o.cards?.[who]);
       men[i].children[0].textContent = name || kind; men[i].children[1].textContent = name && kind ? (rec ? `${kind}, ${rec}` : kind) : wayUpper(rec);
@@ -85,7 +85,7 @@ export function makeWords() {
       // the hint: the first time by itself, later only when he stands still or presses a key that does nothing
       const free = b === 'walk' || b === 'sand', idle = free && still > (b === 'walk' ? IDLE_WALK : IDLE_SAND), first = !taught && b === 'wait' && t > SKIP_IN || (S.short && b === 'call' && t > 1); if ((first && t > SKIP_IN + SKIP_FOR) || (free && placed)) taught = true;
       const walk = now === 'walk' || idle || (free && needed > 0), skip = now === 'skip' || first || (!free && needed > 0), hold = held > TAP;
-      if (hold) write('tell', tell, 'Keep holding to go to the sand'); else if (walk) write('tell', tell, touch.on ? 'Left thumb to walk' : pad ? 'Left stick to walk' : `Press ${walkKey} to walk`); else if (skip) write('tell', tell, touch.on ? 'Tap Step to go on, hold to skip' : pad ? 'Press A to go on, hold to skip' : 'Press Space to go on, hold to skip');
+      if (hold) write('tell', tell, 'Keep holding to skip'); else if (walk) write('tell', tell, touch.on ? 'Left thumb to walk' : pad ? 'Left stick to walk' : `Press ${walkKey} to walk`); else if (skip) write('tell', tell, touch.on ? 'Tap Step to advance. Hold to skip to the arena.' : pad ? 'Tap A to advance. Hold to skip to the arena.' : 'Tap Space to advance. Hold to skip to the arena.');
       show('hint', hint, hold || walk || skip); if (shown.held !== hold) { shown.held = hold; hint.classList.toggle('way-held', hold); }
       if (hold && shown.bar !== held) { shown.bar = held; bar.style.transform = `scaleX(${held})`; }
     },

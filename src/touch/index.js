@@ -7,7 +7,7 @@ import { tell } from '../safety.js';
 const TURN = 0.0052, RIM = 56, DEAD = 0.22, RUN = 0.95; // radians for each point the finger moves; how far the stick goes, points; shares of that: no step before, and running from here on
 const SWIPE = 14, WAIT = 110;                          // points that make a swipe of a cut; milliseconds in which a finger may begin one
 const ICON = { hack: 'M50 12V73M25 51L50 76 75 51 M24 12H76', cut: 'M22 78 74 26l6-8-2 10-50 56z M20 68l14 14 M14 86l10-10', thrust: 'M50 90V34 M42 40l8-26 8 26z M38 72h24', cover: 'M28 18h44v44c0 14-12 22-22 26-10-4-22-12-22-26z M50 40a8 8 0 1 0 .1 0', bash: 'M24 22h22v56H24z M56 50h26 M72 38l12 12-12 12', net: 'M20 24l60 52 M20 50l32 28 M48 22l32 28 M80 24 20 76 M52 22 20 50 M80 50 48 78', hook: 'M34 88V52c0-22 14-34 34-34-10 8-14 16-14 30v40', dash: 'M20 30l20 20-20 20 M48 30l20 20-20 20', run: 'M20 30l20 20-20 20 M48 30l20 20-20 20', jump: 'M50 82V24 M28 46l22-22 22 22', pause: 'M36 26v48 M64 26v48', full: 'M20 40V20h20 M60 20h20v20 M80 60v20H60 M40 80H20V60', yield: 'M50 86V30 M50 30a8 8 0 1 1 .1 0 M34 86h32' };
-const NAME = { hack: 'Hack', cut: 'Cut', thrust: 'Thrust', cover: 'Shield', ward: 'Ward', bash: 'Shove', net: 'Net', hook: 'Hook', dash: 'Step', jump: 'Jump', pause: 'Pause', full: 'Full screen', yield: 'Give in' };
+const NAME = { hack: 'Hack', cut: 'Cut', thrust: 'Thrust', cover: 'Shield', ward: 'Ward', bash: 'Shove', net: 'Net', hook: 'Hook', dash: 'Step', jump: 'Jump', pause: 'Pause', full: 'Full screen', yield: 'Surrender' };
 const picture = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[k]); s.append(p); return s; };
 
 export const fingers = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches; // nothing but fingers
@@ -53,7 +53,7 @@ export function addTouch(ctx, walk) {
   const letAllGo = () => { for (const id of [...held.keys()]) drop(id, true); }; addEventListener('blur', letAllGo); addEventListener('resize', letAllGo); // turned, folded or unfolded: the fingers lie elsewhere now
 
   // ---- the whole screen
-  const doc = document, box = doc.documentElement, isFull = () => !!(doc.fullscreenElement ?? doc.webkitFullscreenElement), ask = box.requestFullscreen ?? box.webkitRequestFullscreen, sorry = () => tell('This browser does not let a page fill the screen. Held sideways, the game gets all the room there is.', 7);
+  const doc = document, box = doc.documentElement, isFull = () => !!(doc.fullscreenElement ?? doc.webkitFullscreenElement), ask = box.requestFullscreen ?? box.webkitRequestFullscreen, sorry = () => tell('Fullscreen unavailable. Rotate your device for a wider view.', 7);
   const full = async () => { try { if (isFull()) { await (doc.exitFullscreen ?? doc.webkitExitFullscreen).call(doc); return; } if (!ask || !(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled)) return sorry(); await ask.call(box, { navigationUI: 'hide' }); screen.orientation?.lock?.('landscape').catch(() => {}); } catch { sorry(); } };
   const wide = el('button', { type: 'button', id: 'fullscreen', 'aria-label': 'Full screen', on: { click: full } }, picture('full')), home = el('button', { type: 'button', id: 'go-back', textContent: 'Back', hidden: true, on: { click: () => back() } });
   const sideways = el('div', { id: 'sideways' }, el('p', { textContent: 'Turn the phone sideways' }));

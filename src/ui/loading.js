@@ -6,22 +6,22 @@ import { ready } from './fonts.js';
 
 // Number, theme, words. After WORDS.md 12, corrected by the historian: only what is attested or reconstructed, and what is doubted says so. Change nothing here without a source.
 const FACTS = [
-  [2, 'paint', 'One sign painter at Pompeii signed his work: Aemilius Celer wrote this, alone, by moonlight.'],
+  [2, 'paint', 'Aemilius Celer signed a painted notice in Pompeii. He wrote it alone, by moonlight.'],
   [17, 'emperor', 'A man in the seats said a thraex was a match for a murmillo, but not for the giver of the games. Domitian had him thrown to the dogs.'],
   [12, 'bout', 'Priscus and Verus fought here, probably in AD\u00a080. Neither could beat the other, both gave in, and the emperor made both of them winners.'],
   [10, 'men', 'On a wall in a gladiators\u2019 barracks at Pompeii: the girls sigh for Celadus the thraex.'],
   [14, 'place', 'Writers of the time call this building simply the amphitheatre. The name Colosseum came centuries later.'],
-  [5, 'bout', 'Drawings on a tomb at Pompeii show Marcus Attilius winning his first fight. The other man had fourteen.'],
+  [5, 'bout', 'Drawings on a tomb at Pompeii show Marcus Attilius winning his first fight. His opponent had fought 14 times.'],
   [24, 'men', 'By one modern count, about one bout in five ended with a death.'],
-  [8, 'men', 'A list on a wall at Pompeii gives Publius Ostorius 51\u00a0fights. He lost, and was let go alive.'],
-  [6, 'bout', 'In the next drawing Attilius beats Raecius Felix, who had won twelve times. Felix was let go alive.'], // only straight after 5
+  [8, 'men', 'A list on a wall at Pompeii gives Publius Ostorius 51\u00a0fights. He lost and was spared.'],
+  [6, 'bout', 'A drawing at Pompeii shows Attilius defeating Raecius Felix, a veteran of 12 victories. Felix was spared.'], // only straight after 5
   [1, 'paint', 'Games were advertised in paint on street walls. The largest line was the name of the man who paid.'],
   [3, 'paint', 'A notice at Pompeii promises twenty pairs of gladiators, a beast hunt, and awnings.'],
   [7, 'paint', 'A notice at Pompeii sends good wishes to the chief referee. His name was Telephus.'],
-  [4, 'paint', 'A letter beside the name gave the result. V, he won. M, he was let go alive. P, he died.'],
+  [4, 'paint', 'A letter beside the name gave the result. V meant victory, M meant defeat with mercy, and P meant death.'],
   [9, 'bout', 'Pugnax and Murranus both had three fights. Pugnax won. Murranus died.'],
   [11, 'crowd', 'The poet Ovid describes a man at the games who studies the programme and bets on the winner.'],
-  [13, 'crowd', 'The crowd here shouted for men to be let go. The poet Martial describes it, probably in AD\u00a080.'],
+  [13, 'crowd', 'The crowd here called for mercy. The poet Martial describes it, probably in AD\u00a080.'],
   [18, 'crowd', 'The emperor Augustus had sent the women to the highest seats. The Vestals had a place of their own.'],
   [15, 'place', 'Where the amphitheatre stands, Nero had a private lake.'],
   [16, 'emperor', 'Domitian gave fights at night, by torchlight. Women fought as well as men.'],
@@ -86,7 +86,7 @@ export async function done() {
 export function fail(message = '', net = false) { // net: the files did not come, nothing is wrong with the browser
   show(); quiet(); facts.replaceChildren(); box.className = 'lit set failed'; const step = $('step'), size = $('size'); step.textContent = net ? 'The game could not be loaded.' : 'This browser could not start the 3D view.'; size.textContent = message ? `The browser says: ${message}` : ''; // tools look for "could not start"
   const again = el('button', { type: 'button', className: 'go', textContent: 'Load again', on: { click: () => location.reload() } });
-  box.querySelector('.progress').replaceWith(el('div', { className: 'trouble', role: 'alert' }, step, el('p', { textContent: net ? 'A part of it did not arrive. Look at your connection and load the page again.' : 'Close other tabs that use a lot of graphics and load the page again. If that does not help, turn on hardware acceleration in the settings of the browser, or try the newest Chrome, Edge or Safari on a computer.' }), again, size)); again.focus({ preventScroll: true });
+  box.querySelector('.progress').replaceWith(el('div', { className: 'trouble', role: 'alert' }, step, el('p', { textContent: net ? 'Check your connection and try again.' : 'Close other tabs that use a lot of graphics and load the page again. If that does not help, turn on hardware acceleration in the settings of the browser, or try the newest Chrome, Edge or Safari on a computer.' }), again, size)); again.focus({ preventScroll: true });
 }
 
 // The short wait before a bout: his name, and one thing worth knowing. Resolves once it is on screen, so: await during(kind, foe); heavy work; done().

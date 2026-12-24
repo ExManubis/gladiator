@@ -6,11 +6,11 @@ export { letter, writeLetter };
 
 // ---- pause of a bout. act: { resume, again, leave }
 export function pauseScreen(act) {
-  const node = el('section', { id: 'halt', 'aria-label': 'Paused' }), go = (name) => { close(node); act[name](); }, legend = [['take', 'Choose'], ['back', 'Go on']]; let asking = '', coming = false;
+  const node = el('section', { id: 'halt', 'aria-label': 'Paused' }), go = (name) => { close(node); act[name](); }, legend = [['take', 'Choose'], ['back', 'Resume']]; let asking = '', coming = false;
   const page = async (tab) => { if (coming) return; coming = true; try { const m = await import('./settings.js'); if (top() === node) m.settingsScreen(tab); } catch (e) { console.error('Settings:', e); } coming = false; }; // the file may come late: by then the bout may be running again
   const show = (title, line, list) => node.replaceChildren(el('div', { className: 'col' }, el('h1', { className: 'huge', textContent: title }), line ? el('p', { className: 'line', textContent: line }) : null, el('nav', { className: 'menu-list', 'aria-label': title }, list)));
-  const list = () => { asking = ''; legend[1][1] = 'Go on'; show('Paused', null, [button('Go on', () => go('resume'), { className: 'main', 'data-first': '' }), button('Controls', () => page('controls')), button('Settings', () => page()), game()?.fight?.opts?.done ? null : button('Fight again', () => ask('again'), { 'data-ask': 'again' }), button('Leave the fight', () => ask('leave'), { 'data-ask': 'leave' })]); };
-  function ask(what) { asking = what; legend[1][1] = 'Stay'; show(what === 'leave' ? 'Leave?' : 'Again?', what === 'leave' ? 'The bout ends here, and it is not written down.' : 'This bout is not written down. A new one begins.', [button('Stay', stay, { className: 'main', 'data-first': '' }), button(what === 'leave' ? 'Leave the fight' : 'Fight again', () => go(what))]); keys(); first(node); }
+  const list = () => { asking = ''; legend[1][1] = 'Resume'; show('Paused', null, [button('Resume', () => go('resume'), { className: 'main', 'data-first': '' }), button('Controls', () => page('controls')), button('Settings', () => page()), game()?.fight?.opts?.done ? null : button('Restart bout', () => ask('again'), { 'data-ask': 'again' }), button('Leave bout', () => ask('leave'), { 'data-ask': 'leave' })]); };
+  function ask(what) { asking = what; legend[1][1] = 'Cancel'; show(what === 'leave' ? 'Leave bout?' : 'Restart bout?', what === 'leave' ? 'The result won’t be recorded.' : 'The current result won’t be recorded.', [button('Cancel', stay, { className: 'main', 'data-first': '' }), button(what === 'leave' ? 'Leave bout' : 'Restart bout', () => go(what))]); keys(); first(node); }
   function stay() { const from = asking; list(); keys(); node.querySelector(`[data-ask=${from}]`).focus({ preventScroll: true }); }
   list(); import('./settings.js').catch(() => { /* asked for again when it is needed */ }); sound('open'); return open(node, { scene: ['pause', {}], back: () => (asking ? stay() : go('resume')), start: () => go('resume'), keys: legend });
 }
@@ -28,37 +28,25 @@ export function gather(o) { // { me, foe, level, time, blows, winner: 'me' 'foe'
 }
 export function marks(s) { return s.winner === 'me' ? ['V', s.dead ? 'P' : 'M'] : s.winner === 'foe' ? [s.dead ? 'P' : 'M', 'V'] : ['S', 'S']; } // [yours, his]; S is a value in the code only
 
-// ---- the same in one short text: what decided it, and what became of the beaten man
-const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], number = (n) => NUMBER[n] ?? String(n), many = (n, one, more) => `${number(n)} ${n === 1 ? one : more}`, big = (s) => s.charAt(0).toUpperCase() + s.slice(1), a = (kind) => `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}`;
+// Report a recorded wound without claiming it decided the bout.
+const a = (kind) => `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}`;
 const part = (what, kind) => { const net = kind === 'retiarius'; return { head: 'head', neck: 'neck', chest: 'chest', belly: 'belly', armR: net ? 'right arm' : 'sword arm', handR: 'right forearm', armL: net ? 'left arm' : 'shield arm', handL: 'left forearm', thighL: 'left thigh', thighR: 'right thigh', shinL: 'left shin', shinR: 'right shin' }[what] ?? null; }; // null: nobody knows where
-const LEG = /^(thigh|shin)/, BODY = /^(neck|chest|belly)$/;
-function deed(b, s) { // one blow as a clause; b.who struck it
-  const mine = b.who === 'me', you = mine ? 'you' : 'he', your = mine ? 'your' : 'his', p = part(b.what, mine ? s.foe : s.me), his = p && `${mine ? 'his' : 'your'} ${p}`, fork = (mine ? s.me : s.foe) === 'retiarius', cut = /^cut/.test(b.line ?? ''), him = mine ? 'him' : 'you'; if (!p) return fork ? `${your} trident wounded ${him}` : `${your} ${cut ? 'cut' : 'thrust'} wounded ${him}`;
-  if (fork) return cut ? `${you} raked ${his} with the prongs` : b.what === 'head' ? `${your} trident struck ${his}` : `${your} trident went into ${his}`; const opened = b.what === 'head' ? 'struck' : 'opened';
-  if (cut) return { cutL: `${your} backhand ${opened} ${his}`, cutD: `${your} blade came down on ${his}`, cutU: `${your} rising cut ${opened} ${his}` }[b.line] ?? `${your} cut ${opened} ${his}`;
-  if (b.what === 'head') return `${your} thrust struck ${his}`; if (b.line === 'over' && !LEG.test(b.what)) return `${your} high thrust came down into ${his}`; if (b.line === 'low' && (LEG.test(b.what) || b.what === 'belly')) return `${your} low thrust went into ${his}`; return `${your} thrust ${BODY.test(b.what) || LEG.test(b.what) ? 'went into' : 'caught'} ${his}`;
+export function tell(o, s = gather(o), opponent = 'Your opponent') {
+  if (s.winner === undefined) return plain(o.text);
+  if (s.winner === null) return 'Both fighters were spared.';
+  const won = s.winner === 'me', loser = won ? opponent : 'You';
+  if (s.how === 'spared') return `The emperor denied mercy. ${won ? 'You' : opponent} refused to strike.`;
+  const fate = s.dead ? 'The emperor denied mercy.' : `The emperor spared ${won ? 'him' : 'you'}.`;
+  if (s.reason === 'would not fight') return `${loser} refused to fight. ${fate}`;
+  if (s.reason === 'gave in') return `${loser} surrendered. ${fate}`;
+  const wound = s.blows.filter(b => b && b.who === s.winner && b.wound > 7 && b.line !== 'bash' && !b.death && !(s.dead && b.what === 'neck' && b.wound > 60))
+    .reduce((best, b) => b.wound > (best?.wound ?? 0) ? b : best, null);
+  const where = wound && part(wound.what, won ? s.foe : s.me);
+  if (!where) return fate;
+  const blow = /^cut/.test(wound.line) ? 'cut' : /^(over|low|thrust)$/.test(wound.line) ? 'thrust' : 'strike';
+  return `${won ? 'Your' : 'His'} ${blow} wounded ${won ? 'his' : 'your'} ${where}. ${fate}`;
 }
-const pick = (s, list) => list[Math.abs(Math.round((s.time ?? 0) * 7) + s.blows.length * 3 + Math.round((s.blows[0]?.t ?? 0) * 5)) % list.length]; // the same bout always reads the same, the next one differently
-function decided(o, s) { // from the wounds; without them the reason that came with the end. The blow at a man who kneels decides nothing
-  const won = s.winner === 'me', He = won ? 'He' : 'You', he = won ? 'he' : 'you', his = won ? 'his' : 'your', had = won ? 'He had' : 'You had', gave = s.how === 'gave in' || s.reason === 'gave in', breath = s.reason === 'breath' || s.how === 'breath' || /breath/.test(o.why ?? ''); if (s.how === 'would not fight' || s.reason === 'would not fight') return pick(s, [`${He} would not fight, and the referee ended it.`, `${He} kept away until the referee had seen enough.`]);
-  const real = s.blows.filter((b) => b?.wound > 7 && b.line !== 'bash' && !b.death && !(s.dead && b.what === 'neck' && b.wound > 60)), mine = (b) => (b.who === 'me') === won, W = real.filter(mine), worst = W.reduce((x, b) => (b.wound > (x?.wound ?? 0) ? b : x), null), lost = won ? s.foe : s.me;
-  if (!worst) { if (real.length) return breath ? `${He} drew the only blood, and had no breath left after it.` : `${He} drew the only blood, and still ${he} gave in.`; if (s.counted) return breath ? pick(s, [`No blade decided it. ${had} no breath left.`, `Not one wound. ${had} no breath left to go on.`]) : gave ? `${He} gave in before any blade had drawn blood.` : 'No blade decided it. Not one wound was given.'; return o.why && !/would not go on|blows that got|gave in/.test(o.why) ? plain(o.why).replace(/^(The wound in (?:his|your) [a-z ]+)\.$/, '$1 decided it.') : ''; }
-  const d = deed(worst, s), D = big(d), n = W.length, p = part(worst.what, lost), last = worst === W.at(-1), short = s.time !== null && s.time < 40, near = s.time !== null && s.time - worst.t < 12, light = worst.wound < 14, theirs = real.length - n;
-  if (light) return breath ? `${n === 1 ? 'One light wound' : 'Only light wounds'}, but ${he} had no breath left.` : n === 1 ? `One light wound decided it: ${d}.` : `${NUMBER[n] ?? 'Many'} light wounds, and none of them deep.`;
-  if (worst.wound > 30 && last && near) return n === 1 && !theirs ? pick(s, [`One blow ended it: ${d}.`, `${D}, and that was the end.`]) : pick(s, [`It was open until the last moment. Then ${d}.`, `${D}, and that was the end.`]);
-  if (short) return `It was short. ${D}.`; if (n === 1 && !theirs) return pick(s, [`One wound was enough: ${d}.`, `${D}. There was no second wound.`]); if (!mine(real[0])) return pick(s, [`${He} drew first blood. Then ${d}.`, `${He} began better. Then ${d}.`]);
-  if (n > 3) return p ? `${NUMBER[n] ?? 'Many'} wounds. The worst was in ${his} ${p}.` : `${NUMBER[n] ?? 'Many'} wounds, one after another.`; if (theirs >= n) return `You wounded each other. The worst of it: ${d}.`;
-  if (worst === W[0] && n > 1) return `${D}. The rest followed from that.`; return n === 1 ? `Only one of ${won ? 'your' : 'his'} blows drew blood: ${d}.` : pick(s, [`${D}. That was the one that counted.`, `The wound that counted came later: ${d}.`, `${NUMBER[n]} wounds, and the last was the worst: ${d}.`].slice(0, last ? 3 : 2));
-}
-function became(s, said = '') { // said: what stands before it, so that nothing is told twice
-  if (s.winner === undefined) return ''; if (s.winner === null) return { together: 'You both raised a finger at the same moment, and neither was beaten.', house: 'The crowd called for both of you, and the emperor gave way.', time: 'It had lasted too long. The referee stopped it.' }[s.reason] ?? 'Neither gave in, and neither could end it.';
-  const won = s.winner === 'me', He = won ? 'He' : 'You', him = won ? 'him' : 'you', he = won ? 'he' : 'you', shy = s.how === 'would not fight' || s.reason === 'would not fight', again = new RegExp(`(^|\\. )${He} `).test(said), asked = shy ? '' : `${He} asked to be let go. `; // a man who would not fight has asked for nothing
-  if (s.how === 'spared') return `${asked}${shy ? `The emperor would not let ${him} go` : 'It was refused'}, and ${won ? 'you' : 'he'} did not strike.`; if (s.dead) return shy ? `The emperor would not let ${him} go.` : pick(s, [`${asked}It was refused.`, `${He} raised a finger. The emperor refused.`]);
-  if (s.share !== null && s.share <= 0.5) return pick(s, [`The crowd was against ${him}. The emperor let ${him} go all the same.`, `Few shouted for ${him}, but the emperor let ${him} go.`, `The crowd was against ${him}, but the emperor let ${him} go.`]); if (shy) return `The emperor let ${him} go.`; if (s.share !== null && s.share > 0.75) return pick(s, [`The crowd shouted for ${him}, and the emperor let ${him} go.`, `${He} raised a finger, the crowd shouted for ${him}, and the emperor let ${him} go.`]);
-  return again ? `The emperor let ${him} go.` : `${He} raised a finger, and the emperor let ${him} go.`;
-}
-export function tell(o, s = gather(o)) { if (s.winner === undefined) return plain(o.text); if (s.winner === null) return became(s); const d = decided(o, s); return `${d} ${became(s, d)}`.trim(); } // the whole text under the names
-const FATE = { V: 'won', M: 'let go alive', P: 'died' }, fate = (s, m) => (m === 'M' && s.how === 'spared' ? 'left alive' : FATE[m]), MEANS = { V: 'won', M: 'lost, let go alive', P: 'died', S: 'both let go standing' };
+const FATE = { V: 'won', M: 'spared', P: 'died' }, fate = (s, m) => (m === 'M' && s.how === 'spared' ? 'survived' : FATE[m]), MEANS = { V: 'won', M: 'lost, spared', P: 'died', S: 'draw, both spared' };
 const written = new WeakMap(); // each bout goes into the record once, whatever is shown twice
 function enter(s, mark, foeMark, name) { const known = s.me && s.foe && s.winner !== undefined; if (!known) return null; if (written.has(s.key)) return written.get(s.key); const was = record.of(s.me), R = { name, fights: was.fights + 1, wins: was.wins + (mark === 'V'), marks: [...was.marks, mark] }; written.set(s.key, R); record.add({ me: s.me, foe: s.foe, level: s.level, mark, foeMark, name, time: Math.round(s.time ?? 0) }); return R; }
 
@@ -67,11 +55,11 @@ function enter(s, mark, foeMark, name) { const known = s.me && s.foe && s.winner
 // First the letter, alone. Then the names, one short text, and last what can be done; that takes no press until it has been seen.
 export function overScreen(o, act) {
   const s = gather(o), [mark, foeMark] = marks(s), draw = mark === 'S', dead = mark === 'P'; let foe = null; try { if (s.me && s.foe) foe = record.opponent(s.me, s.level, s.foe); } catch { /* he stays without a name */ }
-  const C = o.career ?? null, R = C ? null : enter(s, mark, foeMark, foe?.name) /* the career keeps its own record */, name = C?.foe ?? R?.name ?? foe?.name ?? null, title = s.winner === undefined ? 'It is over' : draw ? 'Both let go' : mark === 'V' ? 'You won' : dead ? 'You died' : 'You lost', text = tell(o, s);
+  const C = o.career ?? null, R = C ? null : enter(s, mark, foeMark, foe?.name) /* the career keeps its own record */, name = C?.foe ?? R?.name ?? foe?.name ?? null, title = s.winner === undefined ? 'It is over' : draw ? 'Draw' : mark === 'V' ? 'You won' : dead ? 'You died' : 'You lost', text = tell(o, s, name ?? 'Your opponent');
   const him = s.winner === undefined ? '' : name ? (draw ? `You and ${name}, ${a(s.foe)}` : `${name}, ${a(s.foe)}`) : draw ? '' : s.foe ? `The ${s.foe}` : 'Your opponent', L = el('canvas', { className: 'letter' }), ground = plaster(el('canvas'), mark.charCodeAt(0)); ground.className = 'ground';
   const go = (what) => () => { close(node); if (what === 'choose' && !act.choose) { act.leave(); $('fight')?.click(); } else act[what](); }, put = (words, what, props) => button(words, go(what), { disabled: true, ...props });
-  const acts = C ? [button(C.label ?? 'Go on', () => { close(node); C.go(); }, { disabled: true, className: (C.label ?? '').length > 24 ? 'main long' : 'main' }), put('Leave the fight', 'leave')] : [o.next && act.next ? put(o.next, 'next', { className: 'main' }) : null, put('Fight again', 'again', { className: o.next && act.next ? '' : 'main' }), put('Choose another man', 'choose'), put('Leave the fight', 'leave')].filter(Boolean);
-  const count = R && `${dead ? 'The record ends here: ' : ''}${dead ? many(R.fights, 'fight', 'fights').toLowerCase() : many(R.fights, 'fight', 'fights')}, ${R.wins ? many(R.wins, 'win', 'wins').toLowerCase() : dead ? 'no win' : 'no win yet'}.`;
+  const acts = C ? [button(C.label ?? 'Continue', () => { close(node); C.go(); }, { disabled: true, className: (C.label ?? '').length > 24 ? 'main long' : 'main' }), put('Leave bout', 'leave')] : [o.next && act.next ? put(o.next, 'next', { className: 'main' }) : null, put('Fight again', 'again', { className: o.next && act.next ? '' : 'main' }), put('Change gladiator', 'choose'), put('Leave bout', 'leave')].filter(Boolean);
+  const count = R && `${R.fights} ${R.fights === 1 ? 'bout' : 'bouts'} · ${R.wins} ${R.wins === 1 ? 'win' : 'wins'}`;
   const tally = C?.lines?.length ? el('div', { className: 'tally' }, C.lines.slice(0, 2).map((t) => el('span', { textContent: t }))) : R && el('div', { className: 'tally' }, el('span', { textContent: count }), el('span', { className: 'marks', role: 'img', 'aria-label': `Results: ${R.marks.slice(-12).map((m) => MEANS[m]).join('; ')}` }, R.marks.slice(-12).map((m) => letter(m, 30)))), news = el('p', { className: 'told', role: 'status' });
   const node = el('section', { id: 'verdict', className: mark, 'aria-label': 'The end of the bout' }, el('div', { className: 'dusk' }), el('div', { className: 'col' },
     el('div', { className: 'wall' }, ground, s.winner === undefined ? null : L, el('div', { className: 'names part' }, el('h1', { className: 'head', textContent: title }), him ? el('p', { className: 'him' }, draw ? null : letter(foeMark, 40), el('span', {}, him, draw ? null : el('small', { textContent: fate(s, foeMark) }))) : null)),

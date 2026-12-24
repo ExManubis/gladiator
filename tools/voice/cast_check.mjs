@@ -40,7 +40,7 @@ try {
     ui.applyPrefs();
     settingsScreen('sound');
   });
-  const open = page.getByRole('button', { name: 'Hear the voices' });
+  const open = page.getByRole('button', { name: 'Preview voices' });
   await open.click({ timeout: 5000 });
   const buttons = page.locator('.cast [data-actor]');
   await buttons.first().waitFor({ timeout: 5000 });

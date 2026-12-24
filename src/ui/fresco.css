@@ -37,6 +37,7 @@
   font:600 min(3rem,2.03vw)/1.15 Cinzel,serif;text-transform:uppercase;
   letter-spacing:.065em;white-space:nowrap;isolation:isolate;text-shadow:0 2px 3px #100703
 }
+#intro nav.menu-list #enter{font-size:min(3rem,1.8vw)}
 #intro button svg{width:1.4em;height:1.4em;color:var(--ochre);pointer-events:none}
 #intro nav.menu-list button:focus{color:#fff0d3}
 #intro button:focus svg{color:inherit}
@@ -84,6 +85,7 @@
 .portraits label:hover{filter:brightness(1.12);transform:scale(1.025);z-index:1}
 .touch #intro nav.menu-list{bottom:var(--in-b);grid-auto-rows:max(40px,8vh)}
 .touch #intro nav.menu-list button{font-size:clamp(14px,3.8vh,2vw)}
+.touch #intro nav.menu-list #enter{font-size:min(3.8vh,1.92vw)}
 @media(max-height:460px){
   .touch #intro .crest{display:none}
   .touch #intro h1.huge,.touch #loading h1.huge{top:5vh}

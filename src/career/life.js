@@ -32,9 +32,9 @@ export const GAMES = [ // [year, month, day], name, what is known. murder: no ga
 const BEGIN = date([93, 8, 20]);
 
 export const ORIGINS = {
-  captive: { title: 'Prisoner of war', text: 'Taken on the Danube last year, and sold south with the others. You belong to the emperor.', share: 0.2, money: 0, from: ['Sarmatian', 'Suebian'], free: false }, // the wars of 89 and 92 are A, that their prisoners came to this school is S
+  captive: { title: 'Prisoner of war', text: 'Captured on the Danube last year, you were sold south. You belong to the emperor.', share: 0.2, money: 0, from: ['Sarmatian', 'Suebian'], free: false }, // the wars of 89 and 92 are A, that their prisoners came to this school is S
   condemned: { title: 'Condemned', text: 'A judge sent you to the school instead of the beasts. Three years on the sand, if you last.', share: 0.2, money: 0, from: ['Italian', 'Greek', 'Syrian'], free: false },
-  volunteer: { title: 'Volunteer', text: 'You sold yourself to pay your debts, and swore to be burned, bound, beaten and killed by iron. You are free, and despised for it.', share: 0.25, money: 400, from: ['Roman', 'Campanian', 'Spaniard'], free: true }, // the oath: Petronius 117; shorter in Seneca, Letter 37. A
+  volunteer: { title: 'Volunteer', text: 'You signed up to pay your debts. You’re still a free man, but Rome looks down on a man who fights for money.', share: 0.25, money: 400, from: ['Roman', 'Campanian', 'Spaniard'], free: true }, // the oath: Petronius 117; shorter in Seneca, Letter 37. A
 };
 export const KINDS = { murmillo: ['thraex', 'hoplomachus'], thraex: ['murmillo'], secutor: ['retiarius'], retiarius: ['secutor'] };
 // Stage names borrowed from walls, lists and Martial, all from before AD 95. Lent to other men: never the numbers that stand beside them there.
@@ -48,8 +48,8 @@ const WOMEN = ['Iucunda', 'Hilara', 'Prima', 'Felicula', 'Chreste', 'Fausta', 'R
 // How a man fights beyond his type. set: what it changes in STYLES of src/fight/mind.js, so that what you learn about him is true.
 export const HABITS = {
   rush: { set: { fire: 2, combo: 0.9, calm: [0.1, 0.3, 0.8], rest: 0 }, tell: 'He gives himself no rest, and he is soon out of breath. Outlast him.' },
-  wait: { set: { fire: 0.06, combo: 0.1, guard: 0.8, hit: 0.5, calm: [1.2, 3, 7] }, tell: 'He lets the other man strike first, and strikes into the blow. Do not hurry.' },
-  feint: { set: { feint: 1.6 }, tell: 'Many of his blows are not meant. Do not raise your guard at the first movement.' },
+  wait: { set: { fire: 0.06, combo: 0.1, guard: 0.8, hit: 0.5, calm: [1.2, 3, 7] }, tell: 'He waits for you to attack, then counters. Feint first.' },
+  feint: { set: { feint: 1.6 }, tell: 'He feints often. Wait for him to commit.' },
   high: { set: { like: { over: 1.9, thrust: 0.8, low: 0.5 } }, not: ['retiarius'], tell: 'He likes to come down from above. Look at his right shoulder.' },
   low: { set: { like: { low: 1.5, thrust: 0.9, over: 0.7 } }, not: ['thraex'], tell: 'He goes for the legs. Keep your guard low.' },
   shove: { set: { bash: 1.6, shove: 0.7 }, not: ['thraex', 'hoplomachus', 'retiarius', 'secutor'], tell: 'When you stand close he puts his whole weight behind the shield. Do not stand still before him.' },

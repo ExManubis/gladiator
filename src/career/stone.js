@@ -146,7 +146,7 @@ const travertine = () => new Promise((ok) => { let late = false; setTimeout(skin
 const LET = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 export function slab(e, { width = 600 } = {}) {
   const k = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1)), c = canvas(Math.round(width * k), Math.round(width * k * 4 / 3)); c.className = 'stone'; c.style.width = `${width}px`; c.style.height = 'auto'; c.setAttribute('role', 'img');
-  const by = { partner: `${e.partner}, his wife, made this for a man who deserved it.`, comrades: 'The men of his school made this for a man who deserved it.', admirers: 'Those who loved his fights made this for a man who deserved it.' }[e.by] ?? '';
+  const by = { partner: `${e.partner}, his wife, made this for a man who deserved it.`, comrades: 'His fellow gladiators raised this stone in his honour.', admirers: 'Those who loved his fights made this for a man who deserved it.' }[e.by] ?? '';
   c.setAttribute('aria-label', `Gravestone. To the spirits of the dead. For ${e.name}, ${e.kind}, ${e.from}. He fought ${LET(e.fights)}${e.wins ? `, won ${LET(e.wins)}` : ''}${e.drawn ? `, stood to a draw ${LET(e.drawn)}` : ''}${e.released ? `, was let go ${LET(e.released)}` : ''}. He lived ${e.years} years. ${by}`.trim());
   c.ready = travertine().then((p) => { const t = performance.now(); draw(c, e, p); p?.close(); c.dataset.ms = (performance.now() - t).toFixed(1); return c; }); return c;
 }

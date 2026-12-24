@@ -86,15 +86,15 @@ const PLAY = {
 const TAUGHT = 'colosseum taught', ENOUGH = 2, SHOW = 6, AGAIN = 14; // times; seconds a prompt stays; seconds before the same one may come back
 const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.set.cutBy === 'directional' ? (h.hand === 'pad' ? 'from the side you select with the right stick' : 'from the side you select with the mouse. Tab toggles lock') : h.set.cutBy === 'buttons' ? (h.hand === 'pad' ? 'from the right. LB reverses, B hacks' : 'from the right. Shift reverses, R hacks') : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
 const TEACH = {
-  net: { do: () => 'dash', now: true, tell: () => ['', 'throws the net off'] },
-  haul: { do: () => 'net', now: true, tell: () => ['', 'draws the net back'] },
-  cover: { do: (h) => (h.net ? 'ward' : 'cover'), now: true, tell: (h) => ['Hold', h.net ? 'and your shaft turns his blade' : 'to keep your shield up'] },
-  back: { do: () => 'dash', tell: () => ['You are out of breath.', 'takes you a quick step back'] },
-  high: { do: () => 'thrust', tell: () => ['', 'thrusts. Look high to go over his shield, low to go under it'] },
-  gather: { do: () => 'gather', tell: () => ['Hold', 'longer, then let go, for a heavier blow'] },
+  net: { do: () => 'dash', now: true, tell: () => ['Tap', 'repeatedly to escape'] },
+  haul: { do: () => 'net', now: true, tell: () => ['Press', 'to retrieve the net'] },
+  cover: { do: (h) => (h.net ? 'ward' : 'cover'), now: true, tell: (h) => ['Hold', h.net ? 'to block with the trident' : 'to keep your shield up'] },
+  back: { do: () => 'dash', tell: () => ['You are out of breath.', 'to dodge back'] },
+  high: { do: () => 'thrust', tell: () => ['', 'to thrust above or below his shield'] },
+  gather: { do: () => 'gather', tell: () => ['Hold', 'and release for a heavy attack'] },
   strike: { do: () => 'cut', tell: (h) => (!h.ways ? ['Hold', ', then let go to strike'] : ['', `strikes. ${h.net ? 'The prongs go' : 'The blade goes'} ${wayOf(h)}`]) },
   cast: { do: () => 'net', tell: () => ['Hold', ', then let go to throw the net'] },
-  move: { do: () => 'move', tell: (h) => ['', h.net ? 'to walk. Stay far off, your trident is longer' : 'to walk. Step in to strike, out to make him miss'] },
+  move: { do: () => 'move', tell: (h) => ['', h.net ? 'to move. Keep your distance' : 'to move. Step in to strike'] },
 };
 const MOUSE = { Left: 'Left button', Right: 'Right button', Middle: 'Wheel button', Side: 'Side button', WheelUp: 'Wheel up', WheelDown: 'Wheel down' }, KEY = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc' };
 export function keyName(action, hand) { const c = CONTROLS.find((x) => x.action === action); if (!c) return ''; if (hand === 'touch') return c.touch; if (hand === 'pad') return c.pad[0].toUpperCase() + c.pad.slice(1); if (action === 'move') return 'W A S D'; const k = (hand === 'keys' && c.keys.find((x) => !MOUSE[x])) || c.keys[0] || ''; return MOUSE[k] ?? KEY[k] ?? k.replace(/^Key|^Digit/, ''); }
@@ -107,7 +107,7 @@ export function keyName(action, hand) { const c = CONTROLS.find((x) => x.action 
 //   begin also starts the teaching; netted with mine, astray with mine and untangled without mine ask for the prompt that helps
 // Without a kind the words themselves are looked at, as before.
 const HIS = /^(ready|begin|resume|warn|stop)$/, BLOW = /^(wound|armour|block|parry|shove|miss|feint|hook)$/, LOW = /^(netted|astray|untangled|home|breath|yield)$/, TOLD = /referee|staff|^(He|You|Both|The) /i; // TOLD: about him, not by him
-const guess = (t, quiet, small) => (/^Begin/.test(t) ? 'begin' : /^(Go on|Fight on)/.test(t) ? 'resume' : /^Stand\. /.test(t) ? 'ready' : /^Away from the wall/.test(t) ? 'stop' : /^Hold to give in/.test(t) ? 'yield' : /^Out of breath/.test(t) ? 'breath' : /^You are in the net/.test(t) ? 'netted' : /draws it back$/.test(t) ? 'astray' : small || /^You (are )?hit\b/.test(t) ? 'wound' : quiet ? 'home' : 'word');
+const guess = (t, quiet, small) => (/^Begin/.test(t) ? 'begin' : /^(Go on|Fight on)/.test(t) ? 'resume' : /^Stand\. /.test(t) ? 'ready' : /^Away from the wall/.test(t) ? 'stop' : /^Hold .*to surrender/.test(t) ? 'yield' : /^Out of breath/.test(t) ? 'breath' : /^Trapped!/.test(t) ? 'netted' : /retrieve (it|the net)\.$/.test(t) ? 'astray' : small || /^You (are )?hit\b/.test(t) ? 'wound' : quiet ? 'home' : 'word');
 const KEYS_IN_TEXT = /(\.) (Space|F) [^.]*$/;
 
 export class Hud {
@@ -284,7 +284,7 @@ export class Hud {
     const input = F.input; if (input?.touch) this.hand = 'touch'; else if (input?.keys) for (const k of input.keys) this.hand = k.startsWith('Pad') ? 'pad' : k === 'Left' || k === 'Right' ? 'mouse' : this.hand;
     if (this.netting !== this.hand) {
       this.unprompt(); this.due = null; this.noteLeft = 0; for (const n of this.notes) n.classList.remove('on');
-      this.netting = this.hand; this.pull ??= el('i', { 'aria-hidden': 'true' }); this.tip.replaceChildren(`You are in the net. ${this.hand === 'touch' ? 'Tap' : 'Press'} `, el('b', { textContent: keyName('dash', this.hand) }), ' again and again to throw it off', el('span', { className: 'fight-loose' }, this.pull)); this.tip.classList.add('on', 'net');
+      this.netting = this.hand; this.pull ??= el('i', { 'aria-hidden': 'true' }); this.tip.replaceChildren(`Trapped! ${this.hand === 'touch' ? 'Tap' : 'Press'} `, el('b', { textContent: keyName('dash', this.hand) }), ' repeatedly to break free.', el('span', { className: 'fight-loose' }, this.pull)); this.tip.classList.add('on', 'net');
     }
     const l = Math.round(c.loose * 50) / 50; if (l !== this.loose) { this.loose = l; this.pull.style.scale = `${l} 1`; } return true;
   }

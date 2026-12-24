@@ -44,9 +44,9 @@ const keys = new Set(), missing = [], offscreen = params.has('rt') ? new THREE.R
 let target = offscreen;
 const NAMES = { addFacadeDetail: 'the carved capitals', addStatues: 'the statues', addAwning: 'the awning', addInterior: 'the inner finish', addCity: 'the city', addArena: 'the games', addSound: 'the sound', addCrowd: 'the audience' };
 async function start() {
-  await say('Laying out the 80 bays', 0.05);
+  await say('Loading Rome…', 0.05);
   const world = build();
-  await say('Cutting stone', 0.2);
+  await say('Loading Rome…', 0.2);
   const pictures = {}, load = (n, srgb) => (pictures[n + !!srgb] ??= (() => { const t = loadPicture(`assets/${n}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
   const [bytes] = await Promise.all([loadLight('assets/light.bin'), renderer.init()]); watch(renderer); beLean(renderer, fingers); sendWith(sender(renderer));
   guard.about(() => `${Math.round(progress.bytes / 1e6)} MB loaded, ${sent.pictures} pictures sent, ${(renderer.info.memory.total / 1e9).toFixed(1)} GB on the graphics card, ${Math.round((start.ctx?.sound?.bytes?.() ?? 0) / 1e6)} MB of sound, ${lean.resting} pictures at rest, ${state.webgpu ? 'WebGPU' : 'WebGL 2'}, ${innerWidth} x ${innerHeight}.`);
@@ -56,10 +56,10 @@ async function start() {
   const ctx = { THREE, scene, camera, renderer, mats, load, world, bytes, light, evidence, awningOn, awning, params, LAMPS, updates: [], picks: [], toggles: {} }; start.ctx = ctx;
   ctx.setCap = (v) => { if (!params.has('fps')) pace.most = v; }; // most pictures a second, 0 for no limit; the address (?fps=) goes before the settings
   ctx.setFov = (v) => { const w = v - 6; ctx.fov = w; if (ctx.view) return; /* in a fight view.js sets it */ camera.fov = w; camera.updateProjectionMatrix(); }; // the one setting for both, degrees from top to bottom; buildings bend at the edges sooner than men do, so the walk is a little narrower
-  await say('Checking where you can walk', 0.27);
+  await say('Loading Rome…', 0.27);
   const c = collision(world.main); bvh = c.bvh; bvhPart = c.part; player = new Player(bvh); world.main = null; // the plain lists are large and no longer needed
 
-  await say('Letting the sun in', 0.32);
+  await say('Loading Rome…', 0.32);
   ctx.bvh = bvh; ctx.ground = c; ctx.player = player; await addLight(ctx); start.sun = ctx.sun; eye = makeEye(ctx);
   // lamps: a few real lights that move to the nearest flames
   for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(new THREE.Color(...LAMP_COLOUR), 0, 5, 2); scene.add(l); lights.push(l); }
@@ -68,7 +68,7 @@ async function start() {
     await say(label, 0.36 + 0.3 * (n++ / FEATURES.length)); if (params.get('without')?.split(',').includes(fn)) continue;
     try { if (params.get('break') === fn) throw new Error('left out for a test'); await (await import(path))[fn](ctx); } catch (e) { console.error(`${label}:`, e); missing.push(NAMES[fn] ?? label.toLowerCase()); }
   }
-  await say('Waiting for the last pictures', 0.68); await Promise.race([Promise.all(Object.values(pictures).map((t) => t.ready)), rest(60000)]);
+  await say('Preparing the scene…', 0.68); await Promise.race([Promise.all(Object.values(pictures).map((t) => t.ready)), rest(60000)]);
   smallShapes(scene); go(0); await warm(ctx); start.freed = tidy(renderer, scene, ctx.arena?.actors); if (state.failed && state.webgpu && !params.has('stay')) return; // the page is loading again
   dropShapes(renderer, stone); if (lean.on) { light.slim(() => loadLight('assets/light.bin')); letRest(renderer); } if (lean.phone) letArchivesGo(); await say('Ready', 1); await menus(ctx); state.ready = true; document.body.classList.add('ready');
   if (missing.length) tell(`This could not be loaded and is missing: ${missing.join(', ')}.`, 12);
@@ -90,9 +90,9 @@ async function warm(ctx) {
   // One after the other, because two at once would mix up their settings. For what arrives later: await ctx.warm?.(mesh) before it is shown.
   let line = Promise.resolve(); if (ctx.compile && !params.has('nowarm')) ctx.warm = (o, tell) => (line = line.then(() => ctx.compile(o, tell)).catch((e) => console.warn('Not prepared:', e.message)));
   await ctx.warm?.(scene, (e) => { $('step').textContent = `Preparing the surfaces, ${e.loaded} of ${e.total}`; $('bar').style.width = `${70 + 20 * (e.loaded / Math.max(1, e.total))}%`; });
-  await say('Drawing the first picture', 0.92); const culled = []; if (!still) scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+  await say('Preparing the scene…', 0.92); const culled = []; if (!still) scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
   adapt(9); await render(0); for (const o of culled) o.frustumCulled = true;
-  if (!still || params.has('tour')) { for (const [i, p] of [6, 7, 3, 2].entries()) { await say('Drawing the first picture', 0.93 + i * 0.015); go(p); for (let n = 0; n < 2; n++) { render(0); await rest(120); } } go(0); } // people of every dress throw a shadow once
+  if (!still || params.has('tour')) { for (const [i, p] of [6, 7, 3, 2].entries()) { await say('Preparing the scene…', 0.93 + i * 0.015); go(p); for (let n = 0; n < 2; n++) { render(0); await rest(120); } } go(0); } // people of every dress throw a shadow once
   const answered = await done(renderer, params.has('least') ? 900 : 90); if (!answered) fallBack('no answer from the graphics card');
   if (offscreen) return; for (let i = 0; i < 2 && !state.failed; i++) { await new Promise((r) => requestAnimationFrame(r)); adapt(9); if (await visible(renderer, (to) => { target = to; try { render(0); } finally { target = offscreen; } })) return; await done(renderer, 20); } if (state.webgpu) fallBack('the first pictures are black');
 }

@@ -10,13 +10,13 @@ const lasts = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const state = { failed: null, errors: 0, ready: false, webgpu: false };
 export function tell(text, seconds = 0) { const n = $('notice'); if (!n) return; n.textContent = text; n.hidden = !text; clearTimeout(tell.timer); if (seconds) tell.timer = setTimeout(() => { n.hidden = true; }, seconds * 1000); }
-if (came) tell('Your browser could not draw this with WebGPU, so it now uses WebGL 2.', 12);
+if (came) tell('Switched to WebGL 2 for compatibility.', 12);
 
 export function fallBack(why, { small = false } = {}) {
   if (state.failed) return; state.failed = String(why).slice(0, 400); console.warn('Changing to WebGL 2:', state.failed);
   if (params.has('stay')) return; // for tests
-  if (!state.webgpu || came) { tell('The picture has stopped. Please load the page again.'); return; }
-  try { window.name = MARK; } catch { /* the address says it too */ } try { location.hash = small ? 'webgl,low' : 'webgl'; location.reload(); } catch { tell('The picture has stopped. Please load the page again.'); }
+  if (!state.webgpu || came) { tell('The game stopped responding. Reload the page.'); return; }
+  try { window.name = MARK; } catch { /* the address says it too */ } try { location.hash = small ? 'webgl,low' : 'webgl'; location.reload(); } catch { tell('The game stopped responding. Reload the page.'); }
 }
 
 // Ask for all the room this graphics card has, not only for the smallest that WebGPU promises.
@@ -31,7 +31,7 @@ export function watch(renderer) {
   // three.js reports a pipeline that will not compile only through its own console
   THREE.setConsoleFunction((type, message, ...more) => { console[type](message, ...more); if (type === 'error' && state.webgpu && /pipeline creation failed/i.test(message)) fallBack(message); });
   const lost = renderer.onDeviceLost.bind(renderer), wrong = renderer.onError.bind(renderer);
-  renderer.onDeviceLost = (i) => { lost(i); if (state.webgpu) fallBack(`device lost: ${i.message}`, { small: true }); else tell('The picture has stopped. Please load the page again.'); };
+  renderer.onDeviceLost = (i) => { lost(i); if (state.webgpu) fallBack(`device lost: ${i.message}`, { small: true }); else tell('The game stopped responding. Reload the page.'); };
   renderer.onError = (i) => { wrong(i); state.errors++; if (!state.webgpu) return; const memory = /OutOfMemory/.test(i.type); if (memory || !state.ready || state.errors > 2) fallBack(`${i.type}: ${i.message}`, { small: memory }); }; // before the first picture one error is enough, later three
 }
 // Waits until the graphics card has done everything it was given. False if it did not answer.
