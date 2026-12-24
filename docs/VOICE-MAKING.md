@@ -2,7 +2,59 @@
 
 For whoever goes on with the recordings. What is said, with sources: [VOICE.md](VOICE.md). How Latin sounds: [voice-sounds.md](voice-sounds.md).
 
-**Nobody has yet judged the finished recordings by ear.** An earlier sample of this kind of voice was preferred to two others. Everything below about quality is measured by machine.
+## Current game recordings
+
+Open **Settings → Sound → Hear the voices**. Select a speaker to play a take with the Latin and English. Choose again to advance through that actor’s recordings. Scroll on smaller screens. These dry samples use the Voices volume. In the game the mixer adds distance, walls, the helmet and echoes.
+
+The game has 20 fictional speakers from ChatGPT Sound. The deeper, projected bass is the referee. The third opponent has a different voice. Three opponents share the fighting lines and each named opponent keeps his own voice. The remaining roles include the player, eight spectators, herald, trainer, gate attendant, imperial official, doctor, guest and comrade. The emperor remains silent.
+
+| Script group | Entries with audio | Script entries | Takes |
+|---|---:|---:|---:|
+| Referee | 67 | 68 | 155 |
+| Opponents and player in the arena | 15 | 15 | 71 |
+| Crowd | 37 | 51 | 175 |
+| Herald | 103 | 121 | 227 |
+| Gate | 13 | 13 | 22 |
+| Imperial official | 1 | 1 | 2 |
+| School | 60 | 109 | 80 |
+| Career | 74 | 80 | 121 |
+| **Total** | **370** | **458** | **853** |
+
+A script entry can be part of a sentence, a name or an alternative wording. The game has 849 new takes and four edited excerpts from the original project references. The herald’s *Tacēte!* and three spectators’ *Occīde!* cover the two calls without a usable new recording. The older takes may sound different. The current pack holds about 24 minutes 24 seconds of speech. The 15 MP3s take 16.9 MB including gaps and the index. The game loads sounds in groups and releases idle groups after 25 seconds.
+
+### What the player hears
+
+- The gate attendant speaks on the way out. The herald puts the pair together from the recorded sides, names and classes. The name on the opponent card also governs the voice and the result. For a win the herald calls the winner’s name or class. For a draw he can call both. He has no separate opening proclamation or mercy formula.
+- The referee calls the start, interruptions, warnings, an order to wait on refusal to fight, and the decision. Surrender belongs to the losing fighter. The crowd can call for either outcome, praise a victory and count the coins. A call to attack can stand in for heckling. On a draw the crowd gives one neutral cheer for the pair, even when both men receive palms. The end of a bout leaves time for the crowd to finish one call before the next.
+- In Career the official reads the order, the volunteer speaks the oath and the herald reads the record. The trainer asks *Parātus es?* before training. The doctor, guest, herald and comrade speak at rest, before a bout, at retirement and at the grave. The herald’s award call also works on the sand.
+- The school picks recorded feedback where available. It keeps the written instruction when the matching speech is missing. Of the 49 missing school entries, 39 have no recording for the entire cue. The other ten have alternatives for that cue.
+
+### Review and gaps
+
+Sound blocked clips covering 83 of the 88 unrecorded entries. Five further entries were left out after listening for pronunciation and timing. They are `ref.draw.3`, `crowd.praise.1`, `crowd.emperor.3`, `train.hit.3` and `train.washit.4`. Do not retry or rephrase blocked submissions. Preserve the written instructions and the working alternatives.
+
+The phonetic direction follows [the AD 95 reconstruction](voice-sounds.md), including hard c and g, consonantal v as [w], ae as [ai], stress, long vowels and held consonants. The cast was reviewed by ear. Selected takes use timing changes or joins from the same performer. The referee’s playback duration is 1.06 times the source. Some glides, Greek names, gn, vowel and consonant lengths and stress remain approximate. The transcription tests check the planned sounds only. A Classical Latin specialist should still review the recorded delivery.
+
+### Pack and test
+
+`tools/voice/script.json` holds the script. `assets/voice/voice.json` lists the actual takes, offsets and durations. Generate the 1,469 intended recording slots with `python3 tools/voice/take_sheet.py`. The plan includes several readings and alternate speakers. Keep the complete set of accepted WAVs and the private voice data outside the repository. The packer replaces its output, so build in a new directory first.
+
+    python3 tools/voice/test_latin.py
+    python3 -I tools/voice/pack_voice.py MASTERS --out STAGING
+    python3 -I tools/voice/check_pack.py STAGING
+    node tools/voice/voice_check.mjs 6 STAGING
+
+The Python audio checks need NumPy and FFmpeg. After installing the validated MP3s and index under `assets/voice/`, run `npm test`. With `npm start` in another shell, run each browser test separately. Set CHROME to the Chromium executable and PORT to the server port if needed.
+
+    node tools/voice/referee_check.mjs
+    node tools/voice/cast_check.mjs
+    node tools/voice/game_check.mjs
+
+The last test uses a temporary browser profile, reduced scenery and controlled outcomes. It exercises the real audio clock, career, school, entrance, two surrenders, mercy and exit. See [HANDOVER.md](HANDOVER.md) for the packed page checks.
+
+## Earlier Qwen workflow
+
+The following notes document the original experiments. The earlier team assessed the 146 experimental takes by machine. The four excerpts used above came from the reference files and were reviewed by ear during the new pass.
 
 ## The way in short
 
@@ -51,11 +103,9 @@ Put the models into that folder: `qwen-base/` and `qwen-design/` (all files of t
 
 Model settings are those in `render.py` and `qwen_fast.py`: batches of up to 32 lines, bf16, language `Italian`, six spellings in `STYLES`, a new spelling for each take. The packer brings all speech to -20 dBFS and writes 88 kbit/s mono mp3.
 
-## Recorded and missing
+## Original Qwen progress at handoff
 
-**No recording is in the game yet; it is silent where a voice belongs.** 50 of 458 lines were recorded, in 146 takes. The takes are not in this repository. They lie in the shared files of the project, folder `voice/takes` (the `--out` folder of `render.py`, so `--resume` goes on from there); the speakers are also in `voice/refs`.
-
-They were not put in because a part of the lines is worse than none: `node tools/voice/voice_check.mjs` failed with the first 40. A bout then has a referee who starts it and nobody who names the winner, a crowd that never praises, opponents who cannot give in. Record all of `ref`, `crowd`, `herald`, `foe` and `editor` first, pack, and merge when that check passes. `train`, `gate` and `career` can follow.
+The original handoff listed 146 takes for 50 entries under `voice/takes` in the shared project. That folder was unavailable during the new pass. The original reference clips remain under `tools/voice/refs`. The table below describes the earlier experiment.
 
 | Part | Recorded | Of | Recorded lines |
 |---|---|---|---|
@@ -68,16 +118,7 @@ They were not put in because a part of the lines is worse than none: `node tools
 | gate | 2 | 13 | `luck.1`, `wait.3` |
 | career | 6 | 80 | `oath.1`, `eve.1`, `eve.2`, `doctor.1`, `doctor.2`, `died.1` |
 
-Tried and thrown away as too weak: `ref.attack.2` "Pete!". Try it again with more takes, or drop it from the script.
-
-Copies of the scripts were used for these takes. In the ones here only the folders were changed (`VOICE_HOME`), and they were not run again after that; `stage_takes.py` was. So start with one line: `--only ref.stop.1`. A faster runtime for the model (GGUF, in C++) was not tried.
-
-Other open points:
-
-- Voice was never tried in the real page during a live bout, only in the bouts that `voice_check.mjs` plays without a picture.
-- `src/ui/record.js` still names three gladiators Princeps, and a career saved long ago may hold one. The script has no recording for that name on purpose: see the end of [VOICE.md](VOICE.md). Give those three another name.
-
-## Still wrong in the pronunciation
+## Findings from the original Qwen pronunciation checks
 
 - V is sometimes heard as an English V instead of W. The recogniser cannot always tell them apart.
 - GN should be [ŋn], as in "hangnail"; now and then it comes out like Italian gn.
@@ -89,9 +130,3 @@ Other open points:
 - gladiator3 is the least steady speaker: from line to line he sounds less like himself than the others.
 
 On eight test lines: wrong sounds 7.7% (before choosing between spellings 17%), long vowels 1.9 times as long as short ones, double consonants 1.7 times as long as single ones. The takes were chosen with the same measures, so these figures flatter.
-
-## What to do next
-
-1. Listen to the recorded lines with somebody who knows Latin, and strike out bad takes: delete the wav, pack again.
-2. Render the missing lines.
-3. Try the paid way only if this is not good enough: a service that takes IPA with stress marks. That has not been tested.

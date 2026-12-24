@@ -13,9 +13,9 @@ export function forget() { R = empty(); try { localStorage.removeItem(KEEP); } c
 export const FOE = { murmillo: 'thraex', thraex: 'murmillo', secutor: 'retiarius', retiarius: 'secutor' }; // whom he meets first; the murmillo may also meet a hoplomachus
 const NAMES = { // tiro, veteran, first rank
   thraex: [['Diadumenus', 'Pyladio'], ['Pugnax', 'Celadus'], ['Atticus', 'Herma']],
-  murmillo: [['Samus', 'Princeps'], ['Murranus', 'Creunus'], ['Astus', 'Hilarus']],
-  hoplomachus: [['Pyladio', 'Diadumenus'], ['Creunus', 'Princeps'], ['Cycnus', 'Hilarus']],
-  secutor: [['Diadumenus', 'Samus'], ['Creunus', 'Princeps'], ['Hilarus', 'Astus']],
+  murmillo: [['Samus', 'Albanus'], ['Murranus', 'Creunus'], ['Astus', 'Hilarus']],
+  hoplomachus: [['Pyladio', 'Diadumenus'], ['Creunus', 'Murranus'], ['Cycnus', 'Hilarus']],
+  secutor: [['Diadumenus', 'Samus'], ['Creunus', 'Atticus'], ['Hilarus', 'Astus']],
   retiarius: [['Pyladio', 'Diadumenus'], ['Crescens', 'Samus'], ['Scylax', 'Hilarus']],
 };
 const key = (kind, level) => `${kind} ${level}`;

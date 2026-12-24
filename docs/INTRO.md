@@ -7,6 +7,8 @@ Evidence: docs/INTRO-HISTORY.md. Staging in games and films: docs/INTRO-GAMES.md
 You wait in the dark passage of the east gate, under the seats. The man beside you, in the same dark, is the man you are about to fight: the pair was led out together (Pseudo-Quintilian 9, later, `par producitur`). An attendant puts your helmet on last. Outside a horn calls, the gate opens, you walk out yourself.
 The player never leaves his own eyes. No bars, no cuts, no outside camera, no score that comes from nowhere: all music is played by men on the sand. He owns the look; it is only drawn when the mouse rests. Nobody speaks an invented Latin salute.
 
+The gate attendant speaks on the long walk and calls the player out on both routes. There is no helmet question for the retiarius. On the sand the spectators acclaim the emperor and the herald announces the pair. Skipping a beat stops the current line. See [the cast and coverage](VOICE-MAKING.md).
+
 ## Beats (names are fixed)
 | beat | seconds, first time | what | who moves the body |
 |---|---|---|---|

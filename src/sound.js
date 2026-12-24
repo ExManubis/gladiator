@@ -84,7 +84,10 @@ export class Mixer {
     const top = ac.createWaveShaper(), curve = new Float32Array(4097), trim = g(0.36, top); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } top.curve = curve; this.limit.connect(trim); top.connect(ac.destination);
     this.calls = new Set(); this.mood = { ...MOOD }; this.slowly = 0.12; this.ear = ac.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.Q.value = 0.5; this.ear.frequency.value = 20000; this.ear.connect(this.limit); this.inner = g(1, this.limit); this.master = g(1, this.ear); this.wet = {}; this.ways = {}; const late = ac.createDelay(0.05); late.delayTime.value = 0.004; this.wetIn = g(1, late); this.wetOut = late; this.plain = g(1, this.limit);   // late: the filters for the direction of the direct sound take as long; plain: menus, past places and echoes
    
-    this.crowdLp = ac.createBiquadFilter(); this.crowdLp.type = 'lowpass'; this.crowdLp.Q.value = 0.4; this.crowdLp.frequency.value = 16000; this.crowd = g(1, this.crowdLp); this.crowdLp.connect(this.master); this.crowdSend = g(0, this.wetIn); this.crowdLp.connect(this.crowdSend);
+    this.crowdLp = ac.createBiquadFilter(); this.crowdLp.type = 'lowpass'; this.crowdLp.Q.value = 0.4; this.crowdLp.frequency.value = 16000;
+    // The gate inserts its own filter between crowd and crowdLp. Lower the dry and wet paths together after it.
+    this.crowd = g(1, this.crowdLp); this.speechGain = g(1, this.master); this.crowdLp.connect(this.speechGain);
+    this.crowdSend = g(0, this.wetIn); this.speechGain.connect(this.crowdSend);
     this.stands = this.place.stands.map((s, i) => { const p = this.panner(s.at, 32), air = ac.createBiquadFilter(), v = g(0, air), own = g(1, v); air.type = 'lowpass'; air.Q.value = 0.3; air.connect(p); p.connect(this.crowd); return { v, own, i, air, at: s.at }; });   // the far side of the bowl sounds duller
     this.near = g(0, this.master); ctx.camera.getWorldPosition(this.head); this.place.update(this.head); this.steps = g(LOUD.step, this.master); this.steps.connect(g(EAR / NEAR, this.wetIn)); this.bed = { street: g(0, this.master), wind: g(0, this.master) };
   }
@@ -182,7 +185,12 @@ export class Mixer {
     s.onended = () => v.disconnect();
     s.start(this.ac.currentTime, at + this.shift.fx, dur);
   }
-  volumes(o) { for (const k in this.vol) if (Number.isFinite(o?.[k])) this.vol[k] = clamp(o[k]); this.set(this.crowd.gain, this.vol.crowd * this.mood.crowd); for (const h of this.grouped) h.follow(); this.fade(); }
+  // Briefly make room for a voice in the stands. Keep the scene and both user volumes independent.
+  speech(keep = 1) {
+    this.underSpeech = keep;
+    this.set(this.speechGain.gain, 1 - (1 - keep) * this.vol.voice, keep < 1 ? 0.045 : 0.32);
+  }
+  volumes(o) { for (const k in this.vol) if (Number.isFinite(o?.[k])) this.vol[k] = clamp(o[k]); this.set(this.crowd.gain, this.vol.crowd * this.mood.crowd); for (const h of this.grouped) h.follow(); this.speech(this.underSpeech); this.fade(); }
   scene(o, tau = 0.3) { if (o) Object.assign(this.mood, o); else this.mood = { ...MOOD }; const M = this.mood; this.slowly = tau; this.set(this.crowd.gain, this.vol.crowd * M.crowd, tau); this.set(this.ear.frequency, M.ear, tau); this.fade(tau); }
   event(name, pos, o = {}) {
     if (name.startsWith('ui_')) return this.ui(name, o.gain); const ofHouse = BURSTS[name] || name.startsWith('c_'); if (ofHouse && this.mood.hold && !o.own) return; if (BURSTS[name]) return this.burst(name, o.gain ?? 1, o.delay ?? 0, o.stands); if (ofHouse) return this.group(name, o.gain, o.delay, o);
@@ -233,7 +241,9 @@ export class Mixer {
       else if (pl.sky > 0.3 && Math.random() < 0.3) this.shot('swift', r(20, 50, 45));
     }
     if (alone && now > this.next.band) { this.next.band = now + rand(80, 150); if (now - this.lastMusic > 60) this.event(pick(['signal', 'cornua', 'band', 'organ', 'organ'])); }
-    const menu = document.body.classList.contains('walking') || this.offline ? 1 : LOUD.menu; if (menu !== this.menu) { this.menu = menu; this.fade(); }
+    // On the sand and in a lesson the game takes over the camera without entering the walk.
+    const menu = this.ctx.fight?.on || document.body.classList.contains('walking') || this.offline ? 1 : LOUD.menu;
+    if (menu !== this.menu) { this.menu = menu; this.fade(); }
   }
   fade(tau = 0.15) { this.set(this.master.gain, this.muted ? 0 : this.menu * this.vol.master * this.mood.level, tau); this.set(this.inner.gain, this.muted ? 0 : this.menu * this.vol.master, 0.05); this.set(this.plain.gain, this.muted ? 0 : this.vol.master, 0.05); }
 }

@@ -49,24 +49,34 @@ let n = 0; for (; n < N; n++) {
 {
   // share: how much of the house is for him. beats: where a line may begin; most: seconds, from the first stand or mouth that is heard to the last
   const LIMIT = { 'ref.hold': ['appeal', 1.5], 'ref.stop': ['appeal', 1.5], 'crowd.missum': ['house', 4.5], 'crowd.iugula': ['house', 4.5], 'herald.quiet': ['box', 1.5], 'ref.free': ['mercy', 1], 'ref.draw': ['answer', 2.1], 'ref.strike': ['order', 1], 'herald.won': ['mercy palm way lap', 3], 'herald.draw': ['answer palm', 3], 'crowd.praise': ['palm lap mercy way', 1.5], 'crowd.count': ['palm lap mercy way gate', 4], 'herald.sword': ['palm lap', 5] };
-  const CASES = { mercy: { won: 1, yes: 1, share: 0.97, must: 'ref.hold herald.quiet ref.free herald.won crowd.count' }, divided: { won: 1, yes: 1, share: 0.5, must: 'ref.hold crowd.missum crowd.iugula herald.quiet ref.free' }, live: { yes: 1, share: 0.9, must: 'ref.hold herald.quiet ref.free herald.won' }, strike: { won: 1, strikes: 1, share: 0.03, must: 'ref.hold herald.quiet ref.strike herald.won crowd.count' }, spare: { won: 1, share: 0.3, must: 'ref.hold herald.quiet ref.strike ref.free' }, die: { share: 0.03, must: 'ref.hold herald.quiet ref.strike' }, sword: { won: 1, yes: 1, sword: 1, share: 0.97, must: 'ref.free herald.won herald.sword' }, draw: { draw: 1, yes: 1, must: 'ref.stop crowd.missum herald.quiet ref.draw herald.draw crowd.count' }, press: { won: 1, yes: 1, press: 1, share: 0.97, must: 'ref.free' } };
+  const CASES = { mercy: { won: 1, yes: 1, share: 0.97, must: 'ref.hold herald.quiet ref.free herald.won crowd.count' }, divided: { won: 1, yes: 1, share: 0.5, must: 'ref.hold crowd.missum crowd.iugula herald.quiet ref.free' }, live: { yes: 1, share: 0.9, must: 'ref.hold herald.quiet ref.free herald.won' }, strike: { won: 1, strikes: 1, share: 0.03, must: 'ref.hold herald.quiet ref.strike herald.won crowd.count' }, spare: { won: 1, share: 0.3, must: 'ref.hold herald.quiet ref.strike ref.free' }, die: { share: 0.03, must: 'ref.hold herald.quiet ref.strike' }, sword: { won: 1, yes: 1, sword: 1, share: 0.97, must: 'ref.free herald.won herald.sword' }, draw: { draw: 1, yes: 1, must: 'ref.stop crowd.missum herald.quiet ref.draw herald.draw crowd.count' }, press: { won: 1, yes: 1, press: 1, share: 0.97, must: 'ref.free' },
+    playerYields: { yielded: 1, yes: 1, share: 0.94, must: 'ref.hold foe.yield herald.quiet ref.free' },
+    opponentYields: { won: 1, yielded: 1, yes: 1, share: 0.94, must: 'ref.hold foe.yield herald.quiet ref.free' },
+    refusalToFight: { waited: 1, yes: 1, share: 0.93, must: 'ref.wait herald.quiet ref.free' },
+  };
   const say = voice.say; let calls = []; voice.say = (cue, o) => { const n = fired.length, h = say(cue, o); if (h) calls.push({ share: F.bout?.share, cue, la: h.la, at: now, shots: fired.slice(n) }); return h; }; F.tell = null; let k = 0;
   for (const [name, C] of Object.entries(CASES)) {
     const two = pairs[k % pairs.length], me = k % 2, fs = two.map((m) => new Fighter(m)), beats = [], T = told.length, first = fired.length, no = (s) => bad.push(`ending ${name}: ${s}`); setSeed(900 + k++ * 31); calls = []; F.me = fs[me]; F.foe = fs[1 - me]; F.on = true; let B = null, begun = false, blow = null, curtain = null;
     B = new Bout({ pair: G.pairs[0], fighters: fs, minds: [null, null], player: me, quick: true, at: [-7, -1.5], on: (e, who, d) => { if (!B) return; if (e === 'beat') beats.push([d.name, now]); if (e === 'blow') blow = now; if (e === 'curtain') curtain = now; ending.hear(e, who, d); voice.on(e, who, d, B); } }); B.opts = { names: { me: 'Priscus', foe: 'Verus' }, day: C.sword ? { sword: true } : {} }; F.bout = B; B.decide = function () { this.released = !!C.yes; this.with = true; }; ending.start({ bout: B, me: fs[me], foe: fs[1 - me], player: me });
     for (let t = 0; t < 75 && !(curtain !== null && now > curtain + 1) && !(beats.at(-1)?.[0] === 'lap' && now > beats.at(-1)[1] + 4.5); t += DT) {
-      const o = fs[me].order, m = two[me], e = two[1 - me]; Object.assign(o, { forward: 0, right: 0, strike: !!C.strikes && B.stage === 'order' && B.t % 1 < 0.5, yaw: Math.atan2(e.x - m.x, e.z - m.z) }); if (!begun && B.state === 'fight' && B.s > 0.6) { begun = true; if (C.draw) B.both('time'); else fs[C.won ? 1 - me : me].beaten('wounds'); }
+      const o = fs[me].order, m = two[me], e = two[1 - me]; Object.assign(o, { forward: 0, right: 0, strike: !!C.strikes && B.stage === 'order' && B.t % 1 < 0.5, yaw: Math.atan2(e.x - m.x, e.z - m.z) }); if (!begun && B.state === 'fight' && B.s > 0.6) { begun = true; if (C.draw) B.both('time'); else if (C.yielded) B.yield(C.won ? 1 - me : me); else if (C.waited) B.beaten(me, 'would not fight'); else fs[C.won ? 1 - me : me].beaten('wounds'); }
       if (begun && !C.draw && B.state === 'appeal' && B.goal !== undefined) B.share = C.share; if (C.press && B.beat === 'answer') B.go_on(); const h = m.head; mix.head = V(h[0], h[1], h[2]); G.update(DT, 0, 0, false); now += DT; ending.update(DT); voice.update(DT); if (!voice.loaded) await settle(); if (B.state === 'fight' && !begun) voice.stop();
     }
     const at = (n) => beats.find((b) => b[0] === n)?.[1], start = at(C.draw ? 'appeal' : 'fall') ?? 0, heard = calls.filter((c) => c.at >= start - DT).map((c) => ({ ...c, beat: beats.findLast((b) => b[1] <= c.at + 1e-6)?.[0], from: Math.min(...c.shots.map((q) => q.from)), to: Math.max(...c.shots.map((q) => q.to)) }));
     console.log(`\nending ${name}, ${beats.map(([b, t]) => `${b} ${(t - start).toFixed(1)}`).join(', ')}\n${heard.map((c) => `   ${(c.from - start).toFixed(1).padStart(5)} to ${(c.to - start).toFixed(1).padStart(5)} ${c.cue}: ${c.la}`).join('\n')}`);
     const own = new Set(heard.flatMap((c) => c.shots)), shots = fired.slice(first).filter((q) => q.to > q.from && q.from >= start); for (const q of shots) if (!own.has(q)) no(`something else speaks at ${(q.from - start).toFixed(1)}`);
-    for (const c of heard) { const L = LIMIT[c.cue]; if (!L) { no(`${c.cue} has no place here`); continue; } if (!L[0].split(' ').includes(c.beat)) no(`${c.cue} at ${c.beat}`); if (c.to - c.from > L[1] + 0.05) no(`${c.cue} lasts ${(c.to - c.from).toFixed(2)} s`); if (!c.cue.startsWith('crowd.') || c.cue === 'crowd.count') if (heard.filter((q) => q.cue === c.cue).length > 1) no(`${c.cue} twice`); if (c.cue === 'ref.strike' && /\s/.test(c.la)) no(`more than one word: ${c.la}`); }
+    for (const c of heard) { const L = C.yielded && c.cue === 'foe.yield' ? ['appeal', 1.6] : C.waited && c.cue === 'ref.wait' ? ['appeal', 2.4] : LIMIT[c.cue]; if (!L) { no(`${c.cue} has no place here`); continue; } if (!L[0].split(' ').includes(c.beat)) no(`${c.cue} at ${c.beat}`); if (c.to - c.from > L[1] + 0.05) no(`${c.cue} lasts ${(c.to - c.from).toFixed(2)} s`); if (!c.cue.startsWith('crowd.') || c.cue === 'crowd.count') if (heard.filter((q) => q.cue === c.cue).length > 1) no(`${c.cue} twice`); if (c.cue === 'ref.strike' && /\s/.test(c.la)) no(`more than one word: ${c.la}`); }
     for (const c of C.must.split(' ')) if (!heard.some((q) => q.cue === c)) no(`no ${c}`); const wave = heard.filter((c) => /missum|iugula/.test(c.cue)); if (!C.press && !wave.length) no('the house has no words'); if (wave.some((c) => c.cue === 'crowd.iugula' && (C.draw || c.share > 0.9))) no('iugula, and all are for him'); if (!C.draw && wave.some((c) => c.cue === 'crowd.missum' && c.share < 0.1)) no('missum, and nobody is for him');
+    const palms = heard.filter(c => c.cue === 'crowd.praise');
+    if (palms.length > 1 || (C.draw && palms.some(c => /vicit/i.test(c.la)))) no('incorrect acclamation at the palm');
     for (const [i, c] of heard.entries()) if (heard.slice(i + 1).some((d) => d.from < c.to - 0.05)) no(`two at once after ${c.cue}`);
     const silent = (a, b, what) => { if (a === undefined || b === undefined) return; const q = shots.find((s) => s.from < b && s.to > a); if (q) no(`${what}: heard from ${(q.from - start).toFixed(1)} to ${(q.to - start).toFixed(1)}`); }; // a: from here, b: to here nothing
     silent(at('fall'), at('appeal'), 'the fall'); const ask = heard.find((c) => c.cue === 'herald.quiet'); if (ask && ask.from - at('box') > 0.3) no('the crier is late'); silent(ask?.to + 0.01, at('answer') + 1, 'the box, and a second after the answer'); if (wave.some((c) => c.to > at('box') + 0.2)) no('the house shouts into the box'); silent(at('refusal'), at('order'), 'before the order');
     const word = heard.find((c) => c.cue === 'ref.strike'); if (word && word.from - at('order') > 0.3) no('the order is late'); silent(word?.to + 0.01, at('dead') ?? at('mercy'), 'between order and dead'); if (blow !== null) silent(blow + 0.16, blow + 4, 'after the blow'); if (!C.won && !C.draw && !C.yes) silent(blow + 0.16, 1e9, 'he is dead');
+    if (C.yielded) {
+      const voices = told.slice(T).filter(([, l]) => l?.cue === 'foe.yield').map(([, l]) => l.who);
+      if (voices.length !== 1 || voices[0] !== (C.won ? 'gladiator' : 'me')) no('surrender was not heard from the losing fighter');
+    }
     for (const [, l] of told.slice(T)) if (l?.who === 'editor') no('the emperor speaks'); ending.stop(); B.end(); G.pairs[0].again = Infinity; F.on = false; voice.update(DT); F.on = true;
   }
   voice.say = say; F.bout = null;
@@ -83,11 +93,28 @@ for (let i = 0; i < 40; i++) { const l = voice.say('foe.taunt', { as: 'foe' }); 
   const praise = heard(() => { for (let i = 0; i < 12; i++) { voice.on('parry', F.foe, { by: F.me }, B); voice.on('wound', F.me, { by: F.foe, wound: 20, bare: true }, B); run(32); } voice.on('palm', F.me, {}, B); run(8); }).filter((l) => l.cue === 'crowd.praise'); must(praise.length > 1, 'the crowd never praises'); F.bout = null; run(5);
 }
 if (own) { // rules for lines that are not recorded yet
+  // Put the listener in the yard. At the far arena gate the first line is still
+  // travelling through the air when the teacher starts his hint 100 ms later.
+  mix.head = V(0, 1.7, 0);
   ctx.school = { now: {} }; F.bout = { lesson: {} }; run(0.1); let l = voice.say('train.look', { at: null, text: 'Look at it.' }); must(l === null, 'spoke before the lines were read'); await settle(); let got = heard(() => run(0.5)); must(got.length === 1 && got[0].la === 'Specta palum.' && got[0].shown && got[0].en === 'Look at it.', 'a line on the screen does not wait for its recording'); run(3);
   got = heard(() => { l = voice.say('train.look', { at: [1, 1.7, 1], text: 'This is the post.' }); run(0.1); voice.say('train.look.hint', { at: null, text: 'The tall piece of wood.' }); run(4); }); must(got.length === 2 && got.every((q) => q.shown) && l.la === 'Hic est palus.', 'opts.text does not pick its line'); must(voice.say('train.look', { text: 'Nobody recorded this.' }) === null, 'spoke for a text without a recording'); must(voice.time('train.look', { text: 'Look at it.' }) > 0 && voice.time('train.look', { text: 'No.' }) === 0, 'time() with a text');
   must(voice.say('crowd.praise') === null, 'the crowd speaks in the school'); must(!heard(() => { voice.on('begin', null, { say: 'Begin.' }, F.bout); run(2); }).length, 'a bout is told in the school'); run(30); must(voice.kept === 1, `${voice.kept} groups in memory in the school, 1 is needed`);
   voice.say('train.look', { text: 'Look at it.' }); run(0.1); ctx.school.now = null; F.bout = null; F.on = false; F.mode = 'off'; run(0.1); must(!voice.speaking.length, 'the trainer goes on after the yard was left'); run(30); must(voice.kept === 0, 'recordings stay in memory in the menu');
 voice.prepare('career'); await settle(); const him = { name: 'Pugnax', kind: 'murmillo', card: [3, 2] }; l = voice.say('career.died', { fill: him }); console.log(`dead: "${l?.la}" / "${l?.en}"`); must(l?.la === 'Hic situs est Pugnax, pugnarum trium. Sit tibi terra levis.', 'career.died'); must(l.time <= voice.time('career.died', { fill: him }) + 0.1, 'time() of career.died'); run(9); l = voice.say('career.died', { fill: { ...him, name: 'Nemo' } }); must(/^(Mortuus est|Bene pugnasti)/.test(l?.la ?? ''), 'a name nobody recorded'); run(5); must(voice.say('career.doctor', { text: 'It will heal.', at: null })?.la === 'Sanabitur.', 'career text'); run(3);
+}
+{
+  const fill = { name: 'Pugnax', kind: 'murmillo', card: [3, 2] };
+  voice.prepare('herald'); await settle();
+  const record = voice.say('career.record', { fill });
+  must(record?.la === 'Pugnax, murmillo, pugnarum trium, victoriarum duarum.', 'career record: ' + record?.la);
+  must(record?.time <= voice.time('career.record', { fill }) + 0.1, 'record ran long');
+  run(0.1); voice.stop('career'); must(!voice.speaking.length, 'continued reading after the record closed');
+  const unknown = voice.say('career.record', { fill: { name: 'Nemo', kind: 'thraex', card: [0, 0] } });
+  must(unknown?.la === 'Thraex, tiro.', 'unrecorded name in the record: ' + unknown?.la); unknown?.stop();
+  voice.prepare('school'); await settle();
+  must(voice.has('train.good', { text: 'Good.' }) && !voice.has('train.good', { text: 'No such wording.' }), 'checking an exact teacher instruction');
+  must(!voice.say('train.good', { text: 'No such wording.' }), 'spoke a different instruction');
+  const said = voice.say('train.good', { text: 'Good.' }); must(said?.en === 'Good.', 'no spoken feedback'); said?.stop();
 }
 { // a man has one voice, also when he comes again; the player has his own; a shield is called by its name; no "Amicus vicit"
   const voiceOf = (l) => id2[l.id].takes.find((k) => Math.abs(k[1] + 0.025 - fired.at(-1).at) < 1e-6)?.[3]; // the click comes 25 ms late here
@@ -97,12 +124,26 @@ voice.prepare('career'); await settle(); const him = { name: 'Pugnax', kind: 'mu
     const had = {}; for (const n of ['Verus', 'Pugnax', 'Celadus', 'Hilarus', 'Astus', 'Pardus', 'Verus', 'Pugnax']) { const g = meet(n), v = [...g][0]; must(g.size === 1 && v, `${n} speaks with the voices ${[...g]}`); must(!had[n] || had[n] === v, `${n} comes again as ${v}`); had[n] = v; } console.log('voices:', Object.entries(had).map((q) => q.join(' ')).join(', ')); must(new Set(Object.values(had)).size > 1, 'all have the same voice');
     const l = voice.say('foe.yield', { as: 'me' }); must(l && voiceOf(l) === 'me', 'the player gives in with the voice of another'); l?.stop();
   }
-  if (own) {
+  {
     const words = (cue, o) => new Set(Array.from({ length: 30 }, () => { const l = voice.say(cue, o); l?.stop(); return l?.la; })), gear = (kind) => [...words('ref.gear', { needs: 'shield', kind })].join(' ');
     must(/Parmam/.test(gear('thraex')) && !/Scutum/.test(gear('hoplomachus')) && /Scutum/.test(gear('secutor')) && !/Parmam/.test(gear('murmillo')), 'the wrong shield');
-    for (const cue of ['herald.won', 'herald.mercy', 'herald.sword']) must(![...words(cue, { fill: { name: 'Amicus', kind: 'murmillo' } })].some((la) => !la || /amicus/i.test(la)), `${cue} after Amicus`); must(![...words('herald.sword', { fill: { name: 'Donatus', kind: 'murmillo' } })].some((la) => /rude donatus/i.test(la)), 'Donatus rude donatus');
+    if (own) for (const cue of ['herald.won', 'herald.mercy', 'herald.sword']) must(![...words(cue, { fill: { name: 'Amicus', kind: 'murmillo' } })].some((la) => !la || /amicus/i.test(la)), `${cue} after Amicus`); must(![...words('herald.sword', { fill: { name: 'Donatus', kind: 'murmillo' } })].some((la) => /rude donatus/i.test(la)), 'Donatus rude donatus');
     ctx.school = { now: {} }; F.bout = { lesson: {} }; voice.prepare('school'); run(0.1); await settle(); for (const [kind, word] of [['murmillo', 'Scutum'], ['thraex', 'Parma']]) { F.me.man.kind = kind; const la = [...words('train.follow', { text: 'Now high, now low. Your shield goes where you look.' })].join(' '); must(la.includes(word), `${kind} in the school: ${la}`); } ctx.school = null;
   }
+}
+{ // A second screen opened before the first user gesture finishes starting the sound.
+  const sound = { mixer: null }, first = makeVoice({ sound, fight: { mode: 'off' } });
+  first.say('career.order');
+  first.stop('career');
+  first.say('career.oath');
+  sound.mixer = mix;
+  for (let i = 0; i < 80 && !first.speaking.length; i++) {
+    first.update(0);
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  must(first.speaking.length === 1 && first.speaking[0].cue === 'career.oath', 'stale speech on the first click');
+  must(first.kept === 1, 'a single oath loaded other speakers');
+  first.stop();
 }
 { const silent = makeVoice({ sound: { mixer: mix }, updates: [] }), was = globalThis.fetch; globalThis.fetch = async () => new Response('{"files":[],"lines":{}}'); silent.update(DT); await new Promise((r) => setTimeout(r, 50)); silent.update(DT); if (silent.say('ref.begin') !== null || silent.kept) bad.push('spoke without files'); silent.on('begin', null, {}, { refs: [], fighters: [] }); globalThis.fetch = was; }
 

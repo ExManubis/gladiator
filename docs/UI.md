@@ -17,7 +17,7 @@ When a bout ends, a letter is painted beside the names as the ancients wrote it:
 - Layout: one column of words at `--col` (54.5 % of the width), the thing itself left of it. Verdict and pause keep the same column.
 - Motion: slow push of the camera and a dissolve, never a slide. All of it is in kit.js ("motion", times in `T`); a screen needs nothing of its own. It comes: shade and big word, then the rows 26 ms apart, all there after about .6 s, quicker when he comes back. It goes: a dead copy in `#gone` fades in .1 s, the word that was taken last; the new screen has the hand from the first moment, and the next press hurries what still comes. The mark travels from row to row (.13 s). What is taken or changed lights up at once and cools down. Rows added later come the same way. `calm()` stops it all.
 - Sound: `sound('move' | 'pick' | 'back' | 'open' | 'mark')`.
-- Words: short, plain, no em dash. English; Latin only V, M, P, stantes missi and the names of the four men. "The amphitheatre" in historical text (the name Colosseum is first known centuries later). Say "referee". Nothing on screen that evidence does not carry; guesses are called guesses.
+- Words: short, plain, no em dash. English for interface text. Latin appears for V, M, P, stantes missi, names, spoken subtitles and the voice samples. "The amphitheatre" in historical text (the name Colosseum is first known centuries later). Say "referee". Nothing on screen that evidence does not carry; guesses are called guesses.
 - Contrast 4.5:1 over the real picture, also with a bright one behind.
 - Must hold from 1280 x 720 to 3456 x 2234 and at text size 1.3. Mouse, keys, gamepad: use the kit and you have all three.
 
@@ -59,6 +59,7 @@ Checks: tools/ui/record_check.mjs, gallery.mjs (pictures of all screens), flow_c
 - `hud.hit(k)` without a side finds it from `me.wounds` (names of limbs ending in L or R).
 - The light on the inside of the helmet follows `fight.view.yaw` against the sun.
 - One text at a time: a voice (top) before a prompt before the line for a blow (88 % down). `say(text, { kind, mine })`; the kinds stand in a comment in hud.js.
+- Settings → Sound → Hear the voices opens the cast. Select a speaker again for another take. The sample plays with the Voices and master volumes and stops on leaving.
 - Subtitles: during a bout `hud.subtitle(line)` hears `ctx.voice.listen` and writes what is spoken at the foot; at other times voice.js writes its own line (setting `subtitles`: both, en, off). `line.replaces` names the kind of event whose own text then stays away; with `line.shown` nothing is written. Volume `voice` goes to `ctx.sound.setVolumes`.
 - `prepare(kind)` paints the edges in idle moments; `open()` never waits for them.
 - With `calm()` nothing of it moves. When the bout is over nothing of it stays.

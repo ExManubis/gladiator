@@ -1,6 +1,6 @@
 # What is spoken
 
-Every line the game can say, 458 in all. This page is written by `tools/voice/voice_doc.py` from `tools/voice/script.json`. Change the script, not this page.
+The full script has 458 entries. See [current recording coverage](VOICE-MAKING.md) to check which are voiced. Edit `tools/voice/script.json` and run `python3 tools/voice/voice_doc.py` to update this page.
 
 ## Pronunciation
 
@@ -21,7 +21,7 @@ Every line the game can say, 458 in all. This page is written by `tools/voice/vo
 
 In the sources, "composed" means that no ancient text has the line. [M] means from memory: look it up before you quote it.
 
-Gladiators' lines are recorded by three men. The game gives each opponent one of them and keeps to it. The player has a voice of his own.
+Each named opponent keeps one of three fictional voices. The player has a voice of his own.
 Scutum is a large shield, parma a small one. The line is chosen to fit the man.
 
 

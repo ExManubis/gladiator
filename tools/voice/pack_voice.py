@@ -6,7 +6,7 @@
 TAKES: a folder of wav files named <id>__<n>.wav, id as in the script. A line with `voices` needs takes of each of them: <id>__<voice>_<n>.wav. Any rate, one or two channels. Needs ffmpeg and numpy.
 Each take is trimmed, brought to -20 dBFS (rms of the parts where he speaks) and joined to others of the same speaker, with silence between.
 Writes v0.mp3 ... and voice.json: { files, lines: { id: { cue, who, la, en, grade, takes: [[file, at, dur, voice], ...] } } }, seconds from the start of
-the file; voice only for lines with `voices`. An encoder puts some silence before everything and not every browser takes it away, so each file has a click at 0.1 s that
+the file; voice for multi-speaker lines and numbered spectators. An encoder puts some silence before everything and not every browser takes it away, so each file has a click at 0.1 s that
 src/voice/store.js looks for. Macrons stay in the index; the game leaves them out on the screen.
 """
 import argparse, json, re, subprocess, sys
@@ -75,7 +75,12 @@ def main():
             if (group(l), l['who']) != now or at + len(x) / RATE > o.minutes * 60: close(); now = (group(l), l['who'])
             if not piece:
                 start = np.zeros(int(FIRST * RATE)); start[int(CLICK * RATE)] = 0.9; piece.append(start); at = len(start) / RATE
-            takes.append([len(files), round(at, 4), round(len(x) / RATE, 4)] + ([f.stem.split('__')[-1].split('_')[0]] if l.get('voices') else [])); piece += [x, np.zeros(int(GAP * RATE))]; at += (len(x) + int(GAP * RATE)) / RATE
+            suffix = f.stem.split('__')[-1]
+            speaker = suffix.split('_')[0] if l.get('voices') else None
+            if l['voice'] == 'crowd' and re.fullmatch('[1-8]', suffix):
+                speaker = 'crowd' + suffix
+            takes.append([len(files), round(at, 4), round(len(x) / RATE, 4)] + ([speaker] if speaker else []))
+            piece += [x, np.zeros(int(GAP * RATE))]; at += (len(x) + int(GAP * RATE)) / RATE
         if takes: lines[i] = {**{k: l[k] for k in KEEP if l.get(k) is not None}, 'takes': takes}
     close(); o.out.mkdir(parents=True, exist_ok=True)
     for f in o.out.glob('v*.mp3'):

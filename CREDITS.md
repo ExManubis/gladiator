@@ -82,7 +82,13 @@ Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in i
 - The bronze letters of the name and of the four men are our own drawing (src/ui/bronze.js).
 - The painted letters V, M and P and the words "stantes missi" of the results are our own work, after the brush capitals of painted notices of the first century.
 
-## Voices (`tools/voice/refs`, later `assets/voice`)
+## Voices
+
+- The game uses 20 fictional voices created with ChatGPT Sound. The 849 new takes in `assets/voice/` were selected and edited for pronunciation, timing and level. The game places the speakers in the arena and supplies the echoes. See `docs/VOICE.md` for the script and `docs/voice-sounds.md` for pronunciation.
+
+### Earlier reference recordings (`tools/voice/refs`)
+
+- Four edited takes from the earlier project recordings fill two gaps. The herald calls “Tacēte!” and three spectators call “Occīde!”.
 
 - Spoken by Qwen3-TTS (`Qwen/Qwen3-TTS-12Hz-1.7B-Base` and `-VoiceDesign`) by the Qwen team, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base. The speech is made by a computer. The speakers (`tools/voice/refs`) are invented out of written descriptions; no real person is imitated. How: docs/VOICE-MAKING.md
 

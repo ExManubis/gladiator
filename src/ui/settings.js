@@ -75,12 +75,57 @@ function marks(action, pad, man) { // the signs that stand at the aim in the bou
 
 // ---- sound: a short piece of what the slider moves, at its new level, as loud as it comes in the bout. It goes past places and echoes like the sounds of the menus (mixer.plain, docs/SOUND.md), because the ear is under the arena here
 const TASTE = { volume: ['fx', 'shield', 1.2], fight: ['fx', 'shield', 1.2], crowd: ['cheer1', 0.5, 0.6, 2.2], music: ['tuba1', 0, 1, 2.6], ambience: ['wind', 4, 0.6, 2.2] }; let playing = null, soon = 0; // file, name in the index or second where it starts, strength, seconds
+const stopTaste = () => { clearTimeout(soon); playing?.(); playing = null; };
 function taste(key) {
-  clearTimeout(soon); soon = setTimeout(() => { try {
+  stopTaste(); soon = setTimeout(() => { try {
+    if (key === 'voice') { if (prefs().voice) playing = game()?.voice?.samples?.play('referee'); return; }
     const m = game()?.sound?.mixer, [file, from, loud, long] = TASTE[key], b = m?.buf?.[file], ac = m?.ac; if (!b || ac.state !== 'running') return; const [at, dur] = file === 'fx' ? m.index.fx[from][0] : [from, long], t = ac.currentTime + (key === 'volume' ? 0.15 : 0) /* the mixer glides to a new whole level */, off = m.shift[file] ?? 0;
     playing?.(); const s = ac.createBufferSource(), v = ac.createGain(), full = loud * (key === 'volume' ? 1 : prefs()[key]); s.buffer = b; s.connect(v); v.connect(m.plain); v.gain.setValueAtTime(file === 'fx' ? full : 0, t); if (file !== 'fx') { v.gain.linearRampToValueAtTime(full, t + 0.12); v.gain.setValueAtTime(full, t + dur - 0.7); v.gain.linearRampToValueAtTime(0, t + dur); } s.start(t, at + off, dur + 0.02); s.onended = () => v.disconnect();
     playing = () => { playing = null; const n = ac.currentTime; v.gain.cancelScheduledValues(n); v.gain.setTargetAtTime(0, n, 0.03); try { s.stop(n + 0.15); } catch { /* it has ended */ } };
   } catch { /* silence is no fault */ } }, 90);
+}
+function voices() {
+  stopTaste();
+  const samples = game()?.voice?.samples, list = el('nav', { className: 'menu-list', 'aria-label': 'Speakers' });
+  const latin = el('p', { lang: 'la' }), meaning = el('p', { className: 'small' });
+  const status = el('div', { className: 'reading', role: 'status', 'aria-atomic': 'true' }, latin, meaning);
+  const range = el('small', { 'aria-hidden': 'true' });
+  const node = el('section', { className: 'settings cast', 'aria-label': 'Voices' },
+    el('h1', { className: 'head', textContent: 'Voices' }, range), list, status);
+  // On a phone the scrollbar vanishes. Keep the rest of the cast discoverable.
+  function visible() {
+    const row = list.firstElementChild?.offsetHeight;
+    if (!row || list.scrollHeight <= list.clientHeight + 1) { range.textContent = ''; return; }
+    const start = Math.round(list.scrollTop / row) * 2;
+    const total = list.childElementCount, end = Math.min(total, start + Math.round(list.clientHeight / row) * 2);
+    range.textContent = `${start + 1}–${end} of ${total}`;
+  }
+  const resize = new ResizeObserver(visible);
+  resize.observe(list);
+  list.addEventListener('scroll', visible);
+  function play(id, e) {
+    stopTaste();
+    for (const b of list.children) b.removeAttribute('aria-current');
+    e.currentTarget.setAttribute('aria-current', 'true');
+    latin.textContent = '';
+    if (!prefs().voice || !prefs().volume || game()?.sound?.mixer?.muted) {
+      meaning.textContent = 'Sound is off. Check the volume and the Voices setting.'; return;
+    }
+    meaning.textContent = 'Loading…';
+    playing = samples.play(id, (line) => {
+      latin.textContent = line?.la ?? '';
+      meaning.textContent = line?.en ?? 'This voice is unavailable.';
+    });
+  }
+  meaning.textContent = 'Loading…';
+  open(node, { keys: [['take', 'Listen'], ['back', 'Back']], closed: () => { resize.disconnect(); stopTaste(); } });
+  samples.cast().then((actors) => {
+    if (!node.isConnected) return;
+    meaning.textContent = actors.length ? 'Choose a speaker. Choose again to hear another take where available.' : 'No recordings are available.';
+    list.replaceChildren(...actors.map(({ id, name }) => button(name, (e) => play(id, e), { data: { actor: id } })));
+    first(list);
+    visible();
+  });
 }
 // What "Automatic" holds at this moment: the step of src/quality.js
 const chose = () => { const l = game()?.quality?.level; return prefs().quality === 'auto' && l >= 0 ? ` Now: ${['high', 'a little below high', 'medium', 'a little above low', 'low'][l]}.` : ''; };
@@ -107,7 +152,7 @@ export function settingsScreen(tab = 'sight') {
     if (own) tell(r.dataset.about + (r.dataset.key === 'quality' ? chose() : '')); else if (tabs.contains(e)) tell('');
   }
   function line([k, name, words, how]) {
-    const say = () => (typeof words === 'string' ? words : words[prefs()[k]]), on = (v) => { setPref(k, v); r.dataset.about = say(); hear(); if (TASTE[k]) taste(k); if (k === 'text') node.classList.toggle('large', v > 1.2); }, value = prefs()[k], r = Array.isArray(how) ? choice(name, how, value, { about: say(), on }) : slider(name, { ...how, value, about: say(), on });
+    const say = () => (typeof words === 'string' ? words : words[prefs()[k]]), on = (v) => { setPref(k, v); r.dataset.about = say(); hear(); if (TASTE[k] || k === 'voice') taste(k); if (k === 'text') node.classList.toggle('large', v > 1.2); }, value = prefs()[k], r = Array.isArray(how) ? choice(name, how, value, { about: say(), on }) : slider(name, { ...how, value, about: say(), on });
     r.dataset.key = k; return r;
   }
 
@@ -115,7 +160,10 @@ export function settingsScreen(tab = 'sight') {
   let asking = false;
   function reset(ask = false, focus = true) {
     asking = ask; const rows = PAGES[now][1]; foot.hidden = !rows; if (!rows) return; foot.dataset.about = ask ? `Set everything under ${PAGES[now][0]} back to how it was when the game was new?` : 'Everything on this page as it was when the game was new.';
-    foot.replaceChildren(...(ask ? [button('Keep it', () => reset()), button('Reset', () => { for (const [k] of rows) setPref(k, SETTINGS[k]); page.replaceChildren(...rows.map(line)); reset(); })] : [button('Reset this page', () => reset(true))])); foot.classList.toggle('words', ask); if (focus) { foot.firstChild.focus({ preventScroll: true }); hear(); }
+    const hearVoices = now === 'sound' && game()?.voice?.samples;
+    foot.replaceChildren(...(ask ? [button('Keep it', () => reset()), button('Reset', () => { stopTaste(); for (const [k] of rows) setPref(k, SETTINGS[k]); page.replaceChildren(...rows.map(line)); reset(); })] : [button('Reset this page', () => reset(true))]));
+    if (hearVoices && !ask) foot.prepend(button('Hear the voices', voices, { data: { about: 'Listen to each speaker in Latin, with an English translation.' } }));
+    foot.classList.toggle('words', ask || !!hearVoices); if (focus) { foot.firstChild.focus({ preventScroll: true }); hear(); }
   }
   foot.addEventListener('focusout', (e) => { if (asking && e.relatedTarget && !foot.contains(e.relatedTarget)) reset(false, false); });
 
@@ -135,6 +183,7 @@ export function settingsScreen(tab = 'sight') {
     if (was) { if (all.has(was)) pick(was); else page.querySelector('.who input:checked')?.focus({ preventScroll: true }); } if (now === 'controls') hear();
   }
   function draw() {
+    stopTaste();
     node.dataset.tab = now; const rows = PAGES[now][1]; reset(false, false); if (rows) { page.replaceChildren(...rows.map(line)); page.scrollTop = 0; return; }
     card = ''; const who = choice('Man', MEN, man, { on: (v) => { man = v; for (const g in last) delete last[g]; lines(); } }); who.classList.add('who'); page.replaceChildren(who, list); lines();
     if (!lesson.list) learn().then(() => { if (!gone && now === 'controls') lines(); });
@@ -150,6 +199,6 @@ export function settingsScreen(tab = 'sight') {
   const eye = new MutationObserver(() => { if (!root.dataset.hand || held() === pad) return; pad = held(); if (now === 'controls') lines(); }); eye.observe(root, { attributes: true, attributeFilter: ['data-hand'] }); // the list follows what was touched last
   const clock = setInterval(() => { if (now === 'picture') hear(); }, 1000); // what Automatic holds may change
   draw(); learn();
-  open(node, { keys: [['page', 'Page'], ['change', 'Change'], ['back', 'Back']], back: () => (asking ? reset() : close(node)), closed: () => { gone = true; eye.disconnect(); clearInterval(clock); clearTimeout(soon); playing?.(); removeEventListener('resize', size); } });
+  open(node, { keys: [['page', 'Page'], ['change', 'Change'], ['back', 'Back']], back: () => (asking ? reset() : close(node)), closed: () => { gone = true; eye.disconnect(); clearInterval(clock); stopTaste(); removeEventListener('resize', size); } });
   first(page); hear(); return node;
 }

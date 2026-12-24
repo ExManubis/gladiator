@@ -39,7 +39,8 @@ Sources: [Sovrintendenza](https://sovraintendenzaroma.it/i_luoghi/roma_antica/mo
 - After 25 to 60 seconds without success comes a hint, 35 seconds later he may go on without it. A step whose control the fight does not have yet is left out (`if`).
 - `play.js` `start(kind, level, o)`: `o.course(args)` gives another course in place of a Bout; also place, look, pause, again, left.
 - Check: `node tools/school/lesson_check.mjs [type] [lesson]` plays all lessons with a scripted pupil (`PUPIL=wild` presses everything). Pictures: `node tools/school/look.mjs out murmillo/first/strike/1/Left overview end pause`.
-- Open: the trainer has the referee's body and face; no voice yet; not played by a person; not run in WebGPU.
+- The trainer has a separate voice. The game matches each spoken instruction to the written text and the fighter’s equipment. Steps without a match keep their written instruction. See [the cast and coverage](VOICE-MAKING.md).
+- The trainer still has the referee’s body and face. Checks by a player and in WebGPU remain open.
 
 ## What they carry (`src/school/arms.js`)
 - `const restore = arms(ctx, [me, foe], trainerMan)` hides the iron weapon and hangs a thicker copy of wood in its place; `restore()` gives everything back. The copy is made once for each man.
