@@ -429,7 +429,12 @@ export class Fighter {
     f.man.pry?.(dx / l, dz / l, at); f.knock = { t: 0, out: 0.4 * hold, back: 0.15, over: 0, x: 0, y: -TUNE.carry.down[big] * 0.6 * hold, turn: 0, tip: 0, pull: 0.1 * hold }; f.work(5); this.work(2); f.tell('hooked', { by: this, at, u: q[1], v: q[2], dir: [dx / l, 0, dz / l], line: 'hook', k: hold });
   }
   entangle(net) { entangle(this, net); }
-  foiled(ux, uz) { const m = this.man, open = T_FOILED * (m.modeL === 2 ? TWO : 1), A = ASIDE.foiled; if (m.modeL === 1) { m.vel[21] += A[0] * FLUNG; m.vel[22] += A[1] * FLUNG; m.vel[25] += A[2] * FLUNG; } /* his board flies open at once: that is the moment to strike */ if (this.has('foiled')) m.play('foiled', T_FOILED / open); else { m.vel[13] += 1.6; m.vel[12] += 2.4; m.vel[14] -= 3; m.vel[15] -= 200; } this.end(open); this.reel = open; this.aside = ASIDE.foiled; this.twist = TWIST[0]; this.work(8); this.pushed(-ux, -uz, 0.7, 0.14); this.tell('foiled'); }
+  foiled(ux, uz) { const m = this.man, open = T_FOILED * (m.modeL === 2 ? TWO : 1), A = ASIDE.foiled; if (m.modeL === 1) { m.vel[21] += A[0] * FLUNG; m.vel[22] += A[1] * FLUNG; m.vel[25] += A[2] * FLUNG; } /* his board flies open at once: that is the moment to strike */ if (this.has('foiled')) m.play('foiled', T_FOILED / open); else { m.vel[13] += 1.6; m.vel[12] += 2.4; m.vel[14] -= 3; m.vel[15] -= 200; } this.end(open); this.reel = open; this.aside = ASIDE.foiled; this.twist = TWIST[0]; this.work(8);
+    // Deflect a long point past the defender. The committed step
+    // carries the attacker forward, leaving room for a short reply.
+    if (this.reach() > 1.9) this.pushed(ux, uz, 1.25, .22);
+    else this.pushed(-ux, -uz, .7, .14);
+    this.tell('foiled'); }
   stagger(ux, uz, t) { const m = this.man; m.cancel(0.08); if (this.has('stagger')) m.play('stagger', 1.2); this.end(t); this.reel = t; this.twist = 0; this.aside = ASIDE.stagger; this.pushed(ux, uz, 1.5, 0.28); this.tell('stagger'); }
   // thrown back: he stumbles away from the shove, if that is behind him
   thrown(ux, uz, t) { const m = this.man; if (!this.has('pushed') || ux * Math.sin(m.yaw) + uz * Math.cos(m.yaw) > -0.7) return this.stagger(ux, uz, t); this.end(t * 1.25); this.reel = t * 1.25; this.twist = 0; this.aside = ASIDE.stagger; m.play('pushed', 1.15); this.tell('stagger', { thrown: true }); }

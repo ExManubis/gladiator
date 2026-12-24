@@ -36,10 +36,21 @@ export class Partner {
   think(dt) {
     const f = this.f, m = f.man, e = this.L.me.man, w = this.what; this.t += dt; if (this.L.calm) return this.stand(e, 3.0); if (w === 'spar') { this.spar.think(dt); if (f.caught) { f.order.yaw = turn(m, e.x, e.z) + WIDE; f.order.dash = (this.under = (this.under ?? 0) + dt) > 2.6; } else this.under = 0; return; } // S  the net drags his shield aside, and he takes his time: without that a scripted retiarius lost seven of eight
     const o = Object.assign(f.order, order()); o.yaw = turn(m, e.x, e.z); o.pitch = -0.1; if (f.caught) { const held = this.L.step?.id === 'caught'; if (held) o.yaw += WIDE; o.dash = held ? this.t % 5 < 0.1 : this.t % 0.5 < 0.1; return; } // the net drags his shield aside
-    if (w === 'away') return this.stand(e, 0, true); if (w === 'stand' || w === 'open') return this.stand(e, f.reach() + (w === 'open' ? 0.15 : 0.5)); if (w === 'flinch') { this.stand(e, 1.75); f.order.cover = (this.fright -= dt) > 0; f.order.pitch = 0.1; return; } if (w === 'cover') { this.stand(e, 1.75); f.order.cover = true; return; }
+    if (w === 'away') return this.stand(e, 0, true);
+    if (w === 'open') {
+      // The short sword lesson starts inside the points. The trident
+      // partner must not keep retreating to his own striking distance.
+      const distance = this.L.step.id === 'stay' ? this.L.me.reach() - .12 : f.reach() + .15;
+      return this.stand(e, distance);
+    }
+    if (w === 'stand') return this.stand(e, f.reach() + .5); if (w === 'flinch') { this.stand(e, 1.75); f.order.cover = (this.fright -= dt) > 0; f.order.pitch = 0.1; return; } if (w === 'cover') { this.stand(e, 1.75); f.order.cover = true; return; }
     if (w === 'slow' || w === 'comes') { this.keep(e, w === 'slow' ? 2.7 : 1.5, w === 'slow' ? 0.45 : 0.6); if (w === 'comes') { if (!this.blow && this.t % 3.4 > 1.3) { f.order.yaw += WIDE; f.order.pitch = 0; } else this.strikes(dt, ['thrust'], 3.4); } return; } // he comes carelessly, and his shield swings aside now and then
     if (w === 'net' || w === 'catch') return this.throws(dt, e, w === 'catch');
-    this.keep(e, f.reach() - 0.02, 0.8); this.strikes(dt, GIVE[w] ?? GIVE.thrusts, w === 'jabs' ? 2.2 : 2.6);
+    // Close decisively for the unshielded pupil, who waits outside
+    // sword range for the cue to dodge. Avoid a deadlock at the edge.
+    const approach = w === 'opens' && !this.L.me.man.hasShield;
+    this.keep(e, f.reach() - (approach ? .25 : .02), approach ? 1 : .8);
+    this.strikes(dt, GIVE[w] ?? GIVE.thrusts, w === 'jabs' ? 2.2 : 2.6);
   }
   stand(e, d, aside = false) { const o = Object.assign(this.f.order, order()), m = this.f.man; o.yaw = turn(m, e.x, e.z); o.pitch = -0.1; if (aside) { const [x, z] = this.L.wait, l = Math.hypot(x - m.x, z - m.z); if (l > 0.35) { const a = Math.atan2(x - m.x, z - m.z) - m.yaw, k = Math.min(1, l) * 0.8; o.forward = Math.cos(a) * k; o.right = -Math.sin(a) * k; } return; } this.keep(e, d, 0.7); }
   keep(e, d, top) { const m = this.f.man, l = gap(m, e), v = clamp((l - d) * 1.8, -top, top); this.f.order.forward = Math.abs(l - d) < 0.12 ? 0 : v; }
