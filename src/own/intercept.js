@@ -60,13 +60,19 @@ export function intercept(shield,hero,me) {
   wall.invert();
   weapon.copy(piece.local).invert().premultiply(piece.o.matrixWorld).premultiply(wall);
   origin.setFromMatrixPosition(weapon);
-  end.set(0,0,piece.box.max.z).applyMatrix4(weapon);
+  if (piece.point) end.copy(piece.point);
+  else end.set(0,0,piece.box.max.z);
+  end.applyMatrix4(weapon);
   // Sample the length, including the heel and knuckles. Feather the
   // correction as the edge glances clear of a side or the upper rim.
   let push=0, slide=0;
   for (let i=0;i<=7;i++) {
     const t=i/7, radius=i ? .024 : .066;
-    mid.lerpVectors(origin,end,t);
+    // The inside of the curved cut is straight from the heel until
+    // just beyond the midpoint. The hook leads only at the very end.
+    if (piece.point && Math.abs(piece.point.x)>.04) {
+      mid.set(piece.point.x*Math.max(0,2*t-1),piece.point.y*t,piece.point.z*t).applyMatrix4(weapon);
+    } else mid.lerpVectors(origin,end,t);
     const x=Math.abs(mid.x), y=Math.abs(mid.y-shield.top+hh);
     const mask=ease((hw+radius+.045-x)/.065)*ease((hh+radius+.035-y)/.055);
     const face=front+.055-sag*Math.min(1,(x/hw)**2);

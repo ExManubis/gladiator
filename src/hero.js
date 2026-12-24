@@ -17,8 +17,20 @@ function gearOf(nodes, J) { // sizes of the things in his hands, for the man who
   const gear = {}, hold = {}; for (const [name, use] of Object.entries(HELD)) {
     const o = nodes[name]; if (!o || name === 'dagger') continue; const grip = o.getObjectByName(use === 'weapon' ? 'grip_r' : 'grip_l'); if (!grip) throw new Error(`hero: ${name} has no grip`); o.removeFromParent(); o.position.set(0, 0, 0); o.quaternion.identity(); o.updateMatrixWorld(true);
     const back = grip.matrixWorld.clone().invert(), turn = new THREE.Matrix4().makeRotationFromQuaternion(use === 'weapon' ? BLADE : PLATE), local = (use === 'shield' ? turn.premultiply(LEVEL) : turn).multiply(back), box = new THREE.Box3(), V = new THREE.Vector3(), pts = []; // local: from the piece to the frame of the hand
-    o.traverse((m) => { if (!m.isMesh) return; const p = m.geometry.attributes.position, M = local.clone().multiply(m.matrixWorld), step = Math.max(1, Math.floor(p.count / 4000)); for (let i = 0; i < p.count; i += step) { V.fromBufferAttribute(p, i).applyMatrix4(M); box.expandByPoint(V); if (use === 'shield' && !(i % (step * 10))) pts.push(V.toArray()); } });
-    hold[use] = { o, local, box };
+    // Keep the actual point for the visible parry. On a sica it sits
+    // over a hand's breadth to one side of the haft's forward axis.
+    const point = use === 'weapon' ? new THREE.Vector3() : null;
+    o.traverse((m) => {
+      if (!m.isMesh) return;
+      const p = m.geometry.attributes.position, M = local.clone().multiply(m.matrixWorld), step = Math.max(1, Math.floor(p.count / 4000));
+      for (let i = 0; i < p.count; i += step) {
+        V.fromBufferAttribute(p, i).applyMatrix4(M);
+        box.expandByPoint(V);
+        if (point && V.z > 0 && V.lengthSq() > point.lengthSq()) point.copy(V);
+        if (use === 'shield' && !(i % (step * 10))) pts.push(V.toArray());
+      }
+    });
+    hold[use] = { o, local, box, point };
     if (use === 'weapon') { const h = J[BONE.hand_r]; gear.weapon = { grip: h, tip: [h[0], h[1], h[2] + box.max.z], axis: [0, 0, 1], length: box.max.z, back: Math.max(0.05, -box.min.z) }; }
     else { const h = J[BONE.hand_l], c = [h[0], h[1], h[2] + 0.1]; gear.shield = { bone: BONE.lowerarm_l, centre: c, face: [0, 0, 1], tall: [0, 1, 0], pts: pts.map((p) => [p[0] + h[0], p[1] + h[1], p[2] + h[2] + 0.045]) }; }
   } return { gear, hold };
