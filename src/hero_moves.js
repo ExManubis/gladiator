@@ -162,6 +162,7 @@ const V = F(3), Q = F(4), A = F(4), NEXT = frame(), SOON = frame();
 export class HeroMan extends Man {
   constructor(kind, joints, gear, opt = {}) {
     super(kind, joints, gear, opt); this.M = opt.moves ?? ALL; if (!this.M) throw new Error('hero_moves: call useMoves(await loadMoves()) first'); this.body = new HeroBody(joints, gear); this.kit = heroKit(kind, this.M); this.names = base(kind, this.M); this.fighter = !!this.kit; this.base = this.kit?.guard ?? POSES.stand; this.was = null;
+    this.travel = this.bank = this.twist = this.support = 0;
     this.f = frame(); this.body.L = this.f.q; this.prev = { q: F(NQ * 4), hip: F(3), curl: F(2) }; this.old = { q: F(NQ * 4), hip: F(3) }; this.dq = F(NQ * 3); this.wq = F(NQ * 3); this.dh = F(3); this.wh = F(3); this.dc = F(2); this.half = 0.1; this.blend = 0; this.head2 = F(4); this.eyes = F(2); this.toeYaw = F(2); this.toePitch = F(2); this.now = null; this.ct = 0; this.rate = 1; this.intro = null; this.lastDt = 1 / 60; this.idleN = 0; this.hooks = []; this.sway = F(6); this.scaleLeg = this.body.legs / this.M.leg; this.cur.fill(0); this.fidgetT = rnd(4, 9); this.blink = 0; this.saccade = F(3); this.fixWas = F(3); this.lean = F(SPRUNG); this.pant = 0; this.droop = 0; /* set by the fight when it is over: how hard he fights for breath, 0 to 1; how far the raised left arm has sunk, radians */ this.live = F(SPRUNG); this.want9 = F(SPRUNG); this.wary = 0; this.capped = 0; this.acc = F(2); this.hw = F(3); this.hv = F(3); this.ha = F(3); this.ht = F(3); this.hipOn = false; this.short = 0; this.last2 = 1; this.load = F(2); this.load[0] = 0.5; this.next = -1; this.rest2 = 9; this.even = 0; this.tilt = F(4); this.face2 = F(4); this.faceOn = false; for (const f of this.feet) { f.tipV = 0; f.piv = 0; f.y0 = 0; }
   }
   // ---- orders
@@ -198,7 +199,7 @@ export class HeroMan extends Man {
     if (this.pried) { const q = this.pried; q.t += dt; if (q.t > OPEN || this.modeL !== 1) this.pried = null; else { r = 60; const h = q.t < 0.05 ? 1.25 : 1; w[25] += 20 * q.s * h; w[23] += 0.09; w[21] -= 0.03; w[7] -= 17 * h; w[6] += 12; w[2] += 0.05; } }
     const k = 1 - exp(-dt * r); for (let i = 0; i < SPRUNG; i++) L[i] += (w[i] - L[i]) * k;
   }
-  place(x, z, yaw, y = this.y) { this.reaction = null; this.preparing = false; this.strideRoom = this.even = 0; this.pant = this.droop = 0; Object.assign(this, { x, z, y, yaw, vx: 0, vz: 0, turnV: 0, wantX: 0, wantZ: 0, wantYaw: yaw, act: null, gait: false, shown: true, gone: false, mixT: 9, intro: null, moving: null }); this.free[0] = this.free[1] = null; this.cur.fill(0); this.vel.fill(0); this.live.fill(0); this.blows = null; this.pried = null; this.fix.fill(0); this.dq.fill(0); this.wq.fill(0); this.dh.fill(0); this.wh.fill(0); this.dc.fill(0); this.blend = 0; this.acc.fill(0); this.hipOn = this.faceOn = false; if (this.beam) this.beam.on = false; this.poles = []; this.load[0] = 0.5; this.load[1] = 0; this.next = -1; this.rest2 = 9; this.stop = null; this.last2 = 1; this.tilt.fill(0); this.was = this.base; const b = this.meaning(); this.now = b && b[CODE] ? this.M.byId[b[CODE] - 1] : this.M.get(b ? b[0] : `${this.kind}/guard`); this.ct = this.now.loop ? rnd(this.now.time) : this.now.time; this.M.sample(this.now, this.ct, this.f); this.feetFrom(this.f); for (let i = 0; i < 2; i++) { const f = this.feet[i]; this.want(i, 0, V); f.x = V[0]; f.z = V[1]; f.yaw = V[2]; f.on = true; f.y = 0; f.tip = this.f.foot[i * 5 + 4]; f.since = 9; f.strike = 0; f.tipV = 0; f.piv = 0; f.plan = false; } this.keepPose(); this.solve(0); }
+  place(x, z, yaw, y = this.y) { this.travel = this.bank = this.twist = this.support = 0; this.reaction = null; this.preparing = false; this.strideRoom = this.even = 0; this.pant = this.droop = 0; Object.assign(this, { x, z, y, yaw, vx: 0, vz: 0, turnV: 0, wantX: 0, wantZ: 0, wantYaw: yaw, act: null, gait: false, shown: true, gone: false, mixT: 9, intro: null, moving: null }); this.free[0] = this.free[1] = null; this.cur.fill(0); this.vel.fill(0); this.live.fill(0); this.blows = null; this.pried = null; this.fix.fill(0); this.dq.fill(0); this.wq.fill(0); this.dh.fill(0); this.wh.fill(0); this.dc.fill(0); this.blend = 0; this.acc.fill(0); this.hipOn = this.faceOn = false; if (this.beam) this.beam.on = false; this.poles = []; this.load[0] = 0.5; this.load[1] = 0; this.next = -1; this.rest2 = 9; this.stop = null; this.last2 = 1; this.tilt.fill(0); this.was = this.base; const b = this.meaning(); this.now = b && b[CODE] ? this.M.byId[b[CODE] - 1] : this.M.get(b ? b[0] : `${this.kind}/guard`); this.ct = this.now.loop ? rnd(this.now.time) : this.now.time; this.M.sample(this.now, this.ct, this.f); this.feetFrom(this.f); for (let i = 0; i < 2; i++) { const f = this.feet[i]; this.want(i, 0, V); f.x = V[0]; f.z = V[1]; f.yaw = V[2]; f.on = true; f.y = 0; f.tip = this.f.foot[i * 5 + 4]; f.since = 9; f.strike = 0; f.tipV = 0; f.piv = 0; f.plan = false; } this.keepPose(); this.solve(0); }
   feetFrom(o) { const s = this.stance, f = o.foot, k = this.scaleLeg; s[0] = f[0] * k; s[1] = f[1] * k; s[2] = -f[5] * k; s[3] = f[6] * k; s[4] = f[3] / RAD; s[5] = -f[8] / RAD; }
   // ---- changes: the difference between the old pose and the new clip dies away like a spring, with the speed the body had
   keepPose() { this.prev.q.set(this.f.q); this.prev.hip.set(this.f.hip); this.prev.curl.set(this.f.curl); }
@@ -222,7 +223,7 @@ export class HeroMan extends Man {
       // A long stride pulls the planted foot forward before the opposite
       // heel lands. Increase cadence instead, especially on shorter rigs.
       const regular = this.regularWalk(c);
-      const L = regular ? min(.66 * this.scaleLeg, .34 * this.scaleLeg + .19 * v) : .42 + .21 * v;
+      const L = !regular ? .42 + .21 * v : this.fighter ? min(.66 * this.scaleLeg, .34 * this.scaleLeg + .19 * v) : min(.64 * this.scaleLeg, .31 * this.scaleLeg + .18 * v);
       this.rate = clamp((c.time * v) / (2 * L), .5, regular ? 2.55 : 1.7);
       this.moving = c;
     }
@@ -232,6 +233,7 @@ export class HeroMan extends Man {
     const t0 = this.ct; this.ct += dt * this.rate; const c = this.now; if (c.loop && this.ct >= c.time) this.ct -= c.time; else if (!c.loop) this.ct = min(this.ct, c.time); this.stepsOf(c, t0, this.ct);
   }
   regularWalk(c) {
+    if (!this.fighter) return c.name === 'people/walk' || c.name === 'referee/walk' || c.name === 'staff/rakewalk' || c.name === 'staff/palmwalk';
     return this.fighter && (c.name.endsWith('/carry') || c.name === 'people/walk' || c.name.endsWith('/palmWalk') || c.name.endsWith('/palmRun'));
   }
   // the first step of a walk is a short one: the foot that is further back swings through at once
@@ -437,11 +439,39 @@ export class HeroMan extends Man {
     const c = this.cur, v = this.vel, b = this.base[CODE] > 0 && !FROM.has(this.base) ? this.base : null; for (let i = 0; i < SPRUNG; i++) { const w = QUICK[i], g = (b ? b[i] : 0) + this.lean[i] + this.live[i] + (recoil?.[i] ?? 0); v[i] += (w * w * (g - c[i]) - 1.1 * w * v[i]) * dt; c[i] += v[i] * dt; } for (let i = 0; i < 3; i++) this.fix[i] *= exp(-dt * 13); this.fixWas.set(this.fix);
     const rate = 1.7 + 2.6 * this.fatigue + 0.9 * this.pant; this.breath += dt * rate; this.solve(dt);
   }
+  // Follow the feet actually on the sand, including short lateral steps where
+  // the torso clip is a stationary watch or guard. Keep both hands on props.
+  transfer(dt, L, cy, sy) {
+    const [left, right] = this.feet;
+    const walking = this.gait && this.regularWalk(this.now);
+    const free = !this.act && !this.intro && !this.preparing && !this.now.raw &&
+      (walking || (!this.gait && (!this.fighter || this.base === this.kit.guard)));
+    const follow = 1 - exp(-dt * 13);
+    const effort = free ? clamp(this.speedNow / 1.25) : 0;
+    this.travel += (effort - this.travel) * follow;
+    const stance = left.on === right.on ? 0 : left.on ? 1 : -1;
+    const lead = ((left.x - right.x) * sy + (left.z - right.z) * cy);
+    const side = (this.vx * cy - this.vz * sy);
+    this.support += (stance * this.travel - this.support) * follow;
+    this.twist += (clamp(lead * 1.65, -1, 1) * this.travel - this.twist) * follow;
+    this.bank += ((free ? clamp(this.turnV * .32 + side * .22, -1, 1) : 0) - this.bank) * follow;
+    if (this.act || this.intro || this.preparing || this.now.raw) return;
+    const scale = this.busy ? .35 : walking ? 1 : this.fighter ? .48 : .8;
+    const roll = this.support * scale, yaw = this.twist * scale, turn = this.bank * scale;
+    // Left is +X. The free hip drops, shoulders oppose the leading hip,
+    // eyes lead the turn. Counter-roll the neck to steady the gaze.
+    const hip = clamp((2.5 - this.speedNow) * 2);
+    add(L, 0, 0, -.046 * yaw * hip, .038 * roll * hip);
+    for (let i = 1; i <= 3; i++)
+      add(L, i * 4, .009 * this.travel * scale, .038 * yaw + .045 * turn, -.025 * roll - .018 * turn);
+    add(L, C.neck_01 * 4, -.022 * this.travel * scale, -.058 * yaw + .075 * turn, .03 * roll + .04 * turn);
+  }
   // a man who keeps his shield while the clip knows of none: the left arm comes from the clip in which he carries it
   arms() { const f = this.f; if (this.modeL === 1 && !this.now.shield && this.kit) { const c = this.M.get(`${this.kind}/${this.gait ? 'carry' : 'lower'}`); this.M.sample(c, this.gait ? (this.ct / this.now.time) * c.time : this.ct, SOON); for (let i = C.clavicle_l * 4; i < (C.hand_l + 1) * 4; i++) f.q[i] = SOON.q[i]; for (let i = 0; i < 4; i++) f.q[QS * 4 + i] = SOON.q[QS * 4 + i]; f.curl[0] = 1; } if (this.modeR && !this.now.weapon) { qa(f.q, QW * 4, 1, 0, 0, 0.5); f.curl[1] = 1; } if (this.modeL === 0 && this.now.shield) f.curl[0] = 0.4; if (!this.modeR && this.now.weapon) f.curl[1] = 0.4; }
   solve(dt) {
     const B = this.body, { G, X } = B, f = this.f, c = this.cur, cy = cos(this.yaw), sy = sin(this.yaw), probe = c[CODE] > 0; B.track = probe ? null : (this.poles ??= []); B.slow = probe ? 0 : dt * 24; this.stepT = dt; if (probe) { if (!this.kept) this.kept = { q: f.q.slice(), hip: f.hip.slice(), foot: f.foot.slice(), curl: f.curl.slice() }; this.M.sample(this.M.byId[c[CODE] - 1], c[CODE + 1], f); } else if (this.kept) { for (const k in this.kept) f[k].set(this.kept[k]); this.kept = null; }
     const L = (B.L = this.L2 ??= F(NQ * 4)), k = this.scaleLeg, o = probe ? Z36 : c; L.set(f.q); const fat = probe ? 0 : this.fatigue, br = probe ? 0 : (sin(this.breath) + 0.25 * sin(2 * this.breath)) * (1 + 1.7 * this.pant) * (this.now.own ? 0.25 : 1 - this.lifeless());
+    if (!probe && !this.firstPerson) this.transfer(dt, L, cy, sy);
     if (!probe && this.act) accent(this, L, C, add);
     // additions: blows that shake him, breath
     add(L, 0, o[3] * RAD, o[4] * RAD, o[5] * RAD); for (let i = 1; i < 4; i++) add(L, i * 4, (o[6] / 3) * RAD + (i > 1 ? -br * (0.006 + 0.016 * fat) : 0), (o[7] / 3) * RAD, (o[8] / 3) * RAD); if (br) { add(L, C.clavicle_l * 4, 0, 0, br * (0.010 + 0.03 * fat)); add(L, C.clavicle_r * 4, 0, 0, -br * (0.010 + 0.03 * fat)); add(L, C.neck_01 * 4, br * (0.006 + 0.012 * fat), 0, 0); }
@@ -449,7 +479,12 @@ export class HeroMan extends Man {
     if (!probe) { const w = this.tilt, bx = this.acc[0] * cy - this.acc[1] * sy, bz = this.acc[0] * sy + this.acc[1] * cy; if (dt > 0) for (const [i, g] of [[0, clamp(bz * 0.011, -0.1, 0.12)], [1, clamp(-bx * 0.011, -0.1, 0.1)]]) { w[i + 2] += (140 * (g - w[i]) - 22 * w[i + 2]) * dt; w[i] += w[i + 2] * dt; } qa(T0, 0, 1, 0, 0, w[0]); qa(T1, 0, 0, 0, 1, w[1]); qm(T2, 0, T0, 0, T1, 0); qm(T1, 0, T2, 0, L, 0); L.set(T1, 0); } // he leans the way he is about to go
     if (!probe) { // the hips are held back by a planted foot while the blow lands: trunk and arm give what is missing
       const A = this.act, near = A?.hit && this.speed > 0.05 && !this.now.path ? clamp(1 - (A.hit - this.t) / 0.22) * clamp(1 - (this.t - A.hit) / 0.12) : 0, lag = this.hipOn && near > 0 ? clamp((this.ht[0] - this.hw[0]) * sy + (this.ht[2] - this.hw[2]) * cy - 0.03, 0, 0.26) * near : 0; if (dt > 0) this.short += (lag - this.short) * (1 - exp(-dt * 22)); if (this.short > 1e-3) for (let i = 0; i < 4; i++) add(L, i * 4, this.short * 0.33, 0, 0); }
-    const hy = f.hip[1] * k + o[1] + br * (0.0015 + 0.003 * fat); X[0] = f.hip[0] * k + o[0]; X[2] = f.hip[2] * k + o[2]; if (!probe) { const [p, r] = this.feet, s = (this.load[0] - 0.5) * (this.gait ? 0.15 : 0.42 - 0.26 * min(1.35, hypot(this.wantX, this.wantZ))), dx = (r.x - p.x) * s, dz = (r.z - p.z) * s; X[0] += dx * cy - dz * sy; X[2] += dx * sy + dz * cy; } X[1] = hy; B.fk();
+    // The retargeted walk exaggerates vertical travel at mid-stance.
+    // Soften the crest without raising the hips at full extension.
+    const height = f.hip[1];
+    const soften = !probe && !this.firstPerson && this.gait && this.regularWalk(this.now)
+      ? .48 * max(0, height - .875) * this.travel * clamp(2.6 - this.speedNow) : 0;
+    const hy = (height - soften) * k + o[1] + br * (0.0015 + 0.003 * fat); X[0] = f.hip[0] * k + o[0]; X[2] = f.hip[2] * k + o[2]; if (!probe) { const [p, r] = this.feet, s = (this.load[0] - 0.5) * (this.gait ? 0.15 : 0.42 - 0.26 * min(1.35, hypot(this.wantX, this.wantZ))), dx = (r.x - p.x) * s, dz = (r.z - p.z) * s; X[0] += dx * cy - dz * sy; X[2] += dx * sy + dz * cy; } X[1] = hy; B.fk();
     if (!probe && this.lifeless() > 0) this.onSand();
     // legs: hips go no higher than the standing legs allow; heels rise first. The hips have weight: they follow with the speed and the force a man has
     const foot = this.at2 ??= F(10); if (probe) { for (let i = 0; i < 10; i++) foot[i] = f.foot[i] * (i % 5 < 3 ? k : 1); const d = this.legs2(foot, B.legs * 0.99, true); if (d > 1e-4) for (let i = 0; i < N; i++) X[i * 3 + 1] -= d; }

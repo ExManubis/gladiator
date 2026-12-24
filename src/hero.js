@@ -179,7 +179,7 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
   return { kind, man, b, nodes, hold, fists, root: b.root, meshes, hero: true, apart: net?.group, // apart: his net lies in the world, not on him
     show(on) { b.root.visible = on; if (net) net.group.visible = on; }, level(d) { far = d; b.detail?.(d); },
     // the picture is taken from inside his head: helmet, eyes and lashes are not drawn (his shadow lacks the helmet too)
-    inside(on) { man.mine = on && !!nodes.galerus; for (const m of [b.mouth, b.lash, ...b.eye]) m.visible = !on; if (on || !nodes.helmet) b.hair.visible = !on; for (const k of ['helmet', 'crest']) if (nodes[k]) nodes[k].visible = !on; },
+    inside(on) { man.firstPerson = on; man.mine = on && !!nodes.galerus; for (const m of [b.mouth, b.lash, ...b.eye]) m.visible = !on; if (on || !nodes.helmet) b.hair.visible = !on; for (const k of ['helmet', 'crest']) if (nodes[k]) nodes[k].visible = !on; },
     draw(t = last) { const dt = Math.min(0.1, Math.max(0, t - last)); last = t; const deep = Math.abs(man.y - ARENA_Y) < 0.05 ? SINK : 0; b.root.position.set(man.x, man.y - deep, man.z); b.root.rotation.y = man.yaw; heroSkin.apply(man); if (nodes.shoe_l) { b.B.ball_l.quaternion.identity(); b.B.ball_r.quaternion.identity(); } else if (deep) { b.B.ball_l.quaternion.multiply(TOES); b.B.ball_r.quaternion.multiply(TOES); } HELD2.r = !!man.modeR && !!hold.weapon; HELD2.l = (man.modeL === 1 && !!hold.shield) || man.modeL === 2; b.twist(HELD2); lean?.(); b.look(man.eyes[0], -man.eyes[1]);
       if (t > blinkAt) { lid += dt * 9; if (lid > 1) { lid = 0; blinkAt = t + 1.5 + Math.random() * 4; } }
       const a = man.act, hurt = /^hit|^stagger/.test(a?.name);
