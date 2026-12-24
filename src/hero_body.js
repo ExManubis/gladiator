@@ -146,9 +146,20 @@ const Q = new THREE.Quaternion(), V = new THREE.Vector3(), EL = new THREE.Vector
 const ALONG = [0.07, 0.36, 0.65, 0.94], Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), rollOf = (q, ax) => { const a = 2 * Math.atan2(q.x * ax.x + q.y * ax.y + q.z * ax.z, q.w); return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
 class ArmTwist {
   constructor(B, q) { Object.assign(this, { up: B[`upperarm_${q}`], low: B[`lowerarm_${q}`], hand: B[`hand_${q}`], T: [0, 1, 2, 3, 4].map((k) => B[`upperarm_twist_${k}_${q}`]), F: [1, 2, 3, 4].map((k) => B[`lowerarm_twist_${k}_${q}`]) }); this.u = this.low.position.clone().normalize(); this.f = this.hand.position.clone().normalize(); this.h = this.u.clone().cross(this.f).normalize(); this.phi = this.rho = 0; }
-  turn() {
+  turn(previous) {
     const { u, f, h } = this, L = this.low.quaternion, v = V1.copy(f).applyQuaternion(L), n = V2.copy(u).cross(v), s = n.length(), bend = Math.atan2(s, u.dot(v)); let phi = 0; if (s > 1e-4) { n.divideScalar(s); const c = n.dot(h), d = n.cross(h).dot(u) * -1; phi = Math.atan2(d, c) * THREE.MathUtils.smoothstep(bend, 0.2, 0.7); phi = CROOK * Math.tanh(phi / CROOK); } // nearly straight, the arm has no crook to speak of
-    Q1.setFromAxisAngle(u, phi); n.copy(f).applyQuaternion(Q1); Q2.setFromUnitVectors(n, v).multiply(Q1).conjugate().multiply(L); const rho = rollOf(Q2, f), roll = rollOf(this.up.quaternion, u), all = rho + rollOf(this.hand.quaternion, f); this.phi = phi; this.rho = rho; this.all = all;
+    Q1.setFromAxisAngle(u, phi); n.copy(f).applyQuaternion(Q1); Q2.setFromUnitVectors(n, v).multiply(Q1).conjugate().multiply(L); const rho = rollOf(Q2, f);
+    let roll = rollOf(this.up.quaternion, u), all = rho + rollOf(this.hand.quaternion, f);
+    // Screen-space arm poses can roll through ±pi. Equivalent end
+    // rotations differ by a full turn at the intermediate skin bones.
+    if (previous) {
+      const tau = 2*Math.PI;
+      roll += tau*Math.round(((previous.roll ?? 0)-roll)/tau);
+      all += tau*Math.round(((previous.all ?? 0)-all)/tau);
+      previous.roll = roll;
+      previous.all = all;
+    }
+    this.phi = phi; this.rho = rho; this.all = all;
     this.T.forEach((b, k) => b.quaternion.setFromAxisAngle(u, (phi * k) / 4 - roll * (1 - k / 4))); this.F.forEach((b, k) => b.quaternion.setFromAxisAngle(f, all * ALONG[k] - rho));
   }
 }

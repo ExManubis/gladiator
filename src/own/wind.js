@@ -1,32 +1,42 @@
-// The first three numbers move the fist in camera space, in metres.
-// The last three open the blade toward the starting side of the arc.
-// The contact pose belongs to the actual strike and takes over before impact.
-const shape = {
-  cutR:   [ .064, .052, .030,  .48,-.22, .10],
-  cutL:   [-.185, .046, .005, -.62,-.22, .08],
-  cutD:   [-.055, .148, .023, -.12, .31, .245],
-  cutU:   [-.022,-.055,-.035,  .06,-.73,-.22],
-  thrust: [-.028, .015, .062, -.15,-.44,-.30],
-  low:    [-.017,-.036, .038, -.12,-.64,-.16],
-  over:   [-.035, .120, .043, -.18,-.34,-.16],
-  hook:   [-.114, .076, .014, -.45,-.17, .10],
+// The trident turns between two hands. Positions of the point and the
+// rear grip in metres, right, up and forward. Keep both hands on the same
+// shaft and let the combat pose take over at contact.
+const lines = {
+  cutR:   [[ .81, .27,1.0, .30,-.40,-.22], [-.72,-.34,1.13, .33,-.32,-.19]],
+  cutL:   [[-.90, .22,.97, .35,-.31,-.18], [ .64,-.29,1.17, .36,-.39,-.22]],
+  cutD:   [[ .03, .57,1.0, .32,-.29,-.17], [-.13,-.65,1.14, .29,-.37,-.12]],
+  thrust: [[-.24,-.04,.91,  .37,-.40,-.38], [-.09,-.20,1.34, .18,-.31,-.02]],
+  low:    [[-.21,-.34,.91,  .36,-.48,-.38], [-.11,-.49,1.32, .19,-.37,-.02]],
+  hook:   [[ .64, .02,.98,  .28,-.35,-.28], [-.64,-.18, .98, .35,-.29,-.20]],
 };
-shape.cutR2 = shape.cutR;
-shape.thrust2 = shape.thrust;
-shape.low2 = shape.low;
-const smooth = x => x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
-export function wind(m, fist, dir, rise, amount) {
-  const a = m.act, s = a && shape[a.name];
-  if (!s || !a.ready || !a.hit || m.t >= a.hit-.045) return;
-  const k = amount * smooth(m.t/a.ready) * smooth((a.hit-.045-m.t)/Math.max(.05,a.hit-a.ready-.045));
-  const c=Math.cos(rise), u=Math.sin(rise);
-  fist.x += k*s[0]; fist.y += k*(c*s[1]-u*s[2]); fist.z += k*(u*s[1]+c*s[2]);
-  dir.x += k*s[3]; dir.y += k*(c*s[4]-u*s[5]); dir.z += k*(u*s[4]+c*s[5]);
-  dir.normalize();
-}
-export function forkWind(m, p, place, point) {
-  const a = m.act, s = a && shape[a.name];
-  if (!s || !a.ready || !a.hit) return;
-  const k = smooth(m.t/a.ready)*smooth((a.hit-.055-m.t)/Math.max(.06,a.hit-a.ready-.055));
-  place(p,point[0]+s[3]*.63*k,point[1]+s[1]*1.8*k,point[2]-s[2]*2*k);
+lines.thrust2 = lines.thrust;
+lines.low2 = lines.low;
+const parry = [-.78,.44,.78, .43,-.29,-.14];
+const ease = t => t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t);
+export function forkWind(m, me, p, r, place, point, rear, offsets, dt) {
+  const a = m.act, path = lines[a?.name];
+  let goal, weight;
+  if (a?.name==='parry') {
+    goal = parry;
+    weight = me?.cover ?? ease(m.t/.17);
+  } else if (path && a.ready && a.hit) {
+    const top = me?.top || a.ready, t = m.t-a.hit;
+    if (t<=0) {
+      goal = path[0];
+      weight = ease(m.t/top)*(1-ease((m.t-top)/(a.hit-top)));
+    } else {
+      goal = path[1];
+      weight = ease(t/.135)*(1-ease((t-.155)/.19))*(m.struck ? .24 : 1);
+    }
+  }
+  // Fade the offsets even if a parry ends abruptly or changes into a jab.
+  // P and R must not jump to the guard before the two hands have let go.
+  const blend = 1-Math.exp(-dt*(goal ? 35 : 17));
+  for (let i=0; i<6; i++) {
+    const rest = i<3 ? point[i] : rear[i-3];
+    const delta = goal ? (goal[i]-rest)*weight : 0;
+    offsets[i] += (delta-offsets[i])*blend;
+  }
+  place(p, point[0]+offsets[0], point[1]+offsets[1], point[2]+offsets[2]);
+  place(r, rear[0]+offsets[3], rear[1]+offsets[4], rear[2]+offsets[5]);
 }

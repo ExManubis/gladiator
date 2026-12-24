@@ -10,9 +10,12 @@ const strokes = {
   thrust: [-.05, -.16, -.03,  .05, -.12,  .03, .17, .19],
   low:    [ .10, -.15,  .06,  .12, -.08,  .04, .15, .21],
   over:   [-.11, -.12, -.04, -.13, -.09, -.04, .14, .23],
-  bash:   [-.08,  .16,  .02,  .00,  .00,  .00, .00, .25],
+  bash:   [-.08,  .19,  .04,  .02,  .07,  .03, .10, .25],
+  netCast:[-.09, -.21,  .08, -.12, -.16,  .08, .11, .38],
 };
 strokes.cutR2 = strokes.cutR;
+strokes.hook2 = strokes.hook;
+strokes.edge = strokes.bash;
 strokes.thrust2 = strokes.thrust;
 strokes.low2 = strokes.low;
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3-2*x);
@@ -22,20 +25,32 @@ export function accent(m, L, C, add) {
   const t = m.t, hit = a.hit, ready = a.ready;
   const pole = m.kind === 'retiarius' || m.kind === 'hoplomachus';
   const power = pole ? .70 : m.kind === 'thraex' ? 1.09 : 1;
-  const unwind = hit - .06;
-  const load = smooth(t / ready) * smooth((unwind - t) / Math.max(.05,unwind-ready));
-  const recovery = Math.min(s[7], a.clip.time - hit);
-  const u = (t - hit) / Math.max(.01,recovery);
-  const tail = u > 0 && u < 1 ? Math.sin(Math.PI * Math.pow(u,.74)) ** 2 : 0;
-  const follow = m.struck ? (m.checkBlade ? .58 : .19) : -.55;
-  const body = power * (load + tail * follow);
-  const arm = power * (load + tail * (m.checkBlade ? .8 : follow));
+  // The hips start unwinding while the elbow is still gathering.
+  // Leave the contact interval entirely to the original strike. On
+  // a miss, the arm travels on after the trunk has started to brake.
+  const finish = hit-.06, span = Math.max(.05,finish-ready);
+  const coil = smooth(t/ready);
+  const trunk = smooth((finish-t)/(span*1.3));
+  const lead = smooth((finish-t)/span);
+  const hand = smooth((finish-t)/(span*.77));
+  const recovery = Math.min(s[7], a.clip.time-hit);
+  const u = (t-hit)/Math.max(.01,recovery);
+  const carry = peak => smooth(u/peak)*smooth((1-u)/(1-peak));
+  const follow = m.struck ? (m.checkBlade ? .58 : .19) : -.69;
+  const body = power*(coil*lead + carry(.35)*follow);
+  const hips = power*(coil*trunk + carry(.26)*follow);
+  const arm = power*(coil*hand + carry(.50)*(m.checkBlade ? .80 : follow));
   if (!body && !arm) return;
   const pitch = s[0]*body, yaw = s[1]*body, roll = s[2]*body;
-  add(L,0,pitch*.15,yaw*.24,roll*.12);
-  for (let i=1;i<=3;i++) add(L,i*4,pitch*.28,yaw*.25,roll*.29);
+  add(L,0,s[0]*hips*.15,s[1]*hips*.32,s[2]*hips*.12);
+  for (let i=1;i<=3;i++) add(L,i*4,pitch*.30,yaw*.27,roll*.31);
   add(L,C.neck_01*4,-pitch*.73,-yaw*.82,-roll*.75);
   add(L,C.clavicle_r*4,s[3]*arm*.36,s[4]*arm*.42,s[5]*arm*.4);
   add(L,C.upperarm_r*4,s[3]*arm*.64,s[4]*arm*.58,s[5]*arm*.6);
   add(L,C.lowerarm_r*4,0,s[6]*arm,0);
+  // A bash leads with the shield shoulder. The sword arm stays tucked.
+  if (s===strokes.bash) {
+    add(L,C.clavicle_l*4,-.055*body,.09*body,.03*body);
+    add(L,C.upperarm_l*4,.08*arm,.065*arm,0);
+  }
 }

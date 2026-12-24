@@ -12,7 +12,7 @@ const NOD = 0.45, NODS = [-0.5, 0.4];       // share of his look up and down tha
 const TURN = 0.45;                          // radians between his body and his look that his arms make up for
 const SPIN = 1.0;                           // radians by which a hand goes round the shaft at most, so that its wrist is not bent
 const REACH = 0.985, SHRUG = 0.05;          // share of the length of an arm that is used; metres that the shoulder gives
-const THROW = [[0.5, 0.42, 0.02, -0.1], [0.6, 0.4, -0.01, 0.22], [0.67, 0.3, -0.05, 0.44], [0.8, 0.15, -0.17, 0.5], [0.95, 0.06, -0.33, 0.42], [1.15, 0.05, -0.5, 0.1]]; // the right fist in the clip netCast: second, place
+const THROW = [[0.45, .46, .02, -.09], [.53, .42, .12, .11], [.60, .34, .11, .33], [.67, .22, .02, .51], [.78, .03, -.14, .55], [.93, -.08, -.34, .41], [1.15, .12, -.46, .22]]; // the right fist in the clip netCast: second, place
 const HAUL = [0.03, 0.2, 0.2];              // how much higher and further forward it takes the cord in netHaul
 const FOLLOW = 0.28;                        // seconds in which the flying net goes over from the hand he sees to its true way
 const GUARD = { clear: 0.265, look: -0.55, edge: 0.07, most: 0.46 }, AWAY = [0.35, -0.75, -0.56]; // the bronze gives way along AWAY (to his left, up, forward) until no point of it is nearer to the eye than clear, and until it is below the picture by edge (radians) while he looks no further down than look
@@ -21,6 +21,7 @@ const { min, max, abs, exp } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, 
 const [G, A, T, R, P, D, S, E, W, U, L, N, C, H, K, TO, TP] = Array.from({ length: 17 }, v3), [Q, QU, QL, QH, QP, QT, TQ] = Array.from({ length: 7 }, q4), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 
 export class OwnNet {
+  offsets = new Float64Array(6);
   constructor(hero, view) {
     const { b } = hero; Object.assign(this, { hero, view, man: hero.man, on: false, fresh: false, w: new Float64Array(5), v: new Float64Array(5), gone: v3(), fly: 0, dl: v3(), dr: v3() }); // w: [the place at rest, along the shaft, lift, left fist, haul], v: their speeds
     this.bones = ['l', 'r'].flatMap((q) => [b.B[`upperarm_${q}`], b.B[`lowerarm_${q}`], b.B[`hand_${q}`], ...hero.fists[q].joints]); this.was = this.bones.map(() => ({ q: q4(), p: v3() })); this.shaft = new THREE.Matrix4(); this.back = hero.hold.weapon.local.clone().invert(); this.long = hero.man.gear.weapon.length; this.net = { at: v3(), ring: null };
@@ -31,13 +32,22 @@ export class OwnNet {
   keep() { this.bones.forEach((x, i) => { this.was[i].q.copy(x.quaternion); this.was[i].p.copy(x.position); }); this.shaft.copy(this.hero.hold.weapon.o.matrix); const g = this.hero.apart; if (g) { const a = this.cord(g).array; (this.net.ring ??= new Float32Array(CORD.n * CORD.sides * 3)).set(a.subarray(CORD.from, CORD.from + this.net.ring.length)); this.net.at.copy(g.position); } this.fresh = false; this.kept = true; }
   restore() { if (!this.kept) return; this.bones.forEach((x, i) => { x.quaternion.copy(this.was[i].q); x.position.copy(this.was[i].p); }); const o = this.hero.hold.weapon.o; o.matrix.copy(this.shaft); o.matrixWorldNeedsUpdate = true; const g = this.hero.apart; if (g) { const c = this.cord(g); c.array.set(this.net.ring, CORD.from); c.needsUpdate = true; g.position.copy(this.net.at); } this.settle(false); }
   cord(g) { return g.children[1].geometry.attributes.position; }
-  off() { if (this.on && !this.fresh) this.restore(); this.on = false; this.kept = false; this.w.fill(0); this.v.fill(0); }
+  off() { if (this.on && !this.fresh) this.restore(); this.on = false; this.kept = false; this.offsets.fill(0); this.w.fill(0); this.v.fill(0); }
   settle(own) { const { b } = this.hero; for (const a of b.arms) a.turn(); b.galerus?.sit(); if (own) this.guard(); }
   // ---- how much of each change holds now
   want() {
     const m = this.man, o = [0, 1, 0, 0, 0], two = m.modeL === 2 && m.modeR && m.now?.both && !m.now.raw && !(m.cross > 0.5), a = m.act, n = a?.name ?? ''; let q = 9; if (n === 'netHaul') o[4] = 1; if (!two) return [o, 12];
     if (!a) { if (!STEADY.test(m.now.name) && !STEADY.test(m.base?.name ?? '')) return [o, 7]; o[0] = 0.88; o[3] = 1; }
-    else if (BLOW.test(n)) { const go = m.t > (a.ready ?? 0) + 0.01, home = m.t > (a.hit ?? 0) + 0.08; o[0] = go ? (home ? 0.7 : 0) : 0.7; o[1] = 0; o[2] = go && !home ? 1 : 0.3; o[3] = 1; q = go ? (home ? 9 : 32) : 14; }
+    else if (/^cut[LRD]$/.test(n)) {
+      const t = m.t-a.hit;
+      o[0] = .70 - .46*ease((t+.195)/.13)*(1-ease(t/.105)) - .17*ease(t/.105);
+      o[1] = .63;
+      o[2] = .9;
+      o[3] = 1;
+      q = 38;
+    }
+    else if (n==='parry') { o[0] = .85; o[2] = .8; o[3] = 1; q = 30; }
+    else if (BLOW.test(n)) { const go = m.t > (a.ready ?? 0) + 0.01, home = m.t > (a.hit ?? 0) + 0.08; o[0] = go && !home ? .28 : .70; o[1] = go ? .18 : .5; o[2] = go && !home ? 1 : .45; o[3] = 1; q = go ? (home ? 15 : 22) : 18; }
     else { o[0] = STEP.test(n) ? 0.65 : 0.4; o[1] = 0.5; o[2] = 0.7; o[3] = 1; q = 12; } return [o, q];
   }
   update(dt) {
@@ -50,7 +60,7 @@ export class OwnNet {
     // ---- the trident
     M.multiplyMatrices(root.matrixWorld, this.shaft).multiply(this.back); G.setFromMatrixPosition(M); A.setFromMatrixColumn(M, 2).normalize(); const one = 1 - clamp(m.cross ?? 0), k = w[0] * one, up = w[2] * LIFT * one, left = clamp(w[3]) * one; let moved = false;
     if (k > 1e-3 || up > 1e-3 || left > 1e-3) {
-      moved = true; T.copy(G).addScaledVector(A, this.long); place(R, ...REAR); place(P, ...POINT); forkWind(m, P, place, POINT); D.subVectors(P, R).normalize(); const go = (1 - clamp(w[1])) * D.dot(S.subVectors(T, P)); P.addScaledVector(D, go); R.addScaledVector(D, go); P.lerp(T, 1 - k); R.lerp(S.copy(G).setY(G.y + up), 1 - k); D.subVectors(P, R).normalize(); // go: in a blow it slides as the fight has it, on the line of his guard
+      moved = true; T.copy(G).addScaledVector(A, this.long); forkWind(m, view.ctx.fight?.me, P, R, place, POINT, REAR, this.offsets, dt); D.subVectors(P, R).normalize(); const go = (1 - clamp(w[1])) * D.dot(S.subVectors(T, P)); P.addScaledVector(D, go); R.addScaledVector(D, go); P.lerp(T, 1 - k); R.lerp(S.copy(G).setY(G.y + up), 1 - k); D.subVectors(P, R).normalize(); // go: in a blow it slides as the fight has it, on the line of his guard
       Q.setFromUnitVectors(A, D); R.copy(P).addScaledVector(D, -this.long); M2.makeRotationFromQuaternion(Q).setPosition(S.copy(R).sub(E.copy(G).applyQuaternion(Q))); M.copy(root.matrixWorld).invert().multiply(M2).multiply(root.matrixWorld); const o = hero.hold.weapon.o; o.matrix.multiplyMatrices(M, this.shaft); o.matrixWorldNeedsUpdate = true; // R: the grip, D: along the shaft
       const s = L.subVectors(l0, G).dot(A), z0 = ahead(R), dz = ahead(P) - z0, level = ease((dz / this.long - 0.35) / 0.35), front = ((FRONT - z0) / max(dz, 0.3)) * this.long, share = one * left;
       QT.copy(Q); this.hold('r', R, D, 0, QT, share); this.hold('l', R, D, s + (clamp(front, 0.2, this.long - 0.35) - s) * left * level, QT, share); // level: a shaft held across has no front
@@ -69,7 +79,7 @@ export class OwnNet {
     if (k > 0.999) return; const first = this.bones.indexOf(hand); f.joints.forEach((j, i) => j.quaternion.slerp(this.was[first + 1 + i].q, 1 - k)); N.copy(f.palm).applyMatrix4(hand.matrixWorld); QH.slerp(TQ, 1 - k); this.face(hand, QH); W.setFromMatrixPosition(hand.matrixWorld).add(N.lerp(TP, 1 - k)).sub(L.copy(f.palm).applyMatrix4(hand.matrixWorld)); this.arm(side, W); this.face(hand, QH);
   }
   // shoulder and elbow bring the wrist to a place; the elbow stays on its side, the hand keeps its bend. at: in the world
-  arm(side, at, lift = side === 'l' ? -0.12 : 0.3 * this.w[0] - 0.1) { // lift: so far the elbow is drawn up or down
+  arm(side, at, lift = side === 'l' ? -0.12 : 0.19 * this.w[0] - 0.08) { // lift: so far the elbow is drawn up or down
     const to = TO.copy(at), { b } = this.hero, up = b.B[`upperarm_${side}`], low = b.B[`lowerarm_${side}`], hand = b.B[`hand_${side}`]; S.setFromMatrixPosition(up.matrixWorld); E.setFromMatrixPosition(low.matrixWorld); W.setFromMatrixPosition(hand.matrixWorld); const a = low.position.length(), c = hand.position.length(); U.subVectors(to, S); let l = U.length(); const most = (a + c) * REACH;
     if (l > most) { const go = min(l - most, SHRUG); up.parent.getWorldQuaternion(QP); up.position.add(K.copy(U).multiplyScalar(go / l).applyQuaternion(Q.copy(QP).invert())); S.addScaledVector(U, go / l); E.addScaledVector(U, go / l); W.addScaledVector(U, go / l); l = min(l - go, most); } l = max(l, abs(a - c) + 0.02); U.normalize();
     const x = (a * a + l * l - c * c) / (2 * l), h = Math.sqrt(max(0, a * a - x * x)); N.subVectors(E, S); N.y += lift; N.addScaledVector(U, -N.dot(U)).normalize(); L.copy(S).addScaledVector(U, x).addScaledVector(N, h); // the new elbow

@@ -1,0 +1,202 @@
+// Camera-space pose keys. Right, up, forward (cm) for the wrist, shoulder
+// and elbow guide, then forearm roll and grip flex (degrees). The elbow
+// guide chooses a plane. The lengths of both bones come from the player.
+// Key 0 is the held pose, 4 is contact, 5–7 are the carry and gathering-in.
+// The two sides of a cut have different loads, arcs and ways home.
+const guard = [34,-24,39, 22,-30,-7, 42,-26,18,  9,30];
+const ward = [35,-15,28, 24,-29,-7, 47,-31,10, -12,22];
+const cutL = [
+  [-16,-16,22, 14,-24,-4,  5,-26,13, -30,10],
+  [-17,  0,20, 13,-21,-4,  4,-23,14, -48, 8],
+  [-10, 11,24, 13,-18,-3,  6,-13,15, -58,10],
+  [  2, -2,39, 17,-23,-2, 12,-21,23, -75,18],
+  [ 21,-23,55, 22,-30, 0, 19,-37,25,-124,24],
+  [ 40,-38,47, 29,-32,-3, 27,-43,18,-108,32],
+  [ 52,-40,32, 31,-32,-6, 32,-43,15, -56,33],
+  [ 47,-34,29, 28,-31,-7, 41,-42,14, -20,31],
+];
+const cutR = [
+  [ 43, -5,24, 26,-27,-10, 52,-25, 7, 48,13],
+  [ 44,  5,23, 28,-24, -8, 52,-17,10, 57, 9],
+  [ 33, 10,28, 27,-22, -5, 48, -8,14, 66,-2],
+  [ 11,  2,40, 18,-22,  0, 40, -8,23, 85, 7],
+  [ -9,-17,50, 12,-26,  4, 25,-21,27,118,22],
+  [-21,-30,38, 10,-30,  3,  9,-34,27,133,27],
+  [-23,-34,25, 12,-31,  1,  1,-36,22,115,31],
+  [ -7,-34,29, 16,-31, -1, 13,-39,19, 55,30],
+];
+const cutD = [
+  [31,  8,25, 24,-21,-9, 49,-11,11,  1,13],
+  [26, 19,20, 23,-17,-8, 43, -3,15,  3, 6],
+  [18, 17,29, 22,-13,-5, 37,  9,17,  6, 4],
+  [12, -3,46, 20,-16,-2, 27,  9,25, 12,21],
+  [ 9,-30,57, 16,-20, 5, 21,  4,30, 17,38],
+  [ 7,-46,48, 15,-22, 4, 22, -9,31, 33,41],
+  [ 7,-54,34, 16,-26, 0, 26,-21,26, 37,39],
+  [15,-43,32, 19,-30,-4, 33,-33,22, 11,32],
+];
+const cutU = [
+  [ 38,-42,26, 26,-34,-7, 50,-41,10, 113,23],
+  [ 40,-48,28, 27,-35,-6, 49,-43,13, 131,19],
+  [ 37,-50,37, 26,-35,-4, 49,-46,17, 144,14],
+  [ 27,-44,50, 23,-35,-1, 40,-46,24, 152,24],
+  [  8,-23,54, 18,-34, 3, 24,-48,25, 170,32],
+  [ -6,  0,45, 14,-30, 3, 22,-33,24, 155,21],
+  [-13, 14,31, 12,-23, 1, 17,-17,21, 108,12],
+  [  5,  8,31, 17,-23, 0, 25,-16,23,  51,12],
+];
+// Pull the point under the eye, punch through, retract elbow first.
+// Overhand and low thrusts pass on opposite sides of the elbow.
+const thrust = [
+  [34,-26,24, 25,-29,-9, 50,-28, 9,  54,36],
+  [35,-26,22, 26,-29,-9, 52,-28, 8,  58,36],
+  [30,-24,30, 25,-29,-5, 49,-28,14,  68,35],
+  [20,-23,46, 22,-28, 1, 40,-24,23,  90,38],
+  [10,-23,62, 16,-28,10, 31,-23,31, 109,42],
+  [ 9,-24,63, 15,-28,11, 30,-23,33, 110,41],
+  [16,-28,46, 18,-31, 2, 39,-27,24,  88,39],
+  [28,-31,32, 23,-32,-3, 46,-34,18,  54,35],
+];
+const over = [
+  [33,  2,23, 25,-24,-9, 51, -9, 8, 51,33],
+  [35,  6,22, 26,-22,-9, 52, -6, 9, 56,30],
+  [29,  7,31, 24,-20,-6, 49,  0,14, 62,28],
+  [18,  0,48, 20,-20, 1, 41,  1,22, 60,34],
+  [ 9,-11,60, 16,-21,10, 33,  1,29, 56,41],
+  [ 8,-15,61, 16,-23,10, 32, -4,30, 54,41],
+  [17,-17,44, 20,-26, 1, 38, -7,24, 48,38],
+  [29,-16,32, 23,-28,-4, 45,-18,15, 23,33],
+];
+const low = [
+  [33,-37,22, 26,-33,-9, 49,-32, 9, 75,31],
+  [34,-40,22, 26,-34,-9, 50,-35, 8, 82,29],
+  [31,-41,31, 24,-35,-6, 47,-38,15, 88,30],
+  [23,-42,47, 21,-34, 1, 39,-40,23, 99,35],
+  [13,-43,60, 16,-33,10, 30,-42,31,121,39],
+  [10,-43,61, 16,-32,11, 30,-43,33,119,38],
+  [17,-41,45, 19,-33, 2, 38,-42,24, 94,35],
+  [27,-39,30, 22,-33,-3, 44,-40,14, 60,31],
+];
+const hook = [
+  [39,-15,25, 26,-28,-8, 49,-25, 9,  45,17],
+  [42,-10,25, 27,-25,-7, 51,-19,10,  49,15],
+  [37, -8,33, 25,-23,-5, 48,-15,15,  59,16],
+  [29,-13,46, 22,-24, 0, 40,-16,23,  77,26],
+  [20,-21,56, 20,-27, 4, 33,-23,30, 101,31],
+  [ 8,-24,49, 17,-29, 1, 28,-31,26, 132,24],
+  [ 4,-30,34, 17,-31,-2, 20,-40,21, 100,20],
+  [14,-33,25, 19,-32,-4, 25,-41,18,  52,21],
+];
+const bash = [
+  [31,-17,30, 24,-30, -7, 44,-29,16,  -8,24],
+  [34,-14,28, 25,-29, -9, 46,-29,13, -12,22],
+  [38,-11,25, 26,-28,-10, 47,-27,12, -16,21],
+  [42,-12,22, 27,-27,-12, 49,-26,10, -14,19],
+  [47,-17,20, 29,-28,-13, 51,-28, 8,  -5,16],
+  [48,-21,21, 29,-29,-12, 52,-29, 8,   5,17],
+  [43,-23,26, 27,-30,-10, 48,-31,10,   7,21],
+  [39,-25,32, 24,-31, -8, 45,-32,14,  11,26],
+];
+const tracks = { cutL, cutR, cutR2: cutR, cutD, cutU, thrust, thrust2: thrust,
+  low, low2: low, over, hook, hook2: hook, bash, edge: bash };
+
+const clamp = t => Math.max(0, Math.min(1, t));
+const ease = t => (t = clamp(t), t*t*(3 - 2*t));
+function mix(out, a, b, t) {
+  for (let i=0; i<out.length; i++) out[i] = a[i] + (b[i]-a[i])*t;
+}
+
+// Uniform cubic keys within the stroke. Slow down after contact so the
+// blade has time to clear the target before the elbow draws it back.
+function sample(out, keys, time) {
+  const j = Math.min(6, Math.floor(time)), t = time - j;
+  const a = keys[Math.max(0,j-1)], b = keys[j], c = keys[j+1], d = keys[Math.min(7,j+2)];
+  for (let i=0; i<out.length; i++) {
+    const v = (c[i]-a[i])*.5, w = (d[i]-b[i])*.5, delta = c[i]-b[i];
+    out[i] = b[i]+t*(v+t*(3*delta-2*v-w+t*(v+w-2*delta)));
+  }
+}
+
+export class Stroke {
+  pose = guard.slice();
+  from = guard.slice();
+  rest = guard.slice();
+  age = 0;
+  reel = 0;
+  dodge = 0;
+  contact = 0;
+  reset() {
+    this.pose = guard.slice();
+    this.from = guard.slice();
+    this.act = this.stop = null;
+    this.age = 1;
+    this.reel = this.dodge = 0;
+  }
+  update(m, me, dt) {
+    const { pose, rest } = this;
+    const a = m.act, keys = tracks[a?.name];
+    const hit = a?.hit, t = m.t;
+    // Use the fighter's draw clock. It can stop for a held attack or
+    // restart part-way into a new draw for a change of line or a combo.
+    const top = me && me.move === a && me.top > 0 ? me.top : a?.ready;
+    const halt = me?.halt;
+    const blocked = keys && halt && halt.what !== 'stab' && me.move === a;
+    if (this.act !== a || (keys && t < this.t && m.speed > 0 && !this.stop)) {
+      this.act = a;
+      this.stop = null;
+      this.age = 0;
+      this.from = pose.slice();
+    }
+    if (blocked && !this.stop) {
+      this.stop = halt;
+      this.age = 0;
+      this.from = pose.slice();
+    }
+    this.t = t;
+    this.age += dt;
+    this.contact = 0;
+    mix(rest, guard, ward, me?.cover || 0);
+    // A check to the body knocks the guard out of line. Keep the
+    // reaction in the arms so aiming and camera motion are unaffected.
+    const impact = me?.reel>0 || me?.pushT>0 || me?.caught ? 1 : 0;
+    const slip = me?.dashT>0 ? me.dashR || 0 : 0;
+    this.reel += (impact-this.reel)*(1-Math.exp(-dt*(impact ? 24 : 10)));
+    this.dodge += (slip-this.dodge)*(1-Math.exp(-dt*17));
+    rest[0] += 5*this.reel - 6*this.dodge;
+    rest[1] -= 10*this.reel + 4*Math.abs(this.dodge);
+    rest[2] -= 6*this.reel;
+    rest[9] += 22*this.reel - 13*this.dodge;
+    const start = this.from;
+    if (this.stop) {
+      // The weapon checked on a rim rebounds from its current pose.
+      // Never scrub the whole wind-up backwards when the clip reverses.
+      const back = Math.max(0, this.age-this.stop.hold);
+      mix(pose, start, rest, ease(back/.255));
+      const kick = Math.sin(Math.PI*clamp(back/.16));
+      pose[2] -= 8*kick;
+      pose[1] += 4*kick;
+      pose[10] -= 10*kick;
+    } else if (keys && hit > top) {
+      const after = t-hit, drive = clamp((t-top)/(hit-top));
+      const draw = ease(Math.min(this.age/(keys===bash ? .16 : .138), t/top));
+      const carry = clamp(after/.19);
+      sample(pose, keys, 4*drive + 3*carry*(1.28-.28*carry));
+      // A low arc while folding in prepares the reverse stroke.
+      if (keys===cutL) pose[1] -= 12*(1-draw);
+      if (me?.behind) {
+        pose[0] += 4;
+        pose[1] += 9;
+      }
+      const load = (me?.charge || 0)*(1-drive);
+      pose[2] -= 3*load;
+      pose[1] += (keys===cutU || keys===low ? -3 : 3)*load;
+      mix(pose, start, pose, draw);
+      mix(pose, pose, rest, ease((after-.135)/.185));
+      if (keys!==bash) this.contact = draw * ease((drive-.60)/.4) * (1-ease(after/.086));
+    } else {
+      // A feint is a withdrawal from the player's actual last pose.
+      mix(pose, start, rest, ease(this.age/(a?.name==='feint' ? .14 : .22)));
+    }
+    return pose;
+  }
+}

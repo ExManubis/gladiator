@@ -19,7 +19,8 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
     assert.equal(f.bout.state,'fight');
     for(let i=0;i<22;i++) S.go(1/60);
     const trace=[], arm=[];
-    const slash=kind!=='retiarius' && (line==='cutR' || line==='cutL');
+    const sword=kind!=='retiarius';
+    const slash=sword && (line==='cutR' || line==='cutL');
     const joint=name=>hero.b.B[name].getWorldPosition(new THREE.Vector3()).applyMatrix4(camera.matrixWorldInverse);
     let active=false;
     for(let n=0;n<57;n++) {
@@ -33,10 +34,43 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
         active=true;
         if(line==='thrust') assert.ok(['low','over','thrust'].includes(f.me.line)); else assert.equal(f.me.line,line);
       }
-      if (slash) arm.push({shoulder:joint('upperarm_r'), elbow:joint('lowerarm_r'), wrist:joint('hand_r'), knuckle:joint('middle_01_r')});
+      if (sword) arm.push({
+        shoulder:joint('upperarm_r'), elbow:joint('lowerarm_r'),
+        wrist:joint('hand_r'), knuckle:joint('middle_01_r'),
+        grip:hero.b.B.hand_r.quaternion.clone(), roll:hero.b.arms[1].all
+      });
       trace.push([n,f.me.state, ...tip.toArray().map(v=>+v.toFixed(4))]);
     }
     assert.ok(active,kind+' '+line);
+    if (sword) {
+      const label=kind+' '+line;
+      const draw=arm[10], follow=arm[28];
+      if (line==='cutD' || line==='cutU') {
+        const down=line==='cutD'?1:-1;
+        assert.ok(down*(draw.wrist.y-follow.wrist.y)>.41,label+' vertical stroke');
+        assert.ok(down*(draw.elbow.y-follow.elbow.y)>.14,label+' follows with the elbow');
+      }
+      if (line==='thrust') {
+        assert.ok(draw.wrist.z-arm[20].wrist.z>.27,label+' extends from the ribs');
+        assert.ok(arm[32].wrist.z-arm[20].wrist.z>.15,label+' withdraws after contact');
+      }
+      const upper=arm[0].shoulder.distanceTo(arm[0].elbow);
+      const lower=arm[0].wrist.distanceTo(arm[0].elbow);
+      for (const [i,p] of arm.entries()) {
+        const frame=label+' at '+i;
+        const forearm=p.wrist.clone().sub(p.elbow);
+        const hand=p.knuckle.clone().sub(p.wrist);
+        assert.ok(forearm.angleTo(hand)<.79, frame+' wrist bend');
+        assert.ok(Math.abs(forearm.length()-lower)<.001,frame+' forearm length');
+        assert.ok(Math.abs(p.shoulder.distanceTo(p.elbow)-upper)<.001,frame+' upper arm length');
+        if (i) {
+          const prev=arm[i-1];
+          assert.ok(p.grip.angleTo(prev.grip)<.27,frame+' grip continuity');
+          assert.ok(Math.abs(p.roll-prev.roll)<1.3,frame+' forearm roll continuity');
+          assert.ok(p.wrist.distanceTo(prev.wrist)<.14,frame+' wrist continuity');
+        }
+      }
+    }
     if (slash) {
       const label=kind+' '+line, side=line==='cutR'?1:-1;
       const draw=arm[10], follow=arm[28];
