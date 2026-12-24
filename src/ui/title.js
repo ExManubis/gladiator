@@ -1,3 +1,4 @@
+import './voices.js';
 // The title, the nine places, the pause of the walk with its switches, how sure we are of all this, and the credits. Look: docs/UI.md, CSS block "title". No three.js here.
 // api (from main.js): places [names], enter(i or nothing) into the walk, go(i) to a place, resume() the walk, title() back to the title, toggle(id), on(id).
 import { $, el, button, open, clear, first, top, scene, shown, sound, prefs, game, calm, keys as legend } from './kit.js';
@@ -126,7 +127,7 @@ const MORE = { // name: [the line in the list, the first words of the page, what
   Credits: ['Whose work this game stands on, and on what terms.', 'This game stands on work that others have shared.', null],
 };
 const CREDITS = [['Movement', 'ACCAD at The Ohio State University. Carnegie Mellon University.'], ['Bodies', 'Digital Reality Lab, MakeHuman, Meta.'], ['Stone, sand, sky', 'Poly Haven.'], ['Sound', 'Recordists of Freesound. Versilian Studios.'], ['Letters', 'Ysabeau by Christian Thalmann.'], ['Programs', 'three.js. three-mesh-bvh by Garrett Johnson.']];
-const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau'], ['vendor/Cinzel-LICENSE.txt', 'Cinzel'], ['vendor/Marcellus-LICENSE.txt', 'Marcellus']]; // tools/pack.js puts them into credits.txt
+const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau'], ['vendor/Cinzel-LICENSE.txt', 'Cinzel'], ['vendor/Marcellus-LICENSE.txt', 'Marcellus'], ['vendor/Forum-LICENSE.txt', 'Forum'], ['vendor/Barlow-LICENSE.txt', 'Barlow Condensed']]; // tools/pack.js puts them into credits.txt
 const COUNT = Object.fromEntries(Object.keys(MEANS).map((g) => [g, PARTS.filter((p) => p[1] === g).length]));
 // One line as long as all the parts of the building together, in the four colours: how much of it is known, and how well. lit(g): only this one shines.
 function share() { const l = Object.keys(MEANS).map((g) => { const i = el('i', { data: { grade: g } }); i.style.flexGrow = COUNT[g]; return i; }), e = el('div', { className: 'share', 'aria-hidden': 'true' }, l); e.lit = (g) => { for (const i of l) i.classList.toggle('dim', !!g && i.dataset.grade !== g); }; return e; }

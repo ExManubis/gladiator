@@ -77,6 +77,8 @@ Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in i
 ## Lettering
 
 - Ysabeau, by Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, https://github.com/CatharsisFonts/Ysabeau. A subset is inside src/ui/fonts.js. It names no reserved font name. Licence text: vendor/Ysabeau-LICENSE.txt.
+- Forum, by Denis Masharov, and Barlow Condensed, by the Barlow Project Authors (https://github.com/jpt/barlow), both SIL Open Font License 1.1. Subsets are inside src/ui/voices.js. Licence texts: vendor/Forum-LICENSE.txt, vendor/Barlow-LICENSE.txt.
+- The bronze letters of the name and of the four men are our own drawing (src/ui/bronze.js).
 - The painted letters V, M and P and the words "stantes missi" of the results are our own work, after the brush capitals of painted notices of the first century.
 
 ## Voices (`tools/voice/refs`, later `assets/voice`)

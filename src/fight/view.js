@@ -58,7 +58,7 @@ export class View {
     const ahead = this.look.ahead(this.yaw, this.pitch, this.fov, p[0], p[2], EYE[2], dt) + k[2], right = k[0] - CLEAR[0] * this.blow; // ahead: along the look, on the level
     cam.position.set(p[0] - sy * ahead + cy * right, p[1] + EYE[1] + LOOK.up * this.look.dive + k[1] + CLEAR[1] * this.blow + br * (0.0012 + 0.005 * f), p[2] - cy * ahead - sy * right); this.eye.copy(cam.position);
     this.phase += dt; const q = feel?.kick, z = (feel?.shake ?? 0) * 0.007, T = this.phase; cam.rotation.set(this.pitch + k[3] + br * (0.0006 + 0.005 * f) + (q?.y ?? 0) * 0.6 + z * Math.sin(T * 71), this.yaw + k[4] - (q?.x ?? 0) * 0.6 + z * Math.sin(T * 59 + 1), this.roll + k[5] - (q?.roll ?? 0) * 0.6); const fov = this.fov * (1 - 0.05 * this.zoom); if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== NEAR) { cam.fov = fov; cam.near = NEAR; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
-    if (this.on) { this.look.back(cam, this.yaw, cam.rotation.x, fov); this.shield?.update(this, dt); this.arm?.update(cam, dt); this.gear?.update(dt); }
+    if (this.on) { this.look.back(cam, this.yaw, cam.rotation.x, fov); this.shield?.update(this, dt); this.arm?.update(cam, dt, this.ctx.fight?.me); this.gear?.update(dt); }
   }
   // How he carries his weapon while nothing happens: a hand higher and further forward than in the recordings, so that he has the point in his eye. ready: 0..1
   carry(ready, pitch, low = 0) { // low: the shield sinks and goes a little to his left while he strikes over it, or he would see nothing but its boards

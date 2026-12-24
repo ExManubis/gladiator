@@ -84,7 +84,7 @@ const PLAY = {
 
 // ---- teaching. do: the action in controls.js, tell(hud): the words before and after the key. Shown until he has done it twice. now: may push away another prompt
 const TAUGHT = 'colosseum taught', ENOUGH = 2, SHOW = 6, AGAIN = 14; // times; seconds a prompt stays; seconds before the same one may come back
-const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
+const wayOf = (h) => (h.hand === 'touch' ? 'the way you swipe' : h.set.cutBy === 'directional' ? (h.hand === 'pad' ? 'from the side you select with the right stick' : 'from the side you select with the mouse. Tab toggles lock') : h.set.cutBy === 'buttons' ? (h.hand === 'pad' ? 'from the right. LB reverses, B hacks' : 'from the right. Shift reverses, R hacks') : h.hand === 'pad' ? 'the way of the right stick' : h.set.cutBy === 'step' || h.hand === 'keys' ? 'the way you step' : 'the way your mouse goes');
 const TEACH = {
   net: { do: () => 'dash', now: true, tell: () => ['', 'throws the net off'] },
   haul: { do: () => 'net', now: true, tell: () => ['', 'draws the net back'] },
@@ -116,14 +116,29 @@ export class Hud {
     this.veil = box('fight-veil'); this.woundL = box('fight-wound'); this.woundR = box('fight-wound right'); this.metal = box('fight-metal'); this.drops = box('fight-drops'); this.glowL = box('fight-glow left'); this.glowR = box('fight-glow'); this.rim = box('fight-rim', this.metal, this.glowL, this.glowR, this.drops);
     this.edge = S('path', { class: 'edge', d: SIGN.cutR.blades[0] }); this.spare = S('path', { class: 'spare', d: SIGN.cutR.blades[STEPS] }); this.way = S('path', { class: 'way', d: WAY }); this.second = S('path', { class: 'second', d: 'M92 -38C74 -57 38 -44 12 -17' }); this.turned = S('g', {}, this.way, this.spare, this.edge, this.second); this.sign = S('g', { class: 'sign' }, this.turned); this.ring = S('circle', { class: 'ring', r: 8.5 }); this.guard = S('path', { class: 'guard', d: 'M-24 -22Q-36 0 -24 22M24 -22Q36 0 24 22' }); this.point = S('circle', { class: 'point', r: 3.4 });
     this.cut = S('path', { class: 'answer', d: CUT }); this.stab = S('path', { class: 'answer', d: STAB }); this.stop = S('circle', { class: 'answer stop', r: 17 }); this.core = S('circle', { class: 'answer', r: 8 }); this.thrown = S('path', { class: 'answer', d: SIGN.cutR.blades[5] }); this.fate = S('g', {}, this.thrown, this.cut); // what became of his blow
-    this.svg = S('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, this.sign, this.fate, this.stab, this.stop, this.core, this.guard, this.ring, this.point); this.dot = box('fight-dot', this.svg);
+    this.sectors = ['cutR','cutU','cutL','cutD'].map((line,i) =>
+      S('path', { class:'sector', transform:'rotate('+90*i+')', d:'M39 -10 L52 0 L39 10 L43 0 Z' }));
+    this.dial = S('g', {class:'directions', opacity:0}, ...this.sectors);
+    this.power = S('circle',{class:'power',r:15,pathLength:100,transform:'rotate(-90)'});
+    this.svg = S('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, this.dial, this.sign, this.fate, this.stab, this.stop, this.core, this.guard, this.power, this.ring, this.point); this.dot = box('fight-dot', this.svg);
     let gone = false; Object.defineProperty(this.dot, 'hidden', { get: () => gone, set: (v) => { if (gone === !!v) return; gone = !!v; this.dot.classList.toggle('gone', gone); } }); // set in every picture: must cost nothing, and must not wake the watcher of `hidden` in kit.js
     const pair = (c, tag) => [0, 1].map(() => el(tag, { className: c })); this.voices = pair('fight-line', 'p'); this.notes = pair('fight-note', 'p'); this.line = this.voices[0]; this.note = this.notes[0]; this.tip = el('p', { className: 'fight-tip', role: 'status', 'aria-atomic': 'true' });
-    this.root = el('div', { id: 'fight-hud', hidden: true }, this.veil, this.woundL, this.woundR, this.rim, this.dot, el('div', { className: 'fight-words', role: 'status' }, ...this.voices, ...this.notes, this.spoken = el('p', { className: 'fight-spoken' })), this.tip); document.body.append(this.root);
+    const meter = (name, label) => {
+      const fill = box('fill'), trail = box('trail');
+      const row = el('div', {className:name, role:'meter', 'aria-label':label, 'aria-valuemin':0, 'aria-valuemax':100},
+        el('span',{},label), box('track',trail,fill));
+      return {row, fill, trail};
+    };
+    this.health = meter('health','Health');
+    this.stamina = meter('stamina','Stamina');
+    this.injuries = box('injuries');
+    this.vitals = box('vitals',this.health.row,this.stamina.row,this.injuries);
+    this.vitals.hidden = true;
+    this.root = el('div', { id: 'fight-hud', hidden: true }, this.veil, this.woundL, this.woundR, this.rim, this.dot, this.vitals, el('div', { className: 'fight-words', role: 'status' }, ...this.voices, ...this.notes, this.spoken = el('p', { className: 'fight-spoken' })), this.tip); document.body.append(this.root);
     this.left = this.noteLeft = this.helpLeft = 0; this.shown = {}; this.plays = {}; this.flash = [0, 0]; this.share = [0, 0]; this.hand = 'mouse'; this.net = false; this.ways = false; this.reset();
     try { const t = JSON.parse(localStorage.getItem(TAUGHT) ?? '{}'); this.taught = t && typeof t === 'object' ? t : {}; } catch { this.taught = {}; } addEventListener('ui-pref', () => this.apply()); adopt(settings, act.change);
   }
-  reset() { this.subtitle(null); this.saidKind = null; this.flash[0] = this.flash[1] = this.share[0] = this.share[1] = 0; this.was = 'free'; this.fading = 0; this.time = 0; this.due = null; this.dueLeft = 0; this.prompt = null; this.next = {}; this.held = {}; this.begun = false; this.near = 0; this.full = false; this.quick = this.hides = this.gathered = 0; this.count = this.seen = null; this.since = 0; this.answered = false; this.told = 0; this.unanswer(); }
+  reset() { this.vitals.hidden = true; this.trail = null; this.hp = this.delay = 0; this.subtitle(null); this.saidKind = null; this.flash[0] = this.flash[1] = this.share[0] = this.share[1] = 0; this.was = 'free'; this.fading = 0; this.time = 0; this.due = null; this.dueLeft = 0; this.prompt = null; this.next = {}; this.held = {}; this.begun = false; this.near = 0; this.full = false; this.quick = this.hides = this.gathered = 0; this.count = this.seen = null; this.since = 0; this.answered = false; this.told = 0; this.unanswer(); }
 
   // ---- during the bout
   open(kind) { // the pictures of the edges come from prepare(). If somebody opens without it they are painted now, in slices, and appear a moment later: this never blocks
@@ -182,13 +197,39 @@ export class Hud {
   attr(e, k, name, v) { if (this.shown[k] === v) return; this.shown[k] = v; e.setAttribute(name, v); }
   on(e, k, name, v) { if (this.shown[k] === v) return; this.shown[k] = v; e.classList.toggle(name, v); }
 
-  update(dt, { breath, strength, beat, sway, dim = 0, charge = -1, aim = null }) { // breath, strength 0..1; beat: -1..1 with each breath; sway: [x, y] the rim moves a little against the head; dim: 0..1, the dark moment of a blow (feel.js); charge: 0..1 how far a drawn blow is gathered, below 0 when none is; aim: docs of play.js, `hands`
+  meters(dt, fighting, strength, breath, wounds) {
+    const mode = this.set.meters ?? 'full';
+    const hidden = !fighting || mode === 'off';
+    if (this.vitals.hidden !== hidden) this.vitals.hidden = hidden;
+    if (hidden) return;
+    this.on(this.vitals,'minimal','minimal',mode==='minimal');
+    this.on(this.vitals,'exhausted','exhausted',breath<.14);
+    const hp = clamp(strength);
+    if (this.trail == null || this.still || hp >= this.trail) this.trail = hp;
+    if (hp < this.hp-.005) this.delay = .38;
+    this.hp = hp;
+    this.delay = Math.max(0,(this.delay ?? 0)-dt);
+    if (!this.delay) this.trail = Math.max(hp,this.trail-dt*.42);
+    this.health.trail.style.transform = 'scaleX('+this.trail+')';
+    for (const [meter,value] of [[this.health,hp],[this.stamina,clamp(breath)]]) {
+      const amount = Math.round(value*1000);
+      if (meter.value === amount) continue;
+      meter.value = amount;
+      meter.fill.style.transform = 'scaleX('+amount/1000+')';
+      meter.row.setAttribute('aria-valuenow',Math.round(amount/10));
+    }
+    const label = wounds && mode==='full' ? Object.keys(wounds).filter(k=>wounds[k]>=.25)
+      .map(k=>k.replace(/(.+)([LR])$/,(_,part,side)=>(side==='L'?'Left ':'Right ')+part)).join(' · ') : '';
+    if (this.injury !== label) { this.injury = label; this.injuries.textContent = label; }
+  }
+  update(dt, { fighting, wounds, breath, strength, beat, sway, dim = 0, charge = -1, aim = null }) { // breath, strength 0..1; beat: -1..1 with each breath; sway: [x, y] the rim moves a little against the head; dim: 0..1, the dark moment of a blow (feel.js); charge: 0..1 how far a drawn blow is gathered, below 0 when none is; aim: docs of play.js, `hands`
     if (this.done) return; this.listen(); if (this.speaks && (this.spokenLeft -= dt) <= 0) this.subtitle(null); this.time += dt; if (this.left > 0 && (this.left -= dt) <= 0) this.line.classList.remove('on'); if (this.noteLeft > 0 && (this.noteLeft -= dt) <= 0) this.note.classList.remove('on');
     const signs = this.set.signs, still = this.still, off = Math.exp(-dt * 2.6), f = this.flash, q = this.share; f[0] *= off; f[1] *= off;
     const tired = signs ? smooth(0, 1, (0.45 - breath) / 0.45) : 0, wave = still ? 0.5 : 0.5 + 0.5 * beat; this.put(this.veil, 'veil', Math.max(tired * (0.74 + 0.26 * wave), signs ? dim : 0));
     const grow = still ? 1.1 : Math.round((1.42 - tired * (0.33 + 0.09 * wave)) * 400) / 400; if (grow !== this.shown.grow) { this.shown.grow = grow; this.veil.style.scale = grow; } // the dark comes in with each breath; never under 1, or the edge of the picture shows
     const low = signs ? clamp((0.8 - strength) / 0.8) : 0, sum = q[0] + q[1], base = low * 0.85; for (let i = 0; i < 2; i++) this.put(i ? this.woundR : this.woundL, i ? 'wr' : 'wl', signs ? Math.min(1, base * (sum > 0 ? 0.35 + 0.65 * Math.min(1, (q[i] / sum) * 1.6) : 0.7) + f[i] * 0.9) : 0);
     this.put(this.drops, 'drops', signs && this.set.blood !== 'off' ? clamp((0.9 - strength) * 1.7 + (f[0] + f[1]) * 0.5) : 0); const x = still ? 0 : Math.round(sway[0] * 4) / 4, y = still ? 0 : Math.round(sway[1] * 4) / 4; if (x !== this.sx || y !== this.sy) { this.sx = x; this.sy = y; this.rim.style.translate = `${x}px ${y}px`; }
+    this.meters(dt,fighting,strength,breath,wounds);
     this.shine(); this.watch(); this.mark(dt, aim, charge);
     if (!this.bound()) this.teach(dt, breath, aim, charge);
     const now = game()?.fight?.bout?.beat, on = (now === 'way' || now === 'lap') && !(this.left > 0); if (on !== this.onward) { this.onward = on; if (on) { this.unprompt(); this.tip.replaceChildren(el('b', { textContent: this.hand === 'pad' ? 'A' : this.hand === 'touch' ? 'Tap' : 'Enter' }), ' ', 'Go on'); this.onwardLeft = 3; } this.tip.classList.toggle('on', on); } if (this.onwardLeft > 0 && (this.onwardLeft -= dt) <= 0) this.tip.classList.remove('on'); // the box has answered: he may walk, or see the end at once (src/fight/bout.js)
@@ -208,7 +249,24 @@ export class Hud {
     if (sign) { if (state !== 'drive') this.attr(this.edge, 'd', 'd', sign.blades[step]); this.attr(this.spare, 'spare', 'd', sign.blades[STEPS]); this.attr(this.turned, 'turn', 'transform', sign.turn); }
     this.on(this.sign, 'go', 'go', state === 'drive' && !quiet); this.on(this.sign, 'full', 'full', full); this.on(this.sign, 'cuts', 'cuts', !!sign && sign.cut); this.on(this.sign, 'far', 'far', !reach); // far: only the outline, this blow would not reach him
     if (state !== 'free' || open || line !== this.seen) { this.seen = line; this.since = 0; } else this.since += dt; const calmly = 0.88 - 0.44 * smooth(0.7, 1.3, this.since); // at rest the sign stands over his chest or face: once seen it draws back, a new one comes up clear
-    this.put(this.sign, 'sign', !sign || quiet || state === 'cover' ? 0 : drawn ? 1 : this.fading > 0 ? (this.fading / 0.22) * 0.7 : state === 'drive' ? 0 : open ? 1 : state === 'free' && reach && a ? calmly : 0); this.put(this.spare, 'sp', drawn && !full ? 0.55 : 0);
+    const x = a?.offsetX ?? 0, y = a?.offsetY ?? 0;
+    if (this.dx !== x || this.dy !== y) {
+      this.dx = x; this.dy = y;
+      this.dot.style.translate = x+'vh '+y+'vh';
+    }
+    this.on(this.dot,'precision','precision',!!a?.precision);
+    if (a?.precision) this.attr(this.power,'power','stroke-dasharray',Math.round(c*100)+' 100');
+    const dial = !a?.precision && a?.directional && a.locked && !quiet && state!=='drive';
+    this.put(this.dial,'dial',dial ? 1 : 0);
+    if (dial) {
+      this.on(this.dial,'answerReady','riposte',a.riposte);
+      this.sectors.forEach((path,i) => {
+        const key = ['cutR','cutU','cutL','cutD'][i];
+        this.on(path,'selected'+i,'selected',key===line);
+        this.put(path,'available'+i,a.lines.includes(key) ? 1 : 0);
+      });
+    }
+    this.put(this.sign, 'sign', (dial && sign?.cut && !drawn) || !sign || quiet || state === 'cover' ? 0 : drawn ? 1 : this.fading > 0 ? (this.fading / 0.22) * 0.7 : state === 'drive' ? 0 : open ? 1 : state === 'free' && reach && a ? calmly : 0); this.put(this.spare, 'sp', drawn && !full ? 0.55 : 0);
     const size = drawn || state === 'drive' ? 1 : open ? (this.still ? 1.2 : 1 + Math.round(a.window * 8) / 32) : 0.6; if (size !== this.shown.size) { this.shown.size = size; this.sign.style.scale = size; } // the next blow of a chain comes up large and shrinks while its time runs out
     this.put(this.ring, 'ring', !a || quiet || state === 'cover' ? 0 : reach ? 1 : 0); this.put(this.guard, 'guard', state === 'cover' ? 1 : 0); this.put(this.point, 'point', quiet && this.solid ? 0 : drawn || reach || state === 'cover' ? 1 : 0.82);
   }
@@ -232,8 +290,8 @@ export class Hud {
   }
   teach(dt, breath, a, charge) {
     const busy = this.left > 0 || this.noteLeft > 0; if (this.prompt && (this.helpLeft -= dt) <= 0) this.unprompt(); if (this.prompt === 'cast' && game()?.fight?.me?.nets?.ready === false) this.unprompt(); /* it is in the air */ if (this.due && !busy && (this.dueLeft -= dt) <= 0) this.due = null; if (!this.asking || this.lessons === false) return;
-    const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught; let step = false, dash = false, left = false, cover = a?.state === 'cover';
-    if (K) { for (const k of K) { if (k === 'KeyW' || k === 'KeyA' || k === 'KeyS' || k === 'KeyD') step = true; else if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'PadA') dash = true; else if (k === 'KeyF' || k === 'KeyL' || k === 'Middle' || k === 'PadX') left = true; else if (k === 'Right' || k === 'KeyK' || k === 'PadLT') cover = true; if (k.startsWith('Pad')) this.hand = 'pad'; else if (k === 'Left' || k === 'Right') this.hand = 'mouse'; else if (k === 'KeyJ' || k === 'KeyK' || k === 'KeyL') this.hand = 'keys'; } const p = input.pad; if (p && (p.x || p.y || p.rx || p.ry)) { this.hand = 'pad'; if (p.x || p.y) step = true; } }
+    const F = game()?.fight, input = F?.input, K = input?.keys, T = this.taught, legacy = !a?.directional && this.set.cutBy !== 'buttons'; let step = false, dash = false, left = false, cover = a?.state === 'cover';
+    if (K) { for (const k of K) { if (k === 'KeyW' || k === 'KeyA' || k === 'KeyS' || k === 'KeyD') step = true; else if (k === 'Space' || (legacy && (k === 'ShiftLeft' || k === 'ShiftRight')) || k === 'PadA') dash = true; else if (k === 'KeyF' || k === 'KeyL' || (legacy && k === 'Middle') || k === 'PadX') left = true; else if (k === 'Right' || k === 'KeyK' || k === 'PadLT') cover = true; if (k.startsWith('Pad')) this.hand = 'pad'; else if (k === 'Left' || k === 'Right') this.hand = 'mouse'; else if (k === 'KeyJ' || k === 'KeyK' || k === 'KeyL') this.hand = 'keys'; } const p = input.pad; if (p && (p.x || p.y || p.rx || p.ry)) { this.hand = 'pad'; if (p.x || p.y) step = true; } }
     if (input?.touch) this.hand = 'touch'; if (this.rose('move', step)) this.did('move'); if (a && (a.state === 'draw' || a.state === 'hold')) this.gathered = a.charge;
     if (this.rose('strike', a ? a.state === 'drive' : charge >= 0)) { const l = this.last; this.did('strike'); if (l === 'over' || l === 'low') this.did('high'); if (a && this.gathered > 0.6) this.did('gather'); else if (a && ++this.quick >= 2 && this.due === null) { this.quick = 0; this.ask('gather', 4); } this.gathered = 0; }
     const e = F?.foe; this.hides = e && e.cover > 0.7 && e.man?.modeL === 1 && a?.reach ? this.hides + dt : 0; if (this.hides > 0.9 && this.due === null && a.lines?.includes('over')) { this.hides = 0; this.ask('high', 4); } // he only hides behind his shield

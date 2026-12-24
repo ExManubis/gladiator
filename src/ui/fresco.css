@@ -33,11 +33,12 @@
   padding:0;margin:0;grid-auto-rows:calc(8.35*var(--u))
 }
 #intro nav.menu-list button{
-  display:flex;width:100%;height:100%;align-items:center;gap:5%;padding-left:12%;margin:0;
+  display:flex;width:100%;height:100%;min-height:0;align-items:center;gap:5%;padding-left:12%;margin:0;
   font:600 min(3rem,2.03vw)/1.15 Cinzel,serif;text-transform:uppercase;
   letter-spacing:.065em;white-space:nowrap;isolation:isolate;text-shadow:0 2px 3px #100703
 }
 #intro button svg{width:1.4em;height:1.4em;color:var(--ochre);pointer-events:none}
+#intro nav.menu-list button:focus{color:#fff0d3}
 #intro button:focus svg{color:inherit}
 #intro button::before,.screen .menu-list button::before{display:none}
 :is(#intro,.screen) .menu-list button{isolation:isolate}
@@ -59,19 +60,18 @@
 .screen .head{font-size:min(6.7rem,5.8vw)}
 .screen .go:focus,.screen .words input:checked+span{color:#ffd593;text-shadow:0 1px 7px #321305}
 .screen .go::before,.screen .words span::after{background:#e9613c;height:3px}
-.choose:not(.career){--col:5vw;--right:52vw;--off:#c4aa8d}
-.choose:not(.career)::before{
+.choose.brief:not(.career){--col:5vw;--right:52vw;--off:#c4aa8d}
+.choose.brief:not(.career)::before{
   background:linear-gradient(90deg,#110a07b8 0%,#1109059c 44%,#11090526 80%),url('../../assets/ui/title.jpg') 62% center/cover
 }
-.choose:not(.career,.brief) .column{
-  top:12vh;bottom:10vh;gap:3.6vh;overflow-y:auto;scrollbar-width:thin;padding:0 0 1rem 4rem;margin-left:-4rem
-}
-.choose:not(.career) .men{font-family:Marcellus,serif;gap:.45em 1em}
-.choose:not(.career) .levels{gap:.4em 1em}
-.choose:not(.career) .go{font-size:4rem}
+.choose.brief:not(.career) .men{font-family:Marcellus,serif;gap:.45em 1em}
+.choose.brief:not(.career) .levels{gap:.4em 1em}
+.choose.brief:not(.career) .go{font-size:4rem}
+.choose.pick{--sheet-space:calc(90.4rem/var(--text) + (var(--text) - 1)*30rem)}
+.pick .crumb{z-index:1;pointer-events:none}
 .choose .portraits{
-  display:flex;position:absolute;inset:0 0 0 48%;background:#130b06;
-  mask-image:linear-gradient(90deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 18%);mask-composite:intersect
+  display:flex;position:absolute;inset:0 var(--sheet-space) 0 0;background:#130b06;
+  mask-image:linear-gradient(270deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 18%);mask-composite:intersect
 }
 .portraits label{width:25%;background:url('../../assets/ui/fighters.webp') 0 center/400% 100% no-repeat;cursor:pointer;filter:brightness(.5) saturate(.72);transition:filter .38s,transform .38s}
 .portraits label:nth-child(2){background-position:33.333% center}
@@ -91,10 +91,10 @@
   .touch #intro nav.menu-list{top:28vh;width:40vw;left:7vw}
 }
 @media(max-height:520px) {
-  .touch .choose:not(.career) .column{top:8vh;bottom:6vh;gap:3vh;overflow-y:auto;scrollbar-width:thin}
-  .touch .choose:not(.career) :is(.line,.levels,.small,.learn,.against,.teach){font-size:max(13px,2.7rem)}
-  .touch .choose:not(.career) .men{font-size:max(14px,3rem)}
-  .touch .choose:not(.career) small{font-size:12px}
-  .touch .choose:not(.career) .go{font-size:max(17px,4rem)}
-  .touch .choose:not(.career) .begin{flex-wrap:wrap}
+  .touch .choose.brief:not(.career) .column{top:8vh;bottom:6vh;gap:3vh;overflow-y:auto;scrollbar-width:thin}
+  .touch .choose.brief:not(.career) :is(.line,.levels,.small,.learn,.against,.teach){font-size:max(13px,2.7rem)}
+  .touch .choose.brief:not(.career) .men{font-size:max(14px,3rem)}
+  .touch .choose.brief:not(.career) small{font-size:12px}
+  .touch .choose.brief:not(.career) .go{font-size:max(17px,4rem)}
+  .touch .choose.brief:not(.career) .begin{flex-wrap:wrap}
 }

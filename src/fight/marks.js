@@ -120,7 +120,7 @@ export function makeMarks(hero, { ctx = null, light = false } = {}) {
 // Every event of the fight that leaves blood or a scratch. hurt: marks of the man it happened to, by: marks of the striker
 export function bloodOf(kind, hurt, by, d = {}) {
   if (kind === 'through') { const m = by ?? hurt; if (m?.air && m.much === 1 && m.state.blade > CAST.wet && d.at && d.dir) m.air.cast(d.at, d.dir, clamp(d.speed ?? 8, 5, 11), 0.15); return; }
-  if (kind === 'block' || kind === 'parry' || kind === 'armour') { if (d.at) hurt?.soon(0, () => hurt.kit?.scratch(d)); return; }
+  if (kind === 'block' || kind === 'parry' || kind === 'armour') { if (d.at && !d.blade) hurt?.soon(0, () => hurt.kit?.scratch(d)); return; }
   if (kind !== 'wound' && kind !== 'blow') return; if (!hurt || !d.at) return; const death = kind === 'blow' || !!d.death; if (death && hurt.killed === d.by && hurt.state.list.some((r) => r.w.death)) return; // one death is told by two events
   const strength = death ? 1 : clamp(0.15 + ((d.wound ?? 10) / 32) * 0.85), man = by?.hero?.man, a = man?.axisNow ? man.toDir(man.axisNow(AX), AX) : null, h = { ...d, death }; if (death) { hurt.killed = d.by; h.cut ??= 'thrust'; h.depth ??= 0.09; }
   h.axis ??= a ? [a[0], a[1], a[2]] : undefined; if (!h.cut && d.by?.line && BLOWS_CUT.test(d.by.line)) h.cut = 'slash'; if (d.bare === false && !death) h.cut = 'graze'; // held by padding: the skin is only scraped

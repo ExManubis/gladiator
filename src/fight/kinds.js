@@ -32,4 +32,4 @@ export const CLIPS = { cutR: ['cutR', 'cut', 'over', 'thrust'], cutL: ['cutL', '
 // Which side the blade lies on when a blow is over, and which next blow flows out of it
 export const LIES = { cutR: 'left', cutL: 'right', cutD: 'down', cutU: 'up', hook: 'right' };
 const STAB = ['thrust', 'low', 'over'];
-export const AFTER = { cutR: ['cutL', ...STAB], cutL: ['cutR', ...STAB], cutD: ['cutU', ...STAB], cutU: ['cutD', ...STAB], hook: ['cutR', ...STAB] };
+export const AFTER = { cutR: ['cutL', 'cutD', ...STAB], cutL: ['cutR', 'cutD', ...STAB], cutD: ['cutU', ...STAB], cutU: ['cutD', ...STAB], hook: ['cutR', ...STAB] };

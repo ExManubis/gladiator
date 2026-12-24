@@ -49,7 +49,7 @@ export function palmMaterial() {
   m.colorNode = col; m.roughnessNode = rough; m.specularIntensity = 0.7; m.normalNode = bumpMap(vein.mul(0.00022).add(far.mul(0.0004)).mul(fine).mul(stem.oneMinus()).add(fibre.mul(0.0004).mul(stem)), float(1)); m.throughNode = col.mul(vec3(1.25, 1.2, 0.55)).mul(stem.oneMinus()).mul(dry.mul(-0.4).add(1));
   // the frond gives way like a rod held at one end; its leaflets tremble
   m.positionNode = Fn(() => { const w = userData('bend', 'vec3'), t = P.z.max(0).div(PALM.to), k = t.mul(t), free = a.z.mul(a.z).mul(stem.oneMinus()), f = clock.mul(a.x.mul(5).add(7)).add(a.x.mul(80)), g = free.mul(w.z); return P.add(vec3(w.x.mul(k).add(g.mul(f.sin())), w.y.mul(k).add(g.mul(f.mul(1.31).cos())).sub(free.mul(w.xy.length()).mul(0.12)), w.xy.length().mul(k).mul(t).mul(-0.35).mul(w.xy.length()))); })();
-  inPlace(m, col, { rough, shine: 1.2 }); m.emissiveNode = m.emissiveNode.mul(mix(vec3(1.32, 1.42, 1.05), vec3(1), stem)); return m;
+  inPlace(m, col, { rough, shine: 1.2 }); if (m.emissiveNode) m.emissiveNode = m.emissiveNode.mul(mix(vec3(1.32, 1.42, 1.05), vec3(1), stem)); return m;
 }
 
 // ---- the rest: one surface for all. tint: colour, seed. look: roughness, metal, what it is (0 leather, 1 metal, 2 wood, 3 cloth, 4 laurel, 5 coin), scale of its grain

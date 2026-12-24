@@ -11,8 +11,66 @@ const HOLD = {
   small: { rest: [0.34, 0, 0.45, 12, 9, -3], cover: [0.16, -0.125, 0.45, 2, 5, 0], side: 0.16 },
 };
 const RIM = [0.11, 0.56];                 // S  tangent of the angle below his look at which the rim stands in guard: a fixed part and a share of half the view. So it is a like piece of the picture at every width of view
-const STRIKE = [0.07, -0.05, -0.05, 6, 3, -3]; // S  what a blow adds: the board sinks and goes a little to his left
-const SHOVE = [-0.12, 0.07, 0.16, -6, 2, 0]; // S  and a shove with the board
+// Counterbalance with the other arm. The scutum rises into a cover
+// briefly, then settles low enough to see the opponent over the rim.
+const ease = t => (t = clamp(t), t*t*(3-2*t));
+function brace(g, me, half) {
+  const { man:m, move, line, cover, knock } = me;
+  const blocking = cover * (1-ease((me.coverT-.055)/.17));
+  g[1] += half*(.07*cover + .18*blocking);
+  g[5] -= 6*cover + 10*blocking;
+  g[2] += .04*cover - .06*blocking;
+  const hit = me.guardHit;
+  if (hit && !hit.blade && hit.age<.32) {
+    // Roll the rim away on a parry. Under a settled block the rim
+    // buckles at the point of contact and springs back against the grip.
+    const t = hit.age/(hit.turned ? .23 : .32);
+    const pulse = Math.sin(Math.PI*clamp(t))*(1-.5*t)*hit.force;
+    g[2] += (hit.turned ? .063 : -.071)*pulse;
+    g[3] += hit.side*(hit.turned ? 22 : -8)*pulse;
+    g[4] -= hit.high*12*pulse;
+    g[5] += hit.side*(hit.turned ? 10 : -5)*pulse;
+  }
+  if (knock) {
+    // The impact has a side and a height. Absorb it against the body,
+    // tip the rim and let the existing board spring take up the return.
+    const give = 1-ease(knock.t/Math.max(.09,knock.out));
+    g[0] += clamp(knock.x,-.14,.14)*give;
+    g[1] += half*(.065 + clamp(knock.y,-.11,.11))*give;
+    g[2] -= .09*give;
+    g[5] += clamp(knock.x*95,-15,15)*give;
+    g[4] += clamp(knock.tip*18,-9,9)*give;
+  }
+  if (!move && me.order.guardLine==='cutL') {
+    g[0] += .11*(1-cover);
+    g[1] -= .055*half*(1-cover);
+  }
+  if (!move?.hit || me.behind || m.act!==move) return;
+  if (line==='bash') {
+    // Gather in, drive the boss through, turn the rim as it recoils.
+    const p = m.t/move.hit;
+    const gather = ease(p/.35)*(1-ease((p-.35)/.42));
+    const punch = ease((p-.29)/.53)*(1-ease((p-.91)/.39));
+    g[0] -= .10*gather+.25*punch;
+    g[1] += half*(.13*gather+.35*punch);
+    g[2] += -.095*gather+.215*punch;
+    g[3] += 12*gather-19*punch;
+    g[4] += -10*gather+12*punch;
+    g[5] -= 17*gather+13*punch;
+    return;
+  }
+  const draw = ease(m.t/me.top);
+  const drive = ease((m.t-me.top)/(move.hit-me.top));
+  const away = 1-ease((m.t-move.hit-.045)/.17);
+  const backhand = line==='cutL', across = line==='cutR' || line==='cutD';
+  const wind = draw*(1-drive)*(backhand ? 0 : 1);
+  const clear = backhand ? draw*away : drive*away;
+  g[0] += -.04*wind + (across || backhand ? .21 : .12)*clear;
+  g[1] += half*((line==='cutU' ? .10 : .065)*wind - (across || backhand ? .14 : .075)*clear);
+  g[2] += .04*wind - .065*clear;
+  g[3] += (across || backhand ? 24 : 11)*clear;
+  g[5] += -6*wind+10*clear;
+}
 const LOOK = { down: [0.1, 0.11], up: [0.8, 0.85] }; // S  for each radian that he looks down: metres to his left and down, so that he sees what he strikes at; up: share by which the board follows a look upwards, in guard and while he covers himself
 const ASIDE = { big: [0.8, -0.36, 0.02, 74, 4, -18], small: [0.74, -0.38, 0.08, 68, 4, -16] }; // S  where the board goes when he bends his head to look at himself: aside to his left, or it hides his legs. Not while he covers himself or strikes
 const QUICK = { up: 26, down: 17, on: 7 }; // S  how quickly the board comes and goes, and how quickly this whole correction does when the fight begins or ends
@@ -35,7 +93,7 @@ export class OwnShield {
     for (let i = 0; i < N; i++) g[i] = rest[i]; g[1] = -g[2] * (RIM[0] + RIM[1] * half); g[1] -= LOOK.down[1] * dip; g[0] += LOOK.down[0] * dip; g[1] -= 0.04 * me.sag + 0.05 * net; g[0] += 0.04 * net;
     { const k = view.look.dive * (1 - blow) * (bash ? 0 : 1); for (let i = 0; i < N; i++) g[i] += (this.aside[i] - g[i]) * k; }
     for (let i = 0; i < N; i++) g[i] += (cover[i] - g[i]) * c; const s = clamp(me.order.side, -1, 1); g[0] += s * side * (0.3 + 0.7 * c); g[3] += s * 9 * c; if (pitch < 0) g[1] -= 0.3 * min(-pitch, 0.5) * c; // a low cover for a low look
-    for (let i = 0; i < N; i++) g[i] += blow * STRIKE[i] * (i === 1 ? half : 1) + (bash ? SHOVE[i] : 0);
+    brace(g, me, half);
     const give = view.ctx.fight?.given?.[0] ?? 0; if (give > 0) g[2] = max(min(g[2], TIGHT[1]), g[2] - TIGHT[0] * give); return g;
   }
   // when the correction holds: from the moment he takes his guard until the bout is over for him
@@ -48,7 +106,7 @@ export class OwnShield {
     const eye = M[1].makeRotationY(view.yaw + PI).setPosition(cam), inv = M[2].copy(eye).invert(); R.multiplyMatrices(root.matrixWorld, piece.matrix).multiply(this.back); const was = V[0], wasQ = Q[0]; R.premultiply(inv).decompose(was, wasQ, V[1]);
     const n = V[1].set(0, 0, 1).applyQuaternion(wasQ), L = this.live, S = this.slow, now = [was.x, was.y, was.z, n.x, n.y]; for (let i = 0; i < 5; i++) { if (!this.ready) S[i] = now[i]; else S[i] += (now[i] - S[i]) * (1 - Math.exp(-dt / LIVE.slow)); L[i] = now[i] - S[i]; }
     const g = this.want(view, me), { at, v } = this; if (!this.ready) { this.ready = true; at.set(g); v.fill(0); this.on = this.holds(me, view.ctx.fight.bout) ? 1 : 0; this.onV = 0; }
-    const to = this.holds(me, view.ctx.fight.bout) ? 1 : 0, w = g[1] > at[1] + 0.01 ? QUICK.up : QUICK.down; for (let k = max(1, Math.ceil(dt / 0.01)), h = dt / k; k > 0; k--) { for (let i = 0; i < N; i++) { v[i] += (w * w * (g[i] - at[i]) - 2 * w * v[i]) * h; at[i] += v[i] * h; } const q = QUICK.on; this.onV += (q * q * (to - this.on) - 2 * q * this.onV) * h; this.on += this.onV * h; }
+    const to = this.holds(me, view.ctx.fight.bout) ? 1 : 0, w = me.knock || me.coverT < .14 || me.attacking ? 33 : g[1] > at[1] + 0.01 ? QUICK.up : QUICK.down; for (let k = max(1, Math.ceil(dt / 0.01)), h = dt / k; k > 0; k--) { for (let i = 0; i < N; i++) { v[i] += (w * w * (g[i] - at[i]) - 2 * w * v[i]) * h; at[i] += v[i] * h; } const q = QUICK.on; this.onV += (q * q * (to - this.on) - 2 * q * this.onV) * h; this.on += this.onV * h; }
     const on = clamp(this.on); if (on < 1e-3) return;
     const soft = (x, share, most) => most * Math.tanh((x * share) / most), lag = clamp(wrap(hero.man.yaw - view.yaw - PI) * 0.25, -0.1, 0.1); // the body comes after the look by a little
     E.set(at[4] * D - soft(L[4], LIVE.turn, LIVE.tip), at[3] * D + soft(L[3], LIVE.turn, LIVE.tip), at[5] * D); const q = Q[1].setFromEuler(E), p = V[2].set(0, -this.top, -this.front).applyQuaternion(q); p.x += at[0] + soft(L[0], LIVE.share, LIVE.most); p.y += at[1] + clamp(view.pitch, 0, 0.6) * at[2] * (LOOK.up[0] + (LOOK.up[1] - LOOK.up[0]) * me.cover) + soft(L[1], LIVE.share, LIVE.most); p.z += at[2] + soft(L[2], LIVE.share, LIVE.most);

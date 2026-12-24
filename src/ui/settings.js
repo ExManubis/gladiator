@@ -19,9 +19,10 @@ const PAGES = {
   ]],
   bout: ['Bout', [
     ['blood', 'Blood', { full: 'On the men, the weapons and the sand.', less: 'Keeps the wounds small.', off: 'Shows none.' }, [['full', 'Full'], ['less', 'Less'], ['off', 'Off']]],
+    ['meters', 'Player bars', 'Your health and stamina. Full also shows significant wounds.', [['full','Full'],['minimal','Minimal'],['off','Off']]],
     ['signs', 'Breath and wounds', 'The edge of the view darkens when you are out of breath and reddens with wounds.', ON],
     ['words', 'Words for every blow', 'A short line for what each blow did.', ON],
-    ['cutBy', 'Direction of a cut', { mouse: 'The blade goes the way your mouse goes as you press.', step: 'The blade goes the way you step as you press.' }, [['mouse', 'Mouse'], ['step', 'Steps']]],
+    ['cutBy', 'Combat controls', { directional: 'Choose a guard. Hold left until the gold sight appears, aim and release. Tab toggles target lock.', buttons: 'Left button to slash, R to hack. Shift reverses either. Aim freely.', mouse: 'The blade goes the way your mouse goes as you press.', step: 'The blade goes the way you step as you press.' }, [['directional', 'Directional'], ['buttons', 'Buttons'], ['mouse', 'Mouse'], ['step', 'Steps']]],
   ]],
   sound: ['Sound', [
     ['volume', 'Everything', 'All sound together, the menus too.', level], ['crowd', 'The crowd', 'The people in the seats.', level], ['fight', 'The fight', 'Iron, wood, feet and breath.', level],
@@ -55,7 +56,7 @@ const key = (k) => NAME[k] ?? k.replace(/^(Key|Digit|Arrow)/, ''), small = (k) =
 function hands(c, pad) { // [the one that is shown, all others]
   const l = pad ? [PAD[c.pad] ?? c.pad.replace('+', ' + ')] : !c.keys.length ? ['Mouse'] : c.action === 'move' ? [c.keys.map(key).join(' ')] : [...new Set(c.keys.map(key))]; return [c.hold ? `Hold ${pad ? l[0] : small(l[0])}` : l[0], l.slice(1).map(small)];
 }
-const says = (c, pad, man) => c.action === 'thrust' && man === 'retiarius' ? 'Straight to the place you look at. Look low to go under his shield.' : c.action === 'thrust' && man === 'secutor' ? 'Straight to the place you look at. High for his head, low for his legs.' : c.action === 'feint' && man === 'retiarius' ? 'Ward off while your arm is back. He guards against a blow that never comes.' : c.action === 'cut' && prefs().cutBy === 'step' ? 'Step as you press: the blade goes the way you step.' : pad ? c.text.replace(/\b(the|your) mouse\b/gi, 'the right stick') : c.text;
+const says = (c, pad, man) => prefs().cutBy==='directional' && c.action==='cut' ? (pad ? 'Tilt to select a guard. Hold RT, centre the stick, then aim and release.' : 'Move toward your starting side. Hold left until the gold sight appears, aim with the mouse, then release.') : prefs().cutBy==='directional' && c.action==='look' ? (pad ? 'Click the right stick to toggle target lock.' : 'Tab toggles target lock. Up and down arrows adjust aim height while locked.') : c.action === 'thrust' && man === 'retiarius' ? 'Straight to the place you look at. Look low to go under his shield.' : c.action === 'thrust' && man === 'secutor' ? 'Straight to the place you look at. High for his head, low for his legs.' : c.action === 'feint' && man === 'retiarius' ? 'Ward off while your arm is back. He guards against a blow that never comes.' : c.action === 'cut' && prefs().cutBy === 'buttons' && man === 'retiarius' ? (pad ? 'RT slashes, LB + RT reverses. B hacks down with the shaft.' : 'Left button or J slashes. Shift reverses the slash. R or middle hacks down with the shaft.') : c.action === 'cut' && prefs().cutBy === 'buttons' ? (pad ? 'RT slashes, B hacks. Hold LB to reverse either.' : 'Left button or J slashes, R or middle hacks. Hold Shift to reverse either. H cuts from the left, T rises with a sword.') : c.action === 'cut' && prefs().cutBy === 'step' ? 'Step as you press: the blade goes the way you step.' : pad ? c.text.replace(/\b(the|your) mouse\b/gi, 'the right stick') : c.text;
 const also = (l) => (l.length ? `Also ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l.at(-1)}` : l[0]}.` : '');
 
 const NS = 'http://www.w3.org/2000/svg', art = (...kids) => { const s = document.createElementNS(NS, 'svg'); for (const [k, v] of [['class', 'sign-art'], ['viewBox', '-100 -100 200 200'], ['aria-hidden', 'true'], ['fill', '#f3ecdf']]) s.setAttribute(k, v); for (const [d, turn, line] of [...kids, ['M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0']]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); if (turn) p.setAttribute('transform', turn); if (line) for (const [k, v] of [['fill', 'none'], ['stroke', '#f3ecdf'], ['stroke-width', line], ['stroke-linecap', 'round']]) p.setAttribute(k, v); s.append(p); } return s; };
@@ -63,7 +64,12 @@ const ARCS = 'M-48 -44Q-72 0 -48 44M48 -44Q72 0 48 44', path = (l, c) => signPic
 const ALONE = { cover: () => art([ARCS, '', 7]), ward: () => art(['M-62 36L62 -36', '', 7]), shove: () => art(['M-66 44Q0 -8 66 44', '', 7], [WAY, 'rotate(90)']), net: () => art([WEIGHTS]), behind: () => art([ARCS, '', 7], [path('thrust', 0.3), 'scale(.62)']), feint: () => art([path('cutR', 0.6)]) };
 const FAMILY = { ...ALONE, cut: () => art([WAY], [WAY, 'scale(-1 1)'], [WAY, 'rotate(-90)'], [WAY, 'rotate(90)']), gather: () => signPicture('cutR', 1), thrust: (man) => (man === 'retiarius' ? signPicture('low', 0.5) : art([path('over', 0.5)], [path('low', 0.5)])) }; // one drawing each, for the five together
 function marks(action, pad, man) { // the signs that stand at the aim in the bout
-  if (ALONE[action]) return [ALONE[action]()]; const l = action === 'cut' ? ['cutR', 'cutL', 'cutD', 'cutU'].map((k, i) => [k, (prefs().cutBy !== 'step' ? ['Left', 'Right', 'Down', 'Up'] : pad ? ['Left', 'Right', 'Forward', 'Back'] : ['A', 'D', 'W', 'S'])[i], 0.5]) : action === 'gather' ? [['cutR', 'Quick', 0], ['cutR', 'Held', 0.5], ['cutR', 'Full', 1]] : action === 'thrust' ? [['over', 'Look high'], ['thrust', 'Middle'], ['low', 'Look low']].slice(man === 'retiarius' ? 1 : 0) : [];
+  if (ALONE[action]) return [ALONE[action]()];
+  const by = prefs().cutBy;
+  const labels = by === 'directional' ? ['Right','Left','Up','Down'] : by === 'buttons' ? (pad ? ['RT', 'LB + RT', 'B', 'LB + B'] : ['J', 'H', 'R', 'T'])
+    : by === 'step' ? (pad ? ['Left', 'Right', 'Forward', 'Back'] : ['A', 'D', 'W', 'S'])
+    : ['Left', 'Right', 'Down', 'Up'];
+  const l = action === 'cut' ? ['cutR', 'cutL', 'cutD', 'cutU'].slice(0, man === 'retiarius' ? 3 : 4).map((k, i) => [k, labels[i], 0.5]) : action === 'gather' ? [['cutR', 'Quick', 0], ['cutR', 'Held', 0.5], ['cutR', 'Full', 1]] : action === 'thrust' ? [['over', 'Look high'], ['thrust', 'Middle'], ['low', 'Look low']].slice(man === 'retiarius' ? 1 : 0) : [];
   return l.map(([k, t, c]) => el('span', {}, signPicture(k, c), t));
 }
 
@@ -91,7 +97,7 @@ export function settingsScreen(tab = 'sight') {
   function teach(id = null) { // one blow, or the five
     const c = all.get(id), k = [id, man, pad, prefs().cutBy, all.size].join(' '); if (k === card) return; card = k; about.classList.toggle('five', !c); named.hidden = !c; if (c) { const l = marks(id, pad, man); drawn.replaceChildren(...l); about.classList.toggle('bare', !l.length); named.textContent = c.key; text.replaceChildren(c.about, ...(c.also ? [' ', el('span', { textContent: c.also })] : [])); return; }
     about.classList.remove('bare'); drawn.replaceChildren(...(man === 'walk' ? WALKS : FIRST).filter((n) => all.has(n)).map((n) => { const q = all.get(n); return el('span', { on: { click: () => pick(n) } }, man === 'walk' ? el('strong', { textContent: q.key }) : FAMILY[n](man), el('em', { textContent: q.title }), man === 'walk' ? null : el('small', { textContent: q.key })); }));
-    tell(man === 'walk' ? 'The walk through the building needs keys, and a mouse to look.' : `A cut goes the way ${prefs().cutBy === 'step' ? 'you step' : pad ? 'the right stick goes' : 'your mouse goes'}. ${{ retiarius: 'Look low to thrust under his shield.', secutor: 'Look high to thrust at his head, low at his legs.' }[man] ?? 'Look high to thrust over his shield, low to thrust under it.'}`);
+    tell(man === 'walk' ? 'The walk through the building needs keys, and a mouse to look.' : prefs().cutBy==='directional' ? (pad ? 'Right stick guard · RT cut · RB thrust · LT block · RS lock' : 'Mouse guard · Left cut · Middle thrust · Right block · Tab lock · Shift sprint') : prefs().cutBy === 'buttons' ? (pad ? 'RT slash · B hack · LB reverse · RB thrust' : 'Left slash · R hack · Shift reverse · E thrust · Space step · F shove or net') : `A cut goes the way ${prefs().cutBy === 'step' ? 'you step' : pad ? 'the right stick goes' : 'your mouse goes'}. ${{ retiarius: 'Look low to thrust under his shield.', secutor: 'Look high to thrust at his head, low at his legs.' }[man] ?? 'Look high to thrust over his shield, low to thrust under it.'}`);
   }
   function look(row = null) { // the picture: the men on the page of the controls, else what the row in hand changes
     const s = now === 'controls' && man !== 'walk' ? ['choose', { man }] : ['settings', { row, over }], k = JSON.stringify(s); if (k !== looks) { looks = k; scene(...s); }
@@ -118,7 +124,11 @@ export function settingsScreen(tab = 'sight') {
   function lines() { // the words for one man, or for the walk
     const was = list.contains(document.activeElement) ? document.activeElement.value : null, P = pad && man !== 'walk'; let L;
     if (man === 'walk') L = WALK.map(([g, l]) => [g, l.map(([key, title, about]) => ({ id: title, title, key, about }))]);
-    else { const mine = (lesson.list ?? []).filter((c) => !c.men || c.men.includes(man)), named = GROUPS.flatMap((g) => g[1] ?? []); L = GROUPS.map(([g, a]) => [g, (a ? a.map((n) => mine.find((c) => c.action === n)).filter(Boolean) : mine.filter((c) => !named.includes(c.action))).map((c) => { const [one, rest] = hands(c, P); return { id: c.action, title: SHORT[c.action] ?? c.title, key: one, about: says(c, P, man) || 'Stops the bout. Settings and controls are there too.', also: also(rest) }; })]).filter(([, l]) => l.length); }
+    else { const mine = (lesson.list ?? []).map(c => {
+      if (prefs().cutBy==='directional' && c.action==='thrust') return {...c,keys:['Middle',...c.keys]};
+      if (!['buttons','directional'].includes(prefs().cutBy)) return c;
+      return {...c, keys: c.keys.filter(k => !['Middle','ShiftLeft','ShiftRight'].includes(k))};
+    }).filter((c) => !c.men || c.men.includes(man)), named = GROUPS.flatMap((g) => g[1] ?? []); L = GROUPS.map(([g, a]) => [g, (a ? a.map((n) => mine.find((c) => c.action === n)).filter(Boolean) : mine.filter((c) => !named.includes(c.action))).map((c) => { const [one, rest] = hands(c, P); return { id: c.action, title: SHORT[c.action] ?? c.title, key: one, about: says(c, P, man) || 'Stops the bout. Settings and controls are there too.', also: also(rest) }; })]).filter(([, l]) => l.length); }
     all = new Map(L.flatMap(([, l]) => l).map((c) => [c.id, c])); card = '';
     list.replaceChildren(...L.map(([g, l]) => { const r = choice(g, l.map((c) => [c.id, c.title]), l.some((c) => c.id === last[g]) ? last[g] : l[0].id, { on: (v) => { last[g] = v; hear(); } }); r.dataset.group = g; return r; }));
     if (!L.length) list.replaceChildren(el('p', { className: 'small', textContent: lesson.list ? 'The list of the controls could not be read.' : '' }));

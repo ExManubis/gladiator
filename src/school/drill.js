@@ -102,6 +102,13 @@ export class Lesson extends Bout {
   }
   fence(m) { if (this.place) this.place.block(m); else super.fence(m); const p = this.post.man, x = m.x - p.x, z = m.z - p.z, l = Math.hypot(x, z) || 0.01; if (l < 0.62) { const out = (m.wantX * x + m.wantZ * z) / l, least = (0.62 - l) * 5; if (out < least) { m.wantX += (x / l) * (least - out); m.wantZ += (z / l) * (least - out); } } }
   event(kind, who, data = {}) {
+    // The post has several hit volumes. A slash can cross three in one drive.
+    // Score it once so the second volume cannot fault the next instruction.
+    if (who === this.me && kind === 'drive') this.postHit = false;
+    if (who === this.me && kind === 'post') {
+      if (this.postHit) return;
+      this.postHit = true;
+    }
     if (kind === 'beaten') { who.gaveUp = false; who.breath = Math.max(who.breath, 30); who.strength = 100; return; } let k = kind; if (kind === 'wound') { k = 'touch'; who.strength = 100; who.wounds = {}; who.bleeding = 0; } // wood: it hurts, it does not cut
     if (kind === 'feint' && who === this.me) this.partner.fright = 0.8; if (this.calm && /touch|armour|block|parry/.test(k)) return; this.on?.(k, who, { ...data, wound: k === 'touch' ? 0 : data.wound, bare: false }); if (this.step?.on && !this.calm) this.judge_(this.step.on(k, who, data, this));
   }
