@@ -2,7 +2,7 @@ import { wind } from './wind.js';
 // The player's own right arm and weapon, moved for his eye alone. In the fight his fist hangs beside his hip or his ear, where a wide view shows nothing but a blade that begins at the edge of the picture,
 // and in some blows the forearm passes a hand's breadth before the eye. Here fist and weapon are moved after the figure stands and the eye has its place: at rest the fist is held at the lower right, and in a blow
 // the point goes over to where the fight has it, so it is seen to land where it lands. Shoulder and elbow follow, so the shadow on the sand holds the weapon as he sees it. The man of the fight (HeroMan) is only read.
-// It knows no blow by name: any clip of moves.json with `hit` works.
+// Horizontal sword cuts use an arm-led sweep. Other hits use the general point solver.
 import * as THREE from 'three/webgpu';
 import { clamp } from '../arena_man.js';
 
@@ -18,10 +18,41 @@ const LOOK = [0.8, 0.15];                    // the fist goes with the look: les
 
 const turnX = (v, a) => { const c = Math.cos(a), s = Math.sin(a), y = v.y, z = v.z; v.y = y * c - z * s; v.z = y * s + z * c; return v; }, top = (a, b, r) => (a + b + Math.sqrt((a - b) * (a - b) + r * r)) / 2; // top: the larger of two, with a round corner
 
+// First-person sword strokes. Move the hilt around the shoulder rather than
+// pivoting the sword around a fixed point at the lower right of the screen.
+// In the contact window, intersect the blade-length sphere around the fist
+// with the simulated tip's sight line. Never move the collision weapon.
+function sweep(m, rise, wide, length, on, age) {
+  const a = m.act;
+
+  const side = a.name === 'cutL' ? -1 : 1;
+  const t = m.t - a.hit, windup = a.hit - a.ready;
+  const load = smooth(Math.min(m.t / a.ready, age / .16));
+  const weight = on * load * (1 - smooth((t - .12) / .19));
+  const swing = smooth((t + windup) / (windup + .16));
+  const lead = smooth((t + windup + .055) / (windup + .15));
+  const across = side * (1 - 2 * swing);
+  const extension = 4 * swing * (1 - swing);
+  const width = Math.min(1, wide / 1.05);
+  // A bent elbow on the draw, an extended arm at contact, then fold back.
+  const hilt = turnX(A.set((.155 + .265 * across) * width,
+    -.105 - .145 * swing, -.43 - .18 * extension), rise);
+  const alignment = smooth((t + .085) / .07) * (1 - smooth((t - .018) / .09));
+  const path = turnX(N.set(.58 * across, .46 - .68 * swing, -.82), rise).normalize();
+  const ray = B1.copy(TIP).normalize(), along = ray.dot(hilt);
+  const depth = along + Math.sqrt(Math.max(0, length * length - hilt.lengthSq() + along * along));
+  ray.multiplyScalar(depth).sub(hilt).normalize();
+  path.lerp(ray, alignment).normalize();
+  FIST.lerp(hilt, weight);
+  DIR.lerp(path, weight).normalize();
+  return weight * side * (1 - 2 * lead);
+}
+
 export class OwnArm {
   constructor(hero) {
     const B = hero.b.B; Object.assign(this, { hero, man: hero.man, up: B.upperarm_r, low: B.lowerarm_r, hand: B.hand_r, turn: hero.b.arms[1], hold: hero.hold.weapon, on: 0, onV: 0, w: 0, wV: 0, from: 0, act: null, slow: null, slowB: V(), live: V(), liveV: V(), liveB: V(), liveBV: V(), end: V(), endB: V() });
     this.back = this.hold.local.clone().invert(); this.long = this.hold.box.max.z; this.upAt = this.up.position.clone(); this.lowAt = this.low.position.clone(); this.raw = { up: Q(), low: Q(), hand: Q(), gun: new THREE.Matrix4() }; this.put = Q().set(9, 9, 9, 9); this.along = B.middle_01_r.position.clone().normalize();
+    this.prevDir = V(); this.prevRoll = V(); this.prevGrip = V();
     this.hook = () => { this.up.position.copy(this.upAt); this.low.position.copy(this.lowAt); }; // before the figure is drawn anew: the hand is led to the hilt from where the shoulder really is
   }
   // the bones as the figure was drawn. Called again without a new drawing, it takes back what it did
@@ -29,7 +60,7 @@ export class OwnArm {
     const { up, low, hand, hold, raw } = this; if (up.quaternion.equals(this.put)) { up.quaternion.copy(raw.up); low.quaternion.copy(raw.low); hand.quaternion.copy(raw.hand); hold.o.matrix.copy(raw.gun); } else { raw.up.copy(up.quaternion); raw.low.copy(low.quaternion); raw.hand.copy(hand.quaternion); raw.gun.copy(hold.o.matrix); }
     up.position.copy(this.upAt); if (this.hero.b.slip) up.position.add(this.hero.b.slip.r); low.position.copy(this.lowAt); // slip: look.js has moved his trunk and this shoulder a little
   }
-  off() { const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.restore(); this.put.set(9, 9, 9, 9); this.turn.turn(); this.hold.o.matrixWorldNeedsUpdate = true; this.on = this.onV = this.w = this.wV = 0; this.slow = null; }
+  off() { const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.restore(); this.put.set(9, 9, 9, 9); this.turn.turn(); this.hold.o.matrixWorldNeedsUpdate = true; this.on = this.onV = this.w = this.wV = 0; this.slow = this.stroke = null; this.prevDir.setScalar(0); this.settling = false; }
   // does he fight now, with the weapon in his hand? Falling, kneeling and giving in are seen as they are
   fights() { const m = this.man, b = m.base; return !!m.modeR && !m.now?.raw && !m.act?.clip?.raw && (b === m.kit.guard || b?.name === 'limp' || b?.name === 'spent' || !!m.act?.hit); }
   // how far the blow has come: 0 before it starts, 1 when the point has to be true
@@ -49,7 +80,14 @@ export class OwnArm {
     const quick = LIVE.quick[m.act ? 1 : 0]; for (const k of ['x', 'y', 'z']) { [this.live[k], this.liveV[k]] = step(this.live[k], this.liveV[k], A[k], quick); [this.liveB[k], this.liveBV[k]] = step(this.liveB[k], this.liveBV[k], N[k], quick); }
     const tall = Math.tan((cam.fov * Math.PI) / 360), pitch = cam.rotation.x, wide = tall * cam.aspect, rise = LOOK[0] * pitch + LOOK[1] * Math.sqrt(pitch * pitch + 0.0016);
     turnX(FIST.set(clamp(REST.x * wide * REST.deep, ...REST.side), -clamp(-REST.y * tall * REST.deep, ...REST.down), -REST.deep), rise).add(this.live); turnX(DIR.fromArray(BLADE[m.kind] ?? BLADE.murmillo), rise).add(this.liveB).normalize();
-    wind(m, FIST, DIR, rise, on);
+    const stroke = m.act;
+    const slash = stroke?.ready && stroke.hit && !m.fork &&
+      (stroke.name === 'cutR' || stroke.name === 'cutR2' || stroke.name === 'cutL');
+    if (!slash) wind(m, FIST, DIR, rise, on);
+    if (!slash || this.stroke !== stroke || (m.t < this.strokeTime && m.speed > 0)) this.age = 0;
+    this.stroke = stroke;
+    this.strokeTime = m.t;
+    this.age += dt;
     TIP.copy(FIST).addScaledVector(DIR, this.long);
     // ---- how it lands: the point stands where the fight has it, on the very same line of sight, but never nearer than `tip`. The blade lies more in the line of the arm
     T1.copy(tip0); turnX(T1, -pitch); { const deep = -T1.z, k = top(deep, BLOW.tip, 0.04) / Math.max(0.05, deep), low = 1 - smooth((Math.abs(T1.y) / Math.max(0.05, deep) / tall - 1) / 0.5); T1.z = -Math.max(0.05, deep) * k; const q = 1 + (Math.min(k, 1.3) - 1) * low; T1.x *= q; T1.y *= q; } turnX(T1, pitch); // what the point does before and after the blow does not count: the weapon goes home on a straight way, whatever stops him
@@ -57,12 +95,41 @@ export class OwnArm {
     if (on < 1) DIR.lerp(dir0, 1 - on); TIP.lerp(T1, 1 - on + on * w); N.fromArray(BLOW.from); turnX(N, pitch); DB.subVectors(TIP, N).normalize().lerp(D1, 1 - BLOW.line * on).normalize(); DIR.lerp(DB, w).normalize(); FIST.copy(TIP).addScaledVector(DIR, -this.long);
     // the fist stays in the picture and off the eye, wherever the blade is long enough for that: into the box, back to the length of the blade, and again
     turnX(FIST, -pitch); turnX(TIP, -pitch); for (let n = 0; n < 6; n++) { N.copy(FIST); N.z = -top(-N.z, BOX.deep, 0.03); const d = -N.z; N.y = -top(-N.y, BOX.high * d, 0.03); N.y = top(N.y, -BOX.low * tall * d, 0.03); N.x = top(N.x, BOX.left * d, 0.03); N.x = -top(-N.x, -BOX.right * wide * d, 0.03); FIST.lerp(N, on); DIR.subVectors(TIP, FIST).normalize(); FIST.copy(TIP).addScaledVector(DIR, -this.long); } turnX(FIST, pitch); turnX(TIP, pitch); DIR.subVectors(TIP, FIST).normalize();
+    const shoulder = slash ? sweep(m, rise, wide, this.long, on, this.age) : 0;
+    // A hit can interrupt the sweep and send the clip straight back to guard.
+    const blend = (slash || (!stroke && this.settling)) && this.prevDir.lengthSq() > .5;
+    this.settling = !!slash;
+    if (blend && FIST.distanceTo(this.prevGrip) > 5 * dt) {
+      FIST.sub(this.prevGrip).setLength(5 * dt).add(this.prevGrip);
+      this.settling = true;
+    }
+    this.prevGrip.copy(FIST);
     // ---- the arm to it. The hand keeps its hold: hand and weapon are moved as one piece
     const S = into(P0.setFromMatrixPosition(up.matrixWorld)), E = into(P1.setFromMatrixPosition(low.matrixWorld)), W = into(P2.setFromMatrixPosition(hand.matrixWorld)), u = E.distanceTo(S), f = W.distanceTo(E); hand.getWorldQuaternion(H0).premultiply(FI); low.getWorldQuaternion(L0).premultiply(FI); up.getWorldQuaternion(U0).premultiply(FI); up.parent.getWorldQuaternion(PQ).premultiply(FI);
-    A.fromArray(ARM.shoulder).sub(S).clampLength(0, ARM.most).multiplyScalar(on); const S1 = P3.copy(S).add(A); TURN.setFromUnitVectors(dir0, DIR); const elbow = (n) => { // n: the elbow for this turn of the hand; then the hand rolls about the blade until it lies in the line of the forearm
+    A.fromArray(ARM.shoulder);
+    A.x += shoulder * .075;
+    A.z += shoulder * .08;
+    A.sub(S).clampLength(0, ARM.most).multiplyScalar(on); const S1 = P3.copy(S).add(A); TURN.setFromUnitVectors(dir0, DIR); const elbow = (n) => { // n: the elbow for this turn of the hand; then the hand rolls about the blade until it lies in the line of the forearm
       const wrist = W1.subVectors(W, fist0).applyQuaternion(TURN).add(FIST); A.subVectors(wrist, S1); let d = A.length(), long = u; const reach = (u + f) * ARM.straight; if (d > reach) { const more = d - reach; S1.addScaledVector(A, Math.min(0.06, more) / d); A.subVectors(wrist, S1); d = A.length(); if (d > reach) long = u + d - reach; } A.divideScalar(d); const x = clamp((long * long - f * f + d * d) / (2 * d), -long, long), h = Math.sqrt(Math.max(0, long * long - x * x));
-      N.crossVectors(B1.subVectors(E, S), B2.subVectors(W, E)); B2.crossVectors(N, B1.subVectors(W, S)).negate().normalize(); /* where the clip has his elbow */ N.fromArray(ARM.pole).normalize().multiplyScalar(on).addScaledVector(B2, 1 - on); N.addScaledVector(A, -N.dot(A)).normalize(); E1.copy(S1).addScaledVector(A, x).addScaledVector(N, h); this.stretch = long / u; void n; return wrist; };
+      N.crossVectors(B1.subVectors(E, S), B2.subVectors(W, E)); B2.crossVectors(N, B1.subVectors(W, S)).negate().normalize(); /* where the clip has his elbow */ N.set(ARM.pole[0] + .40 * shoulder, ARM.pole[1] + .26 * shoulder, ARM.pole[2]).normalize().multiplyScalar(on).addScaledVector(B2, 1 - on); N.addScaledVector(A, -N.dot(A)).normalize(); E1.copy(S1).addScaledVector(A, x).addScaledVector(N, h); this.stretch = long / u; void n; return wrist; };
     let wrist = elbow(0); for (let n = 0; n < 2; n++) { B1.subVectors(wrist, E1).normalize(); B1.addScaledVector(DIR, -B1.dot(DIR)); B2.copy(this.along).applyQuaternion(H0).applyQuaternion(TURN); B2.addScaledVector(DIR, -B2.dot(DIR)); const x = B1.length() * B2.length(); if (x > 1e-4) { const a = Math.atan2(N.crossVectors(B2, B1).dot(DIR), B1.dot(B2)) * on * (1 - 0.3 * w) * clamp(x / 0.2); TURN.premultiply(Q1.setFromAxisAngle(DIR, clamp(a, -1.6, 1.6))); } wrist = elbow(n + 1); }
+    // Carry the previous wrist around with the blade. Near a straight arm
+    // the forearm projection can reverse, asking for half a turn in one frame.
+    if (blend) {
+      B1.copy(this.prevRoll).applyQuaternion(Q1.setFromUnitVectors(this.prevDir, DIR));
+      B2.subVectors(wrist, FIST);
+      B2.addScaledVector(DIR, -B2.dot(DIR)).normalize();
+      const roll = Math.atan2(N.crossVectors(B2, B1).dot(DIR), B2.dot(B1));
+      const limit = 9 * dt;
+      if (Math.abs(roll) > limit) {
+        TURN.premultiply(Q1.setFromAxisAngle(DIR, roll - Math.sign(roll) * limit));
+        wrist = elbow(3);
+        this.settling = true;
+      }
+    }
+    this.prevDir.copy(DIR);
+    this.prevRoll.subVectors(wrist, FIST);
+    this.prevRoll.addScaledVector(DIR, -this.prevRoll.dot(DIR)).normalize();
     U0.premultiply(Q1.setFromUnitVectors(B1.subVectors(E, S).normalize(), B2.subVectors(E1, S1).normalize())); Q2.copy(L0); L0.premultiply(Q1); B1.subVectors(W, E).normalize().applyQuaternion(Q1); L0.premultiply(Q1.setFromUnitVectors(B1, B2.subVectors(wrist, E1).normalize())); H0.premultiply(TURN);
     PQ.invert(); up.quaternion.copy(PQ).multiply(U0); low.quaternion.copy(Q1.copy(U0).invert()).multiply(L0); hand.quaternion.copy(Q1.copy(L0).invert()).multiply(H0); A.subVectors(S1, S).applyQuaternion(PQ); up.position.add(A); low.position.multiplyScalar(this.stretch); this.put.copy(up.quaternion);
     this.turn.turn(); up.updateMatrix(); up.updateWorldMatrix(false, true);

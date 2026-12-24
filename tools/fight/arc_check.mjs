@@ -18,7 +18,9 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
     for (let i=0;i<1200 && f.bout.state!=='fight';i++) S.go(1/60);
     assert.equal(f.bout.state,'fight');
     for(let i=0;i<22;i++) S.go(1/60);
-    const trace=[];
+    const trace=[], arm=[];
+    const slash=kind!=='retiarius' && (line==='cutR' || line==='cutL');
+    const joint=name=>hero.b.B[name].getWorldPosition(new THREE.Vector3()).applyMatrix4(camera.matrixWorldInverse);
     let active=false;
     for(let n=0;n<57;n++) {
       if(n===1) f.input.down(key);
@@ -31,9 +33,21 @@ for (const kind of process.argv.length > 2 ? process.argv.slice(2) : ['murmillo'
         active=true;
         if(line==='thrust') assert.ok(['low','over','thrust'].includes(f.me.line)); else assert.equal(f.me.line,line);
       }
+      if (slash) arm.push({shoulder:joint('upperarm_r'), elbow:joint('lowerarm_r'), wrist:joint('hand_r')});
       trace.push([n,f.me.state, ...tip.toArray().map(v=>+v.toFixed(4))]);
     }
     assert.ok(active,kind+' '+line);
+    if (slash) {
+      const label=kind+' '+line, side=line==='cutR'?1:-1;
+      const draw=arm[10], follow=arm[28];
+      assert.ok(side*(draw.elbow.x-follow.elbow.x)>.24, label+' elbow sweeps across');
+      assert.ok(side*(draw.wrist.x-follow.wrist.x)>.35, label+' follows through');
+      assert.ok(draw.wrist.z-Math.min(...arm.slice(16,24).map(p=>p.wrist.z))>.05, label+' extends into contact');
+      for (const [i,p] of arm.entries()) {
+        assert.ok(p.shoulder.distanceTo(p.elbow)<.34, label+' upper arm length at '+i);
+        if (i) assert.ok(p.wrist.distanceTo(arm[i-1].wrist)<.14, label+' wrist continuity at '+i);
+      }
+    }
     console.log(JSON.stringify({kind,line,trace}));
   }
 }
