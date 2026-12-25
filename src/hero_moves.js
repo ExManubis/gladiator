@@ -137,9 +137,9 @@ const FROM = new Map(Object.entries(POSES).map(([n, v]) => [v, n.replace(/Fork$/
 // briskly, the referee takes measured steps, and the shield bearer
 // keeps a wider base. Chest and pelvis corrections supplement the take.
 const WALK_STYLE = {
-  attendant: { length: 1.012, width: .073, shift: .008, twist: .018, roll: .017, pitch: .009 },
-  referee:   { length: 1.055, width: .079, shift: .011, twist: .013, roll: .014, pitch: -.003 },
-  fighter:   { length: .987, width: .098, shift: .017, twist: .016, roll: .019, pitch: .013 }
+  attendant: { length: 1.012, width: .073, shift: .008, twist: .008, roll: .017, pitch: .021, shoulder: .023 },
+  referee:   { length: 1.055, width: .079, shift: .011, twist: .004, roll: .014, pitch: .007, shoulder: .045 },
+  fighter:   { length: .987, width: .098, shift: .017, twist: .007, roll: .019, pitch: .013, shoulder: .062 }
 };
 const QUICK = [11, 11, 11, 11, 11, 11, 12, 12, 12, 10, 10, 10, 20, 20, 20, 18, 18, 18, 16, 16, 16, 16, 16, 16, 15, 15, 15, 20, 20, 20, 16, 16, 16, 16, 16, 16], HALF = { act: 0.075, guard: 0.11, step: 0.085, walk: 0.13, base: 0.2 }; // seconds in which half of a change is done
 const STEADY = new Set(['high', 'drop', 'side', 'brace', 'duck', 'pushed']); // moves in which the board is there to take a blow
@@ -172,7 +172,7 @@ export class HeroMan extends Man {
     super(kind, joints, gear, opt); this.M = opt.moves ?? ALL; if (!this.M) throw new Error('hero_moves: call useMoves(await loadMoves()) first'); this.body = new HeroBody(joints, gear); this.kit = heroKit(kind, this.M); this.names = base(kind, this.M); this.fighter = !!this.kit; this.base = this.kit?.guard ?? POSES.stand; this.was = null;
     this.walkStyle = WALK_STYLE[kind] ?? WALK_STYLE.fighter;
     this.walkShift = 0;
-    this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0;
+    this.carryLag = this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0;
     this.f = frame(); this.body.L = this.f.q; this.prev = { q: F(NQ * 4), hip: F(3), curl: F(2) }; this.old = { q: F(NQ * 4), hip: F(3) }; this.dq = F(NQ * 3); this.wq = F(NQ * 3); this.dh = F(3); this.wh = F(3); this.dc = F(2); this.half = 0.1; this.blend = 0; this.head2 = F(4); this.eyes = F(2); this.toeYaw = F(2); this.toePitch = F(2); this.now = null; this.ct = 0; this.rate = 1; this.intro = null; this.lastDt = 1 / 60; this.idleN = 0; this.hooks = []; this.sway = F(6); this.scaleLeg = this.body.legs / this.M.leg; this.cur.fill(0); this.fidgetT = rnd(4, 9); this.blink = 0; this.saccade = F(3); this.fixWas = F(3); this.lean = F(SPRUNG); this.pant = 0; this.droop = 0; /* set by the fight when it is over: how hard he fights for breath, 0 to 1; how far the raised left arm has sunk, radians */ this.live = F(SPRUNG); this.want9 = F(SPRUNG); this.wary = 0; this.capped = 0; this.acc = F(2); this.hw = F(3); this.hv = F(3); this.ha = F(3); this.ht = F(3); this.hipOn = false; this.short = 0; this.last2 = 1; this.load = F(2); this.load[0] = 0.5; this.next = -1; this.rest2 = 9; this.even = 0; this.tilt = F(4); this.face2 = F(4); this.faceOn = false; for (const f of this.feet) { f.tipV = 0; f.piv = 0; f.y0 = 0; }
   }
   // ---- orders
@@ -209,7 +209,7 @@ export class HeroMan extends Man {
     if (this.pried) { const q = this.pried; q.t += dt; if (q.t > OPEN || this.modeL !== 1) this.pried = null; else { r = 60; const h = q.t < 0.05 ? 1.25 : 1; w[25] += 20 * q.s * h; w[23] += 0.09; w[21] -= 0.03; w[7] -= 17 * h; w[6] += 12; w[2] += 0.05; } }
     const k = 1 - exp(-dt * r); for (let i = 0; i < SPRUNG; i++) L[i] += (w[i] - L[i]) * k;
   }
-  place(x, z, yaw, y = this.y) { this.walkShift = this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0; this.reaction = null; this.preparing = false; this.strideRoom = this.even = 0; this.pant = this.droop = 0; Object.assign(this, { x, z, y, yaw, vx: 0, vz: 0, turnV: 0, wantX: 0, wantZ: 0, wantYaw: yaw, act: null, gait: false, shown: true, gone: false, mixT: 9, intro: null, moving: null }); this.free[0] = this.free[1] = null; this.cur.fill(0); this.vel.fill(0); this.live.fill(0); this.blows = null; this.pried = null; this.fix.fill(0); this.dq.fill(0); this.wq.fill(0); this.dh.fill(0); this.wh.fill(0); this.dc.fill(0); this.blend = 0; this.acc.fill(0); this.hipOn = this.faceOn = false; if (this.beam) this.beam.on = false; this.poles = []; this.load[0] = 0.5; this.load[1] = 0; this.next = -1; this.rest2 = 9; this.stop = null; this.last2 = 1; this.tilt.fill(0); this.was = this.base; const b = this.meaning(); this.now = b && b[CODE] ? this.M.byId[b[CODE] - 1] : this.M.get(b ? b[0] : `${this.kind}/guard`); this.ct = this.now.loop ? rnd(this.now.time) : this.now.time; this.M.sample(this.now, this.ct, this.f); this.feetFrom(this.f); for (let i = 0; i < 2; i++) { const f = this.feet[i]; this.want(i, 0, V); f.x = V[0]; f.z = V[1]; f.yaw = V[2]; f.on = true; f.y = 0; f.tip = this.f.foot[i * 5 + 4]; f.since = 9; f.strike = 0; f.tipV = 0; f.piv = 0; f.turnStep = false; f.plan = false; } this.keepPose(); this.solve(0); }
+  place(x, z, yaw, y = this.y) { this.walkShift = this.carryLag = this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0; this.reaction = null; this.preparing = false; this.strideRoom = this.even = 0; this.pant = this.droop = 0; Object.assign(this, { x, z, y, yaw, vx: 0, vz: 0, turnV: 0, wantX: 0, wantZ: 0, wantYaw: yaw, act: null, gait: false, shown: true, gone: false, mixT: 9, intro: null, moving: null }); this.free[0] = this.free[1] = null; this.cur.fill(0); this.vel.fill(0); this.live.fill(0); this.blows = null; this.pried = null; this.fix.fill(0); this.dq.fill(0); this.wq.fill(0); this.dh.fill(0); this.wh.fill(0); this.dc.fill(0); this.blend = 0; this.acc.fill(0); this.hipOn = this.faceOn = false; if (this.beam) this.beam.on = false; this.poles = []; this.load[0] = 0.5; this.load[1] = 0; this.next = -1; this.rest2 = 9; this.stop = null; this.last2 = 1; this.tilt.fill(0); this.was = this.base; const b = this.meaning(); this.now = b && b[CODE] ? this.M.byId[b[CODE] - 1] : this.M.get(b ? b[0] : `${this.kind}/guard`); this.ct = this.now.loop ? rnd(this.now.time) : this.now.time; this.M.sample(this.now, this.ct, this.f); this.feetFrom(this.f); for (let i = 0; i < 2; i++) { const f = this.feet[i]; this.want(i, 0, V); f.x = V[0]; f.z = V[1]; f.yaw = V[2]; f.on = true; f.y = 0; f.tip = this.f.foot[i * 5 + 4]; f.since = 9; f.strike = 0; f.tipV = 0; f.piv = 0; f.turnStep = false; f.plan = false; } this.keepPose(); this.solve(0); }
   feetFrom(o) { const s = this.stance, f = o.foot, k = this.scaleLeg; s[0] = f[0] * k; s[1] = f[1] * k; s[2] = -f[5] * k; s[3] = f[6] * k; s[4] = f[3] / RAD; s[5] = -f[8] / RAD; }
   // ---- changes: the difference between the old pose and the new clip dies away like a spring, with the speed the body had
   keepPose() { this.prev.q.set(this.f.q); this.prev.hip.set(this.f.hip); this.prev.curl.set(this.f.curl); }
@@ -665,14 +665,21 @@ export class HeroMan extends Man {
     // ahead of the chest, with less added twist up the spine than in guard.
     const turnHip = walking ? .023 : .058;
     const tiltHip = walking ? style.roll : .056;
-    const chest = walking ? style.twist : .049;
-    const pitch = walking ? style.pitch : .009;
+    // ACCAD B3: shoulders tilt most near heel contact, well before
+    // midstance. Let the ribcage follow the pelvis, then steady the head.
+    const stride = walking && (this.now.name === 'people/walk' || this.now.name === 'referee/walk' ||
+      (this.now.name.endsWith('/carry') && !this.fork && this.modeL !== 2));
+    this.carryLag += ((stride ? this.twist : 0) - this.carryLag) * (1-exp(-dt*11));
+    const tilt = stride ? style.shoulder * (.82*yaw + .18*this.carryLag*scale - .32*roll) : 0;
+    const settle = stride ? .023*(yaw*yaw - .52*this.travel*scale) : 0;
+    const chest = stride ? style.twist : walking ? (this.fighter ? .016 : .018) : .049;
+    const pitch = stride ? style.pitch : walking && this.fighter ? .013 : .009;
     add(L, 0, 0, -turnHip*yaw*hip, tiltHip*roll*hip);
     for (let i = 1; i <= 3; i++)
-      add(L, i*4, pitch*this.travel*scale, chest*yaw + .035*turn + .057*swivel,
-        -(walking ? .012 : .038)*roll - .029*turn);
-    add(L, C.neck_01*4, -2.45*pitch*this.travel*scale,
-      -(walking ? .021 : .058)*yaw + .075*turn, (walking ? .016 : .044)*roll + .065*turn);
+      add(L, i*4, pitch*this.travel*scale + settle*(i/6), chest*yaw + .035*turn + .057*swivel,
+        -(walking ? .012 : .038)*roll - .029*turn - tilt*(i/6));
+    add(L, C.neck_01*4, -2.45*pitch*this.travel*scale - .72*settle,
+      -(walking ? .021 : .058)*yaw + .075*turn, (walking ? .016 : .044)*roll + .065*turn + .78*tilt);
     // Let the hands counter the stride, then carry through the stop.
     // Turn the collar in chest space so the elbow keeps its recorded bend.
     if (!this.fighter && (loose || this.now.name === 'people/walk' || this.now.name === 'referee/walk') && this.balance > .001) {
@@ -783,16 +790,22 @@ export class HeroMan extends Man {
       const shield = !i && carry && this.modeL === 1;
       const side = i ? 1 : -1;
       const swing = side * gain * this.twist, lag = side * gain * this.support;
-      const sweep = (shield ? .055 : staff ? .095 : sword ? .11 : .05) * swing;
-      const elbow = sweep + .035 * max(0, swing) + .022 * lag;
+      // A loaded upper arm drives the carry. The bent elbow yields as
+      // the shield catches up, with the grip and board moving as one.
+      const trail = side * gain * this.carryLag;
+      const sweep = shield ? .208*swing + .045*lag :
+        staff ? .085*swing : sword ? .11*swing : .025*swing + .063*max(0,-swing);
+      const elbow = shield ? .135*trail + .075*lag :
+        sweep + .035*max(0,swing) + .022*lag + (staff || sword ? 0 : .055*(trail-swing));
       // Rotate in body space before grip alignment and ground clearance.
       // Hold the staff nearly upright and let the heavier shield trail the turn.
       const wrist = staff ? .018 * swing + .035 * lag :
-        shield ? .036 * swing + .046 * lag : sword ? .074 * swing + .065 * lag : elbow + .04 * lag;
+        shield ? .095 * trail + .054 * lag : sword ? .074 * swing + .065 * lag : elbow + .04 * lag;
       for (let j = 0; j < 3; j++) {
         const p = (a + j) * 4;
-        const yaw = j === 2 && shield ? -.055 * gain * this.turnLead : 0;
-        qe(T0, 0, -(j === 0 ? sweep : j === 1 ? elbow : wrist), yaw, -side * .024 * abs(lag));
+        const yaw = j === 2 && shield ? -.055*gain*this.turnLead - .072*trail : 0;
+        const cant = shield ? .042*lag + .035*gain : -side*.024*abs(lag);
+        qe(T0, 0, -(j === 0 ? sweep : j === 1 ? elbow : wrist), yaw, cant);
         qm(T1, 0, T0, 0, G, p);
         G.set(T1, p);
         if (j) B.place3(a + j);
