@@ -12,6 +12,7 @@ From the repository root, choose the name in the last column of the command.
 | --- | --- | --- | --- |
 | Rake carrier | att3 from att | y1 | Raker |
 | Helmet bearer | att2 | m1 | Porter |
+| Senior referee | ref | r1 | Veteran |
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /tmp/Porter.blend Porter

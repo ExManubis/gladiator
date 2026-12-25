@@ -9,7 +9,7 @@ const CUT = {
   att3: {seed:4711, top:49, side:26, nape:24, lift:12.0, part:.58, bend:.89},
   att2: {seed:192, top:17, side:10, nape:10, lift:14.2, part:.07, bend:1.6, coil:true},
   att:  {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
-  ref:  {seed:521, top:35, side:25, nape:22, lift:5.7, part:.75, bend:.44},
+  ref:  {seed:521, top:42, side:27, nape:22, lift:6.4, part:.86, bend:.54},
   ref2: {seed:319, top:39, side:21, nape:17, lift:9.3, part:-.62, bend:.66},
   ret:  {seed:326, top:29, side:16, nape:15, lift:8.6, part:-.23, bend:.89},
 };
@@ -117,6 +117,14 @@ function roots(pos,idx,hair,rnd) {
 // fringe curl round in front of the forehead, clear of the eyebrows.
 // Each guide is followed by a handful of finer, shorter neighbours.
 const FRINGE = {
+  ref: [
+    [4, [ 35,83,-25],[ 34,90,-8],[ 21,82, 2],[ -3,76, 8],[-14,75, 4],[-29,79,-1],[-39,82,-9]],
+    [2, [ 22,93,-24],[ 21,93,-2],[  9,85, 5],[ -1,78, 8],[-22,74, 4],[-26,69, 3]],
+    [3, [ 40,83,-25],[ 34,90,-7],[ 26,85, 0],[  6,77, 6],[-18,77, 5],[-29,79,-1],[-39,82,-9]],
+    [3, [ 36,91,-23],[ 35,94,-8],[ 28,84, 1],[ 19,79, 3],[ -5,73, 7],[-21,72, 2]],
+    [3, [  7,99,-25],[ -3,98,-8],[-17,91,-3],[-28,85,-2],[-38,75,-8],[-48,69,-19]],
+    [2, [ 41,90,-23],[ 41,90,-15],[ 43,84,-10],[ 43,77,-11],[ 49,73,-15],[ 58,67,-25]],
+  ],
   att3: [
     [6, [ 30,91,-23],[ 36,86,-7],[ 26,74, 9],[ 13,67,18],[ 13,55,22],[  5,48,21],[ -4,51,21],[ -7,61,24]],
     [3, [ 28,94,-22],[ 39,80,-1],[ 28,68,12],[ 26,55,12],[ 22,48,15],[ 12,45,19],[  3,50,21],[  4,59,22]],
@@ -203,7 +211,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     // the same area share a turn, with shorter irregular branches.
     const phase=foot.x*129+foot.z*39+cut.seed;
     const wave=Math.sin(phase)+.29*spread();
-    const turn=cut.part*(top+.72*fringe)+.19*spread()+.30*wave;
+    const turn=cut.part*(top+(body==='ref' ? .92 : .72)*fringe)+.19*spread()+.30*wave;
     const bend=cut.bend*(.70*wave+.37*spread());
     const hue=.5+.38*spread()+.09*Math.cos(phase*1.35);
     const tilt=spread()*.35;
@@ -414,7 +422,7 @@ class HairLight extends THREE.PhysicalLightingModel {
 class HairMaterial extends THREE.MeshStandardNodeMaterial { static get type() { return 'HeroHairMaterial'; } setupLightingModel() { return new HairLight(this.set); } }
 // Dark and light ends of the range in linear colour.
 const COLOUR = {
-  r1: [[.034,.029,.024],[.27,.254,.24]],
+  r1: [[.029,.025,.021],[.337,.319,.303]],
   y1: [[.0071,.0042,.0027],[.088,.055,.037]],
   m1: [[.003,.0024,.002],[.032,.024,.021]]
 };
