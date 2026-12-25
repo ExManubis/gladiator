@@ -9,15 +9,18 @@ import { gateLight } from './intro/set.js';
 
 export const lampPower = uniform(3.2);
 // The baked grid predates the portable lamps. Approximate the first diffuse
-// reflection from the stone behind each bracket for moving figures.
-export const passageLamps = [0,1,2].map(() => uniform(new THREE.Vector4()));
+// reflection from the stone behind each bracket for moving figures, and
+// model faces by the side that is turned to a flame.
+export const passageLamps = [0,1,2,3].map(() => uniform(new THREE.Vector4()));
+const OIL = { key: 3.3, fill: .3 }; // S  light on the side turned to a lamp, and what the vault throws back all round
 function reflectedOil(n) {
   let total = float(0);
   for (const lamp of passageLamps) {
     const delta = lamp.xyz.sub(positionWorld).toVar();
     const r2 = delta.dot(delta).toVar();
-    const face = delta.dot(n).div(r2.add(.5).sqrt()).mul(.38).add(.62);
-    total = total.add(lamp.w.mul(face).div(r2.mul(.43).add(1)));
+    // The wrap stands for the size of the lit wall round the flame.
+    const face = delta.dot(n).div(r2.sqrt()).mul(.8).add(.2).max(0).pow(1.35).mul(OIL.key).add(OIL.fill);
+    total = total.add(lamp.w.mul(face).div(r2.mul(.3).add(1)));
   }
   const across = smoothstep(2.6,1.8,positionWorld.z.abs());
   return vec3(1,.65,.38).mul(total).mul(across);

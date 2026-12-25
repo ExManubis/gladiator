@@ -10,7 +10,7 @@ import { GATES } from '../arena_fight.js';
 const { sin, cos, hypot, max, min, abs, sqrt, exp, PI, atan2, acos } = Math, RADIAN = PI / 180;
 const BONE_AT = Object.fromEntries(BONES.map((b, i) => [b, i])), FLOOR_Y = 0.38;
 // ---- places, world, metres. All S. The stand of the helmets, the whetstone and the posts of the gate are those of props.js and set.js
-const BLADE = [51.91, 1.55, 0.81, -0.58], STONE_HIGH = 0.525, STAND = [51.94, -1.64], RACK_HIGH = 1.235; // the sword on the block: its shoulder, then the way its point lies; how high; the helmet on its stand, and the hands under its rim, over the floor
+const BLADE = [51.91, 1.55, 0.81, -0.58], STONE_HIGH = 0.525, ASIDE = [51.3, 0.2, 2.3], STAND = [51.94, -1.64], RACK_HIGH = 1.235; // the sword on the block: its shoulder, then the way its point lies; how high; the helmet on its stand, and the hands under its rim, over the floor
 const AT_STONE = [51.4, 1.38, 1.62], AT_STAND = [52.02, -1.1], WAITS = [52.02, -0.98]; // the third number: how he is turned on his knee
 const HINGE = [44.37, 1.98], LEAF = [1.95, 1.83], BAR_HIGH = 1.34;              // post of a leaf (z to both sides), its length shut and open, height at which it is taken hold of, over the ramp at the posts (the men go up the ramp with it)
 const NEAR = { aside: 0.12, late: 0.2, far: 0.86, close: 0.52 };                          // how the man with the helmet stands to the wearer: beside his middle, on the side of the sword (the board is on the other), and before him
@@ -255,6 +255,16 @@ export function makeMen(ctx) {
   };
   const wallMan = (h, x, z, S, back = 0) => { // at the wall, out of the way, looking after the pair
     { const p = S.me?.man; if (p && abs(z) > 1.5 && p.z * z > 0 && abs(p.z) > 1 && abs(p.x - h.m.x) < 1.6) z = z > 0 ? 1.7 : -1.7; } /* the player comes close along the wall: flat against it */ h.base = back ? 'stand2' : 'stand'; h.go(x, z, z > 0 ? PI : 0, 1.45); h.rest(); h.bend(0, 0, 0, 0); const o = S.me?.man, q = S.foe?.man; if (o) { const a = o.x + 0.6 < h.m.x && q && q.x > o.x ? q : o; const near = h.at(x, z, 0.4) ? 0.5 : 1.2; h.goal.yaw = clamp(wrap(atan2(a.x - h.m.x, a.z - h.m.z) - h.goal.yaw), -near, near) + h.goal.yaw; h.see(a.head[0], a.head[1], a.head[2]); } else h.looks = false;
+    // Waiting men do something with their arms: one folds them, the other holds
+    // his wrist before his belt.
+    if (h.at(x,z,.3) && h.m.kind !== 'referee' && !back) {
+      if (h === tend) h.base = 'listen';
+      else {
+        const ease_ = .012*sin(clock*1.1);
+        h.hold(0,false,.028,.985+ease_,.232,-.25,-.12,-1,-1,-.42,.1,.5,9,.62);
+        h.hold(1,false,-.034,.955+ease_,.196,.2,.05,-1,1,-.5,.12,.62,9,.62);
+      }
+    }
     // The attendant nearest the rack watches the load all the way down.
     // His partner follows the sound, then checks the other fighter.
     if (S.beat === 'call' && !S.short && (h === tend || h === bring) && h.at(x,z,.38)) {
@@ -309,7 +319,7 @@ export function makeMen(ctx) {
   function arms(h, S, dt) { // the man who dresses the other one
     const m = S.foe?.man, bare = m?.kind === 'retiarius'; if (!m) return wallMan(h, WALL.tend[0], WALL.tend[1], S);
     const early = S.beat === 'dark' || (S.beat === 'wait' && S.t < 7.4); if (tendT < 0 && early) { // he waits with it, and once sets a strap right
-      const p = stands(m, NEAR.far + 0.05, NEAR.aside), e = wearer(m, W2), tug = S.beat === 'wait' ? S.t : 0; h.go(p[0], p[2], atan2(m.x - p[0], m.z - p[2]), 1); h.bend(0, 0, 0, 1); carry(h, 0.08 + 0.01 * sin(clock * 0.9)); if (tug > 1.2 && tug < 3) h.see(S.me?.man?.x ?? 53, 1.6, S.me?.man?.z ?? -0.75); else if (tug > 4.6 && tug < 6) h.see(44.5, 1.6, 0); else h.see(e.x, e.y - 0.2, e.z); return;
+      const e = wearer(m, W2), tug = S.beat === 'wait' ? S.t : 0, p = tug > ASIDE[2] ? stands(m, NEAR.far + 0.05, NEAR.aside) : vset(C3, ASIDE[0], 0, ASIDE[1]); h.go(p[0], p[2], atan2(m.x - p[0], m.z - p[2]), 1); h.bend(0, 0, 0, 1); carry(h, 0.08 + 0.01 * sin(clock * 0.9)); if (tug > 1.2 && tug < 3) h.see(S.me?.man?.x ?? 53, 1.6, S.me?.man?.z ?? -0.75); else if (tug > 4.6 && tug < 6) h.see(44.5, 1.6, 0); else h.see(e.x, e.y - 0.2, e.z); return;
     }
     if (S.beat === 'walk' || S.beat === 'sand' || (S.beat === 'call' && S.t > 2.6)) tendT = 9; if (tendT < 0) tendT = S.beat === 'wait' || S.beat === 'helmet' ? 0.2 : 9; tendT += dt * (S.beat === 'wait' || S.beat === 'helmet' ? 1 : 1.6); if (tendT < 5.4) return lift(h, m, tendT, bare, W2);
     const out = h.m.x > 51.6; h.hurry = S.beat === 'walk'; wallMan(h, out ? h.m.x - (h.m.z < 1 ? 0.3 : 0.9) : WALL.tend[0], out ? 1.22 : WALL.tend[1], S); // first out of his way, then past the block to the wall
@@ -544,7 +554,7 @@ export function makeMen(ctx) {
     if (S?.foeHero && foe?.kind !== 'retiarius') crown = new Crown(S.foeHero); const beat = S?.beat || (S?.short ? 'call' : 'dark'); /* intro.js begins before the first beat has a name */ set(S ?? {}, beat);
   }
   function set(S, beat) { // where they are when nobody has looked yet
-    const late = /call|walk|sand|ready/.test(beat); if (bring) { if (late) bring.put(WALL.bring[0], WALL.bring[1], 0, games); else { bring.base = 'kneel'; bring.put(AT_STONE[0], AT_STONE[1], AT_STONE[2], games); } } if (tend) { const m = foe; if (late || !m) { tend.put(WALL.tend[0], WALL.tend[1], PI, games); tendT = 9; crown?.sit(); } else { const p = stands(m, NEAR.far + 0.05, NEAR.aside); tend.put(p[0], p[2], atan2(m.x - p[0], m.z - p[2]), games); } }
+    const late = /call|walk|sand|ready/.test(beat); if (bring) { if (late) bring.put(WALL.bring[0], WALL.bring[1], 0, games); else { bring.base = 'kneel'; bring.put(AT_STONE[0], AT_STONE[1], AT_STONE[2], games); } } if (tend) { const m = foe; if (late || !m) { tend.put(WALL.tend[0], WALL.tend[1], PI, games); tendT = 9; crown?.sit(); } else { const p = vset(C3, ASIDE[0], 0, ASIDE[1]); tend.put(p[0], p[2], atan2(m.x - p[0], m.z - p[2]), games); } }
     pull.forEach((h, i) => { const s = i ? 1 : -1; h?.put(HINGE[0] + 0.46, 0.43 * s, -PI / 2, games); }); if (bring && bring.m && S.me?.man) bring.m.friend = S.me.man; if (tend && foe) tend.m.friend = foe;
   }
   function beat(name, S) {
