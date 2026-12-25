@@ -12,7 +12,7 @@ const LEFT = [0.145, 0.29, 1.7], SLIP = 0.54, ALONG = 0.27;  // S  light that st
 const GAIN = [1.5, 3];        // S  how much more than its share a gap lets in, because the brightest sand and stands lie straight ahead; and that much more again while it is narrow
 const EYE = [0.75, 2.4, 45.5]; // S  the eye opens no less and no further than this while he is inside, x beyond the last: the light grows with the gate, not with what a few rays happen to meet
 const HOLD = 2.45;             // S  he has been out in the day: with the gate shut the eye stays narrower by this than the lamps would have it, so the dark stays dark
-const DAZZLE = [0.95, 0.5]; // S  how much further the eye stands open than the bright stands ask for: as he passes the arch, and on the way to the marks
+const DAZZLE = [0.95, 0.68]; // S  how much further the eye stands open than the bright stands ask for: as he passes the arch, and on the way to the marks
 const SLICES = [0.12, 0.4, 0.8, 1.35, 2.1, 3.1, 4.4, 6], MOTES = 340, AIR = 0.145, MOTE = 3.2; // m  where the lit air is cut, from the opening inwards; S  brightness
 
 // What the soft light needs to know (src/softlight.js). on: 0 in the whole game but the way in, so it costs one comparison. gap: x of the opening between the tips of the leaves, half its width, share shut, x of the posts.

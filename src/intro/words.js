@@ -17,7 +17,7 @@ const WAY_CSS = `
 .way-big{font-size:clamp(23px,2.35vw,38px);line-height:1.2;letter-spacing:.012em}
 .way-small{font-size:clamp(16px,1.3vw,22px);letter-spacing:.012em;margin-top:.5em!important}
 .way-pair{bottom:15%;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(56px,7vw,120px)}
-.way-pair::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(1560px,130%);height:270%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(30,17,8,.72),rgba(30,17,8,.6) 42%,rgba(30,17,8,.2) 74%,transparent)}
+.way-pair::before{content:"";position:absolute;z-index:-1;inset:-5.5em -10vw -24vh;background:linear-gradient(to top,rgba(30,17,8,.66),rgba(30,17,8,.5) 45%,rgba(30,17,8,.2) 76%,transparent)}
 .way-day{grid-column:1/-1;margin:0 0 1.1em!important}
 .way-man{opacity:0;transition:opacity 1.1s ease-out}
 .way-man:nth-of-type(1){text-align:right}.way-man:nth-of-type(2){text-align:left}
