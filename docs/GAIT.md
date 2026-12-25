@@ -12,7 +12,7 @@ Two things. The knee of the leg a man stood on was bent by about 40 degrees; peo
 - **Feet** (`Gait.step`). A standing foot has one print in the world and does not slide. A foot in the air comes down where recording and game agree. Another speed than recorded changes first the time of a step, then its length; sideways the steps get quicker and not longer.
 - **Standing.** The feet stay where they came to rest. One step mends a bad stance. While a blow is held he stands as wide as his guard.
 - **What he carries** (`Wear`). Arms and back come from the clip of what he does (shield, tray, palm), the legs from the walk.
-- **Who** (`HeroMan.mayPace`). Not: blows once they are let go, hits, falls, kneeling, the wounded, the bier, the player's own body. They keep the older steps; `takeOver()` hands over a foot that is in the air.
+- **Who** (`HeroMan.mayPace`). Not: blows once they are let go, hits, falls, kneeling. They keep the older steps; `takeOver()` hands over a foot that is in the air.
 
 `solve()` with a pose that has a clip number is a look ahead and borrows the man's pose; `solveWalk` gives it back first (`kept`). Forget that, and each blow begins with a jerk.
 
@@ -28,5 +28,8 @@ Judge by film at normal speed. Pictures alone hid a foot that leapt 11 cm in one
     python tools/gait/fetch.py folder        60 MB out of the archive
     python tools/gait/build.py folder        5 s, the same bytes each time
 
+- **Hurt men** (pose `limp` in a bout, `hurt` after it) use the set `lame`: LimpLeft, the left leg stiff. Only a stretch of each take is kept (`ONLY` in build.py).
+- **Arms** that hold nothing swing about twice as far as in the plain takes, which is as far as in the brisk ones (hand 40 cm to and fro at 1.35 m/s). A shield on the arm keeps that arm still, whatever clip runs.
+
 ## Open
-The player's own legs, the wounded and tired walks, and the bearers of the bier still have the old steps. The guard walk has no even version yet.
+The guard walk has no even version yet. A hurt man has one side only: his left leg. On a phone and on a real graphics card nobody has looked at it yet.
