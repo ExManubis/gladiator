@@ -4,7 +4,7 @@
 """
 import io, os, sys, urllib.request, zipfile
 URL = 'https://zenodo.org/api/records/8127870/files/100STYLE.zip/content'
-WANT = ['Frame_Cuts.csv'] + [f'{s}/{s}_{t}.bvh' for s, ts in dict(Neutral='FW TR1 BW SW ID', Proud='FW TR1', Angry='FW TR1', ShieldedLeft='FW BW SW TR1 ID').items() for t in ts.split()]
+WANT = ['Frame_Cuts.csv'] + [f'{s}/{s}_{t}.bvh' for s, ts in dict(Neutral='FW TR1 BW SW ID', Proud='FW TR1', Angry='FW TR1', ShieldedLeft='FW BW SW TR1 ID', LimpLeft='FW BW SW TR1 ID').items() for t in ts.split()]
 
 class Remote(io.RawIOBase):
     """a file on the web, read piece by piece"""

@@ -22,13 +22,16 @@ for s, S in (('l', 'Left'), ('r', 'Right')):
     for b, n in dict(clavicle='Collar', upperarm='Shoulder', lowerarm='Elbow', hand='Wrist', thigh='Hip', calf='Knee', foot='Ankle', ball='Toe').items(): NAMES[f'{b}_{s}'] = S + n
 HEEL = 0.045  # the back edge of the sole lies this far behind the ankle
 
-# set: who uses it. walk: upright, for everyone who is not in his guard; guard: crouched behind a shield.
+# set: who uses it. walk: upright, for everyone who is not in his guard; guard: crouched behind a shield; lame: a hurt left leg.
 # trunk, arms: how much of that style's own carriage and swing stays; the rest is the plain walk's. Each take is cut to its valid part (Frame_Cuts.csv).
 TAKES = [
     ('walk', 'Neutral', 'FW', 1, 1), ('walk', 'Neutral', 'TR1', 1, 1), ('walk', 'Neutral', 'BW', 1, 1), ('walk', 'Neutral', 'SW', 1, 1), ('walk', 'Neutral', 'ID', 1, 1),
     ('walk', 'Proud', 'FW', .5, .9), ('walk', 'Proud', 'TR1', .5, .9), ('walk', 'Angry', 'FW', .6, .62), ('walk', 'Angry', 'TR1', .6, .62),
     ('guard', 'ShieldedLeft', 'FW', 1, 1), ('guard', 'ShieldedLeft', 'BW', 1, 1), ('guard', 'ShieldedLeft', 'SW', 1, 1), ('guard', 'ShieldedLeft', 'TR1', 1, 1), ('guard', 'ShieldedLeft', 'ID', 1, 1),
+    ('lame', 'LimpLeft', 'FW', 1, 1), ('lame', 'LimpLeft', 'BW', 1, 1), ('lame', 'LimpLeft', 'SW', 1, 1), ('lame', 'LimpLeft', 'TR1', 1, 1), ('lame', 'LimpLeft', 'ID', 1, 1),
 ]
+
+ONLY = dict(FW=45, BW=25, SW=40, TR1=45, ID=5)  # seconds of each limping take: he is seldom seen, and the page has to load it
 
 def cuts():
     rows = [l.strip().split(',') for l in open(f'{SOURCE}/Frame_Cuts.csv')]; head = rows[0]
@@ -136,7 +139,7 @@ def main():
     c = calibrate(still, slice(a + 60, z - 60), (read('Neutral', 'FW'),)); c['ankle'] = float(np.median(still['pos'][a:z, c['j']['foot_l'], 1]) + np.median(still['pos'][a:z, c['j']['foot_r'], 1])) / 2 - c['ground']
     out, takes, means = [], [], {}
     for name, style, take, trunk, arms in TAKES:
-        P, R, A = lay(read(style, take), c, sk, cut[style, take]); n = len(P); pel = R[:, 0]; side = app(pel, mc.X); yaw = np.unwrap(np.arctan2(-side[:, 2], side[:, 0]))
+        a, z = cut[style, take]; z = min(z, a + 60 * ONLY[take]) if name == 'lame' else z; P, R, A = lay(read(style, take), c, sk, (a, z)); n = len(P); pel = R[:, 0]; side = app(pel, mc.X); yaw = np.unwrap(np.arctan2(-side[:, 2], side[:, 0]))
         sig = .16 * FPS; x, zz = gaussian_filter1d(P[:, 0], sig, mode='nearest'), gaussian_filter1d(P[:, 2], sig, mode='nearest'); yaw = gaussian_filter1d(yaw, sig, mode='nearest')
         if name == 'guard':  # his hips stand askew behind the shield: ahead is where he goes when he goes ahead
             if take == 'FW': vx, vz = np.gradient(x), np.gradient(zz); go = np.hypot(vx, vz) * FPS > .5; means['askew', style] = float(np.arctan2(*[np.mean(f(np.arctan2(vx, vz)[go] - yaw[go])) for f in (np.sin, np.cos)]))
