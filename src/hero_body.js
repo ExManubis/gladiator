@@ -1,5 +1,5 @@
 import { callShape, makeMouth } from './hero_mouth.js';
-import { setLids, lashes } from './hero_eyelids.js';
+import { setLids, holdLid, lashes } from './hero_eyelids.js';
 import { finishKit } from './hero_forge.js';
 import { sculpt, complexion, inhaleShape, setMouth } from './hero_anatomy.js';
 // The people seen from close by: a scanned body (tools/hero/body/body.py) with skin, eyes, lashes and expressions, and the kit it wears.
@@ -359,6 +359,7 @@ export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(ur
   if (sculpted || /body_(ref|att)/.test(url)) nor.set(n0);
   for (const m of H.morphs) {
     const i = H.get('mi_' + m), d = m === 'blink' ? blink : H.get('md_' + m, H.morphScale), a = new Float32Array(n * 3), p = pos.slice();
+    if (m==='brow') holdLid(H,pos,i,d);
     for (let j=0; j<i.length; j++) for (let k=0; k<3; k++) a[i[j]*3+k]=d[j*3+k];
     if (m==='shout') callShape(H,pos,like,a);
     for (let j=0; j<a.length; j++) p[j]+=a[j];

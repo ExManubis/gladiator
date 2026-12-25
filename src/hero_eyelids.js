@@ -65,6 +65,21 @@ export function setLids(H, url, pos) {
   return {blink,arc};
 }
 
+// Only the fold above the eye follows the frown. On the original
+// sculpt the outer corner followed the brow down and turned in on
+// itself when a blink and a frown coincided.
+export function holdLid(H,pos,ids,d) {
+  for (let j=0; j<ids.length; j++) {
+    const i=ids[j]*3, c=pos[i]>0 ? H.eye.l : H.eye.r;
+    const x=pos[i]-c[0], y=pos[i+1]-c[1], z=pos[i+2]-c[2];
+    if (y>.019 || Math.abs(x)>.021 || z<-.004) continue;
+    const r=Math.hypot(x,y,z);
+    const skin=smooth((.019-r)/.006)*smooth((.015-y)/.008);
+    const keep=1-.94*skin;
+    for (let k=0; k<3; k++) d[j*3+k]*=keep;
+  }
+}
+
 // Eyelid loops in the common head topology, from tear duct to temple.
 // Hair sprouts from the front edge of the tarsus. A fine ochre strip
 // inside the lower rim catches the light along the tear meniscus.
