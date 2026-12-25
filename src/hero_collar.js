@@ -9,6 +9,7 @@ function fade(a,b,x) {
 export function collar(H, pos, url, indices, weights, flex, triangles) {
   const build = /body_([^/]+)\.bin/.exec(url)[1];
   const fighter = flex.length>0;
+  if(!fighter) return; // necks and shoulders of the staff come with builds.bin.z
   const joint = key => H.joint[H.bones.indexOf(key)];
   const [width,level] = joint('upperarm_l');
   const unit = level/1366, span = width/unit;
