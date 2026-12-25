@@ -1,5 +1,7 @@
 # Taking over Gladiatores
 
+**Start with the [current handoff and working files](handoff/).** The older release and testing instructions below may be obsolete. Follow AGENTS.md.
+
 For someone who starts here and knows nothing of what came before. Written 2026-12-23.
 
 ## In ten minutes
