@@ -91,6 +91,7 @@ const LOOK = { down: [0.1, 0.11], up: [0.8, 0.85] }; // S  for each radian that 
 const ASIDE = { big: [0.8, -0.36, 0.02, 74, 4, -18], small: [0.74, -0.38, 0.08, 68, 4, -16] }; // S  where the board goes when he bends his head to look at himself: aside to his left, or it hides his legs. Not while he covers himself or strikes
 const QUICK = { up: 26, down: 17, on: 7 }; // S  how quickly the board comes and goes, and how quickly this whole correction does when the fight begins or ends
 const LIVE = { share: 0.35, most: 0.045, turn: 0.4, tip: 0.1, slow: 0.14 }; // S  share of the true movement that is kept, metres at most; of the turning, radians at most; seconds after which a change is no movement any more
+const CARRIED = [0.6, 0.72];                // S  seconds over which the height of the carried board is averaged, share of its bobbing that the arm takes up
 const TIGHT = [0.85, 0.34];               // S  breast to breast: share of what the arm gives way in the fight, metres before the eye at least
 const YIELD = [0.12, 30, 9];                // S  metres by which the board goes back before the other man's point, which in the fight meets it nearer to his breast; how quickly it goes and comes again
 const SHOULDER = 0.24;                     // S  metres by which the shoulder, which he does not see, may follow an arm that is too short: in a thrust his left shoulder goes far back
@@ -130,9 +131,12 @@ export class OwnShield {
     // the board as the fight has it, in the frame of his eye
     const eye = M[1].makeRotationY(view.yaw + PI).setPosition(cam), inv = M[2].copy(eye).invert(); R.multiplyMatrices(root.matrixWorld, piece.matrix).multiply(this.back); const was = V[0], wasQ = Q[0]; R.premultiply(inv).decompose(was, wasQ, V[1]);
     const n = V[1].set(0, 0, 1).applyQuaternion(wasQ), L = this.live, S = this.slow, now = [was.x, was.y, was.z, n.x, n.y]; for (let i = 0; i < 5; i++) { if (!this.ready) S[i] = now[i]; else S[i] += (now[i] - S[i]) * (1 - Math.exp(-dt / LIVE.slow)); L[i] = now[i] - S[i]; }
+    // On the way in he carries it on a loose arm, which takes up most of what the hips do; without this the rim leaps with every step.
+    { const { on: way, beat } = view.ctx.intro ?? {}, walks = way && (beat === 'walk' || beat === 'sand'); if (!this.ready) this.mean = was.y;
+      this.loose = (this.loose ?? 0) + ((walks ? 1 : 0) - (this.loose ?? 0)) * (1 - Math.exp(-dt * 5)); this.mean += (was.y - this.mean) * (1 - Math.exp(-dt / CARRIED[0])); was.y -= CARRIED[1] * this.loose * (was.y - this.mean); }
     const g = this.want(view, me), { at, v } = this; if (!this.ready) { this.ready = true; at.set(g); v.fill(0); this.on = this.holds(me, view.ctx.fight.bout) ? 1 : 0; this.onV = 0; }
     const to = this.holds(me, view.ctx.fight.bout) ? 1 : 0, w = me.knock || me.coverT < .14 || me.attacking ? 33 : g[1] > at[1] + 0.01 ? QUICK.up : QUICK.down; for (let k = max(1, Math.ceil(dt / 0.01)), h = dt / k; k > 0; k--) { for (let i = 0; i < N; i++) { v[i] += (w * w * (g[i] - at[i]) - 2 * w * v[i]) * h; at[i] += v[i] * h; } const q = QUICK.on; this.onV += (q * q * (to - this.on) - 2 * q * this.onV) * h; this.on += this.onV * h; }
-    const on = clamp(this.on); if (on < 1e-3) return;
+    const on = clamp(this.on); if (on < 1e-3) { if (this.loose > 1e-3) this.put(M[3].compose(was, wasQ, ONE).premultiply(eye), R.premultiply(eye), cam); return; }
     const soft = (x, share, most) => most * Math.tanh((x * share) / most), lag = clamp(wrap(hero.man.yaw - view.yaw - PI) * 0.25, -0.1, 0.1); // the body comes after the look by a little
     // Keep the high-frequency edge vibration out of the slower carry spring.
     const hit=me.guardHit, mass=me.kind.shieldWeight;

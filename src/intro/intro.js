@@ -11,7 +11,7 @@ export const BEATS = ['dark', 'wait', 'helmet', 'call', 'walk', 'sand'];
 const LONG = { dark: 3, wait: 8, helmet: 6, call: 12.15 }, SHORT = { call: 4 };                  // S  seconds
 export const WAY = { floor: 0.38, long: 53.2, short: 48.4, lane: 0.75, side: 1.4, back: 54.6, shut: 46.8, leaves: 44.37, mouth: 41.3, out: 39.5 }; // S  metres, x along the axis, east is +: floor, where they wait, their places left and right of the axis, how far from it a man may go, how far back, how near to the shut gate; the leaves and the edge of the sand (docs/INTRO.md)
 const OPEN = [CRACK, OPENED], OPEN_SHORT = [0.3, 3.7], BAR = [LIFT, REST], CLEAR = 0.8;                                  // S  seconds of `call` between which the leaves move; how far open they must be to pass; BAR: the bar is lifted out and laid down
-const STEP = { from: [2.55, 2.8], to: [49.45, 49.95], on: [7.35, 7.75], near: [47.95, 49.1], pace: 1.12, soft: 0.9 };                          // S  in the long `call` the pair is led up to the corridor while the bar is carried off, then nearer to the gate: when the other man and he set out, how far, when and how far again, so that the other man stands against the light; metres a second, metres in which they slow down
+const STEP = { from: [2.55, 2.8], to: [49.75, 50.1], on: [7.35, 7.75], near: [47.95, 49.1], pace: 1.12, soft: 0.9 };                          // S  in the long `call` the pair is led up to the corridor while the bar is carried off, then nearer to the gate: when the other man and he set out, how far, when and how far again, so that the other man stands against the light; metres a second, metres in which they slow down
 const PACE = { walk: 1.8, sand: 2.25, later: 2.4, jog: 2.9, side: 0.9, foe: 2.7 };                          // S  metres a second: the first time in the passage and on the sand, in later bouts, with Shift, sideways and backwards, the other man at most
 const LEAD = [2.12, 3.7], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
@@ -24,11 +24,11 @@ const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum 
   ['wait', 4, 'gate.wait', 'near', true, 3.6],
   ['helmet', 4.3, 'gate.helmet', 'near', true, 2.1],
   ['call', 1.3, 'gate.luck', 'near', true, 2.3],
-  ['call', CRACK + .24, 'gate.go', 'gate'],
+  ['call', OPENED - .95, 'gate.go', 'gate'], // the leaves speak first: he is sent out when the way is clear
   ['sand', 0.15, 'crowd.emperor', '', true, 3.5],
   ['sand', 4, 'herald.pair'],
 ];
-const HIS = [[28, 1.4], [19, 3.4], [5, 3.4], [-6.8, 2.6], [-9.6, 0.4]], MINE = [[20, -4], [5, -3.6]], AFTER = [8.5, -3.6]; // S  the ways over the sand, round the stair at x 13 and round the referee; where a man stands who jumped onto the sand
+const HIS = [[28, -0.9], [19, -3.9], [5.5, -3.9], [-6.2, 1.5], [-9.6, 0.4]], MINE = [[28, -2.7], [19.5, -5.5], [5, -4.9]], AFTER = [8.5, -3.6]; // S  the ways over the sand, both on the same side of the stair at x 13 so that they stay near each other, and round the referee; where a man stands who jumped onto the sand
 
 const ease = (k) => k * k * (3 - 2 * k), halt = (m) => { m.wantX = m.wantZ = 0; };
 

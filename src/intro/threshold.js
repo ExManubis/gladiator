@@ -16,6 +16,7 @@ const MIX_FADE = 1, MIX_TICK = 0.04;                               // seconds
 const STONE_HZ = 165, STONE_GAIN = 0.59;                   // S  what the shut leaves and the vault leave of the crowd
 const SLIT_OPEN = 0.54;                                          // S  how much of the way to full brightness the open leaves alone give, deep in the passage
 const ROAR_LIFT = 3;                                          // S  the roar as he comes out stands this much over the usual mix, and sinks back on the sand
+const DOOR_LIFT = 1.1;                                          // S  the open door pours the house into the passage, before he has taken a step
 const LEAF_HZ = 420, LEAF_GAIN = 0.4;                      // S  the horn and single voices behind shut leaves
 const HELM_DB = -5, HELM_HZ = 2200;                        // S  a closed helmet at its strongest
 const MIX_HELM = { secutor: 1, provocator: 0.8, murmillo: 0.65, thraex: 0.6, hoplomachus: 0.6, retiarius: 0 };   // S  two small eye holes; then grilles, more or less open; the net man has none
@@ -230,7 +231,7 @@ export function makeThreshold(ctx) {
     const door = Math.max(Math.sqrt(gate), free);
     const heard = door * (SLIT_OPEN + (1 - SLIT_OPEN) * mixSoft(.08, .73, at));
     const drawBreath = name === 'call' ? 1 - .34 * (1 - mixSoft(.02, .26, gate)) : 1;
-    const late = name === 'sand' ? mixSoft(12, 4, S?.t ?? 0) : 1, lift = 1 + (ROAR_LIFT - 1) * mixSoft(.1, .69, at) * door * late;   // the root: sound leads light
+    const late = name === 'sand' ? mixSoft(12, 4, S?.t ?? 0) : 1, lift = 1 + ((ROAR_LIFT - 1) * mixSoft(.1, .69, at) + DOOR_LIFT * gate * (1 - mixSoft(.1, .6, at))) * door * late;   // the root: sound leads light
     to(g.lp.frequency, STONE_HZ * (top / STONE_HZ) ** heard); to(g.gain.gain, (STONE_GAIN + (1 - STONE_GAIN) * mixSoft(0, 0.8, heard)) * lift * drawBreath * (1-.18*speech)); to(g.door.frequency, LEAF_HZ * (top / LEAF_HZ) ** door); to(g.doorGain.gain, LEAF_GAIN + (1 - LEAF_GAIN) * door); to(g.doorSend.gain, 0.3 * (1 - mixSoft(0.3, 0.6, at)));
     const helm = S?.bare ? 0 : mixLim(S?.helmet ?? 0) * (MIX_HELM[mixKind(S?.me)] ?? 0.65);
     const fit = name==='helmet' ? mixSoft(3.71,4.14,S.t)*(1-mixSoft(4.29,5.47,S.t)) : 0;

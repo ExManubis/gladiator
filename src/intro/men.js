@@ -182,9 +182,9 @@ export function makeMen(ctx) {
     const e = wearer(m, o);
     const load = beatWindow(t, .44, 1.03, 1.18, 1.62);
     const settle = beatWindow(t, 3.64, 4.12, 4.27, 4.64);
-    let close = NEAR.far + (NEAR.close - NEAR.far) * (0.24 * ease((t - 0.7) / 1.0) + 0.76 * ease((t - 2.12) / .95)); if (bare) close = max(close, 0.64); else close += 0.09 * ease((t - 3.3) / 0.8); /* clear of the brim */ if (t > 5) close += 0.16 * ease((t - 5) / 0.6); const p = stands(m, close, bare ? 0.02 : NEAR.aside + (NEAR.late - NEAR.aside) * ease((t - 2.2) / 0.9)), yaw = atan2(m.x + e.fx * 0.05 - p[0], m.z + e.fz * 0.05 - p[2]); h.go(p[0], p[2], yaw, 1.25);
+    let close = NEAR.far + (NEAR.close - NEAR.far) * (0.24 * ease((t - 0.7) / 1.0) + 0.76 * ease((t - 2.12) / .95)); if (bare) close = max(close, 0.76); else close += 0.09 * ease((t - 3.3) / 0.8); /* clear of the brim */ if (t > 5) close += 0.16 * ease((t - 5) / 0.6); const p = stands(m, close, bare ? 0.02 : NEAR.aside + (NEAR.late - NEAR.aside) * ease((t - 2.2) / 0.9)), yaw = atan2(m.x + e.fx * 0.05 - p[0], m.z + e.fz * 0.05 - p[2]); h.go(p[0], p[2], yaw, 1.25);
     if (bare) { // the net goes into his left hand, low; for the other man: a last pull at the strap of the shoulder guard
-      const u = ease((t - 1.1) / 1.6), v = ease((t - 4.4) / 0.6), offset = h === tend ? .16 : .24, x = e.x + e.lx * offset * u + e.fx * (0.42 - 0.18 * u), z = e.z + e.lz * offset * u + e.fz * (0.42 - 0.18 * u), y = m.y + 1.12 - 0.08 * u; h.bend(-0.04 * u, 0, 3 * u, 19 * u); h.see(x, y, z);
+      const u = ease((t - 1.1) / 1.6), v = ease((t - 4.4) / 0.6), offset = h === tend ? .16 : .24, x = e.x + e.lx * offset * u + e.fx * (0.42 - 0.18 * u), z = e.z + e.lz * offset * u + e.fz * (0.42 - 0.18 * u), y = m.y + 1.2 - 0.06 * u; h.bend(-0.05 * u, 0, 2 * u, 9 * u); /* so upright that his head stays out of the wearer's view */ h.see(x, y, z);
       if (t < 1.1) carry(h);
       else for (const q of h.hands) {
         const tug = q.s ? beatWindow(t,4.04,4.22,4.28,4.52) : beatWindow(t,3.55,3.77,3.85,4.03);
