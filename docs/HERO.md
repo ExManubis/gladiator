@@ -180,8 +180,11 @@ blades, clavicles and arms after the portrait and body offsets. The
 origin is at upper-arm joint height. The neck tendons taper beneath
 the jaw, and the back of the neck blends into the upper trapezius.
 The tunic limits the exposed patch for staff. On fighters the original
-collarbone weights share some elevation with the thorax. Arm reach
-moves the shoulder blades using the existing pectoral morphs.
+collarbone weights share some elevation with the thorax. The outer clavicle
+rises with the advancing arm while the sternal end stays anchored.
+The same reach morphs move the shoulder blade and tighten the neck
+on the advancing side. The leaner builds show more of the bony ridge.
+The wrapped arm uses a smaller lift to stay inside the sleeve.
 
 The shoulder contour is smoothed once per cached mesh, along connected
 edges only. UV duplicates use the same neighbourhood. For review,

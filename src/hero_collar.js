@@ -15,6 +15,8 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
   const spine = H.bones.indexOf('spine_04');
   const clav = ['clavicle_r','clavicle_l'].map(b=>H.bones.indexOf(b));
   const size = ({mur:1.16,thr:1.03,sec:1,ret:.79})[build] ?? .55;
+  // Less soft tissue over the clavicles on the leaner builds.
+  const relief=({mur:.76,thr:.94,sec:.87,ret:1})[build] ?? 0;
   const free = build==='ret' ? -1 : 1;
   const rollMask=new Float32Array(pos.length/3);
   const smooth=new Float32Array(pos.length/3);
@@ -53,6 +55,25 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
     dz+=6.7*ridge-5.3*fossa-2.7*across*bell((y-bone+18)/16);
     dy+=3*ridge-3*fossa;
     if(fighter) {
+      // Lengthen the slope from the nape, blending through the upper
+      // trapezius into the outer third of the clavicle.
+      const trap=top*bell((u-97)/48)*bell((z+17)/92);
+      dy-=(build==='sec'?13:9)*trap;
+      dx-=3*throat*bell((u-66)/27)*bell(z/58);
+      // The sternal head emerges at the notch and fans back under
+      // the ear. Leave a shallow triangle between the two heads.
+      const cord=fade(0,32,y)*fade(115,72,y)*bell((z-91+.49*y)/32)
+        *bell((u-14-.53*y)/14);
+      const plane=throat*bell((u-50-.24*y)/23)*bell((z-51)/30);
+      dx+=relief*(2.5*cord-2*plane);
+      dz+=relief*(5*cord-3*plane-4*notch*front);
+      // Carry the bony edge out across the chest. Let it flatten
+      // towards the shoulder where the surface faces upward.
+      const edge=across*bell((y-bone+3)/14);
+      const end=front*bell((u-22)/17)*bell((y-3)/16);
+      const shelf=fade(47,154,u);
+      dz+=relief*(6*edge+3*end-3.5*fossa-2*across*bell((y-bone+23)/19));
+      dy+=relief*(3*shelf*edge-2*fossa);
       // Spread elevation over the clavicle. A small motion at the
       // shoulder must not drag the side of the neck along with it.
       const share=fade(14,79,u)*fade(span+34,108,u)*fade(-86,4,y)*fade(123,63,y);
@@ -99,7 +120,10 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
       const reach=flex[side>0?2:3];
       const roll=top*fade(25,126,u)*fade(span+67,span,u);
       reach[j]+=unit*side*roll*back*8;
-      reach[j+1]-=unit*roll*5;
+      // Pivot about the sternum as the arm advances. The outer
+      // clavicle rises with the deltoid and tensions the neck.
+      reach[j+1]+=unit*(roll*(exposed?6:2)+2*edge*shelf);
+      reach[j+2]+=unit*relief*(2*cord-1.6*fossa);
       reach[j+2]+=unit*roll*7;
     }
     pos[j]+=unit*open*side*dx;
