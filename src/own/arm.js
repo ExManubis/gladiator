@@ -106,6 +106,10 @@ function checkReach(at,eye,amount,length,board) {
   elbow.addScaledVector(a,.65);
 }
 
+// A man who has walked in lifts the sword into his guard. Seconds, and
+// quicker when he already strikes.
+const LIFT = [.62,.14];
+
 export class OwnArm {
   constructor(hero) {
     const B = hero.b.B;
@@ -132,6 +136,7 @@ export class OwnArm {
     this.base = V();
     this.sway = V();
     this.on = 0;
+    this.lift = 1;
   }
   restore() {
     const {up,low,hand,hold,raw} = this;
@@ -157,6 +162,7 @@ export class OwnArm {
     this.turn.turn();
     this.hold.o.matrixWorldNeedsUpdate = true;
     this.on = 0;
+    this.lift = 1;
     this.stroke.reset();
   }
   fights() {
@@ -171,7 +177,13 @@ export class OwnArm {
     if (!m.hooks.includes(this.hook)) m.hooks.push(this.hook);
     this.restore();
     const active = this.fights(), first = this.on===0;
-    this.on = first ? +active : THREE.MathUtils.damp(this.on,+active,13,dt);
+    // From a pose that was already in view the arm rises. It only stands
+    // in guard at once when the view opens on a man in guard.
+    if (!active && first) this.lift = 0;
+    if (active && this.lift<1) {
+      this.lift = Math.min(1,this.lift+dt/LIFT[m.act ? 1 : 0]);
+      this.on = Math.max(this.on,THREE.MathUtils.smootherstep(this.lift,0,1));
+    } else this.on = first ? +active : THREE.MathUtils.damp(this.on,+active,13,dt);
     // A close spear cut needs the combat rig's low elbow and shaft
     // direction. Fade out the high camera pose as the grip slides up.
     const short = THREE.MathUtils.smoothstep(m.spearDraw || 0,.03,.48);
