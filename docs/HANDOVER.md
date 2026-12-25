@@ -31,7 +31,7 @@ Merged after it, not live: #42, dust in the light when the gate opens.
 
 ## Known faults
 
-- **Movement.** Walking and stepping come out of recorded legs since 2026-12-25: `docs/GAIT.md`.
+- **Movement.** The older steps are in the game. A walk on recorded legs exists behind `?newwalk`; it was judged worse and is off: `docs/GAIT.md`.
 - **Response.** Arm and shield show a press sooner since #19 and #23. Whether it now feels quick enough only a player can say: `docs/MELEE-STUDY.md`, `docs/FIGHT.md`.
 - **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play. #27 repaired a near relative: a man last seen far off kept his coarse meshes in his own view, and the loincloth covered it. Not tried whether that ends the spikes too.
 - **Phones.** The page reached a fight on a recent phone, then the system closed it, probably for memory. It needs less since #22, not yet tried on a phone: `docs/PHONES.md`.

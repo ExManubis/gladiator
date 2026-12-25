@@ -1,5 +1,7 @@
 # How the men walk (since 2026-12-25)
 
+**Switched off since 25 December 2026.** Seen beside the older steps this walk was judged worse, so the game uses the older ones, and gait.bin is neither loaded nor packed. To look at the new one: `?newwalk` in the address of a local server, or `NEWWALK=1` for the tools that run in node. The next attempt is one attendant with his whole body out of the recording; it goes to nobody else before he has been seen and approved.
+
 Everybody who walks, waits or steps in his guard uses recorded legs. Code: `src/gait/`. Data: `assets/hero/gait.bin`, made by `tools/gait/build.py`.
 
 ## What was wrong
