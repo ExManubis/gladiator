@@ -12,14 +12,14 @@ The gate attendant speaks on the long walk and calls the player out on both rout
 ## Beats (names are fixed)
 | beat | seconds, first time | what | who moves the body |
 |---|---|---|---|
-| `dark` | 3 | black to dim: breath, stone, the house overhead as a rumble | stands |
+| `dark` | 3 | black to dim: a whetstone is heard before anything is seen, breath, the house overhead as a rumble. The first picture is the man at the whetstone, the other fighter, and the attendant who holds that man's helmet | stands |
 | `wait` | 8 | steel on a whetstone, a brazier, a bier leaning ready, the other man beside him; the bout before ends outside | stands, looks about |
 | `helmet` | 6 | an attendant lifts the helmet onto his head; sound dulls, the rim comes into view. The other man gets his. The retiarius has none: the net is laid in his hand | stands |
-| `call` | 7.6 | a horn outside, the house falls quiet, two men open the leaves, light comes in from a slit | stands |
+| `call` | 12.15 | a horn outside, the house falls quiet, two men carry the bar off its hooks. Meanwhile the pair is led up to the corridor, then nearer (`STEP` in intro.js), so that the leaves open close before them and the other man stands against the light | led |
 | `walk` | about 12 | he walks out himself, the other man beside him; attendants fall back to both sides | player |
-| `sand` | about 14 | past the arch: the whole bowl, the roar; names; to the marks by the referee | player |
+| `sand` | about 22 | past the arch: the whole bowl, the roar; names; to the marks by the referee | player |
 | then `ready` | | the bout as before | |
-Later bouts: `call` on, he already stands helmeted near the gate (about 10 s to the light). After a loss: on the sand at once, as before. Skip: a press goes to the next beat, holding goes to the sand.
+Every bout has the whole way in (`plan()` answers 'full'); the short form is still in the code and is not used. Skip: a press goes to the next beat, holding goes to the sand.
 
 ## Place (metres, world x east, z along the gate's width; the east gate is GATES[1])
 x = 94.55 - d on this axis. Tunnel from corridor III to IV: x 60.35 to 50.5, 3.9 m wide, vault 2.45 high, floor y 0.38. Corridor IV crosses: x 50.5 to 47. Short vault to x 46.25, then open sky. Leaves: posts at x 44.37, z +-2.0, each leaf 1.83 wide and 3.0 high, today always open along the side walls. Floor falls from 0.38 (x 47) to the sand, -0.67, at x 41.3. He waits at x 53.2, z -0.75; the other man at x 53.2, z +0.75. Both look to -x.
@@ -34,8 +34,20 @@ x = 94.55 - d on this axis. Tunnel from corridor III to IV: x 60.35 to 50.5, 3.9
 | src/intro/helm.js | HELM | `makeHelm(ctx)`: the helmet that comes down over the player's own eyes; the net for the retiarius |
 | src/intro/threshold.js | MIX | `makeThreshold(ctx)`: how the passage sounds, when each sound falls |
 | tools/sound/intro.py, assets/sound/intro.mp3 | MUSIC | the recordings: horn calls, whetstone, bar, leaves, breath in the helmet, muffled stamping; `INTRO` list of [start, seconds] for each name, handed to MIX as tools/sound/intro.json |
+| src/intro/direction.js | LOOK | `direct`: where his look is drawn while the mouse rests; `acting`: faces and wind |
+| src/intro/beam.js | BEAM | the bar and the clock of `call` |
+| src/intro/notes.js | NOTES | the short notes on what is known, see below |
 | src/intro/words.js | WORDS | `makeWords(ctx)`: the few words on screen, names and records from `opts`, their type and css |
 The published page has room for few more files (400): no other new files in src/ or assets/ for this.
+
+## Notes on what is known
+Three times on the way in a short note stands at the upper left: at the helmet, while the bar is carried off, and on the sand after the names. Each says one thing about what is in view and how it is known, and says so when it is our guess. notes.js holds a list for each place; every bout shows the next one. A note may only say what INTRO-HISTORY.md or the combat evidence supports, in two short sentences, and never while somebody speaks. Settings, Combat, "History notes" turns them off. The net man has his own note at the helmet, because he has none.
+
+## Light
+Four oil lamps (`sconces` in props.js, `OIL` in src/softlight.js) light faces from one side, so that they have form in the dark. `g.eye` in set.js is how the eye answers: blinded at the arch, then used to the light. All of it is S.
+
+## Looking at it
+`tools/intro/take.mjs` films the way in through the real page, in one take, frame by frame. Start `PORT=5240 node tools/serve.js` first; the head of the file lists what it can be told. Judge it at normal speed.
 
 Every part returns `{ begin(S), beat(name, S), update(dt, S), end() }`; `begin` when the intro starts, `end` when the bout is `ready` or it is broken off (must clean up everything and be safe to call twice). None may throw when something is missing: it does less.
 `S`: `{ beat, t (seconds in the beat), short (bool), gate 0..1 (how far open, CORE sets it from set.js), at 0..1 (0 deep in the passage, 1 out on the sand), eye (Vector3), me, foe (Fighter; .man is the HeroMan, kind, x, z, yaw), hero, foeHero (actor of src/hero.js; .nodes.helmet), bare (true for the retiarius), helmet 0..1 (how far the player's helmet is on, HELM sets it) , opts }`.

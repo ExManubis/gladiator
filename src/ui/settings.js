@@ -22,6 +22,7 @@ const PAGES = {
     ['meters', 'Health and stamina', 'Your health and stamina. Full also shows significant wounds.', [['full','Full'],['minimal','Minimal'],['off','Off']]],
     ['signs', 'Injury and fatigue effects', 'The edge of the view darkens when you are out of breath and reddens with wounds.', ON],
     ['words', 'Hit messages', 'Show the result of each attack.', ON],
+    ['history', 'History notes', 'On the way into the arena, short notes tell what is known and how.', ON],
     ['cutBy', 'Combat controls', { directional: 'Choose a guard with the mouse. Hold left click to aim. Release to strike. Tab toggles target lock.', buttons: 'Left click or J to slash. R to chop. Hold Shift to reverse.', mouse: 'Swipe as you attack to set the direction of your cut.', step: 'Move as you attack to set the direction of your cut.' }, [['directional', 'Guard direction'], ['buttons', 'Attack buttons'], ['mouse', 'Mouse swipe'], ['step', 'Movement direction']]],
   ]],
   sound: ['Sound', [

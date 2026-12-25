@@ -12,6 +12,7 @@ const LEFT = [0.145, 0.29, 1.7], SLIP = 0.54, ALONG = 0.27;  // S  light that st
 const GAIN = [1.5, 3];        // S  how much more than its share a gap lets in, because the brightest sand and stands lie straight ahead; and that much more again while it is narrow
 const EYE = [0.75, 2.4, 45.5]; // S  the eye opens no less and no further than this while he is inside, x beyond the last: the light grows with the gate, not with what a few rays happen to meet
 const HOLD = 2.45;             // S  he has been out in the day: with the gate shut the eye stays narrower by this than the lamps would have it, so the dark stays dark
+const DAZZLE = [0.95, 0.68]; // S  how much further the eye stands open than the bright stands ask for: as he passes the arch, and on the way to the marks
 const SLICES = [0.12, 0.4, 0.8, 1.35, 2.1, 3.1, 4.4, 6], MOTES = 340, AIR = 0.145, MOTE = 3.2; // m  where the lit air is cut, from the opening inwards; S  brightness
 
 // What the soft light needs to know (src/softlight.js). on: 0 in the whole game but the way in, so it costs one comparison. gap: x of the opening between the tips of the leaves, half its width, share shut, x of the posts.
@@ -69,7 +70,7 @@ export function makeSet(ctx) {
 
   // the eye: a shut gate hides the bright sand behind it, and what lies in the passage is darker than the grid says
   const block = (ray) => { const o = ray.origin, d = ray.direction; for (const l of leaves) { const ex = l.tx - l.x, ez = l.tz - l.z, det = d.x * ez - d.z * ex; if (Math.abs(det) < 1e-6) continue; const ax = l.x - o.x, az = l.z - o.z, t = (ax * ez - az * ex) / det, s = (ax * d.z - az * d.x) / det, y = o.y + d.y * t; if (t > 0 && s > 0 && s < 1 && y > l.y && y < l.y + l.high) return o.x > l.x ? 0.012 : 0.08; } return null; };
-  const watch = () => { const g = ctx.light; if (!g?.at || clean) return; const at = g.at, own = Object.hasOwn(g, 'at'); g.at = (p) => { const v = at(p), k = shareAt(p); v.sky *= k; v.bounce *= k; if (p.x > gateGap.value.w && p.x < 62 && Math.abs(p.z) < 9 && p.y < 3.8) v.bounce += (HOLD - 1) * (1 - now ** 3) * (v.sky + v.bounce + v.lamp); /* lamp counts about as much, see exposure.js */ return v; }; g.gate = block; g.eye = [...EYE, 0, 0]; clean = () => { if (own) g.at = at; else delete g.at; delete g.gate; delete g.eye; clean = null; }; };
+  const watch = () => { const g = ctx.light; if (!g?.at || clean) return; const at = g.at, own = Object.hasOwn(g, 'at'); g.at = (p) => { const v = at(p), k = shareAt(p); v.sky *= k; v.bounce *= k; if (p.x > gateGap.value.w && p.x < 62 && Math.abs(p.z) < 9 && p.y < 3.8) v.bounce += (HOLD - 1) * (1 - now ** 3) * (v.sky + v.bounce + v.lamp); /* lamp counts about as much, see exposure.js */ return v; }; g.gate = block; g.eye = [...EYE, 0, 0, 0, 0]; clean = () => { if (own) g.at = at; else delete g.at; delete g.gate; delete g.eye; clean = null; }; };
 
   try { air = makeAir(); scene.add(air.mesh); if (ctx.warm) { ready = false; Promise.resolve(ctx.warm(air.mesh)).finally(() => { ready = true; }); } } catch (e) { console.warn('No dust in the gate:', e.message); }
   // The door has a first catch, a long sweep and two separate stops.
@@ -94,7 +95,11 @@ export function makeSet(ctx) {
       // Once both leaves clear, meter the stands before reaching the arch.
       // Release the bias on the sand or when looking back at the crew.
       const x = ctx.camera?.position?.x ?? 53;
-      ctx.light.eye[5] = facing * ease(.46,.96,now) * ease(26,35,x);
+      ctx.light.eye[5] = facing * ease(.46,.96,now) * ease(40,46,x);
+      // On the sand the near half lies in the shade of the house. The eye that
+      // has just come out of the dark sees into it, and lets the far stands glow.
+      const outside = 1 - ease(42.5,46,x), used = ease(31,41,x);
+      ctx.light.eye[6] = now * outside * (DAZZLE[1] + (DAZZLE[0] - DAZZLE[1]) * used) * ease(4,14,x);
       ctx.light.eye[3] = (slit * (1 - ease(.35, .63, out)) + .44 * arch * now) * facing;
       ctx.light.eye[4] = now * ease(.05, .72, out);
     }
@@ -173,5 +178,5 @@ function makeAir() {
   const mesh = new THREE.Mesh(g, m); mesh.name = 'light in the gate'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.renderOrder = 4; mesh.castShadow = mesh.receiveShadow = false;
   let was = 0, draught = 0.05; return { mesh,
     reset() { was = clock.value = drift.value = gust.value = power.value = 0; draught = .05; },
-    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = ease(0, .065, gateGap.value.y) * (1 + .19 * slit) * Math.min(3, 0.75 / (gateGap.value.y + 0.15)) * (1 - 0.5 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
+    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = ease(0, .065, gateGap.value.y) * (1 + .19 * slit) * Math.min(3, 0.95 / (gateGap.value.y + 0.15)) * (1 - 0.3 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
 }
