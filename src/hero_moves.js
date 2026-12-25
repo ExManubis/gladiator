@@ -730,11 +730,11 @@ export class HeroMan extends Man {
   }
   pacing(dt) {
     if (!this.paceOn) return; const D = this.M.gait, P = (this.pacer ??= new Gait(this, D)), S = this.shown9, U = (this.under ??= { q: F(NQ * 4), hip: F(3) });
-    U.q.set(this.f.q); U.hip.set(this.f.hip); const set = this.inGuard() ? 'guard' : 'walk'; if (set !== P.set) { P.set = set; P.due = 0; }
+    U.q.set(this.f.q); U.hip.set(this.f.hip); const b = this.base, set = this.inGuard() ? 'guard' : this.fighter && D.part.lame && (b.name === 'limp' || b === POSES.hurt) ? 'lame' : 'walk'; if (set !== P.set) { P.set = set; P.due = 0; }
     if (set === 'guard') { U.foot ??= F(10); U.foot.set(this.f.foot); if (this.act) { this.M.feet(this.M.get(`${this.kind}/guard`), 0, NEXT); U.foot.set(NEXT.foot); } P.rest = U; } else P.rest = null;
     P.update(dt, S[0], S[2]);
     const v = this.speedNow, along = v > .05 ? (this.vx * sin(this.yaw) + this.vz * cos(this.yaw)) / v : 0; this.gait = !!this.walks && (this.gait ? v > .2 && along > .4 : v > .4 && along > .75); this.clock += dt;
-    this.wear.put(this.now, this.f.q, P.f.q, D.mean(P.set), dt, set === 'guard', this.speedNow); this.f.hip.set(P.f.hip);
+    this.wear.put(this.now, this.f.q, P.f.q, D.mean(P.set), dt, set === 'guard', this.speedNow, this.fighter && this.modeL === 1); this.f.hip.set(P.f.hip);
   }
   solveWalk(dt) {
     if (this.kept) { const { q, hip, foot, curl } = this.kept; this.f.q.set(q); this.f.hip.set(hip); this.f.foot.set(foot); this.f.curl.set(curl); this.kept = null; } // a look ahead at another clip had borrowed his pose
