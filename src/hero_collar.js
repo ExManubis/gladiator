@@ -17,6 +17,8 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
   const size = ({mur:1.16,thr:1.03,sec:1,ret:.79})[build] ?? .55;
   // Less soft tissue over the clavicles on the leaner builds.
   const relief=({mur:.76,thr:.94,sec:.87,ret:1})[build] ?? 0;
+  // Depth of the saddle over the free shoulder with the elbow drawn back.
+  const support=({thr:12,sec:8,mur:5,ret:4})[build] ?? 0;
   const free = build==='ret' ? -1 : 1;
   const rollMask=new Float32Array(pos.length/3);
   const smooth=new Float32Array(pos.length/3);
@@ -92,6 +94,12 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
         }
       }
       const roof=fade(-98,44,y)*fade(110,62,y)*bell((z+17)/124);
+      // Carry the lateral trapezius onto the acromion. Blend the
+      // crest into the deltoid without filling the hollow in front.
+      const rear=bell((z+94)/51)*fade(-69,8,y)*fade(89,45,y);
+      const bridge=exposed ? support*rear*(
+        bell((outside-21)/43)-.32*bell((outside-83)/37)) : 0;
+      dy+=bridge;
       dy-=(exposed?24:8)*roof*bell((outside-24)/72);
       smooth[j/3]=fade(48,142,u)*fade(span+150,span+62,u)*fade(-94,17,y)*fade(118,62,y);
       dy+=roof*(exposed?5:3)*bell((outside+33)/43);
@@ -122,7 +130,8 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
       reach[j]+=unit*side*roll*back*8;
       // Pivot about the sternum as the arm advances. The outer
       // clavicle rises with the deltoid and tensions the neck.
-      reach[j+1]+=unit*(roll*(exposed?6:2)+2*edge*shelf);
+      // Ease off as the advancing clavicle takes up the slope.
+      reach[j+1]+=unit*(roll*(exposed?6:2)+2*edge*shelf-.68*bridge);
       reach[j+2]+=unit*relief*(2*cord-1.6*fossa);
       reach[j+2]+=unit*roll*7;
     }
