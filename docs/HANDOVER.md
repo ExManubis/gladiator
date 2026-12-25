@@ -25,7 +25,7 @@ If anything is doubtful, leave the page as it is. To go back, pack an older comm
 
 ## What is live
 
-Main `6af6a53`, since 2026-12-24, 20:46 UTC. In the packed page blows fell in the arena and in the career, and the first lesson in the school ran. The prompt for getting out of the net was not tried there in a bout with a retiarius.
+Main `2522171`, since 2026-12-25, 19:14 UTC. Pictures of the packed page were looked at: the menu, the full way in, and a murmillo's bout in which both men were hit. The career, the school and the other classes were not looked at there.
 
 ## Known faults
 
