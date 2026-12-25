@@ -66,6 +66,10 @@ Recorded human movement in `assets/hero/moves.bin`, built by `tools/hero/moves.p
 - "Open Motion Data Project" by the Advanced Computing Center for the Arts and Design (ACCAD), The Ohio State University, https://accad.osu.edu/research/motion-lab/mocap-system-and-data, licensed under the Creative Commons Attribution 3.0 Unported Licence, https://creativecommons.org/licenses/by/3.0/. Changed: cut, mirrored, slowed, filtered, fitted to another skeleton; arms, hands and gear are newly posed; feet held to the ground. Male1 and Male2 takes: blows, blocks, dodges, steps, walks, kneeling, lifting. ACCAD does not endorse this project
 - Carnegie Mellon University Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu, free to use. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Changed in the same way. BVH conversion by Bruce Hahne (cgspeed). Takes: standing, waiting in a crouch, procession walk, limping, raking, falling
 
+Walking, standing and stepping in `assets/hero/gait.bin`, built by `tools/gait/build.py`:
+
+- "The 100STYLE Dataset" by Ian Mason, Sebastian Starke and Taku Komura, https://zenodo.org/records/8127870, from "Real-Time Style Modelling of Human Locomotion via Feature-Wise Transformations and Local Motion Phases", https://doi.org/10.1145/3522618, licensed under the Creative Commons Attribution 4.0 International Licence, https://creativecommons.org/licenses/by/4.0/. Changed: cut, filtered, fitted to another skeleton, standing feet held still, styles brought closer to the plain walk, straight steps averaged with their mirror images. Takes: Neutral, Proud, Angry, ShieldedLeft.
+
 ## Gladiators' and referees' kit (`assets/hero`)
 
 Made for this project by `tools/hero/kit*.py`; no scans or outside pictures in it. Fitted to the bodies below. The small standing gods on the greaves are relief pictures taken from the project's own statues, so they carry "Marble Bust 01" (Poly Haven, CC0) heads.

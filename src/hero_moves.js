@@ -5,6 +5,10 @@ import { accent } from './hero_action.js';
 import { Man, POSES, RAD, WEAPON, SHIELD, BONE, PRY, clamp, ease, wrap, rnd } from './arena_man.js';
 import { Body } from './arena_rig.js';
 import { BONES as PEOPLE, PARENT as PEOPLE_PARENT } from './people_clips.js';
+import { GaitData } from './gait/data.js';
+import { Gait } from './gait/gait.js';
+import { ankleAt } from './gait/feet.js';
+import { Wear, middle, goes } from './gait/wear.js';
 
 const F = (n) => new Float64Array(n), { sin, cos, hypot, max, min, abs, sqrt, exp, PI } = Math;
 export const CORE = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
@@ -45,7 +49,9 @@ export const frame = () => ({ q: F(NQ * 4), hip: F(3), foot: F(10), curl: F(2), 
 // More clips from a file of their own, laid behind those that are there: bones, picture and measures must be the same. buffer: ArrayBuffer. mark: name of the file, kept in each clip
 export function addMoves(M, head, buffer, mark = 'more') { if (!head?.clips || !buffer) return M; if (head.frame !== M.frame || head.fps !== M.fps || head.unit !== M.unit) { console.warn(`moves: ${mark} does not fit moves.bin`); return M; } const more = new Uint16Array(buffer), at = M.data.length / M.frame, all = new Uint16Array(M.data.length + more.length); all.set(M.data); all.set(more, M.data.length); M.data = all; for (const n of Object.keys(head.clips)) { const c = { ...head.clips[n], name: n, from: mark, at: head.clips[n].at + at }; c.time = (c.loop ? c.n : c.n - 1) / M.fps; c.id = M.clips[n]?.id ?? M.names.push(n) - 1; M.clips[n] = c; } M.byId = M.names.map((n) => M.clips[n]); return M; }
 // The files beside moves.bin; each may be missing. read(name): the ArrayBuffer of a file in assets/hero, or null. The same for the page and for node (tools/hero/node_moves.mjs)
-export const MORE = ['end', 'cuts']; export async function readMoves(read) { const js = (b) => JSON.parse(new TextDecoder().decode(b)), M = new Moves(js(await read('moves.json')), await read('moves.bin')); for (const n of MORE) { const h = await read(`${n}.json`), b = h && await read(`${n}.bin`); if (b) try { addMoves(M, js(h), b, n); } catch (e) { console.warn(`moves: ${n}`, e.message); } } return M; }
+export const MORE = ['end', 'cuts']; export async function readMoves(read) { const js = (b) => JSON.parse(new TextDecoder().decode(b)), M = new Moves(js(await read('moves.json')), await read('moves.bin')); for (const n of MORE) { const h = await read(`${n}.json`), b = h && await read(`${n}.bin`); if (b) try { addMoves(M, js(h), b, n); } catch (e) { console.warn(`moves: ${n}`, e.message); } }
+  const h = await read('gait.json'), b = h && await read('gait.bin'); if (b) M.gait = new GaitData(js(h), b); // how everybody walks: src/gait
+  return M; }
 let shared; export function loadMoves(base = 'assets/hero/') { return (shared ??= import('./assets.js').then(({ getFile }) => readMoves((n) => { const f = getFile(base + n).then((r) => (r.ok === false ? null : r.arrayBuffer())); return n.startsWith('moves.') ? f : f.catch(() => null); }))); }
 
 // The outer face of a board as a curve, front - sag u u (u: across, -1 to 1), without its boss; boss: how far that stands out; back: how far the inner side lies behind the outer one. q: for each point |across|, |up|, out
@@ -171,6 +177,7 @@ export class HeroMan extends Man {
   constructor(kind, joints, gear, opt = {}) {
     super(kind, joints, gear, opt); this.M = opt.moves ?? ALL; if (!this.M) throw new Error('hero_moves: call useMoves(await loadMoves()) first'); this.body = new HeroBody(joints, gear); this.kit = heroKit(kind, this.M); this.names = base(kind, this.M); this.fighter = !!this.kit; this.base = this.kit?.guard ?? POSES.stand; this.was = null;
     this.walkStyle = WALK_STYLE[kind] ?? WALK_STYLE.fighter;
+    this.paceOn = false;
     this.walkShift = 0;
     this.carryLag = this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0;
     this.f = frame(); this.body.L = this.f.q; this.prev = { q: F(NQ * 4), hip: F(3), curl: F(2) }; this.old = { q: F(NQ * 4), hip: F(3) }; this.dq = F(NQ * 3); this.wq = F(NQ * 3); this.dh = F(3); this.wh = F(3); this.dc = F(2); this.half = 0.1; this.blend = 0; this.head2 = F(4); this.eyes = F(2); this.toeYaw = F(2); this.toePitch = F(2); this.now = null; this.ct = 0; this.rate = 1; this.intro = null; this.lastDt = 1 / 60; this.idleN = 0; this.hooks = []; this.sway = F(6); this.scaleLeg = this.body.legs / this.M.leg; this.cur.fill(0); this.fidgetT = rnd(4, 9); this.blink = 0; this.saccade = F(3); this.fixWas = F(3); this.lean = F(SPRUNG); this.pant = 0; this.droop = 0; /* set by the fight when it is over: how hard he fights for breath, 0 to 1; how far the raised left arm has sunk, radians */ this.live = F(SPRUNG); this.want9 = F(SPRUNG); this.wary = 0; this.capped = 0; this.acc = F(2); this.hw = F(3); this.hv = F(3); this.ha = F(3); this.ht = F(3); this.hipOn = false; this.short = 0; this.last2 = 1; this.load = F(2); this.load[0] = 0.5; this.next = -1; this.rest2 = 9; this.even = 0; this.tilt = F(4); this.face2 = F(4); this.faceOn = false; for (const f of this.feet) { f.tipV = 0; f.piv = 0; f.y0 = 0; }
@@ -209,7 +216,7 @@ export class HeroMan extends Man {
     if (this.pried) { const q = this.pried; q.t += dt; if (q.t > OPEN || this.modeL !== 1) this.pried = null; else { r = 60; const h = q.t < 0.05 ? 1.25 : 1; w[25] += 20 * q.s * h; w[23] += 0.09; w[21] -= 0.03; w[7] -= 17 * h; w[6] += 12; w[2] += 0.05; } }
     const k = 1 - exp(-dt * r); for (let i = 0; i < SPRUNG; i++) L[i] += (w[i] - L[i]) * k;
   }
-  place(x, z, yaw, y = this.y) { this.walkShift = this.carryLag = this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0; this.reaction = null; this.preparing = false; this.strideRoom = this.even = 0; this.pant = this.droop = 0; Object.assign(this, { x, z, y, yaw, vx: 0, vz: 0, turnV: 0, wantX: 0, wantZ: 0, wantYaw: yaw, act: null, gait: false, shown: true, gone: false, mixT: 9, intro: null, moving: null }); this.free[0] = this.free[1] = null; this.cur.fill(0); this.vel.fill(0); this.live.fill(0); this.blows = null; this.pried = null; this.fix.fill(0); this.dq.fill(0); this.wq.fill(0); this.dh.fill(0); this.wh.fill(0); this.dc.fill(0); this.blend = 0; this.acc.fill(0); this.hipOn = this.faceOn = false; if (this.beam) this.beam.on = false; this.poles = []; this.load[0] = 0.5; this.load[1] = 0; this.next = -1; this.rest2 = 9; this.stop = null; this.last2 = 1; this.tilt.fill(0); this.was = this.base; const b = this.meaning(); this.now = b && b[CODE] ? this.M.byId[b[CODE] - 1] : this.M.get(b ? b[0] : `${this.kind}/guard`); this.ct = this.now.loop ? rnd(this.now.time) : this.now.time; this.M.sample(this.now, this.ct, this.f); this.feetFrom(this.f); for (let i = 0; i < 2; i++) { const f = this.feet[i]; this.want(i, 0, V); f.x = V[0]; f.z = V[1]; f.yaw = V[2]; f.on = true; f.y = 0; f.tip = this.f.foot[i * 5 + 4]; f.since = 9; f.strike = 0; f.tipV = 0; f.piv = 0; f.turnStep = false; f.plan = false; } this.keepPose(); this.solve(0); }
+  place(x, z, yaw, y = this.y) { this.walkShift = this.carryLag = this.travel = this.bank = this.twist = this.support = this.turnLead = this.absorb = this.balance = this.swingBack = this.swingOut = this.crossStep = 0; this.reaction = null; this.preparing = false; this.strideRoom = this.even = 0; this.pant = this.droop = 0; Object.assign(this, { x, z, y, yaw, vx: 0, vz: 0, turnV: 0, wantX: 0, wantZ: 0, wantYaw: yaw, act: null, gait: false, shown: true, gone: false, mixT: 9, intro: null, moving: null }); this.free[0] = this.free[1] = null; this.cur.fill(0); this.vel.fill(0); this.live.fill(0); this.blows = null; this.pried = null; this.fix.fill(0); this.dq.fill(0); this.wq.fill(0); this.dh.fill(0); this.wh.fill(0); this.dc.fill(0); this.blend = 0; this.acc.fill(0); this.hipOn = this.faceOn = false; if (this.beam) this.beam.on = false; this.poles = []; this.load[0] = 0.5; this.load[1] = 0; this.next = -1; this.rest2 = 9; this.stop = null; this.last2 = 1; this.tilt.fill(0); this.was = this.base; const b = this.meaning(); this.now = b && b[CODE] ? this.M.byId[b[CODE] - 1] : this.M.get(b ? b[0] : `${this.kind}/guard`); this.ct = this.now.loop ? rnd(this.now.time) : this.now.time; this.M.sample(this.now, this.ct, this.f); if (this.pacer) this.pacer.on = false; this.paceOn = false; if (this.mayPace() && !this.inGuard()) this.M.gait.standing(this.f); this.feetFrom(this.f); for (let i = 0; i < 2; i++) { const f = this.feet[i]; this.want(i, 0, V); f.x = V[0]; f.z = V[1]; f.yaw = V[2]; f.on = true; f.y = 0; f.tip = this.f.foot[i * 5 + 4]; f.since = 9; f.strike = 0; f.tipV = 0; f.piv = 0; f.turnStep = false; f.plan = false; } this.keepPose(); this.solve(0); }
   feetFrom(o) { const s = this.stance, f = o.foot, k = this.scaleLeg; s[0] = f[0] * k; s[1] = f[1] * k; s[2] = -f[5] * k; s[3] = f[6] * k; s[4] = f[3] / RAD; s[5] = -f[8] / RAD; }
   // ---- changes: the difference between the old pose and the new clip dies away like a spring, with the speed the body had
   keepPose() { this.prev.q.set(this.f.q); this.prev.hip.set(this.f.hip); this.prev.curl.set(this.f.curl); }
@@ -601,9 +608,9 @@ export class HeroMan extends Man {
     this.x += this.vx * dt; this.z += this.vz * dt;
     const gap = wrap(this.wantYaw - this.yaw), tv = clamp(gap * 7, -this.turnRate, this.turnRate); this.turnV += clamp(tv - this.turnV, -18 * dt, 18 * dt); this.yaw += this.turnV * dt;
     if (this.act) { const t0 = this.t; this.t += dt * this.speed; const c = this.act.clip; if (!this.whooshed && c.whoosh !== undefined && this.t > c.whoosh) { this.whooshed = true; this.emit?.('whoosh', this.x, this.z, c.speed ?? 5, 1); } if (this.t > c.time - 0.02) { this.act = null; this.idle(0.15); this.fidgetT = rnd(4, 9); } void t0; void c; } else if (this.now && this.kit && this.wasAct) { this.idle(HALF.guard); } this.wasAct = !!this.act;
-    this.choose(dt); const M = this.M, f = this.f; this.old.q.set(this.prev.q); this.old.hip.set(this.prev.hip); this.keepPose(); M.sample(this.now, this.ct, f); this.arms(); if (this.fresh) this.carryOver(dt); this.settle(dt); this.lastDt = dt;
+    this.choose(dt); const M = this.M, f = this.f; this.layers(); this.old.q.set(this.prev.q); this.old.hip.set(this.prev.hip); this.keepPose(); M.sample(this.now, this.ct, f); if (this.paceOn && goes(this.now)) { const c = middle(M, this.now, frame); f.q.set(c.q); f.hip.set(c.hip); } this.arms(); if (this.fresh) this.carryOver(dt); this.settle(dt); this.lastDt = dt; this.pacing(dt);
     // where the feet belong: a blow is read a little ahead, walking uses the middle of the stride
-    if (this.gait) { const s = this.stance, k = this.scaleLeg; const width = this.regularWalk(this.now) && !this.firstPerson && !this.busy ? this.walkStyle.width : .085; s[0] = width * k; s[1] = 0.03; s[2] = width * k; s[3] = 0.03; s[4] = 6; s[5] = 7; } else if ((this.moving || this.preparing) && this.fighter) { M.feet(M.get(`${this.kind}/guard`), 0, NEXT); this.feetFrom(NEXT); } else { if (this.act) { M.feet(this.now, clamp(this.act.hit && this.t < this.act.hit ? this.act.hit : this.ct + 0.12, 0, this.now.time), NEXT); this.feetFrom(NEXT); } else this.feetFrom(f); } this.strides(dt); this.steps(dt); this.bear(dt); this.alive(dt);
+    if (this.gait) { const s = this.stance, k = this.scaleLeg; const width = this.regularWalk(this.now) && !this.firstPerson && !this.busy ? this.walkStyle.width : .085; s[0] = width * k; s[1] = 0.03; s[2] = width * k; s[3] = 0.03; s[4] = 6; s[5] = 7; } else if ((this.moving || this.preparing) && this.fighter) { M.feet(M.get(`${this.kind}/guard`), 0, NEXT); this.feetFrom(NEXT); } else { if (this.act) { M.feet(this.now, clamp(this.act.hit && this.t < this.act.hit ? this.act.hit : this.ct + 0.12, 0, this.now.time), NEXT); this.feetFrom(NEXT); } else this.feetFrom(f); } if (!this.paceOn) { this.strides(dt); this.steps(dt); } this.bear(dt); this.alive(dt);
     const recoil = this.reaction?.step(dt);
     if (this.reaction && !recoil) this.reaction = null;
     const c = this.cur, v = this.vel, b = this.base[CODE] > 0 && !FROM.has(this.base) ? this.base : null; for (let i = 0; i < SPRUNG; i++) { const w = QUICK[i], g = (b ? b[i] : 0) + this.lean[i] + this.live[i] + (this.entrancePose?.[i] ?? 0) + (recoil?.[i] ?? 0); v[i] += (w * w * (g - c[i]) - 1.1 * w * v[i]) * dt; c[i] += v[i] * dt; } for (let i = 0; i < 3; i++) this.fix[i] *= exp(-dt * 13); this.fixWas.set(this.fix);
@@ -705,7 +712,49 @@ export class HeroMan extends Man {
       f.curl[0] = SOON.curl[0];
     }
     if (this.modeL === 1 && !this.now.shield && this.kit) { const c = this.M.get(`${this.kind}/${this.gait ? 'carry' : 'lower'}`); this.M.sample(c, this.gait ? (this.ct / this.now.time) * c.time : this.ct, SOON); for (let i = C.clavicle_l * 4; i < (C.hand_l + 1) * 4; i++) f.q[i] = SOON.q[i]; for (let i = 0; i < 4; i++) f.q[QS * 4 + i] = SOON.q[QS * 4 + i]; f.curl[0] = 1; } if (this.modeR && !this.now.weapon) { qa(f.q, QW * 4, 1, 0, 0, 0.5); f.curl[1] = 1; } if (this.modeL === 0 && this.now.shield) f.curl[0] = 0.4; if (!this.modeR && this.now.weapon) f.curl[1] = 0.4; }
+  // Legs and hips out of recorded walking (src/gait) for as long as he is on his feet and does nothing with his whole body; what his arms hold comes from the clip that runs.
+  mayPace() {
+    const c = this.now, D = this.M.gait; if (!D || this.intro || c.raw || this.firstPerson || this.shoved > 0) return false; if (this.act) return this.fighter && !!this.preparing;
+    if (this.inGuard()) return true; return !(this.base[CODE] > 0 && !FROM.has(this.base)) && (c.upright ??= middle(this.M, c, frame).hip[1] > 1.01 * this.M.leg);
+  }
+  inGuard() { return this.fighter && (this.act ? !!this.preparing : this.base === this.kit.guard && !this.walks); }
+  // the clip has a pose of its own under the one that is shown: changes between clips are smoothed there. shown: the last two poses as seen
+  layers() {
+    const may = this.mayPace(), S = (this.shown9 ??= [F(NQ * 4), F(NQ * 4), F(3), F(3)]); S[1].set(S[0]); S[3].set(S[2]); S[0].set(this.f.q); S[2].set(this.f.hip);
+    if (this.paceOn && may) { this.f.q.set(this.under.q); this.f.hip.set(this.under.hip); } else if (this.paceOn) { this.prev.q.set(S[1]); this.prev.hip.set(S[3]); this.paceOn = this.pacer.on = false; this.fresh = true; this.half = max(this.half, this.act || this.intro ? .1 : .2); this.next = -1; this.last2 = undefined; this.gait = false; this.takeOver(); } else if (may) { this.fresh = true; this.half = .18; this.wear = new Wear(); }
+    this.paceOn = may;
+  }
+  // the recorded walk ends with a foot in the air: whoever moves him now brings that foot down where he needs it
+  takeOver() {
+    for (let i = 0; i < 2; i++) { const p = this.pacer.feet[i], t = this.feet[i]; t.room = 9; t.ux = t.uz = t.ex = t.slip = t.pull = 0; if (t.on) continue; const y = t.y, tip = t.tip; this.lift2(i, clamp(p.T - p.t, .14, .26), .03); t.y = t.y0 = y; t.tip = tip; }
+  }
+  pacing(dt) {
+    if (!this.paceOn) return; const D = this.M.gait, P = (this.pacer ??= new Gait(this, D)), S = this.shown9, U = (this.under ??= { q: F(NQ * 4), hip: F(3) });
+    U.q.set(this.f.q); U.hip.set(this.f.hip); const set = this.inGuard() ? 'guard' : 'walk'; if (set !== P.set) { P.set = set; P.due = 0; }
+    if (set === 'guard') { U.foot ??= F(10); U.foot.set(this.f.foot); if (this.act) { this.M.feet(this.M.get(`${this.kind}/guard`), 0, NEXT); U.foot.set(NEXT.foot); } P.rest = U; } else P.rest = null;
+    P.update(dt, S[0], S[2]);
+    const v = this.speedNow, along = v > .05 ? (this.vx * sin(this.yaw) + this.vz * cos(this.yaw)) / v : 0; this.gait = !!this.walks && (this.gait ? v > .2 && along > .4 : v > .4 && along > .75); this.clock += dt;
+    this.wear.put(this.now, this.f.q, P.f.q, D.mean(P.set), dt, set === 'guard', this.speedNow); this.f.hip.set(P.f.hip);
+  }
+  solveWalk(dt) {
+    if (this.kept) { const { q, hip, foot, curl } = this.kept; this.f.q.set(q); this.f.hip.set(hip); this.f.foot.set(foot); this.f.curl.set(curl); this.kept = null; } // a look ahead at another clip had borrowed his pose
+    const B = this.body, { G, X } = B, f = this.f, P = this.pacer, c = this.cur, k = this.scaleLeg, cy = cos(this.yaw), sy = sin(this.yaw), L = (B.L = this.L2 ??= F(NQ * 4)); L.set(f.q); B.track = this.poles ??= []; B.slow = dt * 24; this.stepT = dt;
+    const fat = this.fatigue, br = (sin(this.breath) + 0.25 * sin(2 * this.breath)) * (1 + 1.7 * this.pant);
+    if (this.act) accent(this, L, C, add);
+    add(L, 0, c[3] * RAD, c[4] * RAD, c[5] * RAD); for (let i = 1; i < 4; i++) add(L, i * 4, (c[6] / 3) * RAD + (i > 1 ? -br * (.004 + .016 * fat) : 0), (c[7] / 3) * RAD, (c[8] / 3) * RAD); add(L, C.clavicle_l * 4, 0, 0, br * (.008 + .03 * fat)); add(L, C.clavicle_r * 4, 0, 0, -br * (.008 + .03 * fat));
+    const lx = P.lag[0] * cy - P.lag[1] * sy, lz = P.lag[0] * sy + P.lag[1] * cy; X[0] = f.hip[0] * k + lx + c[0]; X[1] = f.hip[1] * k + c[1]; X[2] = f.hip[2] * k + lz + c[2]; B.fk();
+    // a leg is only so long: first the heel comes up, then the hips come down. Neither may snap: the heel rises at a speed, and the hips stay down a moment
+    const A9 = (this.at3 ??= [F(3), F(3)]), full = B.legs * .9985, keep = (this.sunk ?? 0) * exp(-dt * 12); let drop = 0; for (let i = 0; i < N; i++) X[i * 3 + 1] -= keep;
+    for (let i = 0; i < 2; i++) { const t = this.feet[i], h = (i ? C.thigh_r : C.thigh_l) * 3, dx = t.x - this.x, dz = t.z - this.z, x = dx * cy - dz * sy, z = dx * sy + dz * cy, o = A9[i], far = () => { ankleAt(o, x, z, t.y, wrap(t.yaw - this.yaw), t.tip + t.ex, i ? B.toeR : B.toe, B.flat, k); return hypot(o[0] - X[h], o[1] - X[h + 1], o[2] - X[h + 2]); };
+      const was = t.heel ?? 0, most = min(.6, was + dt * 9); t.ex = max(0, was - dt * 5); let d = far(); if (d > full - .006 && z < X[h + 2] - .05) for (let n = 0; n < 12 && d > full - .006 && t.ex < most; n++) { t.ex = min(most, t.ex + min(.08, (d - full + .006) * 5 + .002)); d = far(); }
+      t.heel = t.ex; { const fl = hypot(o[0] - X[h], o[2] - X[h + 2]), over = X[h + 1] - o[1] - sqrt(max(.04, full * full - fl * fl)), soft = .004; if (!t.on && z > X[h + 2] && over > 0) { P.feet[i].near = min(.12, P.feet[i].near + min(dt * .8, over * 1.2)); } if (over > -.05) drop = max(drop, soft * Math.log1p(exp(over / soft))); } } // he begins to sink a little before the leg is straight
+    if (drop > 0) for (let i = 0; i < N; i++) X[i * 3 + 1] -= drop; this.sunk = keep + max(0, drop);
+    for (let i = 0; i < 2; i++) { const t = this.feet[i], a = i ? C.thigh_r : C.thigh_l, o = A9[i], yaw = wrap(t.yaw - this.yaw), p = t.tip + t.ex; B.reachTo(a, o[0], o[1], o[2], .9995); qa(T0, 0, 0, 1, 0, yaw); qa(T1, 0, 1, 0, 0, p); qm(G, (a + 2) * 4, T0, 0, T1, 0); this.toeYaw[i] = yaw; this.toePitch[i] = p; }
+    { const H = this.hw, U = this.hv, x = this.x + X[0] * cy + X[2] * sy, y = X[1], z = this.z - X[0] * sy + X[2] * cy; if (this.hipOn && dt > 0) { U[0] = (x - H[0]) / dt; U[1] = (y - H[1]) / dt; U[2] = (z - H[2]) / dt; } H[0] = x; H[1] = y; H[2] = z; this.ht.set(H); this.ha.fill(0); this.hipOn = true; } // whoever moves him next takes the hips over as they go
+    this.gaze(dt); this.weapon(c, false); B.curl(0, f.curl[0], this.finger || this.now?.finger); B.curl(1, f.curl[1], false); B.finish(this); this.gear3(); this.dangle(dt); this.outside(dt); this.points(); for (const h of this.hooks) h(this, dt);
+  }
   solve(dt) {
+    if (this.paceOn && !(this.cur[CODE] > 0)) return this.solveWalk(dt);
     const B = this.body, { G, X } = B, f = this.f, c = this.cur, cy = cos(this.yaw), sy = sin(this.yaw), probe = c[CODE] > 0; B.track = probe ? null : (this.poles ??= []); B.slow = probe ? 0 : dt * 24; this.stepT = dt; if (probe) { if (!this.kept) this.kept = { q: f.q.slice(), hip: f.hip.slice(), foot: f.foot.slice(), curl: f.curl.slice() }; this.M.sample(this.M.byId[c[CODE] - 1], c[CODE + 1], f); } else if (this.kept) { for (const k in this.kept) f[k].set(this.kept[k]); this.kept = null; }
     const L = (B.L = this.L2 ??= F(NQ * 4)), k = this.scaleLeg, o = probe ? Z36 : c; L.set(f.q); const fat = probe ? 0 : this.fatigue, br = probe ? 0 : (sin(this.breath) + 0.25 * sin(2 * this.breath)) * (1 + 1.7 * this.pant) * (this.now.own ? 0.25 : 1 - this.lifeless());
     if (!probe && !this.firstPerson) this.transfer(dt, L, cy, sy);
@@ -776,7 +825,7 @@ export class HeroMan extends Man {
   }
   // hands: blows are guided to their mark, the shield gives way, the second hand stays on the shaft
   walkArms() {
-    if (!this.gait || this.firstPerson || this.act || this.intro || this.preparing || this.now.raw) return;
+    if (this.paceOn || !this.gait || this.firstPerson || this.act || this.intro || this.preparing || this.now.raw) return;
     const ref = this.now.name === 'referee/walk';
     const carry = this.fighter && this.now.name.endsWith('/carry') && !this.fork && this.modeL !== 2;
     if (!ref && !carry && this.now.name !== 'people/walk') return;
@@ -1029,6 +1078,7 @@ export class HeroMan extends Man {
       y += this.turnLead * .58 + side - hy * max(k * .68, this.travel * .76);
       ey += this.turnLead * .66 + side;
     }
+    if (this.paceOn && !this.look) p -= .8 * (hp + .03); // eyes on where he goes, not on his feet
     p -= this.nod * RAD * 0.8;
     // the head is held still in the world while the breast below it twists: the spring works on where the face points, not on the turn of the neck
     const w = this.look ? 11 : this.firstPerson ? 16 : 16 + 5 * abs(this.turnLead), W = this.face2, gy = this.yaw + hy + y, gp = hp + p; if (!this.faceOn) { if (dt > 0) this.faceOn = true; W[0] = gy; W[1] = gp; W[2] = W[3] = 0; } else if (dt > 0) for (const [i, g] of [[0, W[0] + wrap(gy - W[0])], [1, gp]]) { W[i + 2] = clamp(W[i + 2] + (w * w * (g - W[i]) - 1.9 * w * W[i + 2]) * dt, -7, 7); W[i] += W[i + 2] * dt; } H[0] = clamp(wrap(W[0] - this.yaw - hy), -1.4, 1.4); H[1] = clamp(W[1] - hp, -1, 1); { const g = this.lifeless(); if (g > 0) { H[0] *= 1 - g; H[1] *= 1 - g; if (g > 0.99) { W[0] = this.yaw + hy; W[1] = hp; W[2] = W[3] = 0; } } const z = this.act?.clip.dazed; if (z && this.speed > 0) { const s = max(clamp(1 - this.t / z[0]), ease(clamp((this.t - z[1]) / (z[2] - z[1])))); H[0] *= s; H[1] *= s; } } // hurt: for as long as the clip says (dazed: gone, begins to look, looks again) his head goes where the blow throws it and hangs there. The wish to look at the other man had pulled it upright within a tenth of a second
