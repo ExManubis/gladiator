@@ -32,6 +32,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); put('credits.
 // ---- files
 const all = list('assets'), hero = (f) => f.match(/people\/(\w+?)_hero[_.]/)?.[1], src = code.filter((f) => f.startsWith('src/')).map(text).join('\n');
 const unused = all.filter((f) => { const h = hero(f); if (h) return true; // the older close figures: only with ?oldpeople on a developer's machine
+  if (/^assets\/hero\/gait\./.test(f)) return true; // the recorded walk: only with ?newwalk on a developer's machine
   const m = f.match(/^assets\/([\w]+?)(_n)?\.jpg$/); return m ? !new RegExp(`['"\`]${m[1]}(\\.jpg)?['"\`]|\\b${m[1]}\\b`).test(src) : false; });
 const group = (f) => (/hero\/(kit_)?(hoplomachus|provocator)/.test(f) ? 'later' : /^assets\/people\//.test(f) ? 'people' : /^assets\/voice\//.test(f) ? 'sound' : f.match(/^assets\/(city|statues|sound|hero)\//)?.[1] ?? 'stone'), ORDER = ['stone', 'statues', 'city', 'people', 'hero', 'later', 'sound'], FIRST = 5; // the first five are fetched at once
 const groups = Object.fromEntries(ORDER.map((g) => [g, []])); for (const f of all) if (!unused.includes(f)) groups[group(f)].push(f);

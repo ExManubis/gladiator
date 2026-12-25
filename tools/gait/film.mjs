@@ -10,7 +10,7 @@ const shots = views.split(','), dir = mkdtempSync('/tmp/gait-'), also = /attenda
 await Promise.all(ports.map(async (port, n) => {
   const br = await chromium.launch({ executablePath: env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await br.newPage({ viewport: { width: W, height: H } }), t0 = Date.now();
   pg.on('pageerror', (e) => console.log(port, 'PAGEERROR', e.message, e.stack?.slice(0, 300)));
-  await pg.goto(`http://localhost:${port}/tools/fight/stage.html?webgl&still&low&plain${also}${env.PAGE_Q ?? ''}`); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 280000 }); console.log(port, 'ready', Date.now() - t0);
+  await pg.goto(`http://localhost:${port}/tools/fight/stage.html?webgl&still&low&plain${/^NOW|^NEW/.test(names[n] ?? "") || env.NEW ? "&newwalk" : ""}${also}${env.PAGE_Q ?? ''}`); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 280000 }); console.log(port, 'ready', Date.now() - t0);
   await pg.addStyleTag({ content: 'body>*:not(#view){display:none!important}' });
   const src = (await import('node:fs')).readFileSync(new URL('routes.js', import.meta.url), 'utf8').replace(/^export /gm, '');
   const T = await pg.evaluate(([src, kind, route, base]) => {
