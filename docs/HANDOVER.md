@@ -29,7 +29,7 @@ Main `2522171`, since 2026-12-25, 19:14 UTC. Pictures of the packed page were lo
 
 ## Known faults
 
-- **Movement.** The gladiators look as if they limp. The cause, how to measure it and the plan are in `docs/GAIT.md`; a first repair is on the branch `claude/project-thread-olksly`, but three checks (duel, school, gatemen) fail with it.
+- **Movement.** Walking and stepping come out of recorded legs since 2026-12-25: `docs/GAIT.md`.
 - **Response.** Arm and shield show a press sooner since #19 and #23. Whether it now feels quick enough only a player can say: `docs/MELEE-STUDY.md`, `docs/FIGHT.md`.
 - **Orange spikes.** Once, in the packed page, two long spikes of the thraex's loincloth stood in the lower edge of his own view (mesh "kit soft"). Not explained. The cloth itself did not tear in bouts of 20 s at 60, 15 and 6 pictures a second. Possibly only the way the test stepped the page: one whose camera did not follow each step showed a swollen shoulder that was not there in play. #27 repaired a near relative: a man last seen far off kept his coarse meshes in his own view, and the loincloth covered it. Not tried whether that ends the spikes too.
 - **Phones.** The page reached a fight on a recent phone, then the system closed it, probably for memory. It needs less since #22, not yet tried on a phone: `docs/PHONES.md`.

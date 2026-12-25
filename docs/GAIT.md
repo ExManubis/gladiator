@@ -1,42 +1,32 @@
-# Why the gladiators limp, and what to do next (2026-12-23)
+# How the men walk (since 2026-12-25)
 
-Players said that the men look as if they limp. This page is for whoever takes the movement over. docs/MOVES.md explains the clips and the runtime.
+Everybody who walks, waits or steps in his guard uses recorded legs. Code: `src/gait/`. Data: `assets/hero/gait.bin`, made by `tools/gait/build.py`.
 
-## The cause
-In the guard the left foot stands about half a metre ahead. When a man of the bout moves, `plan()` and `aim()` in src/hero_moves.js keep that distance: every foot aims at its own place in the guard, carried along with him. So the left foot strides past the right one, and the right one is only drawn up level with it. Going back, the two steps also differ in time.
+## What was wrong
+Two things. The knee of the leg a man stood on was bent by about 40 degrees; people have 5 to 20. It came out of an old take and out of layers that each pressed the hips down a little. And in the guard the front foot always stayed ahead, so one leg strode and the other was drawn after it. More layers could not repair that, so the legs now come whole out of a recording.
 
-`node tools/hero/gait_check.mjs [kind ...]` shows it without a picture (3 s for four men). Each cell is left/right. On main at b13a801, full pace:
+## How it works
+- **Data.** 100STYLE (one man, CC BY 4.0) on the common skeleton: 30 pictures a second with the turns of 20 bones, hips, both feet and how he travels. Set `walk` is upright, set `guard` is crouched behind a shield.
+- **Even walks.** He was recorded in a small room and few of his steps in a row are straight and alike, so walking straight on uses the takes `Even_…`: all his straight double steps near one speed laid over each other with their mirror images. Left and right are then exactly equal. Turns, starts and stops come from the plain takes.
+- **Search** (`Gait.update`, `GaitData.find`). Ten times a second, or at once when the order changes, the recording is searched for the picture that goes on best from how the feet stand now to where he is about to be. The game still decides where he is and how fast: no answer to a key is later than before.
+- **Feet** (`Gait.step`). A standing foot has one print in the world and does not slide. A foot in the air comes down where recording and game agree. Another speed than recorded changes first the time of a step, then its length; sideways the steps get quicker and not longer.
+- **Standing.** The feet stay where they came to rest. One step mends a bad stance. While a blow is held he stands as wide as his guard.
+- **What he carries** (`Wear`). Arms and back come from the clip of what he does (shield, tray, palm), the legs from the walk.
+- **Who** (`HeroMan.mayPace`). Not: blows once they are let go, hits, falls, kneeling, the wounded, the bier, the player's own body. They keep the older steps; `takeOver()` hands over a foot that is in the air.
 
-| | gap: where the foot lands, ahead of the other, m | time since the other foot landed, s | height of the hips over that leg, cm |
-|---|---|---|---|
-| murmillo forward | 0.75 / -0.02 | 0.31 / 0.29 | 83.8 / 82.6 |
-| murmillo back | -0.34 / 0.75 | 0.18 / 0.34 | 83.0 / 77.9 |
-| thraex forward | 0.75 / -0.04 | 0.30 / 0.28 | 78.7 / 77.4 |
-| retiarius forward | 0.67 / -0.01 | 0.30 / 0.16 | 78.6 / 78.4 |
+`solve()` with a pose that has a clip number is a look ahead and borrows the man's pose; `solveWalk` gives it back first (`kept`). Forget that, and each blow begins with a jerk.
 
-The other types and the sideways steps show the same in part. These are healthy men: the clips `limp` and `limpwalk` were not playing. Whether a leg wound shows clearly enough when they do play was not looked at. The arena's own pairs use the same steps but were not measured.
+## Looking at it
+    PORT=5240 node tools/serve.js            and an older version in a worktree with PORT=5241
+    PORTS=5241,5240 node tools/gait/film.mjs out.mp4 attendant gate side,player
+    LINE=cutD PORT=5240 node tools/gait/bout.mjs out.mp4 murmillo 1 4        one blow out of the walk; without LINE both men fight for themselves
+    node tools/gait/measure.mjs attendant straight                          numbers, for finding a fault
 
-On film: `PORT=5240 node tools/serve.js`, then `tools/hero/gait_film.sh out-dir murmillo`. Without that script film.mjs may start before the bout has begun, and the men only stand there.
+Judge by film at normal speed. Pictures alone hid a foot that leapt 11 cm in one picture and steps of 0.59 and 0.80 m.
 
-## The repair that is begun, not merged
-Branch `claude/project-thread-olksly`:
-- `evened()`, `strides()`, `PACES` in src/hero_moves.js: from 0.18 to 0.5 m/s the half metre is taken out along his way, so the feet pass each other; strides are slower than shuffles; the first step keeps a shorter time. Blows with a `hit` keep the old feet.
-- `go()` in tools/hero/moves.py: clips `go`, `goback`, `goside` for each type, a recorded walk behind the guard, averaged with its own mirror image so that left and right are the same. Build them with `npm run moves` before you measure.
+## Building the data again
+    python tools/gait/fetch.py folder        60 MB out of the archive
+    python tools/gait/build.py folder        5 s, the same bytes each time
 
-Measured there: gap murmillo forward 0.55 / 0.55, back 0.43 / 0.43, hips level within 0.1 cm. Left over: the retiarius going back at full pace, gap 0.40 / 0.73, time 0.28 / 0.37 s.
-
-**Why it is not merged:** `npm test` has three failures that main does not have (main was run again for these three):
-- `duel`: ripostes at level 0 land 31 % and at level 1 36 %, wanted 40 or more (main 53 and 41).
-- `school`: the secutor's own lesson sticks at `stay`, the guard lesson of the retiarius at `answer`.
-- `gatemen`: provocator with provocator, 2 lines bad.
-
-Not proven, but the first thing to check: a blow or a block now often begins while the right foot is in front or in the air, so the man is not where the old steps would have had him. Try taking the guard back as soon as the other man is within reach, or when he stops. `gatemen` may only be a limit that the new steps pass; read its bad lines first.
-Not done: the balance of the fights (`tools/fight/sim.mjs`), `delay_check`, `body_check`, `motion.mjs` (foot sliding), the full packed page, any look by a critic. A short film from the side shows the feet passing each other; nobody has judged it in motion.
-
-## Plan for the rest
-1. Make the three checks green, then measure `sim.mjs` and `motion.mjs` against main, film all types in all directions, try the packed page, merge.
-2. Starts, stops and turns. Turning on the spot is uneven too (retiarius 0.25 / 0.48 m, thraex 0.31 / 0.42). A step must still begin at once when the key is pressed.
-3. Heel and toe: in these steps the foot lands flat. Hands and board should answer the stride a little.
-4. Sliding feet in blows (`cut`, `over`, `thrust`), then hits, shoves, parries, falls and getting up.
-5. Referee and attendants, and the player's own view, which rides on the hips.
-6. Judge in motion beside real recordings, by people or critics who do not know what was changed.
+## Open
+The player's own legs, the wounded and tired walks, and the bearers of the bier still have the old steps. The guard walk has no even version yet.

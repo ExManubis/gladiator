@@ -127,7 +127,7 @@ const MORE = { // name: [the line in the list, the first words of the page, what
     'We used studies by Ville, Carter, Futrell and Junkelmann. We read about Ville and Junkelmann through other authors.']],
   Credits: ['Credits and licences', 'These contributors provided tools and assets used in the game.', null],
 };
-const CREDITS = [['Movement', 'ACCAD at The Ohio State University. Carnegie Mellon University.'], ['Bodies', 'Digital Reality Lab, MakeHuman, Meta.'], ['Stone, sand, sky', 'Poly Haven.'], ['Sound', 'Recordists of Freesound. Versilian Studios.'], ['Letters', 'Ysabeau by Christian Thalmann.'], ['Programs', 'three.js. three-mesh-bvh by Garrett Johnson.']];
+const CREDITS = [['Movement', '100STYLE by Mason, Starke and Komura. ACCAD at The Ohio State University. Carnegie Mellon University.'], ['Bodies', 'Digital Reality Lab, MakeHuman, Meta.'], ['Stone, sand, sky', 'Poly Haven.'], ['Sound', 'Recordists of Freesound. Versilian Studios.'], ['Letters', 'Ysabeau by Christian Thalmann.'], ['Programs', 'three.js. three-mesh-bvh by Garrett Johnson.']];
 const TERMS = [['CREDITS.md'], ['vendor/three.LICENSE', 'three.js'], ['vendor/three-mesh-bvh.LICENSE', 'three-mesh-bvh'], ['vendor/Ysabeau-LICENSE.txt', 'Ysabeau'], ['vendor/Cinzel-LICENSE.txt', 'Cinzel'], ['vendor/Marcellus-LICENSE.txt', 'Marcellus'], ['vendor/Forum-LICENSE.txt', 'Forum'], ['vendor/Barlow-LICENSE.txt', 'Barlow Condensed']]; // tools/pack.js puts them into credits.txt
 const COUNT = Object.fromEntries(Object.keys(MEANS).map((g) => [g, PARTS.filter((p) => p[1] === g).length]));
 // One line as long as all the parts of the building together, in the four colours: how much of it is known, and how well. lit(g): only this one shines.
