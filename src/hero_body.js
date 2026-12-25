@@ -186,12 +186,35 @@ function coarse(g, nor) {
 }
 // How far the lids are shut when a man looks calmly ahead. The shape at rest in body_*.bin.z has them there already (tools/hero/body/lids.py, the same number)
 export const LID = 0.5; // S
-const bodies = new Map();
-export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(url).then((H) => {
+const bodies = new Map(), portraits = new Map();
+// The Blender files edit only a few thousand vertices of the shared
+// bodies. Apply their offsets before fitting the lids and mouth seam,
+// and let the expression normals be built on the sculpted head.
+async function portrait(url,H,pos,like,lining) {
+  const match = /body_(att2)\.bin\.z$/.exec(url);
+  if (!match) return;
+  const name = match[1], path = url.slice(0,match.index)+'portraits.bin.z';
+  const file = await one(portraits,path,()=>unpack(path));
+  const ids = file.get(name+'_id'), xyz = file.get(name+'_xyz',H.scale);
+  const moved = new Int32Array(pos.length/3).fill(-1);
+  for (let i=0; i<ids.length; i++) {
+    const j = ids[i]*3;
+    pos[j]+=xyz[i*3];
+    pos[j+1]+=xyz[i*3+1];
+    pos[j+2]+=xyz[i*3+2];
+    moved[ids[i]] = i*3;
+  }
+  for (let i=0; i<like.length; i++) {
+    const k=moved[like[i]];
+    if (k>=0) for (let a=0; a<3; a++) lining[i*3+a]+=xyz[k+a];
+  }
+}
+export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(url).then(async (H) => {
   const g = new THREE.BufferGeometry(), pos = H.get('pos', H.scale), n = pos.length / 3, share = H.get('share'), idx = H.get('index'); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rest', new THREE.BufferAttribute(pos, 3)); const n8 = H.get('nor'), nor = new Float32Array(n * 3).map((_, i) => n8[i] / 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const t = H.get('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => t[i] / 65535), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(H.get('bone')), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(share.length).map((_, i) => share[i] / 255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
+  await portrait(url,H,pos,like,lining);
   const {blink,arc} = setLids(H, url, pos);
   const sculpted = sculpt(H, pos, url);
-  const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
   setMouth(H, pos, url, like, lining);
   g.setAttribute('complexion', new THREE.BufferAttribute(complexion(H,pos,url,like),4,true));
   evenForearm(H.bones, (i) => new THREE.Vector3(...H.joint[i]), n, (p, i) => p.fromArray(pos, i * 3), g.attributes.skinIndex, g.attributes.skinWeight);
