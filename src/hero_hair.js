@@ -12,6 +12,8 @@ const CUT = {
   att0: {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
   ref:  {seed:521, top:42, side:27, nape:22, lift:6.4, part:.86, bend:.54},
   ref2: {seed:319, top:54, side:34, nape:30, lift:16.5, part:-.44, bend:.89},
+  hop:  {seed:147, top:21, side:16, nape:18, lift:15.7, part:.1, bend:1.3, coil:true},
+  mur2: {seed:529, top:52, side:27, nape:32, lift:10.1, part:-.63, bend:.93},
   thr:  {seed:917, top:34, side:20, nape:21, lift:13.5, part:.04, bend:1.41},
   mur:  {seed:772, top:11.2, side:6.8, nape:7.8, lift:6.85, part:.1, bend:1.32, coil:true},
   ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
@@ -120,6 +122,35 @@ function roots(pos,idx,hair,rnd) {
 // fringe curl round in front of the forehead, clear of the eyebrows.
 // Each guide is followed by a handful of finer, shorter neighbours.
 const FRINGE = {
+  hop: [
+    [6, [ 5,73,-4],[ 1,79,10],[-5,75,15],[-7,63,18],[-2,55,22],[ 5,56,22],[10,62,20],[ 7,69,18],[ 1,67,22],[-2,62,24]],
+    [4, [-6,69,-4],[-7,72, 9],[-8,67,14],[-4,62,16],[ 3,63,17],[ 6,69,21],[ 2,73,17],[-5,69,16]],
+    [3, [27,64,-6],[22,76, 8],[16,70,12],[15,63,18],[22,58,14],[27,62,17],[25,68,16],[16,66,21]],
+    [5, [-22,71,-8],[-18,76,5],[-15,72,9],[-11,61,13],[-17,58,18],[-24,59,15],[-24,64,14],[-20,67,17]],
+    [4, [42,65,-10],[34,71, 0],[29,65, 8],[32,60, 9],[39,60, 7],[40,67, 6],[36,70, 4]],
+    [3, [-43,65,-9],[-36,73,0],[-31,66,8],[-36,57,9],[-40,58,5],[-42,62,4],[-38,66,7]],
+  ],
+  mur2: [
+    [6, [-73,22,-70],[-78,15,-69],[-81, 5,-71],[-81,-5,-73],[-79,-8,-82]],
+    [6, [-72,18,-65],[-78,10,-70],[-80, 2,-76],[-82,-3,-88],[-83, 4,-97]],
+    [5, [-74,13,-77],[-80, 7,-78],[-83, 1,-85],[-83,-1,-97],[-82, 5,-107]],
+    [6, [-76,16,-92],[-82,10,-95],[-83, 4,-102],[-82, 1,-114],[-82, 1,-125]],
+    [5, [-75,11,-106],[-82,12,-114],[-83, 6,-119],[-82,-1,-125],[-79,-5,-128]],
+    [4, [ 73,22,-70],[ 78,15,-69],[ 81, 5,-71],[ 81,-5,-73],[ 79,-8,-82]],
+    [7, [ 72,18,-65],[ 78,10,-70],[ 80, 2,-76],[ 82,-3,-88],[ 83, 4,-97]],
+    [7, [ 74,13,-77],[ 80, 7,-78],[ 83, 1,-85],[ 83,-1,-97],[ 82, 5,-107]],
+    [6, [ 76,16,-92],[ 82,10,-95],[ 83, 4,-102],[ 82, 1,-114],[ 82, 1,-125]],
+    [5, [ 75,11,-106],[ 82,12,-114],[ 83, 6,-119],[ 82,-1,-125],[ 79,-5,-128]],
+    [6, [29,76,-14],[21,92, 0],[13,90,16],[ 1,84,21],[-15,82,19],[-25,78,17],[-32,74,16]],
+    [4, [15,80,-13],[ 9,91, 2],[ 1,87,16],[-16,77,20],[-28,70,21],[-25,54,24],[-14,49,26],[-11,57,22],[-13,61,24]],
+    [2, [22,85,-11],[13,96, 7],[ 0,87,18],[-13,76,21],[-22,65,21],[-20,57,24],[-13,54,27],[-7,58,25]],
+    [5, [-22,78,-7],[-13,86,9],[-19,88,16],[-32,80,11],[-42,74,8],[-46,68,6],[-42,63,7]],
+    [5, [-28,70,-12],[-33,78,2],[-29,78,8],[-33,67,13],[-44,60,8],[-52,57,3],[-56,60,0]],
+    [6, [21,76,-6],[29,84,11],[36,85,11],[43,73,4],[51,70,-3],[55,71,-9]],
+    [6, [ 5,74,-4],[ 1,85,10],[13,90,17],[24,87,15],[33,80,11],[39,71,7],[37,62,12]],
+    [3, [44,71,-10],[36,73, 1],[41,65,9],[50,60, 2],[55,61,-4],[56,66,-12]],
+    [3, [-14,77,-6],[-15,84,11],[-26,93,13],[-38,89,6],[-47,75,-2],[-43,66,2]],
+  ],
   thr: [
     [6, [-7,69,-4],[-14,85,6],[-3,76,15],[ 7,63,18],[ 4,54,22],[-2,55,23],[-7,63,24],[ 1,70,26]],
     [5, [24,69,-6],[34,77,-1],[38,66, 6],[34,56,12],[29,54,16],[28,59,18],[37,58,14]],
@@ -216,8 +247,10 @@ const WIDTH=1024, HEIGHT=512;
 export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
   const cut=CUT[body] || CUT.att;
   const rnd=random(cut.seed), spread=()=>rnd()+rnd()-1;
+  const broad=body==='mur' || body==='mur2';
   const atEar = p => {
     const z=p.z-eye[2], y=p.y-eye[1];
+    if (body==='mur2') return y<-.008 && y>-.071 && z>-.12 && z<-.064 && Math.abs(p.x)>.056;
     return y<.011 && y>-.071 && z>-.12 && z< (cut.coil ? -.078 : -.065) && Math.abs(p.x)>.056;
   };
   const near=[], crown=V(), p=V();
@@ -226,7 +259,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     p.fromArray(pos,i);
     if (Math.abs(p.x)>.115 || p.y<eye[1]-.132) continue;
     if (p.y<eye[1]-.047 && p.z>eye[2]-.083) continue;
-    if (body==='mur' && p.y<eye[1]-.025 && p.z>eye[2]-.124) continue;
+    if (broad && p.y<eye[1]-.025 && p.z>eye[2]-.124) continue;
     if (!hair[i/3] && atEar(p)) continue;
     near.push(i);
     const score=p.y*.81-p.z*.59-Math.abs(p.x);
@@ -237,7 +270,8 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
   const guides=hairline(body,eye);
   const root=roots(pos,idx,hair,rnd);
   const tufts=cut.coil ? 1210 : 766;
-  const temples=body==='mur' ? 238 : cut.coil ? 134 : 87;
+  const sideburns=body==='mur2' ? 168 : 0;
+  const temples=sideburns+(broad ? 238 : cut.coil ? 134 : 87);
   const layers=cut.coil ? 2 : 3;
   const max=((tufts+temples)*ROWS+guides.length*FINE)*layers*2;
   const xyz=new Float32Array(max*3), nrm=new Float32Array(max*3);
@@ -251,19 +285,27 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     const temple=k-tufts-guides.length;
     const styled=guides[k-tufts];
     let full;
-    if (temple>=0) {
+    const band=temple>=0 && temple<sideburns;
+    if (band) {
+      // The copper cut has a short wave just above the ear.
+      // Let the tips brush the upper rim without hiding it.
+      const depth=.052+.079*rnd();
+      foot.set((temple%2 ? 1 : -1)*(.075+.086*(depth-.055)),
+        eye[1]-.001+rnd()*.035,eye[2]-depth);
+      full=.58+.42*rnd();
+    } else if (temple>=0) {
       // The scan stops high above the ear. Place a tapered patch
       // between the temple and the shorter hairs in front of it.
       const down=rnd()**1.4;
       const depth=.058-spread()*(.024-.014*down)+.005*(1-down);
-      foot.set((temple%2 ? 1 : -1)*((body==='mur' ? .079 : .071)+.42*(depth-.06)),
-        eye[1]+.029-down*(body==='mur' ? .045 : cut.coil ? .029 : .041),eye[2]-depth);
-      full=(body==='mur' ? .95-.7*down : .81-.72*down)*(.65+.44*rnd());
+      foot.set((temple%2 ? 1 : -1)*((broad ? .079 : .071)+.42*(depth-.06)),
+        eye[1]+.029-down*(broad ? .045 : cut.coil ? .029 : .041),eye[2]-depth);
+      full=(broad ? .95-.7*down : .81-.72*down)*(.65+.44*rnd());
     } else if (styled) {
       styled.getPoint(0,foot);
       full=1;
     } else full=root((k+rnd())/tufts,foot);
-    if (body==='mur' && foot.y<eye[1]-.03 && foot.z>eye[2]-.119) continue;
+    if (broad && foot.y<eye[1]-.03 && foot.z>eye[2]-.119) continue;
     if (full<.036 || !surface.project(foot,normal) || atEar(foot)) continue;
     const top=smooth(normal.y,.08,.76);
     const back=smooth(crown.z-foot.z,-.007,.043), nape=back*(1-top);
@@ -274,6 +316,10 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     length*=fine*(.84+.37*rnd());
     let lift=cut.lift*.001*lerp(.54,1,top)*fine*(.76+.47*rnd());
     if (body==='ref2' && !styled) lift*=1-.56*fringe;
+    if (body==='mur2' && !styled) {
+      lift*=band ? .81 : 1.21-.69*fringe;
+      length*=band ? .88 : 1-.22*fringe;
+    }
     if (body==='thr' && !styled) lift*=1.13+.47*top-.49*fringe;
     if (body==='ret' && !styled) lift*=1.08+.31*top-.36*fringe;
     // The part eases into a sideways wave over the front. Guides in
@@ -326,7 +372,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
         dir.subVectors(p,crown).normalize();
         dir.z+=.45*(1-back)-.82*flank*(1-top)*(1-fringe);
         dir.y-=.73*flank+.68*back;
-        if (temple>=0) dir.set(0,-1,-.12+.43*wave);
+        if (temple>=0) dir.set(0,-1,band ? -.85+.36*wave : -.12+.43*wave);
         dir.addScaledVector(n,-dir.dot(n)).normalize();
         const curl=turn+bend*Math.sin(5.1*t-.46)+1.38*bend*t*t*(1+.58*fringe);
         dir.applyAxisAngle(n,curl*(temple>=0 ? .48 : 1));
@@ -499,7 +545,7 @@ const COLOUR = {
 export function lockMaterial(name,tone,inPlace,body) {
   const k=new HairMaterial({side:THREE.DoubleSide,alphaToCoverage:true});
   const at=uv(), q=texture(lockPicture(),at), l=varying(attribute('lock','vec3'));
-  const [dark,pale]=COLOUR[name] ?? COLOUR.y1;
+  const [dark,pale]=body==='mur2' ? [[.017,.0068,.0027],[.195,.078,.026]] : COLOUR[name] ?? COLOUR.y1;
   // Only tips can trail a nod. A curl in the fringe has more give
   // than the close crop over the ear. The roots stay against the scalp.
   const forward=smoothstep(.037,.092,positionGeometry.z);
@@ -512,7 +558,7 @@ export function lockMaterial(name,tone,inPlace,body) {
   const temple=mix(float(1),l.z.abs().mul(.74).add(.12),smoothstep(-.02,0,l.z).oneMinus());
   // Retain the coverage of subpixel strands at a distance, while
   // keeping real openings in the locks around the hairline.
-  const a=q.a.mul(lod.mul(.044).add(body==='ret' ? 1.22 : body==='thr' ? 1.29 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
+  const a=q.a.mul(lod.mul(.044).add(body==='mur2' ? 1.48 : body==='ret' ? 1.22 : body==='thr' ? 1.29 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
   // Let coverage follow the mipmapped density of the lock. A second
   // alpha test makes every strand in a narrow card opaque.
   k.opacityNode=a.clamp();

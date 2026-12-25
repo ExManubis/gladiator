@@ -18,6 +18,8 @@ From the repository root, choose the name in the last column of the command.
 | Net fighter | ret | y1 | Retiarius |
 | Murmillo | mur | m1 | Murmillo |
 | Thraex | thr | y1 | Thraex |
+| Hoplomachus | thr | m1 | Hoplomachus |
+| Second murmillo | mur | y1 | Murmillo2 |
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /tmp/Porter.blend Porter
@@ -52,7 +54,7 @@ Each near and medium cut shares the same buffers and one strand texture. The clo
 
 The bearer’s dark hair greys first at the temples. He shares his base body with another attendant. Only the r1 skin on att takes the Bearer sculpt. The y1 version keeps the underlying mesh, original cut and own cache entry, including in the comparison tool.
 
-The bearer's moustache grows on the existing mouth draw. In `hero_mouth.js` each root borrows the position, expression offsets and jaw weight of its skin triangle. The tip takes part of the motion from a second point closer to the lip. The fourth channel of the mouth colour separates hair in full light from enamel in the shade of the lips.
+The bearer and hoplomachus have moustaches on the existing mouth draw. In `hero_mouth.js` each root borrows the position, expression offsets and jaw weight of its skin triangle. The tip takes part of the motion from a second point closer to the lip. The fourth channel of the mouth colour separates hair in full light from enamel in the shade of the lips.
 
 ## Expressions
 

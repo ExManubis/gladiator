@@ -282,7 +282,7 @@ async function shape(url,H,body) {
     mn.push(new THREE.BufferAttribute(q,3));
   }
   g.morphAttributes.position = mp; g.morphAttributes.normal = mn; g.morphTargetsRelative = true; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); // he is never left out by it, only sorted
-  const mo = makeMouth(H,g,one,like,lining,body==='att');
+  const mo = makeMouth(H,g,one,like,lining,body);
   // The chest shape is only for fighters. Keep its slot immediately
   // after the face so that inhale() can drive it independently.
   if (sculpted) {

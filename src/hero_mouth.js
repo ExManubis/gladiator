@@ -34,7 +34,8 @@ export function callShape(H, pos, lip, d) {
 // Lay short tufts over the upper lip. Locate each root on a real skin
 // triangle, then use its barycentric weights for the shape keys and
 // jaw influence. The tip follows the skin just below the root.
-function moustache(H,skin,mesh) {
+function moustache(H,skin,mesh,body) {
+  const trimmed=body==='hop';
   const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
   const {position,uv,skinIndex,skinWeight}=skin.attributes;
   const faces=skin.index.array, local=[], u=i=>uv.getX(i)*4096-1028, v=i=>uv.getY(i)*4096;
@@ -67,22 +68,23 @@ function moustache(H,skin,mesh) {
   let seed=127;
   const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const bell=()=>rnd()+rnd()-1;
-  for (const sign of [-1,1]) for (let i=0; i<512; i++) {
-    const s=(i+rnd())/512, x=1+s*181;
+  const count=trimmed ? 269 : 512;
+  for (const sign of [-1,1]) for (let i=0; i<count; i++) {
+    const s=(i+rnd())/count, x=1+s*(trimmed ? 177 : 181);
     if (s<.06 && rnd()>.37+s*10) continue;
     const row=rnd(), outer=s*s;
-    const y=2989-29*outer+row*(78-53*outer)+11*bell()+3*Math.sin(s*42);
+    const y=(trimmed ? 2992-37*outer+row*(59-36*outer) : 2989-29*outer+row*(78-53*outer))+11*bell()+3*Math.sin(s*42);
     const start=sample(sign*x,y), end=sample(sign*(x+14),2977-56*outer);
     if (!start || !end) continue;
     const clump=Math.sin(s*39+sign)+.4*Math.sin(s*79);
-    const length=.001*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
+    const length=(trimmed ? .00081 : .001)*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
     const tilt=.065+.51*Math.sin(Math.PI*s)-.1*s+.52*bell()+.13*clump;
-    const push=.001*(2.6+row*3.44+1.53*bell());
+    const push=(trimmed ? .00078 : .001)*(2.6+row*3.44+1.53*bell());
     const turn=.001*(bell()*1.79+.52*clump);
     const curl=.001*bell()*1.24;
     const grey=rnd()<.17+.24*s;
-    const colour=grey ? [.221,.193,.162] : [.053,.038,.027];
-    const radius=.000086*(1+.35*bell())*(grey?.95:1);
+    const colour=trimmed ? [.031,.019,.012] : grey ? [.221,.193,.162] : [.053,.038,.027];
+    const radius=(trimmed ? .000072 : .000086)*(1+.35*bell())*(grey?.95:1);
     const tint=.96+.47*bell();
     for (let j=0; j<5; j++) {
       const t=j/4, arc=Math.sin(t*Math.PI), pull=t*.62;
@@ -108,7 +110,7 @@ function moustache(H,skin,mesh) {
   }
 }
 
-export function makeMouth(H, skin, shared, like, lining, bearer) {
+export function makeMouth(H, skin, shared, like, lining, body) {
   const { position, skinIndex, skinWeight, uv } = skin.attributes;
   const xyz = [...lining], joints = [], weights = [], dye = [];
   const ring = (like.length-1)/2;
@@ -235,7 +237,7 @@ export function makeMouth(H, skin, shared, like, lining, bearer) {
     }
     if (row) strip(root+(row-1)*span,root+row*span,span);
   }
-  if (bearer) moustache(H,skin,{xyz,joints,weights,dye,morph,index,skull,mandible});
+  if (body==='att' || body==='hop') moustache(H,skin,{xyz,joints,weights,dye,morph,index,skull,mandible},body);
   const g=new THREE.BufferGeometry(), vec3=a=>new THREE.Float32BufferAttribute(a,3);
   g.setAttribute('position',vec3(xyz));
   g.setAttribute('inside',new THREE.Float32BufferAttribute(dye,4));

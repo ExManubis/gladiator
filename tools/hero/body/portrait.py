@@ -22,6 +22,8 @@ cast = {
     'Deputy':    ('ref2','ref2', None, 3.14,  .70),
     'Retiarius': ('ret', 'ret',  None, 5.36, 1.26),
     'Murmillo':  ('mur', 'mur',  'm1', 2.45,  .22),
+    'Hoplomachus':('thr','hop','m1',4.41,1.08),
+    'Murmillo2': ('mur', 'mur2', 'y1', 1.78, 0.30),
     'Thraex':    ('thr', 'thr',  'y1', 4.69,  .34),
 }
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
@@ -678,6 +680,132 @@ def sculpt(mm):
         dz+=1.26*spot(42,-30,21,19)
         dz-=2.13*spot(31,-16,16,7)
         dz+=2.26*spot(21,-45,16,12)
+    elif role=='Hoplomachus':
+        # Tall eye openings beneath a single low ridge. The lean
+        # plane under each cheek turns in to the corner of the jaw.
+        ridge=spot(29,26-.019*x,31,17)
+        tail=spot(45,28,21,17)
+        inner=spot(11,17,14,21)
+        bridge=spot(3,-11,11,26)*soft(12,27,z)
+        tip=spot(4,-27,13,16)*soft(14,32,z)
+        wing=spot(15,-31,10,14)
+        cheek=spot(43,-24,24,16)
+        hollow=spot(47,-50,20,20)
+        mouth=spot(8,-61,24,20)
+        edge=spot(24,-62,15,12)
+        chin=spot(8,-94,22,18)
+        jaw=spot(39,-83,24,19)
+        low=spot(4,-115,23,17)
+        dx=side*(3.74*cheek-4.22*hollow+2.58*jaw+1.23*chin)
+        dx+=side*(.91*wing-1.42*tip-.91*bridge-1.42*edge)
+        dx+=side*(1.73*spot(59,28,18,32)-1.77*spot(51,3,13,16))
+        dx+=1.13*tip-.84*bridge+.68*edge
+        dy=-9.96*ridge-6.46*tail-2.84*inner
+        dy-=6.14*tip+1.82*wing+1.62*bridge
+        dy+=side*(.94*cheek-1.11*tail+.69*edge)
+        dy+=1.65*cheek-1.51*chin+1.93*low-1.16*jaw
+        dy+=1.75*spot(8,-72,16,8)-2.15*spot(7,-53,18,10)
+        dy-=2.38*spot(5,-35,15,12)+1.55*spot(21,-26,15,12)
+        dz=5.94*ridge+2.35*tail+3.89*inner-1.46*spot(47,9,13,11)
+        dz+=3.86*bridge+7.13*tip+1.58*wing+1.11*spot(21,-19,18,12)
+        dz+=6.23*cheek+1.64*spot(21,-37,18,18)-3.35*hollow
+        dz-=4.16*mouth+2.11*spot(8,-72,16,9)-.77*edge
+        dz-=2.13*spot(4,-48,8,7)+1.74*spot(9,-81,14,6)
+        dz+=2.79*chin+4.81*jaw-5.73*low+2.42*spot(28,-68,11,21)
+        dz+=2.14*spot(7,49,41,23)-2.61*spot(32,11,15,14)
+        # Straighten the outer half of the brow, move the whole
+        # plane of the nose back above the upper lip.
+        dy-=3.83*spot(14,24,16,16)
+        dy+=3.48*spot(43,26,17,14)
+        dz-=4.18*spot(1,-21,14,17)*soft(19,31,z)
+        dz-=1.84*spot(13,15,12,11)+2.36*spot(9,-35,16,13)
+        dx-=1.13*side*spot(13,-27,11,14)
+        dz-=3.95*spot(41,-26,20,16)
+        dy+=1.96*spot(22,-62,14,14)
+        dz+=1.86*spot(4,-66,15,13)-1.51*spot(2,-96,19,16)
+        dy+=.81*spot(9,-56,16,9)-.92*spot(6,-67,16,9)
+        dx+=1.3*side*spot(21,-62,16,12)
+        dz+=3.36*spot(26,-53,18,24)
+        dx-=1.44*side*spot(51,-28,18,18)
+        dy-=2.38*spot(8,-94,23,17)
+        dy+=2.16*spot(17,24,16,14)-.93*spot(45,28,21,17)
+        dz-=2.29*spot(12,21,19,11)
+        dz+=1.46*spot(58,-13,15,12)-2.11*spot(40,-29,18,19)
+        dx-=1.56*side*spot(44,-24,25,21)
+        dx+=1.23*side*spot(51,-47,16,12)
+        dy-=1.68*spot(5,-62,21,16)
+        dz+=.91*spot(15,-60,18,9)-1.51*spot(9,-71,16,9)
+        dz-=2.52*spot(6,-32,14,13)*soft(18,34,z)
+        dz+=1.95*spot(5,-10,11,15)*soft(11,26,z)
+        dx-=1.67*side*spot(11,-27,11,12)
+        dx+=1.37*side*spot(29,-84,17,18)
+        dx-=1.11*side*spot(7,-24,14,12)
+        dz-=2.38*spot(7,-36,12,9)
+        dz+=1.54*spot(4,-25,11,11)*soft(12,29,z)
+        dz+=1.36*spot(27,-18,18,14)
+        dz-=1.83*spot(41,-27,20,16)
+        dy+=2.16*spot(8,-30,18,16)
+        dy-=1.33*spot(45,-38,24,16)
+        dy+=1.66*spot(10,-53,18,13)
+        dz+=.91*spot(26,-59,18,18)
+        dz+=2.11*spot(6,-80,16,10)
+        dy-=.86*spot(27,-78,18,15)
+    elif role=='Murmillo2':
+        # Wide-set, heavy lid, fleshy cheek, a creased glabella
+        # and a blunt, short chin to match the low bridge.
+        arch=spot(29,28-.027*x,31,16)
+        tail=spot(47,30,17,17)
+        root=spot(9,24,17,12)
+        shelf=spot(24,16,19,12)
+        ridge=spot(4,-11,11,22)*soft(13,28,z)
+        tip=spot(1,-23,14,16)*soft(17,29,z)
+        wing=spot(17,-26,11,14)
+        cheek=spot(40,-29,26,22)
+        temple=spot(58,18,18,28)
+        mound=spot(48,-56,24,22)
+        corner=spot(23,-58,11,11)
+        lips=spot(8,-57,24,19)
+        jaw=spot(47,-78,22,25)
+        chin=spot(9,-95,29,18)
+        low=spot(7,-116,24,17)
+        dx=side*(2.73*wing+2.43*ridge+2.46*tip)
+        dx+=side*(4.42*jaw+2.54*chin-2.88*temple-2.93*corner)
+        dx+=side*(1.54*mound-1.42*spot(17,-47,13,16))
+        dx+=.32*cheek-.92*tip+1.23*ridge+.73*corner
+        dy=-9.34*arch-3.33*root-6.39*tail-1.84*shelf
+        dy-=5.68*tip+4.79*wing+2.98*spot(4,-31,17,11)
+        dy-=1.73*spot(8,-48,19,12)+1.55*jaw+1.71*chin
+        dy+=3.21*spot(6,-68,18,8)-2.71*spot(8,-49,17,7)+1.23*low
+        dy+=side*(1.34*arch-.86*cheek-.83*corner+1.41*jaw)
+        dz=5.56*arch+2.98*tail+4.41*root-1.43*shelf
+        dz-=2.68*spot(1,21,3,14)+2.32*spot(41,10,19,12)
+        dz+=1.38*ridge+3.67*tip+4.56*wing
+        dz+=7.12*cheek+2.98*mound+.78*spot(29,-17,22,12)
+        dz+=2.63*spot(16,-28,12,16)+1.93*spot(22,-40,14,13)
+        dz-=7.61*lips+2.72*spot(5,-69,20,10)+1.27*spot(4,-41,8,7)
+        dz+=1.26*corner+3.91*spot(34,-61,18,20)
+        dz+=6.15*chin+4.74*jaw-5.31*low-1.61*spot(4,-78,16,8)
+        dz+=1.56*spot(11,47,38,19)-1.51*spot(11,66,34,21)
+        dx-=2.57*side*spot(11,-25,11,16)
+        dz-=2.08*spot(12,-29,14,14)+2.31*spot(2,-24,14,11)
+        dz+=3.18*spot(21,17,18,14)
+        dy+=2.29*spot(25,24,20,18)-1.26*spot(13,20,10,19)
+        dy+=1.43*spot(23,-59,13,12)
+        dz-=3.55*spot(6,-44,16,7)+1.58*spot(5,-72,16,8)
+        dz+=1.99*spot(12,-84,18,9)
+        dy-=2.21*spot(8,-89,22,18)
+        dy-=3.46*spot(32,-83,24,23)
+        dz-=2.86*spot(3,-107,23,13)
+        dx-=1.93*side*spot(58,-50,20,24)
+        dx+=1.44*side*spot(12,-24,13,16)
+        dy+=2.36*spot(9,-38,15,12)
+        dz-=2.55*spot(4,-21,12,16)*soft(14,32,z)
+        dz-=3.17*spot(6,23,17,13)+1.85*spot(39,23,21,16)
+        dz+=1.67*spot(4,21,4,19)
+        dy+=1.28*spot(32,22,17,14)
+        dz+=2.59*spot(4,-91,19,14)+2.22*spot(23,-81,14,18)
+        dz+=1.23*spot(8,-53,18,8)-1.68*spot(8,-72,17,8)
+        dz-=2.04*spot(46,-26,20,19)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
 
     # Hold the rims perfectly rigid, fading out well beyond the
@@ -902,6 +1030,50 @@ def sculpt(mm):
         delta[:,1]-=2.21*spot(36,-90,26,19)*soft(-88,-56,z)*soft(10,-21,z)
         delta[:,1]+=2.72*spot(30,71,26,18)*soft(-88,-39,z)
         delta[:,2]+=2.6*spot(30,70,26,19)*soft(-61,-21,z)
+    elif role=='Hoplomachus':
+        # Lift the back of the jaw clear of the sternocleidomastoid.
+        flank=soft(-127,-76,z)*soft(-17,-54,z)
+        pinna=soft(62,74,u)*soft(-131,-102,z)*soft(-33,-68,z)
+        delta[:,0]+=side*(1.82*spot(58,-83,23,19)-2.35*spot(61,-57,16,21))*flank
+        delta[:,0]-=side*1.83*spot(54,-99,18,15)*neck
+        delta[:,1]-=1.89*spot(52,-82,20,15)*flank
+        delta[:,1]-=10.61*soft(44,118,y)
+        delta[:,0]+=side*pinna*(2.45*spot(76,-19,18,23)+1.9*spot(74,-44,16,18))
+        delta[:,1]+=pinna*(2.39*spot(76,-42,15,18)-1.75*spot(79,-2,18,17))
+        delta[:,2]+=pinna*(6.78*spot(79,-19,19,23)+1.25*spot(73,-46,17,23))
+        delta[:,2]-=10.13*spot(6,-132,38,26)*soft(-74,-28,z)*soft(-160,-136,y)
+        delta[:,2]+=2.14*spot(2,-100,24,15)*soft(-48,-8,z)
+        delta[:,0]+=1.32*side*spot(61,14,19,28)*flank
+        delta[:,0]+=2.53*side*spot(52,-80,23,23)*flank
+        delta[:,1]-=4.37*spot(46,-90,26,22)*flank
+        delta[:,2]-=4.58*spot(8,-125,29,25)*soft(-66,-28,z)*soft(-159,-134,y)
+        delta[:,1]-=3.81*soft(44,119,y)
+    elif role=='Murmillo2':
+        # Substantial jaw, with the curve under the lobe softened
+        # above a short, thick neck.
+        flank=soft(-127,-76,z)*soft(-16,-54,z)
+        helix=soft(68,82,u)*soft(-134,-100,z)*soft(-41,-69,z)
+        delta[:,0]+=2.98*side*spot(59,-75,18,26)*flank
+        delta[:,0]+=1.92*side*spot(54,-91,24,19)*soft(-91,-50,z)
+        delta[:,1]-=5.97*spot(53,-80,24,20)*soft(-112,-59,z)*soft(-11,-31,z)
+        delta[:,0]-=2.22*side*spot(63,-51,18,20)*flank
+        delta[:,0]+=2.08*side*spot(57,-111,27,24)*neck
+        delta[:,2]-=6.38*spot(11,-131,34,21)*soft(-72,-29,z)*soft(-159,-134,y)
+        delta[:,2]+=2.61*spot(3,-103,25,15)*soft(-49,-7,z)
+        delta[:,0]-=3.14*side*spot(68,16,21,24)*flank
+        delta[:,0]+=side*helix*(2.57*spot(78,-22,19,23)+1.92*spot(80,-45,15,12))
+        delta[:,1]+=helix*(2.56*spot(75,-44,17,22)-1.45*spot(81,-7,14,18))
+        delta[:,2]+=helix*(3.28*spot(82,-11,27,21)+1.72*spot(77,-25,19,22))
+        delta[:,1]-=14.75*soft(43,119,y)
+        delta[:,2]-=2.56*spot(13,69,55,26)*soft(-58,-12,z)
+        delta[:,2]-=3.91*spot(12,-127,34,19)*soft(-72,-29,z)*soft(-158,-130,y)
+        delta[:,1]-=3.12*spot(50,-77,23,18)*flank
+        delta[:,0]-=1.94*side*spot(61,-61,18,22)*flank
+        delta[:,1]-=5.28*soft(48,119,y)
+        delta[:,0]-=1.44*side*spot(58,-89,24,18)*flank
+        delta[:,2]-=2.86*spot(9,-116,27,17)*soft(-66,-22,z)
+        delta[:,2]+=2.77*spot(14,-135,27,14)*soft(-61,-21,z)*soft(-159,-131,y)
+        delta[:,0]+=2.82*side*spot(54,-119,24,19)*neck
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -919,6 +1091,21 @@ def sculpt(mm):
         weight = np.maximum(weight,.48*spot(26,16,28,12)*soft(-34,3,z)*lids)
         weight = np.maximum(weight,.92*soft(45,76,y))
         weight = np.maximum(weight,.37*spot(0,-130,35,27)*soft(-65,-22,z))
+    if role=='Hoplomachus':
+        weight = np.maximum(weight,.86*spot(46,8,13,11)*soft(-32,-2,z)*lids)
+        weight = np.maximum(weight,.62*spot(27,18,24,16)*soft(-25,-2,z)*lids)
+        weight = np.maximum(weight,.56*spot(34,-17,24,9)*soft(-18,8,z)*lids)
+        weight = np.maximum(weight,.46*spot(5,-36,11,15)*soft(18,30,z))
+        weight = np.maximum(weight,.64*spot(74,-44,17,26)*soft(-131,-99,z)*soft(-43,-69,z))
+        weight = np.maximum(weight,.36*spot(17,-66,22,13)*soft(6,23,z))
+        weight = np.maximum(weight,.48*spot(48,-94,32,28)*soft(-85,-41,z))
+    if role=='Murmillo2':
+        weight = np.maximum(weight,.88*spot(24,16,24,16)*soft(-25,-2,z)*lids)
+        weight = np.maximum(weight,.74*spot(44,8,12,11)*soft(-22,-3,z)*lids)
+        weight = np.maximum(weight,.43*spot(36,-14,22,7)*soft(-15,1,z)*lids)
+        weight = np.maximum(weight,.55*spot(11,-64,21,13)*soft(18,33,z))
+        weight = np.maximum(weight,.64*spot(75,-33,17,28)*soft(-134,-81,z)*soft(-47,-79,z))
+        weight = np.maximum(weight,.81*spot(3,-36,16,15)*soft(13,29,z))
     if role=='Thraex':
         weight = np.maximum(weight,.94*spot(45,9,13,11)*soft(-32,-2,z)*lids)
         weight = np.maximum(weight,.59*spot(24,16,24,16)*soft(-25,-2,z)*lids)
