@@ -21,6 +21,7 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
   const support=({thr:12,sec:8,mur:5,ret:4})[build] ?? 0;
   const free = build==='ret' ? -1 : 1;
   const rollMask=new Float32Array(pos.length/3);
+  const detail=fighter ? new Float32Array(pos.length/3) : null;
   const smooth=new Float32Array(pos.length/3);
   for(let j=0;j<pos.length;j+=3) {
     const y=(pos[j+1]-level)/unit;
@@ -104,11 +105,20 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
       smooth[j/3]=fade(48,142,u)*fade(span+150,span+62,u)*fade(-94,17,y)*fade(118,62,y);
       dy+=roof*(exposed?5:3)*bell((outside+33)/43);
       dy+=exposed ? 8*bell((outside-96)/39)*bell((y+12)/54)*bell((z+30)/85) : 0;
+      const reach=flex[side>0?2:3];
       // Run the anterior and posterior deltoid into the arm. Keep
       // the sleeve rim clear on the wrapped side.
       if(exposed) {
         const wrap=bell((outside-52+.41*y)/71)*bell((y+31)/94)*fade(-152,-99,y);
-        const fold=bell((outside+13-.38*y)/18)*bell((y+37)/66);
+        // The deltopectoral groove runs down and out from the clavicle.
+        // Taper the pec into the humerus above the axillary fold.
+        const face=fade(-14,42,z)*fade(34,2,y)*fade(-148,-112,y);
+        const acrossArm=outside+24+.55*y;
+        const groove=face*bell(acrossArm/19)*bell((y+33)/47);
+        const fan=face*bell((acrossArm+39)/42)*bell((y+62-.25*outside)/44);
+        const cap=face*bell((acrossArm-45)/43)*bell((y+40)/61);
+        const tie=face*bell((outside-11)/42)*bell((y+79)/29);
+        const taper=fade(157,122,outside)*face*bell((outside-110-.28*y)/26)*bell((y+78)/48);
         // Blend the deltoid into the triceps along the upper-arm axis.
         const lateral=(outside+y)*.707, down=(outside-y)*.707;
         const crown=bell((down-72)/64)*fade(17,89,lateral)*bell((z+34)/106);
@@ -117,15 +127,27 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
         dy+=9*insertion-4*crown;
         rollMask[j/3]=fade(-64,16,outside)*fade(157,124,outside)*fade(-150,-64,y)*fade(88,31,y);
         smooth[j/3]=Math.max(smooth[j/3],rollMask[j/3]);
-        // Blend the front of the cap into the clavicular head of the pec.
-        dz+=(front-back)*5*wrap-2*front*fold;
-        dz+=fade(-7,46,z)*bell((outside-45)/51)*bell((y+23)/45)*5;
+        // Round the cap forward and narrow it as it meets the biceps.
+        const form=relief*(11*cap+7*fan-3*groove-3*taper);
+        detail[j/3]=unit*relief*(3*cap-5.5*groove-2*taper);
+        dz+=(front-back)*5*wrap+form+6*tie;
+        dx+=.43*form+3*tie;
+        dy+=2*cap+3*tie;
+        // The front fold shortens and rises as the elbow comes forward.
+        reach[j]-=side*unit*(4*cap+3*tie);
+        reach[j+1]+=unit*(7*tie+4*fan);
+        reach[j+2]+=unit*relief*(4*cap+3*fan-2*groove);
+        // Spread the arm twist through the front fold along connected skin.
+        const pit=bell(outside/44)*bell((y+114)/46)*fade(-152,-128,y)*fade(-8,53,z);
+        rollMask[j/3]=Math.max(rollMask[j/3],pit);
+        dz+=5*pit;
+        dy+=4*pit;
+        smooth[j/3]=Math.max(smooth[j/3],pit);
         dy-=3*wrap;
         dx+=4*bell((outside-125)/31)*bell((y+28)/41)*bell((z+46)/62);
       }
       // Protraction brings the clavicle forward and rolls the blade
       // outward. Use the same smoothed weight as the pectoral.
-      const reach=flex[side>0?2:3];
       const roll=top*fade(25,126,u)*fade(span+67,span,u);
       reach[j]+=unit*side*roll*back*8;
       // Pivot about the sternum as the arm advances. The outer
@@ -139,7 +161,13 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
     pos[j+1]+=unit*open*dy;
     pos[j+2]+=unit*open*dz;
   }
-  if(fighter) soften(pos,triangles,smooth,indices,weights,rollMask);
+  if(!fighter) return;
+  soften(pos,triangles,smooth,indices,weights,rollMask);
+  // Restore the narrow separation after smoothing the broader cap.
+  for(let i=0;i<detail.length;i++) if(detail[i]) {
+    pos[3*i]+=free*.48*detail[i];
+    pos[3*i+2]+=detail[i];
+  }
 }
 
 // Smooth the high curvature at the acromion in mesh space. Average
