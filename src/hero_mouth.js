@@ -35,7 +35,7 @@ export function callShape(H, pos, lip, d) {
 // triangle, then use its barycentric weights for the shape keys and
 // jaw influence. The tip follows the skin just below the root.
 function moustache(H,skin,mesh,body) {
-  const trimmed=body==='hop';
+  const trimmed=body==='hop', full=body==='sec';
   const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
   const {position,uv,skinIndex,skinWeight}=skin.attributes;
   const faces=skin.index.array, local=[], u=i=>uv.getX(i)*4096-1028, v=i=>uv.getY(i)*4096;
@@ -68,7 +68,7 @@ function moustache(H,skin,mesh,body) {
   let seed=127;
   const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const bell=()=>rnd()+rnd()-1;
-  const count=trimmed ? 269 : 512;
+  const count=trimmed ? 269 : full ? 354 : 512;
   for (const sign of [-1,1]) for (let i=0; i<count; i++) {
     const s=(i+rnd())/count, x=1+s*(trimmed ? 177 : 181);
     if (s<.06 && rnd()>.37+s*10) continue;
@@ -77,14 +77,14 @@ function moustache(H,skin,mesh,body) {
     const start=sample(sign*x,y), end=sample(sign*(x+14),2977-56*outer);
     if (!start || !end) continue;
     const clump=Math.sin(s*39+sign)+.4*Math.sin(s*79);
-    const length=(trimmed ? .00081 : .001)*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
+    const length=(trimmed ? .00081 : full ? .00099 : .001)*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
     const tilt=.065+.51*Math.sin(Math.PI*s)-.1*s+.52*bell()+.13*clump;
-    const push=(trimmed ? .00078 : .001)*(2.6+row*3.44+1.53*bell());
+    const push=(trimmed ? .00078 : full ? .00094 : .001)*(2.6+row*3.44+1.53*bell());
     const turn=.001*(bell()*1.79+.52*clump);
     const curl=.001*bell()*1.24;
-    const grey=rnd()<.17+.24*s;
-    const colour=trimmed ? [.031,.019,.012] : grey ? [.221,.193,.162] : [.053,.038,.027];
-    const radius=(trimmed ? .000072 : .000086)*(1+.35*bell())*(grey?.95:1);
+    const grey=rnd()<(full ? .085+.097*s : .17+.24*s);
+    const colour=trimmed ? [.031,.019,.012] : grey ? [.221,.193,.162] : full ? [.024,.017,.012] : [.053,.038,.027];
+    const radius=(trimmed ? .000072 : full ? .000091 : .000086)*(1+.35*bell())*(grey?.95:1);
     const tint=.96+.47*bell();
     for (let j=0; j<5; j++) {
       const t=j/4, arc=Math.sin(t*Math.PI), pull=t*.62;
@@ -109,6 +109,104 @@ function moustache(H,skin,mesh,body) {
     }
   }
 }
+
+// Short beard, laid in tufts down the cheeks and around the chin.
+// Choose roots on surface triangles by area. Each lock inherits the
+// local jaw and neck weights and all eight expression channels.
+function shortBeard(H,skin,mesh) {
+  const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
+  const {position,normal,uv,skinIndex,skinWeight}=skin.attributes;
+  const faces=skin.index.array, V=()=>new THREE.Vector3();
+  const a=V(), b=V(), c=V(), surface=[], sums=[];
+  const smooth=THREE.MathUtils.smoothstep;
+  const amount=(x,y)=>{
+    const cheek=smooth(2723+x*.73-y,0,139)*smooth(x,136,188);
+    const chin=smooth(2671-y,0,87)*(1-smooth(x,180,254));
+    const lip=smooth(2677-y,0,48)*(1-smooth(x,28,63));
+    const side=smooth(x,446,537)*smooth(3243-y,0,155);
+    const edge=2495+.0009*x*x;
+    const jaw=smooth(y,edge,edge+95)*(1-smooth(x,524,603));
+    return clamp((cheek+.85*chin+.49*lip+.78*side)*jaw);
+  };
+  let area=0;
+  const u=i=>uv.getX(i)*4096-1028, v=i=>uv.getY(i)*4096;
+  for (let j=0; j<faces.length; j+=3) {
+    const i=faces[j], k=faces[j+1], l=faces[j+2];
+    if (v(i)<2350 || v(i)>3380 || Math.abs(u(i))>696) continue;
+    const density=amount(Math.abs((u(i)+u(k)+u(l))/3),(v(i)+v(k)+v(l))/3);
+    if (density<.01) continue;
+    a.fromBufferAttribute(position,i);
+    b.fromBufferAttribute(position,k).sub(a);
+    c.fromBufferAttribute(position,l).sub(a);
+    area+=b.cross(c).length()*density;
+    surface.push(j);
+    sums.push(area);
+  }
+  if (!area) return;
+  let seed=12783;
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const bell=()=>rnd()+rnd()-1;
+  const p=V(), n=V(), along=V(), tilt=V(), wide=V(), tip=V();
+  const neck=H.bones.indexOf('neck_02'), spine=H.bones.indexOf('spine_04');
+  const rootBone=[skull,mandible,neck,spine];
+  const share=new Float32Array(4), move=morph.map(V);
+  const picks=1597;
+  for (let r=0,slot=0; r<picks; r++) {
+    const at=area*(r+rnd())/picks;
+    while (slot<sums.length-1 && sums[slot]<at) slot++;
+    const j=surface[slot], h=Math.sqrt(rnd()), t=rnd();
+    const w=[1-h,h*(1-t),h*t];
+    p.setScalar(0); n.setScalar(0); share.fill(0);
+    for (const q of move) q.setScalar(0);
+    let s=0,y=0;
+    for (let m=0; m<3; m++) {
+      const i=faces[j+m];
+      s+=w[m]*u(i); y+=w[m]*v(i);
+      p.addScaledVector(a.fromBufferAttribute(position,i),w[m]);
+      n.addScaledVector(a.fromBufferAttribute(normal,i),w[m]);
+      for (let q=0; q<move.length; q++)
+        move[q].addScaledVector(a.fromBufferAttribute(skin.morphAttributes.position[q],i),w[m]);
+      for (let k=0; k<4; k++) {
+        const part=rootBone.indexOf(skinIndex.getComponent(i,k));
+        if (part>=0) share[part]+=skinWeight.getComponent(i,k)*w[m];
+      }
+    }
+    const x=Math.abs(s), sign=s<0?-1:1, mask=amount(x,y);
+    if (mask<.12 || n.z<-.47) continue;
+    share[0]=1-share[1]-share[2]-share[3];
+    n.normalize();
+    const side=smooth(x,190,510), white=1-smooth(x,90,361);
+    const roll=.92*Math.sin(s*.046+y*.018)+.57*Math.cos(s*.021-y*.042);
+    const steel=rnd()<.146+.38*white+.19*side+.12*bell();
+    const colour=steel ? [.192,.178,.166] : [.033,.022,.015];
+    const value=.93+.32*bell()+.07*roll;
+    const length=.001*(5.06+2.65*white+.97*side)*(1+.49*bell()+.17*roll)*(.31+.69*mask);
+    const lift=.001*(1.78+1.93*white+1.27*bell());
+    const radius=.000089*(1+.39*bell())*(steel ? .61 : 1);
+    const curl=.001*(1.58*roll+2.06*bell());
+    along.set(sign*(.04+.48*bell()-.17*side),-1,.27*side+.36*bell());
+    along.addScaledVector(n,-.64*n.dot(along)).normalize();
+    wide.crossVectors(along,n).normalize();
+    tilt.copy(wide).applyAxisAngle(along,.77*bell());
+    for (let i=0; i<=3; i++) {
+      const f=i/3, arc=Math.sin(f*Math.PI);
+      tip.copy(p).addScaledVector(n, lift*(f+.58*arc)-.00032)
+        .addScaledVector(along,f*length).addScaledVector(wide,curl*Math.sin(5.3*f)*f);
+      const width=radius*(.68+.68*arc-.57*f*f), shade=value*(.57+.56*f+.13*arc);
+      const first=xyz.length/3;
+      for (const k of [-width,width]) {
+        a.copy(tip).addScaledVector(tilt,k);
+        xyz.push(a.x,a.y,a.z);
+        joints.push(...rootBone);
+        weights.push(share[0],share[1],share[2],share[3]);
+        dye.push(colour[0]*shade,colour[1]*shade,colour[2]*shade,1);
+        for (let m=0; m<move.length; m++) morph[m].push(move[m].x,move[m].y,move[m].z);
+      }
+      if (i) index.push(first-2,first,first-1,first-1,first,first+1);
+    }
+  }
+}
+
 
 export function makeMouth(H, skin, shared, like, lining, body) {
   const { position, skinIndex, skinWeight, uv } = skin.attributes;
@@ -237,7 +335,9 @@ export function makeMouth(H, skin, shared, like, lining, body) {
     }
     if (row) strip(root+(row-1)*span,root+row*span,span);
   }
-  if (body==='att' || body==='hop') moustache(H,skin,{xyz,joints,weights,dye,morph,index,skull,mandible},body);
+  const mesh={xyz,joints,weights,dye,morph,index,skull,mandible};
+  if (body==='att' || body==='hop' || body==='sec') moustache(H,skin,mesh,body);
+  if (body==='sec') shortBeard(H,skin,mesh);
   const g=new THREE.BufferGeometry(), vec3=a=>new THREE.Float32BufferAttribute(a,3);
   g.setAttribute('position',vec3(xyz));
   g.setAttribute('inside',new THREE.Float32BufferAttribute(dye,4));

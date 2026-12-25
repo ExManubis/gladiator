@@ -120,7 +120,7 @@ export function inhaleShape(H, pos) {
 // The scanned mouth has raised corners even at rest. Neutralise the
 // smile on the unhelmeted faces, with a tighter set on the net fighter.
 // Carry the lining by exactly the same distance at its matching lip rim.
-const corners = {mur2:2.37,ret:3.7,ref:3.8,ref2:3.3,att:2.1,att0:2.1,att2:2.1,att3:4.6,mur:1.75,thr:1.24,hop:1.04};
+const corners = {sec:3.31,mur2:2.37,ret:3.7,ref:3.8,ref2:3.3,att:2.1,att0:2.1,att2:2.1,att3:4.6,mur:1.75,thr:1.24,hop:1.04};
 export function setMouth(H, pos, body, like, lining) {
   const depth = corners[body]*.001;
   if (!depth) return;

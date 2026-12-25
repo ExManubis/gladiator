@@ -14,6 +14,7 @@ const CUT = {
   ref2: {seed:319, top:54, side:34, nape:30, lift:16.5, part:-.44, bend:.89},
   hop:  {seed:147, top:21, side:16, nape:18, lift:15.7, part:.1, bend:1.3, coil:true},
   mur2: {seed:529, top:52, side:27, nape:32, lift:10.1, part:-.63, bend:.93},
+  sec:  {seed:149, top:48, side:31, nape:36, lift:15.7, part:-.46, bend:1.51},
   thr:  {seed:917, top:34, side:20, nape:21, lift:13.5, part:.04, bend:1.41},
   mur:  {seed:772, top:11.2, side:6.8, nape:7.8, lift:6.85, part:.1, bend:1.32, coil:true},
   ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
@@ -151,6 +152,19 @@ const FRINGE = {
     [3, [44,71,-10],[36,73, 1],[41,65,9],[50,60, 2],[55,61,-4],[56,66,-12]],
     [3, [-14,77,-6],[-15,84,11],[-26,93,13],[-38,89,6],[-47,75,-2],[-43,66,2]],
   ],
+  sec: [
+    [5, [17,77,-15],[10,87,-1],[-2,81,3],[-1,72,8],[ 9,64,11],[15,63,12],[19,70,10],[14,75,11],[10,70,13]],
+    [3, [25,75,-18],[21,88,-6],[10,86,8],[10,74,9],[19,71,7],[24,77,5],[21,81,7],[16,74,8]],
+    [4, [-19,79,-19],[-21,88,-5],[-31,78,4],[-39,72,4],[-36,64,6],[-29,62,9],[-26,68,8]],
+    [4, [-14,72,-13],[-12,81, 3],[-18,76,8],[-22,62,8],[-15,55,14],[-9,56,15],[-11,61,17],[-16,64,14]],
+    [5, [24,75,-19],[14,81,-2],[ 6,82, 5],[-5,74,10],[-5,67, 9],[ 1,62,11],[ 7,65, 9],[ 5,72, 7],[-2,72,11]],
+    [5, [13,77,-13],[22,81,-4],[20,74, 6],[12,64,10],[14,60, 9],[19,61, 8],[24,67, 6],[21,71, 3]],
+    [6, [-7,78,-16],[-16,83,-1],[-20,76,5],[-18,67,8],[-11,61,9],[-6,64,11],[-7,70,8],[-10,72,11]],
+    [4, [-28,78,-14],[-36,80,-7],[-38,73,3],[-32,66,8],[-25,68, 7],[-21,76,5],[-28,79,6]],
+    [6, [29,78,-16],[39,79,-6],[45,72,-5],[39,68,1],[32,69,4],[32,76,1],[37,75,1]],
+    [3, [-43,65,-20],[-44,73,-13],[-50,70,-12],[-59,62,-9],[-61,55,-12],[-57,53,-10],[-54,62,-6]],
+    [5, [11,88,-21],[18,96,-11],[13,89,-1],[0,85,5],[-16,81,4],[-28,74,1]],
+  ],
   thr: [
     [6, [-7,69,-4],[-14,85,6],[-3,76,15],[ 7,63,18],[ 4,54,22],[-2,55,23],[-7,63,24],[ 1,70,26]],
     [5, [24,69,-6],[34,77,-1],[38,66, 6],[34,56,12],[29,54,16],[28,59,18],[37,58,14]],
@@ -247,7 +261,7 @@ const WIDTH=1024, HEIGHT=512;
 export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
   const cut=CUT[body] || CUT.att;
   const rnd=random(cut.seed), spread=()=>rnd()+rnd()-1;
-  const broad=body==='mur' || body==='mur2';
+  const broad=body==='mur' || body==='mur2' || body==='sec';
   const atEar = p => {
     const z=p.z-eye[2], y=p.y-eye[1];
     if (body==='mur2') return y<-.008 && y>-.071 && z>-.12 && z<-.064 && Math.abs(p.x)>.056;
@@ -320,6 +334,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
       lift*=band ? .81 : 1.21-.69*fringe;
       length*=band ? .88 : 1-.22*fringe;
     }
+    if (body==='sec' && !styled) lift*=1.27+.35*top-.51*fringe;
     if (body==='thr' && !styled) lift*=1.13+.47*top-.49*fringe;
     if (body==='ret' && !styled) lift*=1.08+.31*top-.36*fringe;
     // The part eases into a sideways wave over the front. Guides in
@@ -567,10 +582,10 @@ export function lockMaterial(name,tone,inPlace,body) {
   const deep=q.g.mul(.59).add(.41).mul(smoothstep(-.12,.59,l.y).mul(.69).add(.31));
   // On the bearer the first silver is at his temples. Individual
   // dark and fair locks preserve their colour from root to tip.
-  const bear=name==='r1' && body==='att';
+  const bear=name==='r1' && (body==='att' || body==='sec');
   const grey=bear ? smoothstep(.042,.073,positionGeometry.x.abs())
     .mul(smoothstep(.155,.085,positionGeometry.y)) : null;
-  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(.235))) : smoothstep(.10,.89,hue);
+  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(body==='sec' ? .31 : .235))) : smoothstep(.10,.89,hue);
   const ends=body==='ret' ? vec3(.065,.037,.021) : body==='thr' ? vec3(.086,.042,.026) : vec3(...pale);
   const base=mix(bear ? vec3(.009,.0057,.004) : vec3(...dark),ends,shade)
     .mul(tone.r.mul(.5).add(.5)).mul(deep);

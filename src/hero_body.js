@@ -86,7 +86,7 @@ export const picture = (url, colour = false, repeat = false, hold = false) => { 
 const skins = new Map(), eyesOf = new Map(), one = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
 async function skinMaterial(base, name, tone, calm, body) { // calm: a man who does not fight. He hardly sweats, and his neck does not shine
   const bareHead = hasLocks(body);
-  const [c, n, m, paint] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
+  const [c, n, m, paint, whiskers] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`), body==='sec' ? picture(`${base}whiskers.webp`) : null]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
   const at = uv(), q = texture(m, at), rest = attribute('rest', 'vec3'), patch = mx_fractal_noise_float(rest.mul(9), 3).mul(0.5).add(0.5), close = smoothstep(2.6, 0.9, positionView.z.negate()), fine = mx_noise_float(rest.mul(1500)).mul(close), drop = smoothstep(0.42, 0.7, mx_noise_float(rest.mul(330))).mul(close), pore = texture(tile('skin'), at.mul(17));
   // sweat stands on brow, breast, shoulders and down the back, and runs downwards; between the runs the skin is dull
   const runs = smoothstep(-0.05, 0.45, mx_noise_float(rest.mul(vec3(75, 8, 75)))), seat = smoothstep(0.75, 1.35, rest.y).mul(0.75).add(0.25).mul(smoothstep(0.62, 0.3, rest.x.abs()).mul(0.5).add(0.5)).add(smoothstep(1.52, 1.6, rest.y).mul(smoothstep(0.04, 0.09, rest.z)).mul(0.6));
@@ -96,7 +96,7 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   // bare feet that have walked in sand all day: a thick pale coat to the ankle, broken by sweat, and loose grains on what looks up: instep and toes
   const ankle = smoothstep(0.19, 0.045, rest.y.add(patch.sub(0.5).mul(0.09))), up = smoothstep(0.15, 0.8, normalLocal.y), foot = ankle.mul(patch.mul(0.45).add(0.5)).mul(pore.a.sub(0.5).mul(-0.9).add(1)), heap = smoothstep(0.075, 0.03, rest.y.add(patch.sub(0.5).mul(0.05))).mul(up), sandy = clamp(foot.mul(0.78).add(heap.mul(0.4)).add(smoothstep(0.045, 0.015, rest.y).mul(0.55)), 0, 0.95), crumbs = mx_noise_float(rest.mul(900)).mul(close).mul(sandy);
   const {skin, face, mask, lip, brow, relief, openness, finish, shine} =
-    portraitSkin(body,name,bareHead,{c,n,paint,at,q,rest,patch,hair,fine,pore,wet,tone:U.tone});
+    portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,patch,hair,fine,pore,wet,tone:U.tone});
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
   k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt),
     vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch);

@@ -9,7 +9,7 @@ import { MOVING, CLOSE } from '../shadows.js';
 
 const { sin, cos, exp, PI, min } = Math, soft = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 // All places in metres from his eye: right, up, backwards. The frame is that of his body, and while the helmet comes down that of his head.
-const EYE = new THREE.Vector3(0, 0.082, 0.075), HOLES = 0.092, MIDDLE = new THREE.Vector3(0, 0.11, 0); // his eye and the middle of the helmet, in the frame of the helmet ; HOLES: the height of the two holes of the secutor (measured on murmillo, thraex and secutor; it looks along +z)
+const EYE = new THREE.Vector3(0, 0.082, 0.075), HOLES = 0.081, MIDDLE = new THREE.Vector3(0, 0.11, 0); // his eye and the middle of the helmet, in the frame of the helmet ; HOLES: the height of the two holes of the secutor (measured on murmillo, thraex and secutor; it looks along +z)
 // Seconds, centre relative to eye, fraction of the carrier's yaw, pitch.
 // Carry the bowl ready to wear. Both palms stay on the same cheek pieces
 // from pickup to release. Tip the opening towards the brow as it rises.
