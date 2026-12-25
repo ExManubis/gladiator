@@ -25,7 +25,9 @@ If anything is doubtful, leave the page as it is. To go back, pack an older comm
 
 ## What is live
 
-Main `2522171`, since 2026-12-25, 19:14 UTC. Pictures of the packed page were looked at: the menu, the full way in, and a murmillo's bout in which both men were hit. The career, the school and the other classes were not looked at there.
+Main `af3f9b8`, since 2026-12-25, 21:05 UTC. Pictures of the packed page were looked at: the full way in, and a murmillo's bout in which both men were hit. The career, the school and the other classes were not looked at there.
+
+Merged after it, not live: #42, dust in the light when the gate opens.
 
 ## Known faults
 
