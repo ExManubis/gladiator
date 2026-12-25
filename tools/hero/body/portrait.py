@@ -10,10 +10,10 @@ import numpy as np
 
 assets = Path(__file__).resolve().parents[3] / 'assets/hero'
 args = sys.argv[sys.argv.index('--')+1:]
-cast = {'Raker': 'att', 'Porter': 'att2', 'Veteran': 'ref'}
+cast = {'Raker': 'att', 'Porter': 'att2', 'Veteran': 'ref', 'Deputy':'ref2'}
 # Translate the entire eye socket and its guide together, in millimetres.
 # Eye bones drive separate eyeballs with no influence on the skin.
-spacing = {'Raker': 3.2, 'Porter': .92, 'Veteran': 3.65}
+spacing = {'Raker': 3.2, 'Porter': .92, 'Veteran': 3.65, 'Deputy':3.14}
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
     raise SystemExit('Use -- create OUTPUT.blend [Role] or open an edited blend and use -- export')
 creating = args[0]=='create'
@@ -241,6 +241,56 @@ def sculpt(mm):
         dx += side*(1.68*spot(25,-98,21,15)+1.4*spot(59,-27,17,17))
         dz += .97*spot(0,-87,23,11)+2.25*spot(46,-17,21,14)
         dz += 2.5*spot(14,56,30,17) - .82*spot(31,23,21,11)
+    elif role=='Deputy':
+        # The junior official has a broad, straight brow, a shorter
+        # lower face, a square angle behind the ear and full cheeks.
+        arch = spot(30,23-.023*x,31,16)
+        medial = spot(14,22,12,16)
+        plane = spot(20,49,39,22)
+        temple = spot(63,19,17,25)
+        bridge = spot(0,-11,11,23)
+        tip = spot(0,-23,14,13)*soft(23,39,z)
+        wing = spot(16,-32,11,11)*soft(10,23,z)
+        cheek = spot(41,-22,23,17)
+        hollow = spot(48,-45,15,21)
+        chin = spot(0,-101,27,19)
+        jaw = spot(44,-82,22,22)
+        bow = spot(6,-60,11,8)
+        corner = spot(25,-68,12,10)
+        mouth = spot(3,-69,37,17)
+        dx = side*(-2.7*temple-4.1*hollow+6.85*jaw+3.45*spot(22,-97,26,13))
+        dx += side*(-3.05*spot(12,-16,11,19)+1.4*wing-1.57*corner)
+        dx += .76*bridge-.34*tip
+        dy = -5.71*arch-2.06*medial+1.12*plane-6.25*tip-.86*wing
+        dy += 1.19*cheek+3.35*mouth-.42*corner-2.75*bow
+        dy += 1.76*spot(1,-78,22,8)+1.33*spot(10,-111,26,19)
+        dy += 2.82*spot(28,-122,37,20)-1.32*spot(42,-80,18,14)
+        dz = 3.9*arch+2.28*medial+6.1*plane+2.37*spot(2,9,13,16)
+        dz -= 2.35*bridge-.75*tip-.54*wing
+        dz += 4.92*cheek+.7*hollow+3.08*spot(28,-45,11,16)
+        dz -= 1.64*mouth-2.13*bow+.96*spot(4,-52,18,14)
+        dz += 9.6*chin+5.5*jaw-6.6*spot(4,-125,45,19)
+        dz -= 2.31*spot(0,-102,4.7,9)+2.25*spot(12,-84,18,6)
+        dz += 1.57*spot(0,-65,22,4.1)+1.24*spot(0,-74,21,6)
+        dz += 1.08*spot(24,-39,8,7)+1.86*spot(46,-16,18,11)
+        dy -= 1.28*spot(7,-56,12,10)
+        dx -= side*(2.18*spot(24,-101,26,13)+1.4*spot(33,-70,19,21))
+        dx += side*1.52*spot(65,-40,15,12)
+        dy -= 1.69*spot(0,-101,25,15)+1.03*spot(1,-78,29,6)
+        dy += 1.73*spot(0,-57,22,6)+2.35*spot(16,-47,18,18)
+        dy += 1.85*spot(26,-66,18,12)
+        dz += 1.61*spot(7,-67,17,4.7)+.96*spot(2,-77,14,9)
+        dz -= 2.2*spot(1,-106,16,14)
+        dz += 1.35*spot(30,-43,12,25) + .87*spot(4,-17,8,19)
+        dz += 1.66*spot(25,-14,23,13)+1.6*spot(47,-8,19,8)
+        dz -= 1.5*spot(4,21,18,16)+1.16*spot(14,-82,22,6)
+        dx -= side*(2.5*spot(47,-78,24,17)+3.9*spot(53,-68,14,19))
+        dx += side*1.7*spot(51,-35,17,14)
+        dy -= 1.22*spot(31,-88,23,15)
+        dy += 1.63*spot(22,-67,16,11) + 1.38*spot(48,-45,15,16)
+        dz += 1.31*spot(37,-60,18,29)+1.61*spot(7,-96,21,9)
+        dz -= 1.4*spot(41,-18,18,13)
+        dz += 1.34*spot(9,-66,18,6) + 1.16*spot(6,-78,19,6)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
 
     # Hold the rims perfectly rigid, fading out well beyond the
@@ -250,7 +300,7 @@ def sculpt(mm):
 
     # Neck muscles run obliquely from below the ear to the clavicle.
     # Ease back into the existing rig well before the open boundary.
-    lean = {'Raker':1, 'Porter':.71, 'Veteran':.86}[role]
+    lean = {'Raker':1, 'Porter':.71, 'Veteran':.86, 'Deputy':.70}[role]
     neck = soft(-157,-131,y)*soft(-71,-108,y)*soft(-148,-91,z)*soft(-8,-44,z)
     diagonal = spot(46+.31*(y+96),-126,9,44)
     delta[:,0] -= lean*side*(5.6*spot(53,-122,37,35)-1.4*diagonal)*neck
@@ -298,6 +348,25 @@ def sculpt(mm):
         delta[:,0] += 2.8*side*spot(47,-123,21,26)*neck
         delta[:,2] -= 6.3*spot(13,-136,34,21)*soft(-67,-25,z)*soft(-157,-131,y)
 
+    elif role=='Deputy':
+        # Tuck the projecting helix towards the skull. The thin
+        # lower lobe sits a little forward of the base of the ear.
+        flank = soft(-104,-67,z)*soft(-5,-28,z)
+        delta[:,0] += 4.52*side*spot(57,-76,22,21)*flank
+        delta[:,0] -= 2.06*side*spot(62,-49,17,23)*flank
+        delta[:,0] += 2.1*side*diagonal*neck
+        helix = soft(61,78,u)*soft(-122,-91,z)*soft(-41,-68,z)
+        delta[:,0] -= side*helix*(6.55*spot(79,-6,16,23)+9.2*spot(79,-51,22,20))
+        delta[:,0] -= side*3.35*spot(78,-19,18,25)*soft(-53,-72,z)
+        # A regular rotation and a little scale along the outer rim
+        # preserve the thickness of the skin on both sides.
+        delta[:,0] -= side*helix*soft(61,90,u)*(6.65+.76*spot(82,-16,23,19))
+        delta[:,1] -= 2.45*helix*spot(84,-2,31,15)
+        delta[:,0] -= side*1.1*spot(78,-5,9,7)*soft(-55,-84,z)*soft(-17,11,x)
+        delta[:,1] += helix*(4.15*spot(76,-44,23,19)+2.1*spot(79,-15,21,19))
+        delta[:,2] += 2.12*helix*spot(79,-28,20,34) - 3.61*helix*spot(76,-6,27,17)
+        delta[:,2] -= 7.25*spot(14,-133,41,20)*soft(-67,-25,z)*soft(-157,-131,y)
+
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -310,11 +379,15 @@ def sculpt(mm):
     moved = mm+delta
     val, counts = np.unique(i,return_counts=True)
     weight = np.maximum(weight,.78*soft(-158,-130,y)*soft(-95,-116,y)*soft(-62,-28,z))
-    if role=='Veteran':
+    if role in ('Veteran','Deputy'):
         weight = np.maximum(weight,.45*spot(45,-77,33,38)*soft(-134,-84,z)*soft(18,4,z))
         weight = np.maximum(weight,.48*spot(26,16,28,12)*soft(-34,3,z)*lids)
         weight = np.maximum(weight,.92*soft(45,76,y))
         weight = np.maximum(weight,.37*spot(0,-130,35,27)*soft(-65,-22,z))
+    if role=='Deputy':
+        age = spot(29,-46,16,23)+spot(23,-17,20,13)+spot(43,-96,17,22)
+        weight = np.maximum(weight,.45*age*soft(-46,3,z)*lids)
+        weight = np.maximum(weight,.26*spot(0,21,24,17)*soft(-16,4,z)*lids)
     for _ in range(7):
         unique = np.empty_like(reps)
         unique[shared.ravel()] = moved

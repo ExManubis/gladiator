@@ -134,7 +134,7 @@ const PAST = { r: 0.033, l: 0.01 }, LIE = 0.0009, back9 = new THREE.Matrix4(); /
 export const CAST = {
   murmillo: [{ body: 'mur', skin: 'm1' }, { body: 'mur', skin: 'y1' }, { body: 'mur', skin: 'm1', tone: [1.12, 1.1, 1.08] }], thraex: [{ body: 'thr', skin: 'y1' }], secutor: [{ body: 'sec', skin: 'r1' }], hoplomachus: [{ body: 'thr', skin: 'm1', tone: [1.25, 1.2, 1.15] }],
   provocator: [{ body: 'sec', skin: 'y1', tone: [1.08, 1.1, 1.12] }, { body: 'sec', skin: 'm1' }], retiarius: [{ body: 'ret', skin: 'y1', eyes: [0.1, 0.06, 0.03] }],
-  referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [1.06, 1.05, 1.05] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1' }],
+  referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [.805,.746,.705], eyes: [.075,.045,.02] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1' }],
 };
 const HORN = { mouth: new THREE.Vector3(-0.051, 0.090, -0.344), bar: new THREE.Vector3(0.066, -0.026, 0.042), bell: new THREE.Vector3(-0.271, 0.311, -0.190), along: new THREE.Vector3(-0.149, 0.330, 0.932), up: new THREE.Vector3(0, 0.95, -0.3) }; // points of the piece cornu in kit_musician: nodes mouth_cornu and grip_l, and the bell. Measure again whenever that kit is built on another body
 // The middle line of the tube near the mouth, in the frame of the horn: from 7 to 26 cm off the lips
