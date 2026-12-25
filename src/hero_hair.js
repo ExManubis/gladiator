@@ -12,7 +12,7 @@ const CUT = {
   att0: {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
   ref:  {seed:521, top:42, side:27, nape:22, lift:6.4, part:.86, bend:.54},
   ref2: {seed:319, top:54, side:34, nape:30, lift:16.5, part:-.44, bend:.89},
-  ret:  {seed:326, top:29, side:16, nape:15, lift:8.6, part:-.23, bend:.89},
+  ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
 };
 export const hasLocks = body => Object.hasOwn(CUT,body);
 const V = () => new THREE.Vector3();
@@ -118,6 +118,22 @@ function roots(pos,idx,hair,rnd) {
 // fringe curl round in front of the forehead, clear of the eyebrows.
 // Each guide is followed by a handful of finer, shorter neighbours.
 const FRINGE = {
+  ret: [
+    [5, [-11,84,-20],[-11,92, 0],[ -8,90,16],[-16,88,23],[-22,80,24],[-14,79,22],[ -7,87,19],[-21,98,17],[-31,96,10]],
+    [3, [ 21,79,-10],[ 22,92, 5],[ 19,92,15],[  9,84,21],[  0,87,21],[  4,94,23],[ 11,96,24],[ 21,86,20]],
+    [3, [-14,81,-17],[-17,86, 3],[-13,78,13],[ -9,73,16],[-12,65,21],[-17,61,23],[-23,63,21],[-24,70,19],[-17,73,16]],
+    [4, [ 10,80,-13],[  5,91, 4],[-12,84,14],[-29,79, 5],[-42,79, 4],[-41,86, 6],[-37,89, 8],[-32,84,11]],
+    [3, [  7,83,-19],[  8,83, 2],[ 14,74,14],[ 14,71,18],[ 25,64,18],[ 23,58,17],[ 15,59,19],[ 12,65,21],[ 17,70,22]],
+    [6, [ 22,79, -8],[ 14,86, 7],[ -4,83,22],[ -9,71,20],[ -3,65,21],[  5,66,21],[  4,75,27],[ -3,79,25]],
+    [3, [ 23,82,-13],[ 17,88, 8],[  3,83,18],[ -4,74,19],[ -2,65,22],[  7,63,23],[ 11,73,23],[  4,80,24]],
+    [5, [-22,77,-14],[-30,81, 3],[-25,74,10],[-26,65,13],[-33,62, 9],[-36,70, 5],[-31,78,10],[-22,74,15]],
+    [5, [ 26,74,-12],[ 34,81, 0],[ 26,76,15],[ 15,72,17],[ 15,63,19],[ 24,58,18],[ 31,65,14],[ 24,73,18]],
+    [4, [ 34,73,-25],[ 34,84,-10],[ 39,79, 3],[ 32,70, 8],[ 33,64, 6],[ 39,61, 4],[ 44,69, 1],[ 38,77, 5]],
+    [5, [ -5,80,-13],[-17,88, 7],[-18,75,20],[-13,69,18],[-18,64,15],[-23,67,15],[-21,76,14],[-13,82,17]],
+    [4, [-33,75,-19],[-31,80, 3],[-41,74,-3],[-46,67,-6],[-42,60,-4],[-39,63, 2],[-42,71, 2]],
+    [4, [ 10,81,-14],[ 19,89, 8],[  9,85,17],[  7,78,23],[ 15,76,19],[ 24,83,13],[ 18,94,12],[  6,96,12]],
+    [5, [ 47,74,-31],[ 46,80,-11],[ 47,70,-4],[ 57,67,-10],[ 57,75,-16],[ 48,83,-8],[ 42,83, 1]],
+  ],
   ref2: [
     [6, [ 41,90,-28],[ 35,94,-8],[ 16,91, 8],[ -1,78,15],[ -8,62,19],[-23,58,15],[-30,50,17],[-31,36,19],[-21,34,21]],
     [4, [ 22,96,-15],[ 16,96,-2],[  9,85,11],[  2,75,15],[-10,64,16],[-28,61,15],[-38,53, 9],[-52,54,-7]],
@@ -234,6 +250,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     length*=fine*(.84+.37*rnd());
     let lift=cut.lift*.001*lerp(.54,1,top)*fine*(.76+.47*rnd());
     if (body==='ref2' && !styled) lift*=1-.56*fringe;
+    if (body==='ret' && !styled) lift*=1.08+.31*top-.36*fringe;
     // The part eases into a sideways wave over the front. Guides in
     // the same area share a turn, with shorter irregular branches.
     const phase=foot.x*129+foot.z*39+cut.seed;
@@ -470,7 +487,7 @@ export function lockMaterial(name,tone,inPlace,body) {
   const temple=mix(float(1),l.z.abs().mul(.74).add(.12),smoothstep(-.02,0,l.z).oneMinus());
   // Retain the coverage of subpixel strands at a distance, while
   // keeping real openings in the locks around the hairline.
-  const a=q.a.mul(lod.mul(.044).add(1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
+  const a=q.a.mul(lod.mul(.044).add(body==='ret' ? 1.22 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
   // Let coverage follow the mipmapped density of the lock. A second
   // alpha test makes every strand in a narrow card opaque.
   k.opacityNode=a.clamp();
@@ -483,7 +500,8 @@ export function lockMaterial(name,tone,inPlace,body) {
   const grey=bear ? smoothstep(.042,.073,positionGeometry.x.abs())
     .mul(smoothstep(.155,.085,positionGeometry.y)) : null;
   const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(.235))) : smoothstep(.10,.89,hue);
-  const base=mix(bear ? vec3(.009,.0057,.004) : vec3(...dark),vec3(...pale),shade)
+  const ends=body==='ret' ? vec3(.065,.037,.021) : vec3(...pale);
+  const base=mix(bear ? vec3(.009,.0057,.004) : vec3(...dark),ends,shade)
     .mul(tone.r.mul(.5).add(.5)).mul(deep);
   const direction=key=>varying(modelViewMatrix.mul(vec4(attribute(key,'vec3'),0)).xyz).normalize();
   const along=direction('along'), n=direction('normal');

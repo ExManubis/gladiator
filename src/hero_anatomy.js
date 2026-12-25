@@ -12,6 +12,8 @@ export function sculpt(H, pos, url) {
     const x=pos[j], y=pos[j+1], z=pos[j+2], side=Math.sign(x);
     const u=Math.abs(x)/scale, v=(y-chest[1])/scale;
     if (y>head[1]-.06*scale && z>eye[2]-.047*scale && u<.095) {
+      // The unhelmeted net fighter carries his own facial planes.
+      if (match[1]==='ret') continue;
       const h=(y-eye[1])/scale, front=bell((z-eye[2]-.012)/.05);
       const cheek=bell((u-.048)/.021)*bell((h+.03)/.016);
       const brow=bell((u-.033)/.029)*bell((h-.024)/.012);
@@ -127,7 +129,7 @@ export function setMouth(H, pos, url, like, lining) {
     x+=pos[i*3]; y+=pos[i*3+1]; z+=pos[i*3+2];
   }
   x/=like.length; y/=like.length; z/=like.length;
-  const depth=({ret:.0043,ref:.0038,ref2:.0033,att:.0021,att2:.0021,att3:.0046})[match[1]];
+  const depth=({ret:.0037,ref:.0038,ref2:.0033,att:.0021,att2:.0021,att3:.0046})[match[1]];
   const shift = i => {
     const u=(pos[i*3]-x), v=pos[i*3+1]-y, w=pos[i*3+2]-z;
     return depth*bell((Math.abs(u)-.024)/.014)*bell(v/.017)*bell((w+.007)/.027);

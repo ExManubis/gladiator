@@ -15,6 +15,7 @@ From the repository root, choose the name in the last column of the command.
 | Opponent’s helmet | att | r1 | Bearer |
 | Senior referee | ref | r1 | Veteran |
 | Junior referee | ref2 | y1 | Deputy |
+| Net fighter | ret | y1 | Retiarius |
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /tmp/Porter.blend Porter
