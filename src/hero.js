@@ -201,6 +201,6 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
         const { H } = b, e = H.eye, k = H.eyeScale ?? 1, h = H.joint[H.bones.indexOf('head')], lips = V1.set((e.l[0] + e.r[0]) / 2 - h[0], (e.l[1] + e.r[1]) / 2 - 0.071 * k - h[1], (e.l[2] + e.r[2]) / 2 + 0.017 * k - h[2]); b.root.updateMatrixWorld(true); b.root.worldToLocal(b.B.head.localToWorld(lips)); const fist = b.root.worldToLocal(b.B.hand_l.localToWorld(fists.l.palm.clone()));
         const frame = (o, axis, up, m) => { const x = axis.clone().normalize(), y = up.clone().addScaledVector(x, -up.dot(x)).normalize(); return m.makeBasis(x, y, x.clone().cross(y)).setPosition(o); }; { const v = HORN.bar.clone().sub(HORN.mouth), t = v.dot(HORN.along), past = fist.distanceToSquared(lips) - v.lengthSq() + t * t, at = Math.max(-0.29, Math.sqrt(Math.max(0, past)) - t); horn.rest = frame(HORN.mouth, v.addScaledVector(HORN.along, at), HORN.bell.clone().sub(HORN.mouth), new THREE.Matrix4()).invert(); } // he holds the bar where his hand is as far from the lips as the bar is from the mouthpiece
         HC.copy(fist); frame(lips, fist.sub(lips), HORN.up, M1).multiply(horn.rest).decompose(horn.position, horn.quaternion, horn.scale); if (far < 12) { grasp(b, fists.l, bar, horn, 'l', 0.0125); grasp(b, fists.r, tube, horn, 'r', 0.0095); } }
-      b.sway(dt, undefined, man.ceremony?.wind);
+      b.sway(dt, undefined, man.ceremony?.wind, man.gait ? man.speedNow : 0);
     } };
 }

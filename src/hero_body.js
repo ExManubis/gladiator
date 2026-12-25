@@ -253,22 +253,42 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
   // twist bones: near the hip they take the roll of the limb away, along the shin they share the roll of the foot. The arms: ArmTwist
   const shins = new Shins(B), arms = ['l', 'r'].map((q) => new ArmTwist(B, q)), tw = []; for (const q of ['l', 'r']) for (const [seg, end, n] of [['thigh', 'calf', 5], ['calf', 'foot', 4]]) { const ax = B[`${end}_${q}`].position.clone().normalize(), away = n === 5; for (let k = away ? 0 : 1; k <= 4; k++) tw.push({ b: B[`${seg}_twist_${k}_${q}`], from: B[`${away ? seg : end}_${q}`], ax, f: away ? 1 - k / 4 : k / 5, away }); }
   // where hips and thighs are, for the skirt of a tunic
-  const joint = (n) => J[bones.indexOf(B[n])], LEGS = [['skirtHipL', 'thigh_l'], ['skirtKneeL', 'calf_l'], ['skirtHipR', 'thigh_r'], ['skirtKneeR', 'calf_r']], SM = new THREE.Matrix4(), SI = new THREE.Matrix4(), dress = (u, [top, low]) => { u.skirtTop = new THREE.Vector3(top, low, 0); for (const n of ['skirtUp', 'skirtX', 'skirtMid', ...LEGS.map((l) => l[0])]) u[n] = new THREE.Vector3(); for (const [n, b] of LEGS) u[`${n}0`] = joint(b).clone(); u.skirtMid0 = joint('thigh_l').clone().add(joint('thigh_r')).multiplyScalar(0.5).setY(top); for (const q of ['l', 'r']) { for (const n of ['X', 'Y', 'Z', 'O', 'Elbow', 'Hand']) u[`sleeve${n}${q}`] = new THREE.Vector3(); u[`sleeveFrom${q}`] = joint(`upperarm_${q}`).clone(); u[`sleeveTo${q}`] = joint(`lowerarm_${q}`).clone(); } };
+  const joint = (n) => J[bones.indexOf(B[n])], LEGS = [['skirtHipL', 'thigh_l'], ['skirtKneeL', 'calf_l'], ['skirtHipR', 'thigh_r'], ['skirtKneeR', 'calf_r']], SM = new THREE.Matrix4(), SI = new THREE.Matrix4(), dress = (u, [top, low]) => { u.skirtTop = new THREE.Vector3(top, low, 0); u.hemMotion = new THREE.Vector3(); u.hemVelocity = new THREE.Vector3(); for (const n of ['skirtUp', 'skirtX', 'skirtMid', ...LEGS.map((l) => l[0])]) u[n] = new THREE.Vector3(); for (const [n, b] of LEGS) u[`${n}0`] = joint(b).clone(); u.skirtMid0 = joint('thigh_l').clone().add(joint('thigh_r')).multiplyScalar(0.5).setY(top); for (const q of ['l', 'r']) { for (const n of ['X', 'Y', 'Z', 'O', 'Elbow', 'Hand']) u[`sleeve${n}${q}`] = new THREE.Vector3(); u[`sleeveFrom${q}`] = joint(`upperarm_${q}`).clone(); u[`sleeveTo${q}`] = joint(`lowerarm_${q}`).clone(); } };
+  // The portion lifted by each knee settles after the leg has passed.
+  // Keep the delayed displacement separate from live collision geometry.
+  const trailHem = (u, dt, pace, cut) => {
+    const hem = u.hemMotion, speed = u.hemVelocity;
+    if (cut) { hem.set(0,0,0); speed.set(0,0,0); return; }
+    const travel = THREE.MathUtils.smoothstep(pace, .12, 1.45);
+    const left = u.skirtKneeL.z-u.skirtHipL.z;
+    const right = u.skirtKneeR.z-u.skirtHipR.z;
+    // Critically damped response in metres, independent of render rate.
+    const follow = (key,target,w) => {
+      const offset = hem[key]-target, impulse = speed[key]+w*offset;
+      const loss = Math.exp(-w*dt);
+      hem[key] = target + (offset+impulse*dt)*loss;
+      speed[key] = (speed[key]-w*impulse*dt)*loss;
+    };
+    follow('x', clamp1(left,.28)*travel, 19);
+    follow('y', clamp1(right,.28)*travel, 19);
+    follow('z', travel, 12);
+  };
   const skirt = (u) => { SI.copy(root.matrixWorld).invert(); for (const [n, b] of LEGS) { B[b].updateWorldMatrix(true, false); u[n].setFromMatrixPosition(B[b].matrixWorld).applyMatrix4(SI); } const i = bones.indexOf(B.pelvis); SM.multiplyMatrices(B.pelvis.matrixWorld, sk.boneInverses[i]).premultiply(SI); u.skirtX.setFromMatrixColumn(SM, 0); u.skirtUp.setFromMatrixColumn(SM, 1); u.skirtMid.copy(u.skirtMid0).applyMatrix4(SM);
     for (const q of ['l', 'r']) { const b = B[`upperarm_${q}`]; b.updateWorldMatrix(true, false); SM.multiplyMatrices(b.matrixWorld, sk.boneInverses[bones.indexOf(b)]).premultiply(SI); ['X', 'Y', 'Z', 'O'].forEach((n, c) => u[`sleeve${n}${q}`].setFromMatrixColumn(SM, c)); if (u.sleeveElbowl) { const f = B[`lowerarm_${q}`], h = B[`hand_${q}`]; h.updateWorldMatrix(true, false); const E = u[`sleeveElbow${q}`].setFromMatrixPosition(f.matrixWorld).applyMatrix4(SI), T = u[`sleeveHand${q}`].setFromMatrixPosition(h.matrixWorld).applyMatrix4(SI); T.addScaledVector(V1.subVectors(T, E), 0.45); } } };
   const face = {}, hang = [], lags = { cloth: new Lag(8.5, 0.22, 0.085), hair: new Lag(15, 0.115, 0.031), net: new Lag(5.5, 0.16, 0.3) }; let wait = 0, yawLag = 0, yawV = 0, yaw0 = null, clock = 0; const g = { root, whole: S.skin,
-    sway(dt, held, wind = 0) { // after the bones are placed. held: the thing the net hangs from
+    sway(dt, held, wind = 0, pace = 0) { // after the bones are placed. held: the thing the net hangs from
       if (g.loin) { g.loin.wind = wind; if (!root.visible) g.loin.on = false; else if (!g.isFar) { g.loin.step(dt + wait); wait = 0; } else if ((wait += dt) > 0.03) { g.loin.step(wait); wait = 0; } else g.loin.carry(); }
       if (!hang.length || !root.visible) { yaw0 = null; return; }
       clock += dt * 9;
       root.updateWorldMatrix(true, false);
       const yaw = Math.atan2(root.matrixWorld.elements[8], root.matrixWorld.elements[0]);
-      const change = yaw - (yaw0 ?? yaw);
+      const change = yaw - (yaw0 ?? yaw), start = yaw0 === null;
       yaw0 = yaw;
       const turn = change - Math.round(change / (2 * Math.PI)) * 2 * Math.PI;
       // Reset on a pose cut. A turn in place carries the folds even
       // when the pelvis itself has travelled very little.
-      if (!dt || Math.abs(turn)>.8) yawLag = yawV = 0;
+      const cut = start || !dt || Math.abs(turn)>.8;
+      if (cut) yawLag = yawV = 0;
       else {
         yawLag -= turn;
         yawV += (-60 * yawLag - 7 * yawV) * dt;
@@ -282,7 +302,10 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
         lags[k].step(V, dt); if (k === 'cloth') g.hip = root.worldToLocal(V.clone()); }
       for (const h of hang) { const u = h.m.userData, o = u.sway.copy(lags[h.kind].off);
         if (wind) o.x += wind * (h.kind === 'hair' ? .027 : .016);
-        if (h.kind === 'cloth') { o.applyQuaternion(root.getWorldQuaternion(Q).invert()); u.swayAt.set(g.hip.x, g.hip.z); u.swayTurn = yawLag * .24; u.inhale = g.air ?? 0; if (u.skirtTop) skirt(u); } else { const p = h.m.parent; p.updateWorldMatrix(true, false); o.applyQuaternion(p.getWorldQuaternion(Q).invert()).divide(p.scale); } u.swayClock = clock; } }, bones, B, body, eye, lash, mouth, hair, joints: J, H, skeleton: sk, kit: null, set: mat.userData.set, rest: J.map((p) => ({ p: p.toArray(), q: [0, 0, 0, 1] })),
+        if (h.kind === 'cloth') { o.applyQuaternion(root.getWorldQuaternion(Q).invert()); u.swayAt.set(g.hip.x, g.hip.z); u.swayTurn = yawLag * .24; u.inhale = g.air ?? 0; if (u.skirtTop) {
+          skirt(u);
+          trailHem(u,dt,pace,cut);
+        } } else { const p = h.m.parent; p.updateWorldMatrix(true, false); o.applyQuaternion(p.getWorldQuaternion(Q).invert()).divide(p.scale); } u.swayClock = clock; } }, bones, B, body, eye, lash, mouth, hair, joints: J, H, skeleton: sk, kit: null, set: mat.userData.set, rest: J.map((p) => ({ p: p.toArray(), q: [0, 0, 0, 1] })),
     face(q) { const o = q.blink === undefined ? q : { ...q, blink: (q.blink - LID) / (1 - LID) }; /* 1 is shut, LID at rest */ for (const k in o) { face[k] = o[k]; const i = H.morphs.indexOf(k); if (i >= 0) body.morphTargetInfluences[i] = mouth.morphTargetInfluences[i] = o[k]; if (k === 'blink') lash.morphTargetInfluences[0] = o[k]; } },
     look(yaw, pitch, convergence = .014) {
       for (const q of ['l', 'r']) B[`eye_${q}`].rotation.set(pitch, yaw + (q === 'l' ? -convergence : convergence), 0, 'YXZ');
@@ -305,11 +328,20 @@ const SWAY = {
     const s = attribute('sway', 'float'), U = (n) => userData(n, 'vec3'), up = U('skirtUp'), X = U('skirtX'), Z = X.cross(up), top = U('skirtTop'), mid = U('skirtMid'), mid0 = U('skirtMid0'), v = lag();
     const reach = (o, y, d, H, K) => { const w = K.sub(H), t = H.y.sub(y).div(w.y.negate().max(0.06)).clamp(0, 1.08), c = H.add(w.mul(t)).xz.sub(o), R = mix(float(0.125), float(0.062), t), a = w.xz.div(w.y.negate().max(w.length().mul(0.42))); return c.dot(d).add(R.mul(a.dot(d).pow(2).add(1).sqrt())); };
     const hull = (o, y, d, n) => { const far = (e) => reach(o, y, e, U(`skirtHipL${n}`), U(`skirtKneeL${n}`)).max(reach(o, y, e, U(`skirtHipR${n}`), U(`skirtKneeR${n}`))), c = 0.82, z = 0.572; return far(d).min(far(vec2(d.x.mul(c).sub(d.y.mul(z)), d.x.mul(z).add(d.y.mul(c)))).div(c)).min(far(vec2(d.x.mul(c).add(d.y.mul(z)), d.y.mul(c).sub(d.x.mul(z)))).div(c)); };
-    const turn = userData('swayTurn','float');
+    const turn = userData('swayTurn','float'), hem = U('hemMotion');
     const hang = (q, p) => {
       const arm = p.sub(mid);
       const drag = vec3(arm.z,0,arm.x.negate()).mul(turn);
-      const deep = top.x.sub(q.y).max(0), on = smoothstep(0, 0.07, deep), w = deep.div(top.y), h = p.add(up.sub(vec3(0, 1, 0)).mul(deep)).add(vec3(v.x, v.y.mul(0.5), v.z).add(drag).mul(w.mul(w.mul(0.6).add(0.4)))).toVar(), r0 = q.xz.sub(mid0.xz), d0 = r0.div(r0.length().max(0.02)), r = h.xz.sub(mid.xz).toVar(), l = r.length().max(0.02).toVar(), d = r.div(l).toVar();
+      const deep = top.x.sub(q.y).max(0), on = smoothstep(0, 0.07, deep), w = deep.div(top.y);
+      // A knee tugs its own side of the cloth. Fabric pulled forward
+      // loses some vertical reach, while the seam at the belt stays put.
+      const side = smoothstep(-.105,.105,q.x.sub(mid0.x));
+      const pull = mix(hem.y,hem.x,side);
+      const front = smoothstep(-.085,.085,q.z.sub(mid0.z));
+      const lift = pull.mul(front.mul(2).sub(1)).max(0);
+      const fold = vec3(hem.x.sub(hem.y).mul(.042),
+        lift.mul(.19),pull.mul(.29).sub(hem.z.mul(.012)));
+      const h = p.add(up.sub(vec3(0, 1, 0)).mul(deep)).add(vec3(v.x, v.y.mul(0.5), v.z).add(drag).add(fold.mul(w)).mul(w.mul(w.mul(0.6).add(0.4)))).toVar(), r0 = q.xz.sub(mid0.xz), d0 = r0.div(r0.length().max(0.02)), r = h.xz.sub(mid.xz).toVar(), l = r.length().max(0.02).toVar(), d = r.div(l).toVar();
       const slack = r0.length().sub(hull(mid0.xz, q.y, d0, 0)), now = hull(mid.xz, h.y, d, '').toVar(), free = l.sub(l.sub(now).sub(0.035).max(0).mul(0.33)), near = now.add(slack.mul(0.6).clamp(0.004, 0.04)), e = free.sub(near), l2 = near.add(e.add(e.mul(e).add(0.0002).sqrt()).mul(0.5)), k = mix(l, l2, on); return vec3(mid.x.add(d.x.mul(k)), h.y, mid.z.add(d.y.mul(k))); };
     // The sleeve is half the chest's and half the arm's, so a raised arm came through it. What would lie inside the upper arm is put on it, on the side of the arm where it was draped. Only cloth that hung near the arm: the elbow at his waist pushed the pouch in under the belt.
     const p = positionLocal.toVar(), q = positionGeometry, n = normalLocal.normalize().toVar(), arm = (e) => { const V3 = (k) => U(`sleeve${k}${e}`), F = V3('From'), w = V3('To').sub(F), ww = w.dot(w), turn = (d) => V3('X').mul(d.x).add(V3('Y').mul(d.y)).add(V3('Z').mul(d.z)), t0 = q.sub(F).dot(w).div(ww).clamp(0, 1.2), r0 = q.sub(F.add(w.mul(t0))), H = turn(F).add(V3('O')), W = turn(w), side = turn(r0.div(r0.length().max(0.01))).toVar(), near = () => { const t = p.sub(H).dot(W).div(ww).clamp(0, 1.2).toVar(), c = H.add(W.mul(t)).toVar(); return [c, p.sub(c).toVar(), mix(float(0.035), float(0.071), smoothstep(0, 0.3, t)).min(r0.length().add(0.002)).toVar()]; };
