@@ -144,3 +144,18 @@ in profile, especially the belt line and the edge of the arm guard.
 The Node command uses ImageMagick to draw three patterns into torso.webp.
 The skin material projects one channel onto the chest using the undeformed
 pose so the strands move with the skin.
+
+### Muscle response
+
+The fighter mesh in src/hero_muscle.js uses six corrective shapes after
+the face, breath and eyelid arc. Each shape also carries a normal delta.
+The first shapes flex the uncovered arm and brace the abdomen. The next
+pair moves the pectorals and shoulder blades with each elbow's reach
+relative to the chest. The last pair follows knee bend. Arm and leg
+measurements use the final joint positions so the hand grips stay fixed.
+The skinned mesh receives these shapes after the pose is solved.
+
+Resting definition varies by build. The breastplate limits front relief,
+the arm guard determines the bare side, and the head, hands and feet
+stay outside the sculpt. The skin shader samples pigment and roughness
+from the rest position so they follow the surface through a turn.

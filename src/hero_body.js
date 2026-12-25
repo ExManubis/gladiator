@@ -1,3 +1,4 @@
+import { muscles, driveMuscles } from './hero_muscle.js';
 import { portraitSkin, hairline } from './hero_portrait.js';
 import { callShape, makeMouth } from './hero_mouth.js';
 import { setLids, holdLid, lashes } from './hero_eyelids.js';
@@ -101,7 +102,10 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   const {skin, face, mask, lip, brow, relief, openness, finish, shine} =
     portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,patch,hair,lost,fine,pore,wet,tone:U.tone});
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
-  let surface = skin;
+  // Medium-scale skin variation, anchored to the rest mesh between
+  // the scan colour and fine pore detail. Keep the portrait untouched.
+  const exposed = calm ? float(0) : smoothstep(1.51,1.39,rest.y).mul(smoothstep(.15,.43,rest.y));
+  let surface = skin, dryness = float(0);
   if (torsoMap) {
     const [height, channel, density] = ({
       mur:[1.128,'r',.72], mur2:[1.128,'b',.85], sec:[1.147,'g',1],
@@ -111,15 +115,21 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
     const coord = vec2(rest.x.add(.2),float(height+.28).sub(rest.y)).div(.4);
     const strands = texture(torsoMap,coord)[channel].mul(density)
       .mul(smoothstep(.058,.132,rest.z)).mul(smoothstep(.18,.128,rest.x.abs())).clamp();
-    surface = skin.mul(strands.mul(-.87).add(1));
+    const flush = mx_noise_float(rest.mul(39)).mul(.65).add(patch.sub(.5));
+    const grain = mx_noise_float(rest.mul(168));
+    const flecks = smoothstep(.49,.74,grain).mul(close).mul(.65).add(smoothstep(.43,.64,fine).mul(.32));
+    const pigment = vec3(.064,-.037,-.056).mul(flush)
+      .sub(vec3(.29,.39,.42).mul(flecks)).sub(vec3(.56,.60,.63).mul(strands));
+    dryness = exposed.mul(grain.mul(.078).add(strands.mul(.21)).sub(flush.mul(.063)));
+    surface = skin.mul(pigment.mul(exposed).add(1)).mul(strands.mul(-.78).add(1));
   }
   k.colorNode = mix(mix(surface, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt),
     vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch);
-  k.normalNode = rough3(relief, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores));
+  k.normalNode = rough3(relief, pore, hair.oneMinus().mul(face.mul(.26).add(.55).add(exposed.mul(.24))).mul(U.pores));
   k.aoNode = openness;
   // Keep the sweat highlights broken up across bare muscle.
   const torso = calm ? float(0) : smoothstep(1.50, 1.38, rest.y);
-  k.roughnessNode = clamp(finish.add(torso.mul(.083)).add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12))
+  k.roughnessNode = clamp(finish.add(dryness).add(torso.mul(.083)).add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12))
     .add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45))
     .sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22))
     .add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95);
@@ -295,6 +305,7 @@ async function shape(url,H,body) {
   const roots = await portrait(url,H,body,pos,like,lining);
   const {blink,arc} = setLids(H, body, pos);
   const sculpted = sculpt(H, pos, url);
+  const flex = sculpted ? muscles(H,pos,url,body) : [];
   setMouth(H, pos, body, like, lining);
   g.setAttribute('complexion', new THREE.BufferAttribute(complexion(H,pos,url,like),4,true));
   evenForearm(H.bones, (i) => new THREE.Vector3(...H.joint[i]), n, (p, i) => p.fromArray(pos, i * 3), g.attributes.skinIndex, g.attributes.skinWeight);
@@ -330,11 +341,18 @@ async function shape(url,H,body) {
   const arcIndex = mp.length;
   mp.push(new THREE.BufferAttribute(arc,3));
   mn.push(new THREE.BufferAttribute(lift,3));
+  const muscleIndex = mp.length;
+  for (const delta of flex) {
+    const normal = normals(pos.map((v,i)=>v+delta[i]));
+    for (let i=0;i<normal.length;i++) normal[i]-=n0[i];
+    mp.push(new THREE.BufferAttribute(delta,3));
+    mn.push(new THREE.BufferAttribute(normal,3));
+  }
   const byName = name => mp[H.morphs.indexOf(name)].array;
   const l = lashes(H,pos,byName('blink'),arc,byName('squint'));
   const hair = hasLocks(body) ? locks(pos,nor,idx,roots ?? H.get('hair'),H.joint[H.bones.indexOf('head')],
     H.eye.l,body,g.attributes.complexion.array) : {near:scalp(H,pos,nor,t,idx)};
-  return { H, arcIndex, skin: g, far: coarse(g, n0), mouth: mo, eye: e, lash: l, hair };
+  return { H, arcIndex, muscleIndex: flex.length ? muscleIndex : null, skin: g, far: coarse(g, n0), mouth: mo, eye: e, lash: l, hair };
 }
 
 // A weight on a spring that follows a point: off is how far it is behind.
@@ -453,8 +471,10 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
   };
   const skirt = (u) => { SI.copy(root.matrixWorld).invert(); for (const [n, b] of LEGS) { B[b].updateWorldMatrix(true, false); u[n].setFromMatrixPosition(B[b].matrixWorld).applyMatrix4(SI); } const i = bones.indexOf(B.pelvis); SM.multiplyMatrices(B.pelvis.matrixWorld, sk.boneInverses[i]).premultiply(SI); u.skirtX.setFromMatrixColumn(SM, 0); u.skirtUp.setFromMatrixColumn(SM, 1); u.skirtMid.copy(u.skirtMid0).applyMatrix4(SM);
     for (const q of ['l', 'r']) { const b = B[`upperarm_${q}`]; b.updateWorldMatrix(true, false); SM.multiplyMatrices(b.matrixWorld, sk.boneInverses[bones.indexOf(b)]).premultiply(SI); ['X', 'Y', 'Z', 'O'].forEach((n, c) => u[`sleeve${n}${q}`].setFromMatrixColumn(SM, c)); if (u.sleeveElbowl) { const f = B[`lowerarm_${q}`], h = B[`hand_${q}`]; h.updateWorldMatrix(true, false); const E = u[`sleeveElbow${q}`].setFromMatrixPosition(f.matrixWorld).applyMatrix4(SI), T = u[`sleeveHand${q}`].setFromMatrixPosition(h.matrixWorld).applyMatrix4(SI); T.addScaledVector(V1.subVectors(T, E), 0.45); } } };
+  const flex = S.muscleIndex == null ? null : driveMuscles(B,body.morphTargetInfluences,S.muscleIndex,name==='ret');
   const face = {}, hang = [], lags = { cloth: new Lag(8.5, 0.22, 0.085), hair: new Lag(15, 0.115, 0.031), net: new Lag(5.5, 0.16, 0.3) }; let wait = 0, yawLag = 0, yawV = 0, yaw0 = null, clock = 0; const g = { root, whole: S.skin,
     sway(dt, held, wind = 0, pace = 0) { // after the bones are placed. held: the thing the net hangs from
+      if (flex && root.visible && !g.isFar) flex(dt);
       if (g.loin) { g.loin.wind = wind; if (!root.visible) g.loin.on = false; else if (!g.isFar) { g.loin.step(dt + wait); wait = 0; } else if ((wait += dt) > 0.03) { g.loin.step(wait); wait = 0; } else g.loin.carry(); }
       mouthDetail();
       if (curl) {
