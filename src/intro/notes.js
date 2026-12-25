@@ -6,7 +6,7 @@ const HELMET = [
   ['“I had already given the last kisses through the helmet.” A Roman speech imagines two friends parting before a fight.', 'Major Declamations 9, fiction, probably 2nd century'],
 ];
 const BARE = [ // the net man goes without
-  ['The net man fights without helmet or shield. A metal guard covers his left shoulder, the side he turns to his opponent.', 'Guards of this kind were found at Pompeii, before AD 79'],
+  ['The net man fights without helmet or shield. A metal guard covers his left shoulder, the side he turns to his opponent.', 'Guards found at Pompeii, before AD 79'],
 ];
 const GATE = [
   ['No ancient writer describes how a gladiator walked into the Colosseum. This way in is a reconstruction.', 'The gates on the long axis probably served the parade'],
