@@ -86,6 +86,7 @@ const skins = new Map(), eyesOf = new Map(), one = (map, key, make) => { if (!ma
 const MELANIN = { m1: [1, 1.2, 1.15], r1: [0.98, 1.4, 1.7], y1: [0.98, 1.44, 1.85] }; // the scans' skins measure too red: brought to the ratios of tanned skin, about 1 : 0.55 : 0.33
 async function skinMaterial(base, name, tone, calm, body) { // calm: a man who does not fight. He hardly sweats, and his neck does not shine
   const bareHead = hasLocks(body), veteran = body==='ref', deputy = body==='ref2';
+  const bearer = body==='att' && name==='r1';
   const raker = body === 'att3', porter = body === 'att2', high = name === 'm1';
   const [c, n, m, paint] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
   const at = uv(), q = texture(m, at), rest = attribute('rest', 'vec3'), patch = mx_fractal_noise_float(rest.mul(9), 3).mul(0.5).add(0.5), close = smoothstep(2.6, 0.9, positionView.z.negate()), fine = mx_noise_float(rest.mul(1500)).mul(close), drop = smoothstep(0.42, 0.7, mx_noise_float(rest.mul(330))).mul(close), pore = texture(tile('skin'), at.mul(17));
@@ -108,8 +109,8 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   const upper = smoothstep(1008,1072,p.y), lower = upper.oneMinus();
   const a = layer.a.sub(1/255).max(0), lip = a.mul(lower);
   let brow = (high ? layer.g : layer.r).mul(upper)
-    .mul(smoothstep(495,450,x)).mul(raker ? 1.16 : deputy ? 1.30 : veteran ? 1.37 : name==='r1' ? .78 : .98).clamp();
-  const beard = layer.g.mul(lower).mul(raker ? 1.05 : porter ? .063 : veteran ? .953 : deputy ? .55 : calm ? .37 : .66);
+    .mul(smoothstep(495,450,x)).mul(raker ? 1.16 : deputy ? 1.30 : veteran ? 1.37 : bearer ? 1.3 : name==='r1' ? .78 : .98).clamp();
+  const beard = layer.g.mul(lower).mul(smoothstep(636,564,x)).mul(raker ? 1.05 : porter ? .063 : veteran ? .953 : deputy ? .55 : bearer ? 1.56 : calm ? .37 : .66);
   const freckles = layer.b.sub(128/255).mul(face).mul(veteran ? 1.63 : deputy ? 1.46 : 1);
   const blood = mask.r.mul(mottled).mul(porter ? .38 : .84);
   const tint = vec3(1).add(vec3(.085,-.055,-.05).mul(blood))
@@ -122,7 +123,7 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   // Suppress the blur of the old painted brow and upper lip before
   // laying new hairs. Recover the local skin tone from above and beside.
   let shaven = colour, openness = q.r;
-  if (high || veteran || deputy) {
+  if (high || veteran || deputy || bearer) {
     const throat = smoothstep(288,71,x).mul(smoothstep(-122,7,p.y)).mul(smoothstep(119,52,p.y));
     const flank = lower.mul(.082).mul(p.x.sign());
     const nearby = mix(vec2(0,-.045),vec2(flank,upper.mul(.022)),smoothstep(122,177,p.y));
@@ -132,9 +133,9 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
     // A hard dark triangle is baked into the neck of the source.
     // Restore the skin below the jaw, retaining some of the fold.
     openness = mix(q.r,float(.80),throat.mul(.75));
-    shaven = mix(colour,near.mul(.91),wash.mul(porter ? .96 : veteran ? .31 : .63));
+    shaven = mix(colour,near.mul(.91),wash.mul(porter ? .96 : veteran ? .31 : bearer ? .33 : .63));
     shaven = mix(shaven,near.mul(.88),throat.mul(.84));
-    if (veteran || deputy) {
+    if (veteran || deputy || bearer) {
       // The old throat has a triangle of shade which stays as the
       // head turns. Extend the correction up to the underside of the jaw.
       const jaw=smoothstep(265,95,x).mul(smoothstep(-210,-94,p.y)).mul(smoothstep(166,73,p.y));
@@ -191,6 +192,26 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
       const warm=vec3(.065,-.038,-.014).mul(pink);
       shaven=shaven.mul(vec3(.58,.78,.85).mul(mark.mul(aged)).oneMinus().add(warm));
     }
+    if (bearer) {
+      // The short healed nick catches the light on his right cheek.
+      const rise=p.y.sub(758);
+      const cut=p.x.add(313).sub(rise.mul(.76)).add(rise.mul(.21).sin());
+      const taper=smoothstep(33,7,rise.abs());
+      const line=smoothstep(6.4,1.2,cut.abs()).mul(taper);
+      const shadow=smoothstep(6,1,cut.sub(6).abs()).mul(taper);
+      const tip=smoothstep(135,64,x).mul(smoothstep(106,24,p.y.sub(841).abs()));
+      const side=smoothstep(362,294,x).mul(smoothstep(189,243,x))
+        .mul(smoothstep(159,44,p.y.sub(766).abs()));
+      const warm=vec3(.113,-.063,-.029).mul(tip.add(side.mul(.79)));
+      const shade=smoothstep(217,134,x).mul(smoothstep(558,614,p.y))
+        .mul(smoothstep(748,652,p.y.add(x.mul(.16))));
+      const edge=p.y.sub(715).add(x.mul(.215));
+      const lipShade=smoothstep(97,38,edge.abs()).mul(smoothstep(236,156,x));
+      const socket=smoothstep(151,96,vec2(x.sub(253),p.y.sub(1039)).length());
+      const tone=warm.add(shade.mul(-.22)).sub(lipShade.mul(.29)).add(1)
+        .add(socket.mul(.057));
+      shaven=shaven.mul(tone).mul(shadow.mul(-.35).add(1)).add(vec3(.12,.10,.08).mul(line));
+    }
     if (porter) {
       // A healed diagonal cut interrupts his left eyebrow. The pale
       // center has a thin dark edge where the skin is slightly sunken.
@@ -208,17 +229,17 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
     .mul(mix(vec3(...(MELANIN[name] ?? [1,1,1])),vec3(1),hair));
   const mouth = albedo.mul(high ? vec3(1.09,.97,1.02) : deputy ? vec3(1.12,.93,1.028) : vec3(.91,.79,.855));
   const bare = mix(albedo,mouth,lip.mul(.78));
-  const strand = vec3(...(name==='r1' ? [.047,.035,.025] : [.0065,.0039,.0028]));
-  const temple = layer.r.mul(smoothstep(455,508,x)).mul(bareHead ? (porter ? 1.02 : .86) : .39);
+  const strand = vec3(...(bearer ? [.021,.013,.008] : name==='r1' ? [.047,.035,.025] : [.0065,.0039,.0028]));
+  const temple = layer.r.mul(smoothstep(455,508,x)).mul(smoothstep(624,596,x)).mul(bareHead ? (porter ? 1.02 : .86) : .39);
   const browDepth = mask.b.mul(.033).add(brow.mul(.89)).add(temple).clamp();
-  const bristle = veteran ? mix(strand,vec3(.30,.26,.23),
-    smoothstep(.52,.86,layer.g.add(fine.mul(.21)))) : strand;
+  const bristle = veteran || bearer ? mix(strand,bearer ? vec3(.167,.157,.15) : vec3(.30,.26,.23),
+    smoothstep(bearer ? .46 : .52,.86,layer.g.add(fine.mul(.21)))) : strand;
   const skin = mix(mix(bare,bristle,beard.mul(.91)),strand,browDepth)
     .mul(fine.mul(.048).add(1)).mul(pore.a.sub(.5).mul(.325).add(1)).mul(wet.mul(-.135).add(1));
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
   k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(relief, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores)); k.aoNode = openness; k.roughnessNode = clamp(q.g.add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
   k.clearcoatNode = wet.mul(.44).add(drop.mul(wet).mul(.56)).mul(dirt.oneMinus()).mul(sandy.oneMinus()); k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop); k.clearcoatNormalNode = normalMap(texture(n, at), vec2(1, -1)); k.thinNode = q.b.mul(hair.oneMinus()); k.specularIntensityNode = mix(float(1), float(0.45), hair); k.userData.set = U;
-  k.userData.hair = bareHead ? lockMaterial(name, U.tone, inPlace)
+  k.userData.hair = bareHead ? lockMaterial(name, U.tone, inPlace, body)
     : hairMaterial(c, m, U.tone, name === 'm1' ? 0.0045 : 0.009);
   return inPlace(k, k.colorNode, { rough: k.roughnessNode, open: openness, skin: 1, shine: hair.oneMinus().mul(0.8).add(0.2) });
 }
@@ -304,11 +325,14 @@ function mouthMaterial() {
   const k = new THREE.MeshPhysicalNodeMaterial({roughness:.72,side:THREE.DoubleSide});
   const opening = userData('opening','float');
   const fill = smoothstep(.031,.82,opening).mul(.89).add(.071);
-  const c = attribute('inside','vec3');
+  // The fourth channel marks external hair. It gets full light
+  // even when the mouth is shut, in the same skinned draw.
+  const inside=attribute('inside','vec4'), c=inside.rgb;
   const enamel = smoothstep(.019,.065,c.g);
-  const base = c.mul(fill).mul(enamel.mul(.16).add(.86));
+  const whisker=inside.w;
+  const base = mix(c.mul(fill).mul(enamel.mul(.16).add(.86)),c,whisker);
   k.colorNode = base;
-  k.specularIntensityNode = enamel.mul(.055).add(.013).mul(fill);
+  k.specularIntensityNode = mix(enamel.mul(.055).add(.013).mul(fill),float(.086),whisker);
   return inPlace(k,base,{rough:float(.72),open:float(.83),shine:fill.mul(.018)});
 }
 
@@ -317,7 +341,7 @@ const bodies = new Map(), portraits = new Map();
 // bodies. Apply their offsets before fitting the lids and mouth seam,
 // and let the expression normals be built on the sculpted head.
 async function portrait(url,H,pos,like,lining) {
-  const match = /body_(att2|ref|ref2)\.bin\.z$/.exec(url);
+  const match = /body_(att|att2|ref|ref2)\.bin\.z$/.exec(url);
   if (!match) return;
   const name = match[1], path = url.slice(0,match.index)+'portraits.bin.z';
   const file = await one(portraits,path,()=>unpack(path));
@@ -343,11 +367,20 @@ async function portrait(url,H,pos,like,lining) {
     if (k>=0) for (let a=0; a<3; a++) lining[i*3+a]+=xyz[k+a];
   }
 }
-export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(url).then(async (H) => {
+export function loadShape(url, original=false) {
+  // The grey-templed attendant and a musician share a base body.
+  const keyName = original ? url+'#original' : url;
+  return one(bodies,keyName,async () => {
+    const H=await unpack(url);
+    const body = original ? 'att0' : /body_([^/]+)\.bin\.z$/.exec(url)?.[1];
+    return shape(url,H,body);
+  });
+}
+async function shape(url,H,body) {
   const g = new THREE.BufferGeometry(), pos = H.get('pos', H.scale), n = pos.length / 3, share = H.get('share'), idx = H.get('index'); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rest', new THREE.BufferAttribute(pos, 3)); const n8 = H.get('nor'), nor = new Float32Array(n * 3).map((_, i) => n8[i] / 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const t = H.get('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => t[i] / 65535), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(H.get('bone')), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(share.length).map((_, i) => share[i] / 255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
-  await portrait(url,H,pos,like,lining);
-  const {blink,arc} = setLids(H, url, pos);
+  if (body!=='att0') await portrait(url,H,pos,like,lining);
+  const {blink,arc} = setLids(H, body, pos);
   const sculpted = sculpt(H, pos, url);
   setMouth(H, pos, url, like, lining);
   g.setAttribute('complexion', new THREE.BufferAttribute(complexion(H,pos,url,like),4,true));
@@ -369,7 +402,7 @@ export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(ur
     mn.push(new THREE.BufferAttribute(q,3));
   }
   g.morphAttributes.position = mp; g.morphAttributes.normal = mn; g.morphTargetsRelative = true; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); // he is never left out by it, only sorted
-  const mo = makeMouth(H,g,one,like,lining);
+  const mo = makeMouth(H,g,one,like,lining,body==='att');
   // The chest shape is only for fighters. Keep its slot immediately
   // after the face so that inhale() can drive it independently.
   if (sculpted) {
@@ -386,11 +419,10 @@ export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(ur
   mn.push(new THREE.BufferAttribute(lift,3));
   const byName = name => mp[H.morphs.indexOf(name)].array;
   const l = lashes(H,pos,byName('blink'),arc,byName('squint'));
-  const body = /body_([^/]+)\.bin\.z$/.exec(url)?.[1];
   const hair = hasLocks(body) ? locks(pos,nor,idx,H.get('hair'),H.joint[H.bones.indexOf('head')],
     H.eye.l,body,g.attributes.complexion.array) : {near:scalp(H,pos,nor,t,idx)};
   return { H, arcIndex, skin: g, far: coarse(g, n0), mouth: mo, eye: e, lash: l, hair };
-})); return bodies.get(url); }
+}
 
 // A weight on a spring that follows a point: off is how far it is behind.
 const clamp1 = (x, m) => Math.max(-m, Math.min(m, x));
@@ -462,7 +494,7 @@ class Galerus {
 const NOTHING = { l: false, r: false };
 const LIFT = 0.03; // S  metres the strap gives
 export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes, tone } = {}) {
-  const S = await loadShape(`${base}body_${name}.bin.z`), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
+  const S = await loadShape(`${base}body_${name}.bin.z`, name==='att' && skin!=='r1'), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
   bones.forEach((b, i) => { const p = H.parent[i]; if (p < 0) root.add(b); else { bones[p].add(b); b.position.copy(J[i]).sub(J[p]); } }); root.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name}`, () => skinMaterial(base, skin, tone, calm, name)), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= mouthMaterial()), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
   for (const m of [body, mouth]) { root.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; m.updateMorphTargets(); } body.castShadow = true; body.name = 'skin'; lash.updateMorphTargets(); B.head.add(lash); lash.receiveShadow = true;

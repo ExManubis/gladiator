@@ -11,7 +11,8 @@ From the repository root, choose the name in the last column of the command.
 | Role | Body | Skin | Name |
 | --- | --- | --- | --- |
 | Rake carrier | att3 from att | y1 | Raker |
-| Helmet bearer | att2 | m1 | Porter |
+| Player’s helmet | att2 | m1 | Porter |
+| Opponent’s helmet | att | r1 | Bearer |
 | Senior referee | ref | r1 | Veteran |
 | Junior referee | ref2 | y1 | Deputy |
 
@@ -45,6 +46,10 @@ The roots come from the blue scalp mask in the skin map. `men.sh` calls `hairlin
 Edit `CUT` in `src/hero_hair.js` to change the length in millimetres, lift, part and wave of a particular head. For a curl that needs an exact silhouette, add a Catmull–Rom guide to `FRINGE`. Its first entry is the number of neighbours, followed by control points in millimetres from eye height, positive Z toward the nose. Bury the first point in the scalp. Use the profile and a view from above to judge the space under the fringe.
 
 Each near and medium cut shares the same buffers and one strand texture. The close version carries flyaways and more rows along each bend. Tips can follow the existing head motion with a short delay. Helmeted fighters keep the cropped shell underneath their helmets.
+
+The bearer’s dark hair greys first at the temples. He shares his base body with another attendant. Only the r1 skin on att takes the Bearer sculpt. The y1 version keeps the underlying mesh, original cut and own cache entry, including in the comparison tool.
+
+The bearer's moustache grows on the existing mouth draw. In `hero_mouth.js` each root borrows the position, expression offsets and jaw weight of its skin triangle. The tip takes part of the motion from a second point closer to the lip. The fourth channel of the mouth colour separates hair in full light from enamel in the shade of the lips.
 
 ## Expressions
 

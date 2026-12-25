@@ -8,7 +8,8 @@ import { attribute, float, mix, modelViewMatrix, positionGeometry, positionLocal
 const CUT = {
   att3: {seed:4711, top:49, side:26, nape:24, lift:12.0, part:.58, bend:.89},
   att2: {seed:192, top:17, side:10, nape:10, lift:14.2, part:.07, bend:1.6, coil:true},
-  att:  {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
+  att:  {seed:722, top:40, side:20, nape:18, lift:9.6, part:-.31, bend:1.04},
+  att0: {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
   ref:  {seed:521, top:42, side:27, nape:22, lift:6.4, part:.86, bend:.54},
   ref2: {seed:319, top:54, side:34, nape:30, lift:16.5, part:-.44, bend:.89},
   ret:  {seed:326, top:29, side:16, nape:15, lift:8.6, part:-.23, bend:.89},
@@ -140,6 +141,15 @@ const FRINGE = {
     [3, [ 36,91,-23],[ 35,94,-8],[ 28,84, 1],[ 19,79, 3],[ -5,73, 7],[-21,72, 2]],
     [3, [  7,99,-25],[ -3,98,-8],[-17,91,-3],[-28,85,-2],[-38,75,-8],[-48,69,-19]],
     [2, [ 41,90,-23],[ 41,90,-15],[ 43,84,-10],[ 43,77,-11],[ 49,73,-15],[ 58,67,-25]],
+  ],
+  att: [
+    [6, [-19,89,-18],[-18,88, 2],[ -3,82,12],[  7,71,16],[  4,59,15],[ -5,55,18],[-13,61,19],[-11,69,21],[-2,72,23]],
+    [3, [ -4,92,-20],[  7,91, 1],[ 10,81,10],[  1,70,19],[ -8,62,18],[-10,57,20],[-5,55,19],[  3,58,18],[ 6,68,23]],
+    [5, [  7,91,-19],[  5,89, 2],[ 18,74,13],[ 23,66,12],[ 21,59,11],[ 14,58,16],[12,64,18],[ 17,68,19]],
+    [3, [ 21,87,-23],[ 33,84,-1],[ 38,77, 3],[ 32,65, 6],[ 25,64, 9],[ 21,70,15],[25,75,12]],
+    [3, [-43,82,-23],[-39,82,-9],[-30,78, 4],[-28,66, 6],[-35,57, 6],[-41,60, 2],[-40,65, 3]],
+    [5, [ 26,92,-25],[ 13,92,-1],[ -1,86,13],[-12,76,15],[-29,68, 9],[-41,66, 2],[-44,73,-1]],
+    [5, [ 34,90,-32],[ 33,91,-16],[ 44,83,-8],[ 41,75,-2],[ 31,68, 5],[ 19,69,13],[13,76,17]],
   ],
   att3: [
     [6, [ 30,91,-23],[ 36,86,-7],[ 26,74, 9],[ 13,67,18],[ 13,55,22],[  5,48,21],[ -4,51,21],[ -7,61,24]],
@@ -444,7 +454,7 @@ const COLOUR = {
   m1: [[.003,.0024,.002],[.032,.024,.021]]
 };
 
-export function lockMaterial(name,tone,inPlace) {
+export function lockMaterial(name,tone,inPlace,body) {
   const k=new HairMaterial({side:THREE.DoubleSide,alphaToCoverage:true});
   const at=uv(), q=texture(lockPicture(),at), l=varying(attribute('lock','vec3'));
   const [dark,pale]=COLOUR[name] ?? COLOUR.y1;
@@ -467,7 +477,13 @@ export function lockMaterial(name,tone,inPlace) {
   k.maskNode=a.greaterThan(.108);
   const hue=q.r.mul(.64).add(l.x.mul(.36));
   const deep=q.g.mul(.59).add(.41).mul(smoothstep(-.12,.59,l.y).mul(.69).add(.31));
-  const base=mix(vec3(...dark),vec3(...pale),smoothstep(.10,.89,hue))
+  // On the bearer the first silver is at his temples. Individual
+  // dark and fair locks preserve their colour from root to tip.
+  const bear=name==='r1' && body==='att';
+  const grey=bear ? smoothstep(.042,.073,positionGeometry.x.abs())
+    .mul(smoothstep(.155,.085,positionGeometry.y)) : null;
+  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(.235))) : smoothstep(.10,.89,hue);
+  const base=mix(bear ? vec3(.009,.0057,.004) : vec3(...dark),vec3(...pale),shade)
     .mul(tone.r.mul(.5).add(.5)).mul(deep);
   const direction=key=>varying(modelViewMatrix.mul(vec4(attribute(key,'vec3'),0)).xyz).normalize();
   const along=direction('along'), n=direction('normal');

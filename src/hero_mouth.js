@@ -31,7 +31,84 @@ export function callShape(H, pos, lip, d) {
   }
 }
 
-export function makeMouth(H, skin, shared, like, lining) {
+// Lay short tufts over the upper lip. Locate each root on a real skin
+// triangle, then use its barycentric weights for the shape keys and
+// jaw influence. The tip follows the skin just below the root.
+function moustache(H,skin,mesh) {
+  const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
+  const {position,uv,skinIndex,skinWeight}=skin.attributes;
+  const faces=skin.index.array, local=[], u=i=>uv.getX(i)*4096-1028, v=i=>uv.getY(i)*4096;
+  for (let j=0; j<faces.length; j+=3) {
+    const a=faces[j], b=faces[j+1], c=faces[j+2];
+    if (v(a)<2800 || v(a)>3260 || Math.abs(u(a))>330) continue;
+    const x=u(a), y=v(a), bx=u(b)-x, by=v(b)-y, cx=u(c)-x, cy=v(c)-y;
+    const area=bx*cy-cx*by;
+    if (Math.abs(area)>.001) local.push({a,b,c,x,y,bx,by,cx,cy,area});
+  }
+  const sample=(x,y)=>{
+    for (const f of local) {
+      const px=x-f.x, py=y-f.y;
+      const b=(px*f.cy-py*f.cx)/f.area;
+      if (b<0 || b>1) continue;
+      const c=(py*f.bx-px*f.by)/f.area;
+      if (c<0 || b+c>1) continue;
+      const ids=[f.a,f.b,f.c], w=[1-b-c,b,c];
+      const blend=(a,k)=>a[ids[0]*3+k]*w[0]+a[ids[1]*3+k]*w[1]+a[ids[2]*3+k]*w[2];
+      const p=[0,1,2].map(k=>blend(position.array,k));
+      const d=morph.map((_,m)=>[0,1,2].map(k=>blend(skin.morphAttributes.position[m].array,k)));
+      let jaw=0;
+      for (let i=0; i<3; i++) for (let t=0; t<4; t++) {
+        const j=ids[i]*4+t;
+        if (skinIndex.array[j]===mandible) jaw+=skinWeight.array[j]*w[i];
+      }
+      return {p,d,jaw};
+    }
+  };
+  let seed=127;
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const bell=()=>rnd()+rnd()-1;
+  for (const sign of [-1,1]) for (let i=0; i<512; i++) {
+    const s=(i+rnd())/512, x=1+s*181;
+    if (s<.06 && rnd()>.37+s*10) continue;
+    const row=rnd(), outer=s*s;
+    const y=2989-29*outer+row*(78-53*outer)+11*bell()+3*Math.sin(s*42);
+    const start=sample(sign*x,y), end=sample(sign*(x+14),2977-56*outer);
+    if (!start || !end) continue;
+    const clump=Math.sin(s*39+sign)+.4*Math.sin(s*79);
+    const length=.001*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
+    const tilt=.065+.51*Math.sin(Math.PI*s)-.1*s+.52*bell()+.13*clump;
+    const push=.001*(2.6+row*3.44+1.53*bell());
+    const turn=.001*(bell()*1.79+.52*clump);
+    const curl=.001*bell()*1.24;
+    const grey=rnd()<.17+.24*s;
+    const colour=grey ? [.221,.193,.162] : [.053,.038,.027];
+    const radius=.000086*(1+.35*bell())*(grey?.95:1);
+    const tint=.96+.47*bell();
+    for (let j=0; j<5; j++) {
+      const t=j/4, arc=Math.sin(t*Math.PI), pull=t*.62;
+      const w=radius*(.54+.52*arc-.36*t*t);
+      const side=sign*(length*t*(tilt+.15*arc)+turn*arc+curl*(.26+.74*t)*t*Math.sin(7.43*t+.9*clump));
+      const z=push*(t+.63*arc)-sign*side*.17*s-.00024+turn*t*.42;
+      const reach=t*length;
+      const shade=tint*(.86+.27*t+.12*arc);
+      const jaw=start.jaw+(end.jaw-start.jaw)*pull;
+      const first=xyz.length/3;
+      for (const dx of [-w,w]) {
+        xyz.push(start.p[0]+side+dx,start.p[1]-reach+sign*dx*tilt,start.p[2]+z);
+        joints.push(skull,mandible,0,0);
+        weights.push(1-jaw,jaw,0,0);
+        dye.push(colour[0]*shade,colour[1]*shade,colour[2]*shade,1);
+        for (let m=0; m<morph.length; m++) for (let k=0; k<3; k++) {
+          const d=start.d[m][k];
+          morph[m].push(d+(end.d[m][k]-d)*pull);
+        }
+      }
+      if (j) index.push(first-2,first,first-1,first-1,first,first+1);
+    }
+  }
+}
+
+export function makeMouth(H, skin, shared, like, lining, bearer) {
   const { position, skinIndex, skinWeight, uv } = skin.attributes;
   const xyz = [...lining], joints = [], weights = [], dye = [];
   const ring = (like.length-1)/2;
@@ -79,8 +156,8 @@ export function makeMouth(H, skin, shared, like, lining) {
       if (i===2*ring) morph[m].push(0,0,0);
       else morph[m].push(d[3*id],d[3*id+1],d[3*id+2]);
     }
-    if (i<ring) dye.push(.069,.016,.013);
-    else dye.push(.007,.0015,.0013);
+    if (i<ring) dye.push(.069,.016,.013,0);
+    else dye.push(.007,.0015,.0013,0);
   }
 
   // Local modelling axes in millimetres. Positive Y points up, Z points
@@ -91,7 +168,7 @@ export function makeMouth(H, skin, shared, like, lining) {
   function vertex(x,h,d,lower,rgb,shade) {
     xyz.push(cx+x*scale,y+h*scale,z+d*scale);
     joints.push(lower?mandible:skull,0,0,0); weights.push(1,0,0,0);
-    dye.push(rgb[0]*shade,rgb[1]*shade,rgb[2]*shade);
+    dye.push(rgb[0]*shade,rgb[1]*shade,rgb[2]*shade,0);
     for (let m=0; m<morph.length; m++) {
       if (lower && m===shout) {
         const dh=(h-cy)*(c-1)-(d-cz)*s-2.6;
@@ -158,9 +235,10 @@ export function makeMouth(H, skin, shared, like, lining) {
     }
     if (row) strip(root+(row-1)*span,root+row*span,span);
   }
+  if (bearer) moustache(H,skin,{xyz,joints,weights,dye,morph,index,skull,mandible});
   const g=new THREE.BufferGeometry(), vec3=a=>new THREE.Float32BufferAttribute(a,3);
   g.setAttribute('position',vec3(xyz));
-  g.setAttribute('inside',vec3(dye));
+  g.setAttribute('inside',new THREE.Float32BufferAttribute(dye,4));
   g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(joints,4));
   g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
   g.setIndex(index);

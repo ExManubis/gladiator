@@ -4,7 +4,8 @@ import * as THREE from 'three/webgpu';
 // millimetres relative to its own pivot. The first pair moves the lower
 // waterline, the second pair opens the upper lid. Left, right in each case.
 const cut = {
-  att:  [-2.6, -2.35, -.95, -1.08],
+  att:  [-2.2, -2.15, -1.23, -1.20],
+  att0: [-2.6, -2.35, -.95, -1.08],
   att3: [-2.8, -2.51, -.86, -1.00],
   att2: [ .68,   .46,  .31,   .25],
   ref:  [ .24,   .87,  .26,   .47],
@@ -19,8 +20,8 @@ const smooth = x => x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x);
 // The blink deltas are sparse in the file. Bend both endpoints around
 // the ball and give the in-between pose the extra height of the arc.
 // A linear interpolation alone allows the cornea through on the way down.
-export function setLids(H, url, pos) {
-  const shape = cut[/body_(\w+)\.bin/.exec(url)?.[1]];
+export function setLids(H, body, pos) {
+  const shape = cut[body];
   const ids = H.get('mi_blink'), blink = H.get('md_blink', H.morphScale);
   const arc = new Float32Array(pos.length);
   if (!shape) return {blink,arc};

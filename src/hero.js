@@ -134,7 +134,7 @@ const PAST = { r: 0.033, l: 0.01 }, LIE = 0.0009, back9 = new THREE.Matrix4(); /
 export const CAST = {
   murmillo: [{ body: 'mur', skin: 'm1' }, { body: 'mur', skin: 'y1' }, { body: 'mur', skin: 'm1', tone: [1.12, 1.1, 1.08] }], thraex: [{ body: 'thr', skin: 'y1' }], secutor: [{ body: 'sec', skin: 'r1' }], hoplomachus: [{ body: 'thr', skin: 'm1', tone: [1.25, 1.2, 1.15] }],
   provocator: [{ body: 'sec', skin: 'y1', tone: [1.08, 1.1, 1.12] }, { body: 'sec', skin: 'm1' }], retiarius: [{ body: 'ret', skin: 'y1', eyes: [0.1, 0.06, 0.03] }],
-  referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [.805,.746,.705], eyes: [.075,.045,.02] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1' }],
+  referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [.805,.746,.705], eyes: [.075,.045,.02] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1', tone:[.793,.688,.622], eyes:[.051,.025,.013] }],
 };
 const HORN = { mouth: new THREE.Vector3(-0.051, 0.090, -0.344), bar: new THREE.Vector3(0.066, -0.026, 0.042), bell: new THREE.Vector3(-0.271, 0.311, -0.190), along: new THREE.Vector3(-0.149, 0.330, 0.932), up: new THREE.Vector3(0, 0.95, -0.3) }; // points of the piece cornu in kit_musician: nodes mouth_cornu and grip_l, and the bell. Measure again whenever that kit is built on another body
 // The middle line of the tube near the mouth, in the frame of the horn: from 7 to 26 cm off the lips
@@ -168,7 +168,7 @@ function reach(b, side, d, a = null) { // a: along this line he may also take th
 const TW2 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), V1 = new THREE.Vector3(), BOSS = 0.055, qm3 = (m, R, o, x, y, z) => m.set(R[o], R[o + 1], R[o + 2], x, R[o + 3], R[o + 4], R[o + 5], y, R[o + 6], R[o + 7], R[o + 8], z, 0, 0, 0, 1);
 export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'assets/hero/', kit = kind, gear: own, calm, extra } = {}) {
   const c = CAST[kind]?.[n % CAST[kind].length] ?? {};
-  // Only the first gate attendant wears the portrait. Later cast slots
+  // Only the first gate attendant wears the rake carrier’s head. Later cast slots
   // reuse the original body and complexion.
   if (kind === 'attendant' && n === 0 && !body) {
     body = 'att3';

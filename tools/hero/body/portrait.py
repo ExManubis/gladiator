@@ -10,10 +10,10 @@ import numpy as np
 
 assets = Path(__file__).resolve().parents[3] / 'assets/hero'
 args = sys.argv[sys.argv.index('--')+1:]
-cast = {'Raker': 'att', 'Porter': 'att2', 'Veteran': 'ref', 'Deputy':'ref2'}
+cast = {'Raker': 'att', 'Porter': 'att2', 'Veteran': 'ref', 'Deputy':'ref2', 'Bearer':'att'}
 # Translate the entire eye socket and its guide together, in millimetres.
 # Eye bones drive separate eyeballs with no influence on the skin.
-spacing = {'Raker': 3.2, 'Porter': .92, 'Veteran': 3.65, 'Deputy':3.14}
+spacing = {'Raker': 3.2, 'Porter': .92, 'Veteran': 3.65, 'Deputy':3.14, 'Bearer':4.85}
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
     raise SystemExit('Use -- create OUTPUT.blend [Role] or open an edited blend and use -- export')
 creating = args[0]=='create'
@@ -291,6 +291,70 @@ def sculpt(mm):
         dz += 1.31*spot(37,-60,18,29)+1.61*spot(7,-96,21,9)
         dz -= 1.4*spot(41,-18,18,13)
         dz += 1.34*spot(9,-66,18,6) + 1.16*spot(6,-78,19,6)
+    elif role=='Bearer':
+        # The second helmet is carried by a stockier man with full cheeks
+        # and a cleft in his chin. A small deviation low in the bridge
+        # carries through into the rounded tip of the nose.
+        brow = spot(29,14,24,12)
+        root = spot(4,4,9,10)
+        bridge = spot(4,-11,11,16)
+        tip = spot(1,-24,13.4,11)
+        wing = spot(15,-31,10,9)
+        cheek = spot(43,-30,29,25)
+        softCheek = spot(40,-60,24,24)
+        mouth = spot(9,-61,27,17)
+        corner = spot(28,-61,12,10)
+        chin = spot(10,-92,19,17)
+        jaw = spot(43,-78,29,24)
+        cleft = spot(0,-95,4,10)
+        plane = spot(25,43,38,33)
+        dx = side*(2.25*cheek+1.23*brow-.56*softCheek+4.45*jaw)
+        dx += side*(1.9*mouth+.88*corner+3.82*chin)
+        dx += side*(3.25*tip+1.31*bridge+2.35*wing)+.92*tip-1.6*bridge
+        dy = -1.05*brow-0.65*root-6.46*tip-1.21*wing
+        dy += 2.45*cheek+1.23*softCheek+2.15*mouth+.63*corner
+        dy -= 2.73*chin+3.22*jaw+1.57*spot(24,-85,24,19)
+        dy += 1.33*spot(0,-77,14,7)+.77*plane
+        dy -= 1.17*spot(4,-52,17,5)
+        dz = 2.22*brow+3.52*plane+2.31*spot(6,23,26,26)
+        dz -= 3.13*tip+2.35*bridge-1.2*wing
+        dz += 6.05*cheek+5.33*softCheek+2.92*spot(20,-19,16,14)
+        dz += 3.06*mouth+2.02*corner+11.65*chin+4.78*jaw
+        dz += 2.36*spot(8,-69,20,7)-1.77*spot(7,-78,19,6)-2.94*cleft
+        dz -= 8.86*spot(7,-128,35,19)
+        dz += 1.6*spot(25,-40,18,16)-1.27*spot(19,-44,7,9)
+        dz += 1.35*spot(44,-14,14,10)
+        # One cheek slightly higher and one corner a little looser.
+        dy += np.tanh(x/17)*(.64*corner+1.24*cheek-.82*brow)
+        # Shorter columella with rounder wings. The cleft starts
+        # below the shadow of the lower lip and widens at the chin.
+        dy -= 1.81*spot(12,-30,10,9)+2.46*spot(1,-11,11,14)
+        dy += 1.92*spot(5,-35,7,5)+1.4*spot(22,-60,17,11)
+        dz += 1.55*spot(4,-29,10,9)+2.35*spot(14,-30,8,7)
+        dz -= 2.45*spot(3,-14,9,7)
+        dz += 2.28*spot(1,-94,18,16)-2.87*spot(0,-95,3.8,11)
+        dz += 1.85*spot(17,-80,22,14)+2.01*spot(33,-37,17,20)
+        dz += 1.26*spot(28,-16,27,9)+1.04*spot(4,-63,16,6)
+        dx -= side*(2.08*spot(28,-100,16,12)+2.16*spot(7,-62,21,14))
+        dy += 1.04*spot(16,-98,20,16)+1.45*spot(24,-14,24,12)
+        dy -= 1.2*spot(2,18,18,20)
+        dy += 1.48*spot(14,15,12,10)-.87*spot(39,17,13,16)
+        dy -= .99*np.tanh(x/15)*spot(33,16,19,14)
+        dz += 1.18*spot(33,-14,22,10)+1.85*spot(49,-52,18,20)
+        dz += 1.23*spot(7,-95,13,9)-1.81*spot(0,-95,4,10)
+        dy -= .81*spot(2,-66,21,6)+2.4*spot(35,-79,19,17)
+        dz -= 2.45*spot(34,-74,26,19)
+        dx -= side*(2.5*spot(2,-92,29,25)+1.74*spot(36,-94,29,21))
+        dz -= 2.25*spot(9,-101,20,13)
+        dz += 1.25*spot(15,-90,26,11)-2.5*spot(13,-116,24,16)
+        dx += side*1.95*spot(47,-22,27,17)
+        dy += 2.1*spot(45,-25,19,13)
+        dy -= .92*spot(46,-64,21,18)
+        dy += 1.11*spot(14,15,12,8)-1.47*spot(42,19,17,14)
+        dy += .68*spot(24,-64,15,14)-.56*spot(7,-62,21,13)
+        dy -= 2.67*spot(1,-102,28,21)
+        dz += 3.78*spot(7,-106,28,13)-1.84*spot(9,-94,18,8)
+        dz -= 1.65*spot(13,11,14,9)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
 
     # Hold the rims perfectly rigid, fading out well beyond the
@@ -300,7 +364,7 @@ def sculpt(mm):
 
     # Neck muscles run obliquely from below the ear to the clavicle.
     # Ease back into the existing rig well before the open boundary.
-    lean = {'Raker':1, 'Porter':.71, 'Veteran':.86, 'Deputy':.70}[role]
+    lean = {'Raker':1, 'Porter':.71, 'Veteran':.86, 'Deputy':.70, 'Bearer':.45}[role]
     neck = soft(-157,-131,y)*soft(-71,-108,y)*soft(-148,-91,z)*soft(-8,-44,z)
     diagonal = spot(46+.31*(y+96),-126,9,44)
     delta[:,0] -= lean*side*(5.6*spot(53,-122,37,35)-1.4*diagonal)*neck
@@ -367,6 +431,25 @@ def sculpt(mm):
         delta[:,2] += 2.12*helix*spot(79,-28,20,34) - 3.61*helix*spot(76,-6,27,17)
         delta[:,2] -= 7.25*spot(14,-133,41,20)*soft(-67,-25,z)*soft(-157,-131,y)
 
+    elif role=='Bearer':
+        helix = soft(68,79,u)*soft(-115,-82,z)*soft(-43,-65,z)
+        delta[:,0] += side*helix*(2.3*spot(81,-4,25,24)-4.5*spot(79,-46,17,19))
+        delta[:,1] += 5.15*helix*spot(76,-24,25,34)
+        delta[:,2] += helix*(4.17*spot(77,-25,19,21)-2.1*spot(76,-4,22,17))
+        flank = soft(-116,-79,z)*soft(-33,-56,z)
+        delta[:,0] -= 2.64*side*spot(66,-40,16,31)*flank
+        delta[:,0] += 5.75*side*spot(51,-102,35,44)*soft(-137,-60,z)*soft(-26,-55,z)
+        delta[:,1] -= 1.76*spot(43,-94,32,28)*soft(-85,-43,z)
+        delta[:,2] -= 5.55*spot(12,-125,32,25)*soft(-55,-26,z)*soft(-154,-123,y)
+        delta[:,0] += side*helix*(2.68*spot(79,-22,20,34)-3.5*spot(81,-2,18,11))
+        delta[:,0] += side*helix*(3.52*spot(79,-43,18,16)+1.83*spot(81,-12,21,13))
+        delta[:,1] += 2.23*helix*spot(81,-10,27,19)
+        delta[:,2] += 2.72*helix*spot(79,-23,18,22)
+        delta[:,2] += 4.8*helix*spot(80,-15,21,31)
+        delta[:,1] += 1.17*helix*spot(78,-48,23,24)
+        delta[:,2] -= 2.32*spot(17,-135,45,21)*soft(-76,-39,z)*soft(-156,-135,y)
+        delta[:,2] += 5.12*spot(18,-121,34,17)*soft(-67,-36,z)*soft(-156,-132,y)
+        delta[:,0] += 3.14*side*spot(35,-116,39,17)*soft(-67,-41,z)*soft(-156,-132,y)
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -379,7 +462,7 @@ def sculpt(mm):
     moved = mm+delta
     val, counts = np.unique(i,return_counts=True)
     weight = np.maximum(weight,.78*soft(-158,-130,y)*soft(-95,-116,y)*soft(-62,-28,z))
-    if role in ('Veteran','Deputy'):
+    if role in ('Veteran','Deputy','Bearer'):
         weight = np.maximum(weight,.45*spot(45,-77,33,38)*soft(-134,-84,z)*soft(18,4,z))
         weight = np.maximum(weight,.48*spot(26,16,28,12)*soft(-34,3,z)*lids)
         weight = np.maximum(weight,.92*soft(45,76,y))
