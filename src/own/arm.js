@@ -20,7 +20,7 @@ function key(out, pose, i) {
 
 // Reach with the shoulder before the elbow locks. The pole only selects
 // the bend plane, so neither the upper arm nor the forearm changes length.
-function reach(u, f, pole) {
+function reach(u, f, pole, plane, dt) {
   a.subVectors(wrist, shoulder);
   const d = Math.max(.001, a.length()), span = .965*(u+f);
   a.divideScalar(d);
@@ -31,7 +31,21 @@ function reach(u, f, pole) {
   const len = Math.min(d,span), x = clamp((u*u-f*f+len*len)/(2*len), -u, u);
   n.subVectors(pole,shoulder);
   n.addScaledVector(a,-n.dot(a));
-  if (n.lengthSq()<1e-8) n.crossVectors(a,UP);
+  // Transport the last bend direction into the new wrist plane.
+  // A guide crossing the shoulder/wrist line must not flip the elbow.
+  plane.addScaledVector(a,-plane.dot(a));
+  const guided = plane.lengthSq()>1e-6;
+  if (guided) plane.normalize();
+  if (n.lengthSq()<1e-8) {
+    if (guided) n.copy(plane);
+    else n.crossVectors(a,Math.abs(a.y)>.99 ? FORWARD : UP);
+  }
+  if (guided) {
+    const angle=Math.atan2(b.crossVectors(plane,n).dot(a),plane.dot(n));
+    const limit=dt*13;
+    n.copy(plane).applyAxisAngle(a,clamp(angle,-limit,limit));
+  }
+  plane.copy(n).normalize();
   elbow.copy(shoulder).addScaledVector(a,x).addScaledVector(n.normalize(), Math.sqrt(Math.max(0,u*u-x*x)));
   fore.subVectors(wrist,elbow).normalize();
 }
@@ -114,6 +128,7 @@ export class OwnArm {
     this.lowerBind = Q();
     this.twist = {};
     this.last = V();
+    this.plane = V();
     this.base = V();
     this.sway = V();
     this.on = 0;
@@ -211,7 +226,8 @@ export class OwnArm {
       checkReach(me.impact.at,eye,this.stroke.contact*on,this.long,this.stroke.stop.what==='board');
     }
     if (!first) wrist.sub(this.last).clampLength(0,6.4*dt).add(this.last);
-    reach(E.distanceTo(S),W.distanceTo(E),elbow);
+    if (first) this.plane.setScalar(0);
+    reach(E.distanceTo(S),W.distanceTo(E),elbow,this.plane,dt);
     this.last.copy(wrist);
 
     gripTurn(this.along,pose[9]*RAD,pose[10]*RAD);

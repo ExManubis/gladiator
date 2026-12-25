@@ -40,6 +40,27 @@ export function accent(m, L, C, add) {
   const body = power*(coil*lead + carry(.35)*follow);
   const hips = power*(coil*trunk + carry(.26)*follow);
   const arm = power*(coil*hand + carry(.50)*(m.checkBlade ? .80 : follow));
+  // The sword shoulder winds back first. The elbow remains folded
+  // as the ribs unwind, then opens into the recorded hit. Separate
+  // the braking of the torso and the arm on a missed swing.
+  const slash = s===strokes.cutR || s===strokes.cutL;
+  const overhead = s===strokes.cutD, point = s===strokes.thrust;
+  if (!pole && (slash || overhead || point)) {
+    const load = smooth(t/(ready*.81));
+    const drive = smooth((t-ready*.82)/(finish-ready*.82));
+    const gather = load*(1-drive);
+    const lag = 4*drive*(1-drive);
+    const release = m.struck || m.checkBlade ? 0 : carry(.57);
+    const sweep = s===strokes.cutL ? -1 : 1;
+    const wind = power*(gather-.55*release);
+    const twist = (slash ? -.125 : -.062)*sweep*wind;
+    const lift = (overhead ? -.115 : point ? .045 : -.04)*wind;
+    for (let i=1;i<=3;i++) add(L,i*4,lift*.22,twist*.31,0);
+    add(L,C.neck_01*4,-lift*.6,-twist*.82,0);
+    add(L,C.clavicle_r*4,lift,twist*.78+.068*lag,0);
+    add(L,C.upperarm_r*4,lift*.55,twist*.54,sweep*.058*gather);
+    add(L,C.lowerarm_r*4,0,(point ? .13 : .19)*gather+.115*lag-.055*release,0);
+  }
   if (!body && !arm) return;
   const pitch = s[0]*body, yaw = s[1]*body, roll = s[2]*body;
   add(L,0,s[0]*hips*.15,s[1]*hips*.32,s[2]*hips*.12);

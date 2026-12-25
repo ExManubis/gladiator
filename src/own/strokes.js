@@ -18,33 +18,33 @@ const ward = [43,-13,27, 25,-28,-8, 49,-29,10, 8,20];
 const crossGuard = [19,0,26, 19,-22,-4, 33,-23,14, 50,16];
 const counter = [4,4,6, 2,2,2, 6,5,3, 10,-4];
 const cutL = [
-  [-16,-16,22, 14,-24,-4,  5,-26,13, -30,10],
-  [-17,  0,20, 13,-21,-4,  4,-23,14, -48, 8],
-  [-10, 11,24, 13,-18,-3,  6,-13,15, -58,10],
-  [  2, -2,39, 17,-23,-2, 12,-21,23, -75,18],
+  [-14,-19, 21,  14,-25, -2,   7,-31, 15, -25, 14],
+  [-15, -6, 19,  13,-23, -1,   6,-27, 16, -38, 11],
+  [-11,  6, 22,  15,-20,  1,  10,-20, 18, -54,  9],
+  [  1,  1, 36,  18,-23,  2,  17,-24, 24, -80, 15],
   [ 21,-23,55, 22,-30, 0, 19,-37,25,-124,24],
   [ 40,-38,47, 29,-32,-3, 27,-43,18,-108,32],
   [ 52,-40,32, 31,-32,-6, 32,-43,15, -56,33],
   [ 47,-34,29, 28,-31,-7, 41,-42,14, -20,31],
 ];
 const cutR = [
-  [ 43, -5,24, 26,-27,-10, 52,-25, 7, 48,13],
-  [ 44,  5,23, 28,-24, -8, 52,-17,10, 57, 9],
-  [ 33, 10,28, 27,-22, -5, 48, -8,14, 66,-2],
-  [ 11,  2,40, 18,-22,  0, 40, -8,23, 85, 7],
+  [ 41, -8, 23,  26,-28,-10,  52,-32,  7,  37, 17],
+  [ 43,  2, 21,  27,-25, -7,  54,-21, 10,  45, 11],
+  [ 35,  9, 24,  25,-22, -3,  50,-13, 15,  57,  4],
+  [ 12,  4, 36,  19,-22,  2,  39,-15, 24,  81, 10],
   [ -9,-17,50, 12,-26,  4, 25,-21,27,118,22],
   [-21,-30,38, 10,-30,  3,  9,-34,27,133,27],
   [-23,-34,25, 12,-31,  1,  1,-36,22,115,31],
   [ -7,-34,29, 16,-31, -1, 13,-39,19, 55,30],
 ];
 const cutD = [
-  [31,  8,25, 24,-21,-9, 49,-11,11,  1,13],
-  [26, 19,20, 23,-17,-8, 43, -3,15,  3, 6],
-  [18, 17,29, 22,-13,-5, 37,  9,17,  6, 4],
-  [12, -3,46, 20,-16,-2, 27,  9,25, 12,21],
-  [ 9,-30,57, 16,-20, 5, 21,  4,30, 17,38],
-  [ 7,-46,48, 15,-22, 4, 22, -9,31, 33,41],
-  [ 7,-54,34, 16,-26, 0, 26,-21,26, 37,39],
+  [ 29,  7, 24,  24,-22, -8,  46,-15, 10,   4, 14],
+  [ 25, 17, 19,  24,-19, -6,  44, -6, 13,   6,  8],
+  [ 20, 15, 27,  23,-16, -2,  41,  0, 17,   8,  7],
+  [ 14, -1, 43,  20,-18,  2,  34, -5, 25,  11, 16],
+  [  9,-30, 57,  16,-20,  5,  26,-13, 30,  17, 35],
+  [  8,-43, 49,  15,-24,  5,  24,-23, 31,  26, 38],
+  [ 10,-47, 37,  17,-27,  1,  29,-32, 26,  30, 35],
   [15,-43,32, 19,-30,-4, 33,-33,22, 11,32],
 ];
 const cutU = [
@@ -60,10 +60,10 @@ const cutU = [
 // Pull the point under the eye, punch through, retract elbow first.
 // Overhand and low thrusts pass on opposite sides of the elbow.
 const thrust = [
-  [34,-26,24, 25,-29,-9, 50,-28, 9,  54,36],
-  [35,-26,22, 26,-29,-9, 52,-28, 8,  58,36],
-  [30,-24,30, 25,-29,-5, 49,-28,14,  68,35],
-  [20,-23,46, 22,-28, 1, 40,-24,23,  90,38],
+  [ 32,-24, 24,  25,-30, -9,  45,-37,  8,  51, 33],
+  [ 32,-23, 23,  25,-30, -8,  46,-37,  8,  56, 35],
+  [ 28,-22, 31,  24,-29, -3,  44,-35, 15,  68, 35],
+  [ 19,-22, 47,  21,-27,  4,  38,-30, 24,  90, 38],
   [10,-23,62, 16,-28,10, 31,-23,31, 109,42],
   [ 9,-24,63, 15,-28,11, 30,-23,33, 110,41],
   [16,-28,46, 18,-31, 2, 39,-27,24,  88,39],
@@ -368,7 +368,7 @@ export class Stroke {
       // to cover the last half metre before a shield can catch the tip.
       // The return has farther to travel from the opposite shoulder.
       // Keep the lift close, then open into the sweep a little earlier.
-      const reverseLead = keys===cutL ? .39*ease((drive-.074)/.38) : 0;
+      const reverseLead = keys===cutL ? .30*ease((drive-.17)/.42) : 0;
       const hand = drive + lead*(cut ? .28+.1*drive-.12*charge+reverseLead : .21);
       const travel = 4*hand + 3*carry*(1.28-.28*carry);
       sample(pose, keys, travel);
@@ -376,9 +376,11 @@ export class Stroke {
         // A common clock for the chain kept the arm rigid. Start the
         // turn from the chest, open the elbow, then turn the edge over.
         // All four curves meet at the hit, even on a shortened riposte.
-        const weight = cut ? 1 : .72;
-        sample(pose,keys,4*(hand + lead*.54*weight),3,6);
-        sample(pose,keys,4*(hand + lead*.28*weight),6,9);
+        // Lead with the elbow on the way out. Blend the lead away
+        // before extension so the shoulder never runs past contact.
+        const weight = (cut ? 1 : .72)*(1-ease((drive-.52)/.48));
+        sample(pose,keys,4*(hand + lead*.64*weight),3,6);
+        sample(pose,keys,4*(hand + lead*.36*weight),6,9);
         sample(pose,keys,4*(hand - lead*.16*weight),9,11);
       }
       if (cut && air && after>0) {
@@ -404,8 +406,8 @@ export class Stroke {
         pose[9] += (keys===cutL ? 9 : -9)*wind;
         if (keys===cutL && lead>0) {
           pose[1] -= 2*wind;
-          pose[2] += 4*wind;
-          pose[9] -= 15*wind;
+          pose[2] -= 2*wind;
+          pose[9] -= 9*wind;
         }
       }
       if (after>0 && keys!==bash) {
