@@ -12,6 +12,7 @@ const CUT = {
   att0: {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
   ref:  {seed:521, top:42, side:27, nape:22, lift:6.4, part:.86, bend:.54},
   ref2: {seed:319, top:54, side:34, nape:30, lift:16.5, part:-.44, bend:.89},
+  thr:  {seed:917, top:34, side:20, nape:21, lift:13.5, part:.04, bend:1.41},
   mur:  {seed:772, top:11.2, side:6.8, nape:7.8, lift:6.85, part:.1, bend:1.32, coil:true},
   ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
 };
@@ -119,6 +120,26 @@ function roots(pos,idx,hair,rnd) {
 // fringe curl round in front of the forehead, clear of the eyebrows.
 // Each guide is followed by a handful of finer, shorter neighbours.
 const FRINGE = {
+  thr: [
+    [6, [-7,69,-4],[-14,85,6],[-3,76,15],[ 7,63,18],[ 4,54,22],[-2,55,23],[-7,63,24],[ 1,70,26]],
+    [5, [24,69,-6],[34,77,-1],[38,66, 6],[34,56,12],[29,54,16],[28,59,18],[37,58,14]],
+    [5, [2,76,-16],[ 1,87, 2],[17,79,16],[22,68,12],[14,69,18],[12,79,19],[24,80,11]],
+    [5, [-22,75,-14],[-22,84,-1],[-28,77,9],[-27,67,13],[-17,67,16],[-13,78,13],[-23,82,13]],
+    [6, [-12,70,-8],[-15,82, 5],[-11,74,14],[ -8,62,20],[-16,62,21],[-19,69,18],[-13,72,17],[-1,67,23]],
+    [5, [-22,66,-7],[-34,74, 3],[-32,64,14],[-22,56,17],[-21,64,19],[-31,69,17],[-36,62,16]],
+    [6, [29,68,-7],[39,73,4],[32,61,13],[25,62,19],[27,71,16],[32,70,15],[38,64,14]],
+    [4, [41,61,-13],[45,65,-3],[38,62, 9],[31,55,14],[38,54,10],[43,61, 8],[38,66,13]],
+    [5, [3,67,0],[4,77,14],[16,74,18],[16,63,18],[ 4,58,22],[ 5,66,21],[14,68,24]],
+    [6, [-7,69,-4],[-14,81,10],[-3,74,20],[ 7,63,18],[ 4,54,22],[-2,55,23],[-7,63,24],[ 1,70,26]],
+    [4, [12,69,-6],[ 2,73,11],[-1,62,20],[11,58,18],[13,50,21],[ 7,51,25],[10,56,28]],
+    [6, [29,66,-9],[22,76, 7],[17,69,16],[15,64,18],[21,55,20],[27,58,17],[24,67,19],[15,65,21]],
+    [5, [24,69,-6],[34,77,-1],[38,66, 6],[34,56,12],[29,54,16],[28,59,18],[37,58,14]],
+    [7, [-29,68,-9],[-21,78, 4],[-12,69,14],[-20,58,18],[-13,53,22],[-8,55,23],[-4,62,22]],
+    [4, [-32,73,-13],[-33,78, 0],[-24,67,12],[-29,57,14],[-37,58,10],[-34,63,14]],
+    [6, [-39,64,-12],[-44,73,-2],[-39,63, 3],[-37,56, 9],[-45,53, 5],[-49,58, 1],[-45,62, 4]],
+    [5, [32,65,-8],[40,69,-2],[44,64,0],[44,54,4],[49,51,1],[52,55, 1],[48,59, 2]],
+    [6, [-7,78,-11],[13,83, 8],[20,75,14],[14,64,19],[ 2,66,22],[ 5,74,18],[18,72,17]],
+  ],
   ret: [
     [5, [-11,84,-20],[-11,92, 0],[ -8,90,16],[-16,88,23],[-22,80,24],[-14,79,22],[ -7,87,19],[-21,98,17],[-31,96,10]],
     [3, [ 21,79,-10],[ 22,92, 5],[ 19,92,15],[  9,84,21],[  0,87,21],[  4,94,23],[ 11,96,24],[ 21,86,20]],
@@ -253,6 +274,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     length*=fine*(.84+.37*rnd());
     let lift=cut.lift*.001*lerp(.54,1,top)*fine*(.76+.47*rnd());
     if (body==='ref2' && !styled) lift*=1-.56*fringe;
+    if (body==='thr' && !styled) lift*=1.13+.47*top-.49*fringe;
     if (body==='ret' && !styled) lift*=1.08+.31*top-.36*fringe;
     // The part eases into a sideways wave over the front. Guides in
     // the same area share a turn, with shorter irregular branches.
@@ -490,7 +512,7 @@ export function lockMaterial(name,tone,inPlace,body) {
   const temple=mix(float(1),l.z.abs().mul(.74).add(.12),smoothstep(-.02,0,l.z).oneMinus());
   // Retain the coverage of subpixel strands at a distance, while
   // keeping real openings in the locks around the hairline.
-  const a=q.a.mul(lod.mul(.044).add(body==='ret' ? 1.22 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
+  const a=q.a.mul(lod.mul(.044).add(body==='ret' ? 1.22 : body==='thr' ? 1.29 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
   // Let coverage follow the mipmapped density of the lock. A second
   // alpha test makes every strand in a narrow card opaque.
   k.opacityNode=a.clamp();
@@ -503,7 +525,7 @@ export function lockMaterial(name,tone,inPlace,body) {
   const grey=bear ? smoothstep(.042,.073,positionGeometry.x.abs())
     .mul(smoothstep(.155,.085,positionGeometry.y)) : null;
   const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(.235))) : smoothstep(.10,.89,hue);
-  const ends=body==='ret' ? vec3(.065,.037,.021) : vec3(...pale);
+  const ends=body==='ret' ? vec3(.065,.037,.021) : body==='thr' ? vec3(.086,.042,.026) : vec3(...pale);
   const base=mix(bear ? vec3(.009,.0057,.004) : vec3(...dark),ends,shade)
     .mul(tone.r.mul(.5).add(.5)).mul(deep);
   const direction=key=>varying(modelViewMatrix.mul(vec4(attribute(key,'vec3'),0)).xyz).normalize();

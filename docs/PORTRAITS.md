@@ -17,6 +17,7 @@ From the repository root, choose the name in the last column of the command.
 | Junior referee | ref2 | y1 | Deputy |
 | Net fighter | ret | y1 | Retiarius |
 | Murmillo | mur | m1 | Murmillo |
+| Thraex | thr | y1 | Thraex |
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /tmp/Porter.blend Porter

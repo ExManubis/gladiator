@@ -132,7 +132,7 @@ function onSkin(b, side, fist) {
 const PAST = { r: 0.033, l: 0.01 }, LIE = 0.0009, back9 = new THREE.Matrix4(); // metres: how far the strap runs up before the thumb; that leather lies above skin at least
 // Who plays whom. Nobody has the face of the man who was scanned: body.py gives every body its own face and build.
 export const CAST = {
-  murmillo: [{ body: 'mur', skin: 'm1', tone:[.695,.602,.626], eyes:[.038,.017,.007] }, { body: 'mur', skin: 'y1' }, { body: 'mur', skin: 'm1', tone: [1.12, 1.1, 1.08] }], thraex: [{ body: 'thr', skin: 'y1' }], secutor: [{ body: 'sec', skin: 'r1' }], hoplomachus: [{ body: 'thr', skin: 'm1', tone: [1.25, 1.2, 1.15] }],
+  murmillo: [{ body: 'mur', skin: 'm1', tone:[.695,.602,.626], eyes:[.038,.017,.007] }, { body: 'mur', skin: 'y1' }, { body: 'mur', skin: 'm1', tone: [1.12, 1.1, 1.08] }], thraex: [{ body: 'thr', skin: 'y1', tone:[.739,.637,.565], eyes:[.058,.047,.03] }], secutor: [{ body: 'sec', skin: 'r1' }], hoplomachus: [{ body: 'thr', skin: 'm1', tone: [1.25, 1.2, 1.15] }],
   provocator: [{ body: 'sec', skin: 'y1', tone: [1.08, 1.1, 1.12] }, { body: 'sec', skin: 'm1' }], retiarius: [{ body: 'ret', skin: 'y1', eyes: [.083,.049,.024], tone:[.771,.653,.572] }],
   referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [.805,.746,.705], eyes: [.075,.045,.02] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1', tone:[.793,.688,.622], eyes:[.051,.025,.013] }],
 };

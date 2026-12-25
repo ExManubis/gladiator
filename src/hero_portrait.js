@@ -14,6 +14,7 @@ const DETAIL = {
   att3: {brow:1.16, beard:1.05, shade:1.29},
   ref:  {brow:1.37, beard:.953, freckles:1.63, wash:.31, jaw:true},
   ref2: {brow:1.30, beard:.55, freckles:1.46, lip:[1.12,.93,1.028], jaw:true, smooth:true},
+  thr:  {brow:1.42, beard:1.37, shade:1.07, flush:.684, wash:.5, jaw:true, smooth:true, finish:.082, shine:.43, lip:[1.12,.835,.953]},
   mur:  {brow:1.61, beard:1.88, shade:1.63, flush:.38, wash:.48, jaw:true, finish:.086, shine:.47, lip:[1.27,1.04,1.28]},
   ret:  {brow:1.48, beard:1.54, lip:[1.07,.832,.958], jaw:true, smooth:true, finish:.092, shine:.56},
 };
@@ -95,15 +96,15 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,at,q,rest,patch,hair,
       openness=mix(openness,float(.9),old.mul(.46));
       const moustache=smoothstep(159,101,x).mul(smoothstep(636,671,p.y)).mul(smoothstep(753,698,p.y));
       const light=texture(c,at.add(vec2(p.x.sign().mul(.071),0))).rgb;
-      shaven=mix(shaven,light,moustache.mul(net ? .29 : .53));
+      shaven=mix(shaven,light,moustache.mul(net || body==='thr' ? .29 : .53));
       const nose=smoothstep(847,883,p.y).mul(smoothstep(1070,941,p.y)).mul(smoothstep(198,117,x));
       const dark=mx_noise_float(rest.mul(400)).mul(.69).add(.44);
       shaven=shaven.mul(vec3(.44,.55,.63).mul(smoothstep(.72,.91,dark)).mul(nose).oneMinus());
-      const mark=smoothstep(7,3,p.sub(net ? vec2(-268,812) : vec2(-369,820)).length());
+      const mark=smoothstep(7,3,p.sub(net ? vec2(-268,812) : body==='thr' ? vec2(314,775) : vec2(-369,820)).length());
       shaven=shaven.mul(mark.mul(-.65).add(1));
       const nostril=smoothstep(14,48,x).mul(smoothstep(142,101,x)).mul(smoothstep(165,22,p.y.sub(744).abs()));
       const red=smoothstep(.153,.019,colour.r);
-      const caught=smoothstep(823,763,p.y).mul(smoothstep(682,721,p.y)).mul(nostril).mul(net ? .12 : 1);
+      const caught=smoothstep(823,763,p.y).mul(smoothstep(682,721,p.y)).mul(nostril).mul(net || body==='thr' ? .12 : 1);
       shaven=shaven.add(vec3(.11,.055,.039).mul(caught).mul(red));
       openness=mix(openness,float(.64),caught.mul(red).mul(.48));
     }
@@ -171,6 +172,47 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,at,q,rest,patch,hair,
       const tone=warm.add(shade.mul(-.22)).sub(lipShade.mul(.29)).add(1)
         .add(socket.mul(.057));
       shaven=shaven.mul(tone).mul(shadow.mul(-.35).add(1)).add(vec3(.12,.10,.08).mul(line));
+    }
+    if (body==='thr') {
+      // An old break leaves a flushed patch across the bridge
+      // and the line of a small cut on his right jaw.
+      const along=p.x.add(413);
+      const h=p.y.sub(488).add(along.mul(.89)).add(fine.mul(3.76)).add(along.mul(.159).sin().mul(2.62));
+      const taper=smoothstep(-62,-37,along).mul(smoothstep(82,52,along));
+      const scar=smoothstep(11,1,h.abs()).mul(taper);
+      const trough=smoothstep(8,2,h.sub(9).abs()).mul(taper);
+      const red=smoothstep(89,33,vec2(p.x.add(3),p.y.sub(958).mul(.61)).length());
+      const stroke=p.y.sub(966).add(p.x.mul(.33)).add(fine.mul(4.44));
+      const mark=smoothstep(7,2,stroke.abs()).mul(smoothstep(52,21,x));
+      const flush=vec3(.022,-.079,-.048).mul(red);
+      shaven=shaven.mul(flush.add(1)).mul(trough.mul(-.25).add(1)).add(vec3(.08,.063,.048).mul(scar));
+      shaven=shaven.mul(mark.mul(-.31).add(1));
+      beard=beard.mul(scar.mul(-.86).add(1));
+      const thick=texture(paint,p.add(vec2(768,21)).div(1536).clamp()).r;
+      const shade=mask.g.mul(smoothstep(740,462,p.y)).mul(.21);
+      const old=smoothstep(36,7,vec2(p.x.add(116),p.y.sub(632)).length());
+      const skin=texture(c,at.add(vec2(.019,.003))).rgb;
+      shaven=mix(shaven,skin,old.mul(.84));
+      const nasal=smoothstep(145,23,x).mul(smoothstep(167,52,p.y.sub(889).abs()));
+      const nose=texture(c,at.add(vec2(.01,.033))).rgb;
+      shaven=mix(shaven,nose,nasal.mul(.16));
+      const jawShadow=smoothstep(278,115,x).mul(smoothstep(167,27,p.y)).mul(smoothstep(-116,-22,p.y));
+      const lipShadow=smoothstep(174,100,x).mul(smoothstep(664,594,p.y)).mul(smoothstep(331,405,p.y));
+      shaven=shaven.mul(jawShadow.mul(-.17).add(lipShadow.mul(-.23)).add(1));
+      const ear=smoothstep(111,38,vec2(x.sub(651),p.y.sub(681).mul(.79)).length());
+      const pinna=texture(c,at.add(vec2(p.x.sign().mul(-.028),-.014))).rgb;
+      shaven=mix(shaven,pinna,ear.mul(.99));
+      openness=mix(openness,float(.82),ear.mul(.88));
+      relief=mix(relief,vec3(.5,.5,1),ear.mul(.92));
+      const crease=smoothstep(88,16,vec2(x.sub(391),p.y.sub(1096)).length());
+      const nearby=texture(c,at.add(vec2(p.x.sign().mul(.01),.032))).rgb;
+      shaven=mix(shaven,nearby,crease.mul(.76));
+      relief=mix(relief,vec3(.5,.5,1),crease.mul(.91));
+      openness=mix(openness,float(.8),crease.mul(.74));
+      const sun=vec3(.042,-.01,-.015).mul(mask.r);
+      const jaw=smoothstep(288,63,x).mul(smoothstep(292,166,p.y)).mul(smoothstep(-90,98,p.y));
+      shaven=shaven.mul(shade.oneMinus().add(sun)).mul(jaw.mul(-.15).add(1));
+      brow=brow.add(thick.mul(upper).mul(.37).mul(smoothstep(452,384,x))).clamp();
     }
     if (body==='mur') {
       // A short healed cut across his right jaw. It cuts through
