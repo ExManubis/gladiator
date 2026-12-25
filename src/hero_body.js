@@ -1,3 +1,4 @@
+import { collar } from './hero_collar.js';
 import { muscles, driveMuscles } from './hero_muscle.js';
 import { portraitSkin, hairline } from './hero_portrait.js';
 import { callShape, makeMouth } from './hero_mouth.js';
@@ -159,8 +160,14 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
     sweat = wet.mul(.71).add(beads.mul(.26)).clamp();
     dryness = tissue.mul(grain.mul(.079).add(follicle.mul(.18)).add(flecks.mul(.095))
       .sub(oil.mul(.075)).add(.028));
-    baseNormal = vec3(relief.xy.add(slopes.mul(.87*age)),relief.z);
-    filmNormal = vec3(relief.xy.add(slopes.mul(.32)),relief.z);
+    // The scan's old deltoid groove crosses the revised muscle belly.
+    // Fade that relief, keeping pores and the live sweat layer intact.
+    const cap = smoothstep(.115,.19,rest.x.abs()).mul(smoothstep(.372,.273,rest.x.abs()))
+      .mul(smoothstep(.09,.016,rest.y.sub(height+.219).abs())).mul(smoothstep(-.05,.026,rest.z));
+    const broad = mix(relief,vec3(.5,.5,1),cap.mul(.72));
+    dryness = dryness.add(cap.mul(.078));
+    baseNormal = vec3(broad.xy.add(slopes.mul(.87*age)),broad.z);
+    filmNormal = vec3(broad.xy.add(slopes.mul(.32)),broad.z);
 
     // Faded cuts have a pale centre and shallow, irregular margins.
     // Position them in metres on the chest so they stretch with the rig.
@@ -370,6 +377,7 @@ async function shape(url,H,body) {
   const {blink,arc} = setLids(H, body, pos);
   const sculpted = sculpt(H, pos, url);
   const flex = sculpted ? muscles(H,pos,url,body) : [];
+  collar(H,pos,url,g.attributes.skinIndex,g.attributes.skinWeight,flex,idx);
   setMouth(H, pos, body, like, lining);
   g.setAttribute('complexion', new THREE.BufferAttribute(complexion(H,pos,url,like),4,true));
   evenForearm(H.bones, (i) => new THREE.Vector3(...H.joint[i]), n, (p, i) => p.fromArray(pos, i * 3), g.attributes.skinIndex, g.attributes.skinWeight);

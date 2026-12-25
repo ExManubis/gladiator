@@ -172,3 +172,18 @@ In src/hero_body.js each fighter has a pigment multiplier, sun spot
 strength, pore depth and tile offset. The healed cuts use rest coordinates
 relative to the chest. Surface gradients lift both the base and sweat
 normals. Injury, grit and exertion layers are applied by src/fight/marks.js.
+
+### Neck and shoulder girdle
+
+`src/hero_collar.js` shapes the junction between the neck, shoulder
+blades, clavicles and arms after the portrait and body offsets. The
+origin is at upper-arm joint height. The neck tendons taper beneath
+the jaw, and the back of the neck blends into the upper trapezius.
+The tunic limits the exposed patch for staff. On fighters the original
+collarbone weights share some elevation with the thorax. Arm reach
+moves the shoulder blades using the existing pectoral morphs.
+
+The shoulder contour is smoothed once per cached mesh, along connected
+edges only. UV duplicates use the same neighbourhood. For review,
+compare front, three-quarter and rear views without helmets, then
+watch the shield shoulder during guard and the opposite one at extension.

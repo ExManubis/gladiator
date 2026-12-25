@@ -68,7 +68,7 @@ export function muscles(H, pos, url, portrait) {
       const biceps=fade(-.21,.74,c)*bell((t-.50)/.22);
       const triceps=fade(.22,-.61,c)*bell((t-.42)/.26);
       const split=bell((t-.334-.11*c)/.075)*fade(-.18,.55,b);
-      const rest=mask*tone*(.009*cap+.006*triceps+.004*biceps-.005*split);
+      const rest=mask*tone*(.002*cap+.006*triceps+.004*biceps-.001*split);
       const flex=mask*(.014*biceps-.004*triceps-.005*fade(.05,.75,c)*bell((t-.75)/.14));
       pos[j]+=side*a*rest; pos[j+1]+=b*rest; pos[j+2]+=c*rest;
       curl[j]=side*a*flex; curl[j+1]=b*flex; curl[j+2]=c*flex;
