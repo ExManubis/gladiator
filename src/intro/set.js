@@ -13,6 +13,8 @@ const GAIN = [1.5, 3];        // S  how much more than its share a gap lets in, 
 const EYE = [0.75, 2.4, 45.5]; // S  the eye opens no less and no further than this while he is inside, x beyond the last: the light grows with the gate, not with what a few rays happen to meet
 const HOLD = 2.45;             // S  he has been out in the day: with the gate shut the eye stays narrower by this than the lamps would have it, so the dark stays dark
 const DAZZLE = [0.95, 0.68]; // S  how much further the eye stands open than the bright stands ask for: as he passes the arch, and on the way to the marks
+const OUTER = [-0.55, -1.2, -2, -3]; // m  the same before the posts, on the ramp, once the leaves stand open
+const HANG = [0.8, 12], BANK = { most: 1.5, stays: 6.5, high: 0.42, runs: 6.2, pace: 1.25 }; // S  the dust that still hangs in the light when the leaves have stopped, seconds until a third of it is left; the bank that the leaves sweep up from the sill: brightness, seconds, metres high, how far in it rolls, metres a second
 const SLICES = [0.12, 0.4, 0.8, 1.35, 2.1, 3.1, 4.4, 6], MOTES = 340, AIR = 0.145, MOTE = 3.2; // m  where the lit air is cut, from the opening inwards; S  brightness
 
 // What the soft light needs to know (src/softlight.js). on: 0 in the whole game but the way in, so it costs one comparison. gap: x of the opening between the tips of the leaves, half its width, share shut, x of the posts.
@@ -141,7 +143,7 @@ export function makeSet(ctx) {
     }
     if (air) {
       // Cull all translucent slices as soon as the pair clears the arch.
-      air.mesh.visible = ready && out < .9 && gap > 0;
+      air.mesh.visible = ready && out < .99 && gap > 0;
       if (air.mesh.visible) air.move(dt, now, out, slit);
     }
   }
@@ -160,23 +162,33 @@ export function makeSet(ctx) {
 function makeAir() {
   const pos = [], at = [], kind = [], index = [], quad = (p, k) => { const i = pos.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(...p); at.push(a, b); kind.push(...k); } index.push(i, i + 1, i + 2, i, i + 2, i + 3); };
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  SLICES.forEach((d, i) => quad([d, 1.5, 0], [0, ((SLICES[i + 1] ?? 8) - (SLICES[i - 1] ?? 0)) / 2, i])); for (let i = 0; i < MOTES; i++) quad([r() ** 1.4 * 8, r() * 2.6, (r() - 0.5) * 3.8], [1, 0.0012 + 0.0022 * r() ** 3, r() * 100]);
+  SLICES.forEach((d, i) => quad([d, 1.5, 0], [0, ((SLICES[i + 1] ?? 8) - (SLICES[i - 1] ?? 0)) / 2, i])); OUTER.forEach((d, i) => quad([d, 1.2, 0], [0, 0.8, i + 9])); for (let i = 0; i < MOTES; i++) quad([r() ** 1.4 * 8, r() * 2.6, (r() - 0.5) * 3.8], [1, 0.0012 + 0.0022 * r() ** 3, r() * 100]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(at, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 3)); g.setIndex(index);
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), k = attribute('kind', 'vec3'), clock = uniform(0), drift = uniform(0), power = uniform(0), base = positionLocal, u = uv(), mote = k.x;
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), k = attribute('kind', 'vec3'), clock = uniform(0), drift = uniform(0), power = uniform(0), hang = uniform(0), bank = uniform(0), front = uniform(0), base = positionLocal, u = uv(), mote = k.x;
   const gust = uniform(0);
   const s = k.z, wave = (a, b) => clock.mul(a).add(s.mul(b)).sin(), p = vec3(base.x.add(drift).add(wave(0.23, 1.7).mul(0.12)).mod(8), base.y.add(wave(0.31, 2.3).mul(0.1).add(gust.mul(wave(2.1, 4.7).mul(.08).add(.11)))).add(clock.mul(-0.012)).mod(2.6).add(0.15), base.z.add(wave(0.19, 3.1).mul(0.16).add(wave(1.7, 2.08).mul(gust).mul(.14)))), spot = vec3(p.x.add(gateGap.x), p.y, p.z);
   const to = cameraPosition.sub(spot).toVar(), far = to.length().max(0.05), n = to.div(far), side = vec3(n.z, 0, n.x.negate()).normalize(), size = k.y.max(far.mul(0.0009)), card = spot.add(side.mul(u.x).add(n.cross(side).mul(u.y)).mul(size));
   m.positionNode = mix(vec3(base.x.add(gateGap.x), base.y.add(u.y.mul(1.7)), u.x.mul(3.4)), card, mote);
   const faint = varying(mix(float(1), k.y.div(size).pow(2).mul(wave(0.9, 5.3).mul(0.35).add(0.65)), mote)), w = positionWorld, d = w.x.sub(gateGap.x).max(0.05).toVar(), lit = through(w.z.sub(gapCentre), d, gateGap.y).mul(d.mul(-0.22).exp()).toVar();
-  const way = w.z.sub(gapCentre).div(d.add(0.25)), up = w.y.sub(1.3).div(d.add(0.7)), rays = mx_noise_float(vec3(way.mul(9), up.mul(2.2), clock.mul(0.07))).mul(0.9).add(mx_noise_float(vec3(w.xy.mul(1.1), w.z.mul(1.6).add(clock.mul(0.06)))).mul(0.35)).add(0.75).max(0.1);
+  const way = w.z.sub(gapCentre).div(d.add(0.25)), up = w.y.sub(1.3).div(d.add(0.7)), rays = mx_noise_float(vec3(way.mul(mix(9, 2.2, gateGap.y.div(HALF))), up.mul(2.2), clock.mul(0.07))).mul(0.9).add(mx_noise_float(vec3(w.xy.mul(1.1), w.z.mul(1.6).add(clock.mul(0.06)))).mul(0.35)).add(0.75).max(0.1);
   // Break the shaft into a bright centre and a feathered halo. The
   // width follows the physical gap, including the late second leaf.
   const penumbra = d.mul(.32).add(.095);
   const beam = smoothstep(penumbra, 0, w.z.sub(gapCentre).abs().sub(gateGap.y));
   const slice = lit.mul(beam.mul(.63).add(.54)).mul(k.y).mul(rays).mul(AIR).mul(smoothstep(2.85, 2.1, w.y)).mul(smoothstep(1.95, 1.2, w.z.abs())).mul(max(smoothstep(0.35, 0.9, w.y), smoothstep(2.6, 1.2, d))), grain = lit.mul(faint).mul(MOTE).mul(smoothstep(1, 0.2, u.length()));
-  m.colorNode = vec3(0); m.emissiveNode = mix(vec3(.94,.92,.89), vec3(1,.79,.53), mote).mul(mix(slice, grain, step(0.5, mote))).mul(power).mul(smoothstep(0.35, 1.6, positionView.length())); m.mrtNode = mrt({ share: vec4(0) }); // the second picture stays as it is, see NOTES.md
+  // What hangs there afterwards has no rays: wide, slow swathes, thicker towards the floor.
+  const swathe = mx_noise_float(vec3(w.x.mul(0.4).add(clock.mul(0.05)), w.y.mul(0.75).sub(clock.mul(0.035)), w.z.mul(0.55).add(k.z.mul(0.21)))).mul(0.55).add(0.62).max(0.1);
+  const mist = lit.mul(swathe).mul(k.y.min(1.1)).mul(AIR).mul(smoothstep(3.1, 1.2, w.y)).mul(smoothstep(1.95, 0.9, w.z.abs())).mul(smoothstep(-3.6, -1.4, base.x)).mul(smoothstep(0.1, 0.9, w.y.sub(w.x.sub(41.3).div(5.7).clamp(0, 1).mul(1.05).sub(0.67))));
+  // What the leaves sweep up rolls in low over the floor, lit from behind, and thins out where its front has not come yet.
+  const high = w.y.sub(w.x.sub(41.3).div(5.7).clamp(0, 1).mul(1.05).sub(0.67)), roll = mx_noise_float(vec3(w.x.mul(0.8).sub(front.mul(0.8)), high.mul(1.7).sub(clock.mul(0.22)), w.z.mul(1.15).add(k.z.mul(0.37)))).mul(0.85).add(0.5).max(0);
+  const low = lit.mul(roll).mul(high.max(0).div(-BANK.high).exp()).mul(smoothstep(0.02, 0.3, high)).mul(smoothstep(front, front.sub(2.2), w.x.sub(44.37))).mul(smoothstep(1.95, 1.3, w.z.abs())).mul(AIR).mul(k.y.min(1.1));
+  m.colorNode = vec3(0); m.emissiveNode = mix(vec3(.98,.92,.84), vec3(1,.79,.53), mote).mul(mix(slice.mul(power).mul(step(0, base.x)), grain.mul(power.max(hang)), step(0.5, mote)).add(vec3(1, .9, .74).mul(mist.mul(hang).add(low.mul(bank))).mul(mote.oneMinus()))).mul(mix(1, gateGap.y.div(HALF).pow(3), step(base.x, 0))).mul(smoothstep(0.35, 1.6, positionView.length())); m.mrtNode = mrt({ share: vec4(0) }); // the second picture stays as it is, see NOTES.md
   const mesh = new THREE.Mesh(g, m); mesh.name = 'light in the gate'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.renderOrder = 4; mesh.castShadow = mesh.receiveShadow = false;
-  let was = 0, draught = 0.05; return { mesh,
-    reset() { was = clock.value = drift.value = gust.value = power.value = 0; draught = .05; },
-    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = ease(0, .065, gateGap.value.y) * (1 + .19 * slit) * Math.min(3, 0.95 / (gateGap.value.y + 0.15)) * (1 - 0.3 * ease(0.5, 1, open)) * (1 - ease(0.45, 0.9, out)); } };
+  let was = 0, draught = 0.05, still = 0; return { mesh,
+    reset() { was = clock.value = drift.value = gust.value = power.value = hang.value = bank.value = front.value = still = 0; draught = .05; },
+    move(dt, open, out, slit) { clock.value += dt; const fast = dt > 0 ? Math.min(1, Math.abs(open - was) / dt) : 0; was = open; draught += (0.05 + fast * 1.65 + slit * .25 - draught) * Math.min(1, dt * 1.5); gust.value = Math.min(1, draught); drift.value = (drift.value + draught * dt) % 8; power.value = ease(0, .065, gateGap.value.y) * (1 + .19 * slit) * Math.min(3, 0.95 / (gateGap.value.y + 0.15)) * (1 - 0.3 * ease(0.5, 1, open));
+      if (open > .97) still += dt; const gone = 1 - ease(0.62, 0.98, out);
+      power.value *= Math.exp(-still / 1.6) * gone; hang.value = ease(.3, .97, open) * HANG[0] * Math.exp(-still / HANG[1]) * gone;
+      if (open > .03) front.value += (BANK.runs - front.value) * Math.min(1, dt * BANK.pace / BANK.runs * 2);
+      bank.value += ((fast > .02 ? BANK.most * Math.min(1, fast * 4) : 0) - bank.value) * Math.min(1, dt / (fast > .02 ? .5 : BANK.stays)); if (gone < 1) bank.value *= Math.max(0, 1 - (1 - gone) * dt * 3); } };
 }
