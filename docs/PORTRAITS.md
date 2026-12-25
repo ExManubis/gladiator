@@ -30,6 +30,12 @@ npm run ready
 
 The original Raker variant writes body_att3.bin.z. Further sculpts store only the moved vertex numbers and offsets in portraits.bin.z, using the same quantisation as the base body. The loader carries the mouth lining along, fits the eyelids and rebuilds expression normals. When adding a head, update the role map and sculpt in portrait.py and the matching file list in hero_body.js together.
 
+## Fine detail
+
+`tools/hero/body/portrait_paint.mjs` draws a shared 1536 × 1536 detail plate in the common face UVs. Run `node tools/hero/body/portrait_paint.mjs` from the root with ImageMagick installed to regenerate `assets/hero/portrait.webp`. Keep the lossless encoding and straight alpha. This is data for the skin shader. A colour profile or premultiplication would damage the hair channels.
+
+The lower half contains beard strokes, lip contours and a mask for the old moustache. Above the eyes the channels carry two different brow arches, one for each family of sockets. Blue contains pigmentation and fine lip creases with 128 as neutral throughout. The cast can share this one texture and still have different beard lengths, brows, scars and skin response. Review a new detail under direct light and in shade, at both speaking distance and arm's length.
+
 ## Review
 
 With the game served from source, capture matched PNGs of the original attendant and the rake carrier.

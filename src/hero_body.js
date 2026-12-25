@@ -83,8 +83,9 @@ export const picture = (url, colour = false, repeat = false, hold = false) => { 
 // fine: the pores between the texels of the scan. sweat, dust: 0 to 1.
 const skins = new Map(), eyesOf = new Map(), one = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
 const MELANIN = { m1: [1, 1.2, 1.15], r1: [0.98, 1.4, 1.7], y1: [0.98, 1.44, 1.85] }; // the scans' skins measure too red: brought to the ratios of tanned skin, about 1 : 0.55 : 0.33
-async function skinMaterial(base, name, tone, calm, raker) { // calm: a man who does not fight. He hardly sweats, and his neck does not shine
-  const [c, n, m] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
+async function skinMaterial(base, name, tone, calm, body) { // calm: a man who does not fight. He hardly sweats, and his neck does not shine
+  const raker = body === 'att3', porter = body === 'att2', high = name === 'm1';
+  const [c, n, m, paint] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
   const at = uv(), q = texture(m, at), rest = attribute('rest', 'vec3'), patch = mx_fractal_noise_float(rest.mul(9), 3).mul(0.5).add(0.5), close = smoothstep(2.6, 0.9, positionView.z.negate()), fine = mx_noise_float(rest.mul(1500)).mul(close), drop = smoothstep(0.42, 0.7, mx_noise_float(rest.mul(330))).mul(close), pore = texture(tile('skin'), at.mul(17));
   // sweat stands on brow, breast, shoulders and down the back, and runs downwards; between the runs the skin is dull
   const runs = smoothstep(-0.05, 0.45, mx_noise_float(rest.mul(vec3(75, 8, 75)))), seat = smoothstep(0.75, 1.35, rest.y).mul(0.75).add(0.25).mul(smoothstep(0.62, 0.3, rest.x.abs()).mul(0.5).add(0.5)).add(smoothstep(1.52, 1.6, rest.y).mul(smoothstep(0.04, 0.09, rest.z)).mul(0.6));
@@ -93,20 +94,59 @@ async function skinMaterial(base, name, tone, calm, raker) { // calm: a man who 
   const lay = low.mul(low).mul(1.5).add(low.mul(0.35)).add(knee.mul(0.55)).add(arm).add(smoothstep(0.56, 0.36, patch).mul(smoothstep(0.7, 1, rest.y)).mul(smoothstep(1.52, 1.44, rest.y)).mul(0.62)).add(0.05), dirt = clamp(lay.mul(U.dust.mul(1.25)).mul(patch.mul(1.3).add(0.3)).mul(pore.a.sub(0.5).mul(-0.5).add(1)).mul(q.r.oneMinus().mul(0.7).add(0.85)).add(sole.mul(0.3)), 0, 0.68).mul(hair.oneMinus().mul(0.8).add(0.2));
   // bare feet that have walked in sand all day: a thick pale coat to the ankle, broken by sweat, and loose grains on what looks up: instep and toes
   const ankle = smoothstep(0.19, 0.045, rest.y.add(patch.sub(0.5).mul(0.09))), up = smoothstep(0.15, 0.8, normalLocal.y), foot = ankle.mul(patch.mul(0.45).add(0.5)).mul(pore.a.sub(0.5).mul(-0.9).add(1)), heap = smoothstep(0.075, 0.03, rest.y.add(patch.sub(0.5).mul(0.05))).mul(up), sandy = clamp(foot.mul(0.78).add(heap.mul(0.4)).add(smoothstep(0.045, 0.015, rest.y).mul(0.55)), 0, 0.95), crumbs = mx_noise_float(rest.mul(900)).mul(close).mul(sandy);
+  // The head island is common to the skins. A single UV-aligned plate
+  // carries fine hairs and pigment, so they also move with expressions
+  // and fade to the correct average through the texture's mip levels.
   const mask = attribute('complexion', 'vec4'), mottled = patch.mul(.5).add(.77);
-  const red = mask.r.mul(mottled), stubble = mask.g.mul(fine.mul(.48).add(.95));
-  const flesh = vec3(1).add(vec3(.092,-.088,-.079).mul(red))
-    .sub(vec3(.22,.175,.105).mul(stubble))
-    .add(vec3(.16,.11,.08).mul(mask.b))
-    .mul(mask.a.mul(-.17).add(1));
-  // Dark clipped whiskers vary at follicle scale and fade into the
-  // underlying beard shadow with distance. Sample the undeformed face.
-  const bristle = raker ? smoothstep(.08,.47,mx_noise_float(rest.mul(vec3(1090,570,1090)))).mul(close) : null;
-  const tint = raker ? flesh.mul(mask.g.mul(bristle.mul(.29).add(.18)).oneMinus())
-    .mul(mask.a.mul(bristle.mul(.16).add(.46)).oneMinus()) : flesh;
-  const skin = texture(c, at).rgb.mul(tint).mul(U.tone).mul(mix(vec3(...(MELANIN[name] ?? [1, 1, 1])), vec3(1), hair)).mul(fine.mul(0.04).add(1)).mul(pore.a.sub(0.5).mul(0.35).add(1)).mul(wet.mul(-.135).add(1));
+  const p = at.mul(4096).sub(vec2(1028,2352));
+  const x = p.x.abs();
+  const layer = texture(paint, p.add(vec2(768,0)).div(1536).clamp());
+  const face = smoothstep(143,248,p.y).mul(smoothstep(1514,1441,p.y))
+    .mul(smoothstep(714,573,x)).mul(hair.oneMinus());
+  const upper = smoothstep(1008,1072,p.y), lower = upper.oneMinus();
+  const a = layer.a.sub(1/255).max(0), lip = a.mul(lower);
+  let brow = (high ? layer.g : layer.r).mul(upper)
+    .mul(raker ? 1.16 : name==='r1' ? .78 : .98).clamp();
+  const beard = layer.g.mul(lower).mul(raker ? 1.05 : porter ? .063 : calm ? .37 : .66);
+  const freckles = layer.b.sub(128/255).mul(face);
+  const blood = mask.r.mul(mottled).mul(porter ? .38 : .84);
+  const tint = vec3(1).add(vec3(.085,-.055,-.05).mul(blood))
+    .sub(vec3(.19,.13,.071).mul(mask.g).mul(raker ? 1.29 : porter ? .23 : .78))
+    .sub(vec3(.046,.052,.059).mul(mask.b))
+    .mul(mask.a.mul(-.17).add(1))
+    .mul(vec3(2.03,2.52,2.21).mul(freckles).add(1).max(.45));
+  const colour = texture(c,at).rgb;
+  // Suppress the blur of the old painted brow and upper lip before
+  // laying new hairs. Recover the local skin tone from above and beside.
+  let shaven = colour;
+  if (high) {
+    const flank = lower.mul(.082).mul(p.x.sign());
+    const near = texture(c,at.add(vec2(flank,upper.mul(.022)))).rgb;
+    const dark = smoothstep(.213,.087,colour.r);
+    const wash = mix(layer.r,a,upper).mul(face).mul(dark);
+    shaven = mix(colour,near.mul(.91),wash.mul(porter ? .96 : .63));
+    if (porter) {
+      // A healed diagonal cut interrupts his left eyebrow. The pale
+      // center has a thin dark edge where the skin is slightly sunken.
+      const rise = p.y.sub(1262);
+      const line = p.x.sub(282).sub(rise.mul(.54)).add(rise.mul(.14).sin().mul(1.42));
+      const taper = smoothstep(56,24,rise.abs());
+      const mark = smoothstep(10,2,line.abs()).mul(taper);
+      const trough = smoothstep(5,1,line.add(6).abs()).mul(taper);
+      brow = brow.mul(mark.oneMinus());
+      shaven = shaven.mul(trough.mul(-.26).add(1)).add(vec3(.073,.055,.048).mul(mark));
+    }
+  }
+  const albedo = shaven.mul(tint).mul(U.tone)
+    .mul(mix(vec3(...(MELANIN[name] ?? [1,1,1])),vec3(1),hair));
+  const mouth = albedo.mul(high ? vec3(1.09,.97,.99) : vec3(.91,.78,.79));
+  const bare = mix(albedo,mouth,lip.mul(.78));
+  const strand = vec3(...(name==='r1' ? [.047,.035,.025] : [.0065,.0039,.0028]));
+  const browDepth = mask.b.mul(.033).add(brow.mul(.89)).clamp();
+  const skin = mix(mix(bare,strand,beard.mul(.91)),strand,browDepth)
+    .mul(fine.mul(.048).add(1)).mul(pore.a.sub(.5).mul(.325).add(1)).mul(wet.mul(-.135).add(1));
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
-  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(texture(n, at).rgb, pore, hair.oneMinus().mul(0.55).mul(U.pores)); k.aoNode = q.r; k.roughnessNode = clamp(q.g.add(mask.g.mul(.075)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
+  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(texture(n, at).rgb, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores)); k.aoNode = q.r; k.roughnessNode = clamp(q.g.add(mask.g.mul(.046)).sub(lip.mul(.063)).add(brow.mul(.12)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
   k.clearcoatNode = wet.mul(.44).add(drop.mul(wet).mul(.56)).mul(dirt.oneMinus()).mul(sandy.oneMinus()); k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop); k.clearcoatNormalNode = normalMap(texture(n, at), vec2(1, -1)); k.thinNode = q.b.mul(hair.oneMinus()); k.specularIntensityNode = mix(float(1), float(0.45), hair); k.userData.set = U; k.userData.hair = hairMaterial(c, m, U.tone, name === 'm1' ? 0.0045 : 0.009); k.userData.locks = name === 'm1' ? null : lockMaterial(name, U.tone, inPlace); return inPlace(k, k.colorNode, { rough: k.roughnessNode, open: q.r, skin: 1, shine: hair.oneMinus().mul(0.8).add(0.2) });
 }
 
@@ -315,7 +355,7 @@ const LIFT = 0.03; // S  metres the strap gives
 export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes, tone } = {}) {
   const S = await loadShape(`${base}body_${name}.bin.z`), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
   bones.forEach((b, i) => { const p = H.parent[i]; if (p < 0) root.add(b); else { bones[p].add(b); b.position.copy(J[i]).sub(J[p]); } }); root.updateMatrixWorld(true);
-  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name === 'att3'}`, () => skinMaterial(base, skin, tone, calm, name === 'att3')), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= new THREE.MeshBasicNodeMaterial({color:'#200907',side:THREE.DoubleSide})), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
+  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name}`, () => skinMaterial(base, skin, tone, calm, name)), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= new THREE.MeshBasicNodeMaterial({color:'#200907',side:THREE.DoubleSide})), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
   for (const m of [body, mouth]) { root.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; m.updateMorphTargets(); } body.castShadow = true; body.name = 'skin'; lash.updateMorphTargets(); B.head.add(lash); lash.receiveShadow = true; const long = mat.userData.locks && H.arrays.hair, hair = new THREE.Mesh(long ? (S.locks ??= locks(S.skin.attributes.rest.array, S.skin.attributes.normal.array, H.get('index'), H.get('hair'), H.joint[H.bones.indexOf('head')], H.eye.l, name)) : S.hair, long ? mat.userData.locks : mat.userData.hair); /* cropped wool and men in helmets keep the shells */ hair.receiveShadow = true; hair.name = 'hair'; B.head.add(hair);
   const eye = ['l', 'r'].map((q) => { const m = new THREE.Mesh(S.eye, eyeM); m.userData.socket = new THREE.Vector3(); m.scale.setScalar(H.eyeScale ?? 1); m.receiveShadow = true; B[`eye_${q}`].add(m); return m; });
   // twist bones: near the hip they take the roll of the limb away, along the shin they share the roll of the foot. The arms: ArmTwist
