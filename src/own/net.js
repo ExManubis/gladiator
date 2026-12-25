@@ -74,7 +74,24 @@ export class OwnNet {
   hold(side, g, d, s, turn, k) {
     const { hero } = this, { b } = hero, f = hero.fists[side], hand = b.B[`hand_${side}`], up = b.B[`upperarm_${side}`], low = b.B[`lowerarm_${side}`], root = b.root; TP.copy(f.palm).applyMatrix4(hand.matrixWorld); hand.getWorldQuaternion(TQ); S.setFromMatrixPosition(up.matrixWorld); const l = REACH * (low.position.length() + hand.position.length() + 0.05); // the fist reaches further than the wrist
     N.copy(g).addScaledVector(d, s).sub(S); const h = N.dot(d), far = N.lengthSq() - h * h, r = Math.sqrt(max(0, l * l - far)); s += clamp(h, -r, r) - h; H.copy(g).addScaledVector(d, s); // where the arm is too short, the fist takes the shaft nearer to him
-    hand.getWorldQuaternion(QH).premultiply(turn); { const w = this.arm(side, H); L.copy(f.along).applyQuaternion(QH); L.addScaledVector(d, -L.dot(d)); N.copy(w).addScaledVector(d, -w.dot(d)); const c = L.dot(N), v = K.crossVectors(L, N).dot(d); if (N.length() > 0.05) QH.premultiply(Q.setFromAxisAngle(d, clamp(Math.atan2(v, c), -SPIN, SPIN) * ease(N.length() / 0.4))); this.face(hand, QH); } // the hand goes round the shaft until its wrist is easy
+    hand.getWorldQuaternion(QH).premultiply(turn);
+    const forearm = this.arm(side, H);
+    L.copy(f.along).applyQuaternion(QH);
+    L.addScaledVector(d, -L.dot(d));
+    N.copy(forearm).addScaledVector(d, -forearm.dot(d));
+    const c = L.dot(N), v = K.crossVectors(L, N).dot(d);
+    let spin = N.length() > .05 ? clamp(Math.atan2(v,c), -SPIN, SPIN)*ease(N.length()/.4) : 0;
+    // Let the forward wrist roll around the shaft as the rear hand
+    // lifts it. The two grips retain their separation on the same axis.
+    const a=this.man.act;
+    if (a?.name==='cutD' && !this.man.checkBlade && !this.man.struck) {
+      const t=this.man.t, u=t-a.hit;
+      const wind=ease(t/a.ready)*(1-ease((u+.20)/.20));
+      const follow=ease(u/.13)*(1-ease((u-.13)/.21));
+      spin+=(side==='l' ? .24 : -.15)*(wind-.64*follow);
+    }
+    QH.premultiply(Q.setFromAxisAngle(d,clamp(spin,-SPIN,SPIN)));
+    this.face(hand,QH);
     for (let n = 0; n < 3; n++) { W.setFromMatrixPosition(hand.matrixWorld); if (n) { U.copy(H); root.worldToLocal(U); L.copy(d).transformDirection(M2.copy(root.matrixWorld).invert()); f.free = 0; f.hold(U, L, side === 'l' ? null : false, K); const w9 = K.length(); K.transformDirection(root.matrixWorld).multiplyScalar(w9); hand.updateWorldMatrix(false, true); hand.getWorldQuaternion(QH); W.setFromMatrixPosition(hand.matrixWorld); } if (n) W.sub(K); else W.add(H).sub(N.copy(f.palm).applyMatrix4(hand.matrixWorld)); this.arm(side, W); this.face(hand, QH); }
     if (k > 0.999) return; const first = this.bones.indexOf(hand); f.joints.forEach((j, i) => j.quaternion.slerp(this.was[first + 1 + i].q, 1 - k)); N.copy(f.palm).applyMatrix4(hand.matrixWorld); QH.slerp(TQ, 1 - k); this.face(hand, QH); W.setFromMatrixPosition(hand.matrixWorld).add(N.lerp(TP, 1 - k)).sub(L.copy(f.palm).applyMatrix4(hand.matrixWorld)); this.arm(side, W); this.face(hand, QH);
   }

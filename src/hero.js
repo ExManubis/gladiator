@@ -1,6 +1,7 @@
 // The fighters, referees and helpers as seen from close by: body and kit of hero_body.js, moved by hero_moves.js.
 import * as THREE from 'three/webgpu';
 import { Expression } from './hero_expression.js';
+import { alignGrip } from './hero_wrist.js';
 import { makeBody, netMaterials } from './hero_body.js';
 import { Net, netMesh } from './net.js';
 import { HeroMan, HeroSkin } from './hero_moves.js';
@@ -197,6 +198,7 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
       const { R, P } = B; let moved = false; for (const [use, h] of Object.entries(hold)) { const w = use === 'weapon', i = w ? WEAPON : SHIELD, o = i * 9, held = w ? man.modeR : man.modeL === 1; h.o.visible = !!held || !!man.free[w ? 0 : 1]; if (!h.o.visible) continue; qm3(M1, R, o, 0, 0, 0); const r = w ? B.grip0 : B.plate.rel; V1.set(r[0], r[1], r[2]).applyMatrix4(M1); M1.multiply(back[use]); M1.multiply(M2.makeTranslation(0, 0, w ? -slide : -BOSS)); const e = M1.elements; e[12] += P[i * 3] + V1.x; e[13] += P[i * 3 + 1] + V1.y + (held ? 0 : deep); e[14] += P[i * 3 + 2] + V1.z; h.o.matrix.copy(M1).multiply(h.local); h.o.matrixWorldNeedsUpdate = true;
         if (held && far < 12) { b.root.updateWorldMatrix(true, false); const m = M3.copy(M1), k = m.elements, side = w ? 'r' : 'l'; HC.set(k[12], k[13], k[14]); b.B[`hand_${side}`].updateWorldMatrix(true, false); if (w) HA.set(k[8], k[9], k[10]); else HA.set(k[0], k[1], k[2]); const f = fists[side], r = THICK[h.o.name] ?? 0.0135; if (f.grip) { f.free = w ? man.cross : 0; f.hold(HC, HA, !w || h.o.name === 'sword', V1, w ? null : HN.set(k[8], k[9], k[10])); if (w && man.cross > 0) f.beside(HC, HA, V1, man.cross); reach(b, side, V1); moved = true; } else f.seat(HC, HA, r, V1); HC.add(V1); { const e = h.o.matrix.elements; e[12] += V1.x; e[13] += V1.y; e[14] += V1.z; } if (!f.grip) f.close(HC, HA, r); if (w && man.modeL === 2) { b.B.hand_l.updateWorldMatrix(true, false); if (fists.l.grip) { fists.l.hold(HC, HA, null, V1); reach(b, 'l', V1, HA); const open = THREE.MathUtils.smoothstep(V1.length(), 0.004, 0.03); if (open > 0) for (const j of fists.l.joints) j.quaternion.slerp(NONE, 0.85 * open); /* still too far: he lets go of it */ } else fists.l.close(HC, HA, r); } } }
       if (moved) b.twist(HELD2);
+      if (far < 12) alignGrip(this, fists.r, hold.weapon?.o);
       const flinch = this.boutPose && far<12 ? this.boutPose.draw(this,dt) : 0;
       expression.draw(this,dt,t,flinch,horn);
       if (far<12 && man.modeR && hold.weapon && !man.fork && man.base===man.kit?.guard) {

@@ -4,7 +4,7 @@
 const lines = {
   cutR:   [[ .81, .27,1.0, .30,-.40,-.22], [-.72,-.34,1.13, .33,-.32,-.19]],
   cutL:   [[-.90, .22,.97, .35,-.31,-.18], [ .64,-.29,1.17, .36,-.39,-.22]],
-  cutD:   [[ .03, .57,1.0, .32,-.29,-.17], [-.13,-.65,1.14, .29,-.37,-.12]],
+  cutD:   [[ .17, .68,.94, .39,-.23,-.21], [-.21,-.46,1.21, .29,-.30,-.04]],
   thrust: [[-.24,-.04,.91,  .37,-.40,-.38], [-.09,-.20,1.34, .18,-.31,-.02]],
   low:    [[-.21,-.34,.91,  .36,-.48,-.38], [-.11,-.49,1.32, .19,-.37,-.02]],
   hook:   [[ .64, .02,.98,  .28,-.35,-.28], [-.64,-.18, .98, .35,-.29,-.20]],
@@ -46,6 +46,16 @@ export function forkWind(m, me, p, r, place, point, rear, offsets, dt, carry) {
   for (let i=0; i<6; i++) {
     const rest = i<3 ? point[i] : rear[i-3];
     let delta = goal ? (goal[i]-rest)*weight : 0;
+    // Lever the point about the forward grip. Start the rear hand
+    // inward while the tines are still high, then settle both together.
+    if (path===lines.cutD && !checked && goal===path[0]) {
+      const top=me?.top || a.ready;
+      const u=ease((m.t-top)/Math.max(.01,a.hit-top));
+      const lever=4*u*(1-u);
+      if (i===1) delta+=.16*lever;
+      if (i===3) delta-=.10*lever;
+      if (i===4) delta+=.09*lever;
+    }
     if (kick && i%3===2) delta -= (glance ? .045 : .13)*kick;
     if (kick && glance && i===0) delta += (me.line==='cutR' ? -.19 : .19)*kick;
     offsets[i] += (delta-offsets[i])*blend;

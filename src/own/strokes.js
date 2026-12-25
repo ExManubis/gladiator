@@ -37,15 +37,17 @@ const cutR = [
   [-23,-34,25, 12,-31,  1,  1,-36,22,115,31],
   [ -7,-34,29, 16,-31, -1, 13,-39,19, 55,30],
 ];
+// Lift beside the temple, then let the elbow travel out before
+// the edge rolls through. Leave room below the wrist for the pommel.
 const cutD = [
-  [ 29,  7, 24,  24,-22, -8,  46,-15, 10,   4, 14],
-  [ 25, 17, 19,  24,-19, -6,  44, -6, 13,   6,  8],
-  [ 20, 15, 27,  23,-16, -2,  41,  0, 17,   8,  7],
-  [ 14, -1, 43,  20,-18,  2,  34, -5, 25,  11, 16],
+  [ 32,  4, 28,  24,-23, -8,  47,-21, 12, -14, 20],
+  [ 29, 11, 24,  25,-19, -6,  46,-12, 14, -21, 13],
+  [ 23, 10, 31,  23,-17, -1,  41, -7, 19, -16, 11],
+  [ 15, -3, 46,  20,-19,  3,  33,-10, 26,  -2, 24],
   [  9,-30, 57,  16,-20,  5,  26,-13, 30,  17, 35],
-  [  8,-43, 49,  15,-24,  5,  24,-23, 31,  26, 38],
-  [ 10,-47, 37,  17,-27,  1,  29,-32, 26,  30, 35],
-  [15,-43,32, 19,-30,-4, 33,-33,22, 11,32],
+  [  5,-37, 52,  15,-23,  5,  23,-21, 31,  30, 38],
+  [  6,-39, 43,  16,-26,  3,  26,-30, 25,  38, 33],
+  [ 14,-34, 36,  19,-29, -2,  32,-37, 19,  30, 28],
 ];
 const cutU = [
   [ 38,-42,26, 26,-34,-7, 50,-41,10, 113,23],
@@ -136,7 +138,7 @@ function sample(out, keys, time, first=0, end=out.length) {
 const recover = new Map([
   [cutR,   [-5, -8,  7, -3,-2, 1, -6,-6, 2,  23, 3]],
   [cutL,   [ 9, -3, -4,  3,-1,-2,  9, 3,-4, -15,-6]],
-  [cutD,   [10, -5, -6,  2,-2,-3,  8, 1,-4,  16,-8]],
+  [cutD,   [8, -2, -3,  2,-2,-3,  7,-3,-5,  5,-4]],
   [cutU,   [ 6,  8,  3,  3, 3, 2,  8, 5, 2,  20,-4]],
   [thrust, [ 3, -5, -5,  2,-1,-4,  5,-5,-9,  16, 5]],
   [over,   [ 6,  4, -5,  2, 2,-3,  6, 4,-8,  12, 4]],
@@ -403,11 +405,34 @@ export class Stroke {
         pose[5] += 3*wind;
         pose[8] += 3*wind;
         pose[3] += (keys===cutR ? -3 : keys===cutL ? 3 : -1)*wind;
-        pose[9] += (keys===cutL ? 9 : -9)*wind;
+        pose[9] += (keys===cutL ? 9 : keys===cutD ? 0 : -9)*wind;
         if (keys===cutL && lead>0) {
           pose[1] -= 2*wind;
           pose[2] -= 2*wind;
           pose[9] -= 9*wind;
+        }
+      }
+      if (keys===cutD) {
+        // Fade weapon-specific leverage out at contact. Keep a long
+        // spear forward of the elbow and give the sica room to hook.
+        const load=1-ease(drive);
+        const coast=air ? Math.sin(Math.PI*carry) : 0;
+        const arc=load+coast;
+        if (m.kind==='hoplomachus') {
+          pose[2]+=9*arc;
+          pose[1]-=5*load;
+          pose[6]+=4*load;
+          pose[9]+=14*arc;
+          pose[10]+=10*load;
+        } else if (m.kind==='thraex') {
+          pose[0]+=5*load-4*coast;
+          pose[9]-=11*load-6*coast;
+        } else if (m.kind==='provocator') {
+          pose[2]+=4*arc;
+          pose[6]+=3*arc;
+        } else if (m.kind==='secutor') {
+          pose[0]-=3*load;
+          pose[9]+=6*arc;
         }
       }
       if (after>0 && keys!==bash) {

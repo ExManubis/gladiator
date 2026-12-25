@@ -61,6 +61,24 @@ export function accent(m, L, C, add) {
     add(L,C.upperarm_r*4,lift*.55,twist*.54,sweep*.058*gather);
     add(L,C.lowerarm_r*4,0,(point ? .13 : .19)*gather+.115*lag-.055*release,0);
   }
+  if (overhead) {
+    // Lift from the collar, then unwind the ribs before the forearm.
+    // Local X runs along the arm. Keep most rotation in the forearm
+    // and reserve a small deviation for the hand and its attached grip.
+    const two = m.kind==='retiarius';
+    const scale = two ? .56 : pole ? .72 : m.kind==='thraex' ? 1.12 : 1;
+    const raised = smooth(t/(ready*.94));
+    const drop = smooth((t-ready*.85)/Math.max(.05,finish-ready*.85));
+    const loaded = raised*(1-drop);
+    const snap = 4*drop*(1-drop);
+    const free = m.struck || m.checkBlade ? 0 : carry(.48);
+    const wind = scale*(loaded-.48*free);
+    const roll = scale*(.28*loaded+.12*snap-.18*free);
+    add(L,C.clavicle_r*4,-.085*wind,-.09*wind,.07*wind);
+    add(L,C.upperarm_r*4,.08*wind,.095*wind,-.19*wind);
+    add(L,C.lowerarm_r*4,roll,.09*wind,-.055*wind);
+    add(L,C.hand_r*4,.28*roll,.06*wind,.10*wind);
+  }
   if (!body && !arm) return;
   const pitch = s[0]*body, yaw = s[1]*body, roll = s[2]*body;
   add(L,0,s[0]*hips*.15,s[1]*hips*.32,s[2]*hips*.12);
