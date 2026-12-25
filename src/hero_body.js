@@ -1,6 +1,7 @@
+import { callShape, makeMouth } from './hero_mouth.js';
 import { setLids, lashes } from './hero_eyelids.js';
 import { finishKit } from './hero_forge.js';
-import { sculpt, complexion, inhaleShape, setMouth, mouthSeam } from './hero_anatomy.js';
+import { sculpt, complexion, inhaleShape, setMouth } from './hero_anatomy.js';
 // The people seen from close by: a scanned body (tools/hero/body/body.py) with skin, eyes, lashes and expressions, and the kit it wears.
 // The bones carry the names of docs/HERO.md, so HeroSkin of hero_moves.js moves them. Twist bones, eyes, jaw and face are driven here.
 import * as THREE from 'three/webgpu';
@@ -145,14 +146,14 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   }
   const albedo = shaven.mul(tint).mul(U.tone)
     .mul(mix(vec3(...(MELANIN[name] ?? [1,1,1])),vec3(1),hair));
-  const mouth = albedo.mul(high ? vec3(1.09,.97,.99) : vec3(.91,.78,.79));
+  const mouth = albedo.mul(high ? vec3(1.09,.97,1.02) : vec3(.91,.79,.855));
   const bare = mix(albedo,mouth,lip.mul(.78));
   const strand = vec3(...(name==='r1' ? [.047,.035,.025] : [.0065,.0039,.0028]));
   const browDepth = mask.b.mul(.033).add(brow.mul(.89)).clamp();
   const skin = mix(mix(bare,strand,beard.mul(.91)),strand,browDepth)
     .mul(fine.mul(.048).add(1)).mul(pore.a.sub(.5).mul(.325).add(1)).mul(wet.mul(-.135).add(1));
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
-  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(texture(n, at).rgb, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores)); k.aoNode = openness; k.roughnessNode = clamp(q.g.add(mask.g.mul(.046)).sub(lip.mul(.063)).add(brow.mul(.12)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
+  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(texture(n, at).rgb, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores)); k.aoNode = openness; k.roughnessNode = clamp(q.g.add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
   k.clearcoatNode = wet.mul(.44).add(drop.mul(wet).mul(.56)).mul(dirt.oneMinus()).mul(sandy.oneMinus()); k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop); k.clearcoatNormalNode = normalMap(texture(n, at), vec2(1, -1)); k.thinNode = q.b.mul(hair.oneMinus()); k.specularIntensityNode = mix(float(1), float(0.45), hair); k.userData.set = U; k.userData.hair = hairMaterial(c, m, U.tone, name === 'm1' ? 0.0045 : 0.009); k.userData.locks = name === 'm1' ? null : lockMaterial(name, U.tone, inPlace); return inPlace(k, k.colorNode, { rough: k.roughnessNode, open: openness, skin: 1, shine: hair.oneMinus().mul(0.8).add(0.2) });
 }
 
@@ -232,6 +233,19 @@ function coarse(g, nor) {
 }
 // How far the lids are shut when a man looks calmly ahead. The shape at rest in body_*.bin.z has them there already (tools/hero/body/lids.py, the same number)
 export const LID = 0.5; // S
+
+function mouthMaterial() {
+  const k = new THREE.MeshPhysicalNodeMaterial({roughness:.72,side:THREE.DoubleSide});
+  const opening = userData('opening','float');
+  const fill = smoothstep(.031,.82,opening).mul(.89).add(.071);
+  const c = attribute('inside','vec3');
+  const enamel = smoothstep(.019,.065,c.g);
+  const base = c.mul(fill).mul(enamel.mul(.16).add(.86));
+  k.colorNode = base;
+  k.specularIntensityNode = enamel.mul(.055).add(.013).mul(fill);
+  return inPlace(k,base,{rough:float(.72),open:float(.83),shine:fill.mul(.018)});
+}
+
 const bodies = new Map(), portraits = new Map();
 // The Blender files edit only a few thousand vertices of the shared
 // bodies. Apply their offsets before fitting the lids and mouth seam,
@@ -275,9 +289,20 @@ export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(ur
   // points that lie together at a seam of the layout share one normal
   const key = new Map(), one = new Int32Array(n); for (let i = 0; i < n; i++) { const k = `${Math.round(pos[i * 3] * 2e4)},${Math.round(pos[i * 3 + 1] * 2e4)},${Math.round(pos[i * 3 + 2] * 2e4)}`; if (!key.has(k)) key.set(k, i); one[i] = key.get(k); }
   const normals = (p) => { const s = new Float32Array(n * 3); for (let f = 0; f < idx.length; f += 3) { const [a, b, c] = [idx[f] * 3, idx[f + 1] * 3, idx[f + 2] * 3], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], u = p[c] - p[a], v = p[c + 1] - p[a + 1], w = p[c + 2] - p[a + 2], X = y * w - z * v, Y = z * u - x * w, Z = x * v - y * u; for (const i of [idx[f], idx[f + 1], idx[f + 2]]) { const o = one[i] * 3; s[o] += X; s[o + 1] += Y; s[o + 2] += Z; } } const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const q = one[i] * 3, l = Math.hypot(s[q], s[q + 1], s[q + 2]) || 1; for (let k = 0; k < 3; k++) o[i * 3 + k] = s[q + k] / l; } return o; };
-  const n0 = normals(pos), mp = [], mn = []; if (sculpted || /body_(ref|att)/.test(url)) nor.set(n0); for (const m of H.morphs) { const i = H.get('mi_' + m), d = m === 'blink' ? blink : H.get('md_' + m, H.morphScale), a = new Float32Array(n * 3), p = pos.slice(); for (let j = 0; j < i.length; j++) for (let k = 0; k < 3; k++) { a[i[j] * 3 + k] = d[j * 3 + k]; p[i[j] * 3 + k] += d[j * 3 + k]; } const q = normals(p); for (let j = 0; j < q.length; j++) q[j] -= n0[j]; mp.push(new THREE.BufferAttribute(a, 3)); mn.push(new THREE.BufferAttribute(q, 3)); }
+  const n0 = normals(pos), mp = [], mn = [];
+  if (sculpted || /body_(ref|att)/.test(url)) nor.set(n0);
+  for (const m of H.morphs) {
+    const i = H.get('mi_' + m), d = m === 'blink' ? blink : H.get('md_' + m, H.morphScale), a = new Float32Array(n * 3), p = pos.slice();
+    for (let j=0; j<i.length; j++) for (let k=0; k<3; k++) a[i[j]*3+k]=d[j*3+k];
+    if (m==='shout') callShape(H,pos,like,a);
+    for (let j=0; j<a.length; j++) p[j]+=a[j];
+    const q = normals(p);
+    for (let j=0; j<q.length; j++) q[j]-=n0[j];
+    mp.push(new THREE.BufferAttribute(a,3));
+    mn.push(new THREE.BufferAttribute(q,3));
+  }
   g.morphAttributes.position = mp; g.morphAttributes.normal = mn; g.morphTargetsRelative = true; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); // he is never left out by it, only sorted
-  const mo = new THREE.BufferGeometry(), pick = (a, k) => { const o = new a.array.constructor(like.length * k); like.forEach((v, i) => { for (let j = 0; j < k; j++) o[i * k + j] = a.array[v * k + j]; }); return new THREE.BufferAttribute(o, k); }; mo.setAttribute('position', new THREE.BufferAttribute(lining, 3)); mo.setAttribute('skinIndex', pick(g.attributes.skinIndex, 4)); mo.setAttribute('skinWeight', pick(g.attributes.skinWeight, 4)); mo.setIndex(new THREE.BufferAttribute(mouthSeam(H,pos,idx,one,like,lining), 1)); mo.computeVertexNormals(); mo.morphAttributes.position = mp.map((a) => pick(a, 3)); mo.morphTargetsRelative = true;
+  const mo = makeMouth(H,g,one,like,lining);
   // The chest shape is only for fighters. Keep its slot immediately
   // after the face so that inhale() can drive it independently.
   if (sculpted) {
@@ -369,8 +394,9 @@ const LIFT = 0.03; // S  metres the strap gives
 export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes, tone } = {}) {
   const S = await loadShape(`${base}body_${name}.bin.z`), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
   bones.forEach((b, i) => { const p = H.parent[i]; if (p < 0) root.add(b); else { bones[p].add(b); b.position.copy(J[i]).sub(J[p]); } }); root.updateMatrixWorld(true);
-  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name}`, () => skinMaterial(base, skin, tone, calm, name)), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= new THREE.MeshBasicNodeMaterial({color:'#200907',side:THREE.DoubleSide})), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
+  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name}`, () => skinMaterial(base, skin, tone, calm, name)), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= mouthMaterial()), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
   for (const m of [body, mouth]) { root.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; m.updateMorphTargets(); } body.castShadow = true; body.name = 'skin'; lash.updateMorphTargets(); B.head.add(lash); lash.receiveShadow = true; const long = mat.userData.locks && H.arrays.hair, hair = new THREE.Mesh(long ? (S.locks ??= locks(S.skin.attributes.rest.array, S.skin.attributes.normal.array, H.get('index'), H.get('hair'), H.joint[H.bones.indexOf('head')], H.eye.l, name)) : S.hair, long ? mat.userData.locks : mat.userData.hair); /* cropped wool and men in helmets keep the shells */ hair.receiveShadow = true; hair.name = 'hair'; B.head.add(hair);
+  mouth.userData.opening = 0;
   const eye = ['l', 'r'].map((q) => { const m = new THREE.Mesh(S.eye, eyeM); m.userData.socket = new THREE.Vector3(); m.scale.setScalar(H.eyeScale ?? 1); m.receiveShadow = true; B[`eye_${q}`].add(m); return m; });
   // twist bones: near the hip they take the roll of the limb away, along the shin they share the roll of the foot. The arms: ArmTwist
   const shins = new Shins(B), arms = ['l', 'r'].map((q) => new ArmTwist(B, q)), tw = []; for (const q of ['l', 'r']) for (const [seg, end, n] of [['thigh', 'calf', 5], ['calf', 'foot', 4]]) { const ax = B[`${end}_${q}`].position.clone().normalize(), away = n === 5; for (let k = away ? 0 : 1; k <= 4; k++) tw.push({ b: B[`${seg}_twist_${k}_${q}`], from: B[`${away ? seg : end}_${q}`], ax, f: away ? 1 - k / 4 : k / 5, away }); }
@@ -446,6 +472,7 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
           }
         }
       }
+      mouth.userData.opening = (face.shout ?? 0)+.83*(face.snarl ?? 0);
     },
     look(yaw, pitch, convergence = .014) {
       // Centre the visual axis just above the physical axis of the globe.

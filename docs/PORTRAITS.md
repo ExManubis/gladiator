@@ -36,6 +36,12 @@ The original Raker variant writes body_att3.bin.z. Further sculpts store only th
 
 The lower half contains beard strokes, lip contours and a mask for the old moustache. Above the eyes the channels carry two different brow arches, one for each family of sockets. Blue contains pigmentation and fine lip creases with 128 as neutral throughout. The cast can share this one texture and still have different beard lengths, brows, scars and skin response. Review a new detail under direct light and in shade, at both speaking distance and arm's length.
 
+## Expressions
+
+The eye opening is adjusted per body in `hero_eyelids.js`. Preserve the clearance at both corners and the inner, upper and lower lid loops. The blink arc prevents the cornea from cutting through partway down. Check a glance from the side as well as a straight gaze.
+
+The upper and lower lip boundaries occupy different heights in the same UV island. Keep those coordinates and the original `mouth_like` ring. `hero_mouth.js` fits the arch and tongue to this ring after the sculpt, with upper teeth fixed to the skull and the lower row swinging about the jaw hinge. The mouth uses its existing draw and follows the original expression controls. Look for an unbroken lip seam at rest, shadow on the teeth as the lips part, and clearance during a call or grimace.
+
 ## Review
 
 With the game served from source, capture matched PNGs of the original attendant and the rake carrier.
