@@ -167,7 +167,15 @@ function reach(b, side, d, a = null) { // a: along this line he may also take th
 }
 const TW2 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), V1 = new THREE.Vector3(), BOSS = 0.055, qm3 = (m, R, o, x, y, z) => m.set(R[o], R[o + 1], R[o + 2], x, R[o + 3], R[o + 4], R[o + 5], y, R[o + 6], R[o + 7], R[o + 8], z, 0, 0, 0, 1);
 export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'assets/hero/', kit = kind, gear: own, calm, extra } = {}) {
-  const c = CAST[kind]?.[n % CAST[kind].length] ?? {}; body ??= c.body ?? 'm1'; skin ??= c.skin ?? body; eyes ??= c.eyes; tone ??= c.tone;
+  const c = CAST[kind]?.[n % CAST[kind].length] ?? {};
+  // Only the first gate attendant wears the portrait. Later cast slots
+  // reuse the original body and complexion.
+  if (kind === 'attendant' && n === 0 && !body) {
+    body = 'att3';
+    tone ??= [.81, .77, .70];
+    eyes ??= [.048, .022, .009];
+  }
+  body ??= c.body ?? 'm1'; skin ??= c.skin ?? body; eyes ??= c.eyes; tone ??= c.tone;
   const b = await makeBody(body, { base, skin, eyes, tone }), nodes = kit ? await b.wear(kit) : {};
   const horn = extra ? (await b.wear(...extra))[extra[1]] : null; if (horn) b.root.add(horn); const tube = horn && tubeOf(horn), bar = horn && Array.from({ length: 41 }, (_, i) => HORN.bar.clone().addScaledVector(HORN.along, (i - 20) * 0.02)); // one piece of another kit: the horn of a musician
   const bones = b.bones.filter((x) => !/twist|jaw|eye/.test(x.name)), heroSkin = new HeroSkin(bones, bones.map((x) => b.rest[b.bones.indexOf(x)])), { gear, hold } = gearOf(nodes, heroSkin.joints), man = new HeroMan(kind, heroSkin.joints, typeof own === 'function' ? own(heroSkin.joints) : own ?? gear, { calm }); if (kit === 'referee' || kit === 'attendant') man.loose = [0.37, 0.3];

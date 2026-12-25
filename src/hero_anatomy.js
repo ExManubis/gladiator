@@ -54,6 +54,7 @@ export function complexion(H, pos, url, lips) {
   const a = H.eye.l, c = H.eye.r;
   const ex=(a[0]+c[0])/2, ey=(a[1]+c[1])/2, ez=(a[2]+c[2])/2;
   const chest = H.joint[H.bones.indexOf('spine_03')], scale=ey/1.57;
+  const raker = url.endsWith('body_att3.bin.z');
   const veteran=/body_ref\./.test(url), fighter=!/body_(ref|att)/.test(url);
   let mouth=0;
   for (const i of lips) mouth += pos[i*3+1];
@@ -73,6 +74,15 @@ export function complexion(H, pos, url, lips) {
       b[i]=Math.round(255*front*ramp(cheek+.85*nose+.3*temple));
       b[i+1]=Math.round(255*ramp(jaw+upper)*(1-lip)*(.46+.54*front)*(veteran ? .55 : 1));
       b[i+2]=Math.round(255*front*eye);
+      if (raker) {
+        // Beard follows the angle of the jaw. Reserve the contour channel
+        // on this tunic-wearing character for brow and orbital occlusion.
+        const arch=bell((x-.029)/.023)*bell((y-.014+.26*Math.abs(x-.032))/.006);
+        const beard=ramp((line+.005-y)/.016)*ramp((y+.133)/.025)*ramp((.078-x)/.014);
+        b[i+1]=Math.round(255*ramp(beard+1.4*upper)*(1-lip)*(.72+.28*front));
+        b[i+2]=0;
+        b[i+3]=Math.round(255*front*ramp(arch+.17*eye+.13*bell((y+.012)/.006)*bell((x-.03)/.021)));
+      }
     }
     const v=(pos[j+1]-chest[1])/scale;
     if (fighter && v>-.15 && v<.23 && x<.19 && pos[j+2]>.01) {
@@ -110,14 +120,14 @@ export function inhaleShape(H, pos) {
 // smile on the unhelmeted faces, with a tighter set on the net fighter.
 // Carry the lining by exactly the same distance at its matching lip rim.
 export function setMouth(H, pos, url, like, lining) {
-  const match=/body_(ret|ref2?|att2?)\./.exec(url);
+  const match=/body_(ret|ref2?|att[23]?)\./.exec(url);
   if (!match) return;
   let x=0, y=0, z=0;
   for (const i of like) {
     x+=pos[i*3]; y+=pos[i*3+1]; z+=pos[i*3+2];
   }
   x/=like.length; y/=like.length; z/=like.length;
-  const depth=({ret:.0043,ref:.0038,ref2:.0033,att:.0021,att2:.0021})[match[1]];
+  const depth=({ret:.0043,ref:.0038,ref2:.0033,att:.0021,att2:.0021,att3:.0046})[match[1]];
   const shift = i => {
     const u=(pos[i*3]-x), v=pos[i*3+1]-y, w=pos[i*3+2]-z;
     return depth*bell((Math.abs(u)-.024)/.014)*bell(v/.017)*bell((w+.007)/.027);
