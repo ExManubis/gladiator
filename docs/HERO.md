@@ -120,3 +120,27 @@ cuirass. Say in the notes what is attested, reconstructed, disputed or a guess, 
 - In guard the rim stands at a like height of the picture at every width of view (`RIM`). A share of the true movement is kept (`LIVE`), so that blows are felt. The foot of the board swings out before his knees, the board goes back before the other man's point (`YIELD`) and breast to breast (`TIGHT`), and it never leaves the fist: where the arm is too short the shoulder follows, then the board.
 - **Looking down** (`src/own/look.js`): the board goes aside to his left (`ASIDE`), hips and feet come forward under him (`FEET`), only for his eye. At a level look his trunk goes back when breast or neck would cross the lower edge (`AWAY`); the fists stay. The eye is never pushed harder than `GENTLE` (view.js), apart from the kick of a blow. Measure one width at a time: `own_check.mjs` with several widths places the body for the first one only.
 - **Measure:** `node tools/fight/own_shield.mjs`, `OFF=1` for the state before, `WHY=1` for each bad moment.
+
+## Fighter builds
+
+Run these from the repository root with Blender 4.3. The create command writes
+a fresh Blender file and exports the compressed offsets to assets/hero/builds.bin.z.
+Keep any hand-edited file under a different name.
+
+```sh
+blender -b -P tools/hero/body/physique.py -- create Builds.blend
+blender -b Builds.blend -P tools/hero/body/physique.py -- export
+node tools/hero/body/torso.mjs
+```
+
+Edit the Build key at full strength on each mesh. Preserve Basis, vertex
+order and seams. Export reads the key coordinates directly. Regenerate
+from source after changes to body topology. The runtime applies these
+offsets before the portrait, breathing and normal generation. The Thraex
+also supplies the Hoplomachus. The Secutor supplies the Provocator, with
+reduced displacement underneath the breastplate. Check the silhouettes
+in profile, especially the belt line and the edge of the arm guard.
+
+The Node command uses ImageMagick to draw three patterns into torso.webp.
+The skin material projects one channel onto the chest using the undeformed
+pose so the strands move with the skin.

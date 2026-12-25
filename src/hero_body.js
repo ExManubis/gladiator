@@ -86,7 +86,7 @@ export const picture = (url, colour = false, repeat = false, hold = false) => { 
 const skins = new Map(), eyesOf = new Map(), one = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
 async function skinMaterial(base, name, tone, calm, body) { // calm: a man who does not fight. He hardly sweats, and his neck does not shine
   const bareHead = hasLocks(body);
-  const [c, n, m, paint, whiskers] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`), (body==='sec' || body==='pro2') ? picture(`${base}whiskers.webp`) : null]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
+  const [c, n, m, paint, whiskers, torsoMap] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`), (body==='sec' || body==='pro2') ? picture(`${base}whiskers.webp`) : null, calm ? null : picture(`${base}torso.webp`)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
   const at = uv(), q = texture(m, at), rest = attribute('rest', 'vec3'), patch = mx_fractal_noise_float(rest.mul(9), 3).mul(0.5).add(0.5), close = smoothstep(2.6, 0.9, positionView.z.negate()), fine = mx_noise_float(rest.mul(1500)).mul(close), drop = smoothstep(0.42, 0.7, mx_noise_float(rest.mul(330))).mul(close), pore = texture(tile('skin'), at.mul(17));
   // sweat stands on brow, breast, shoulders and down the back, and runs downwards; between the runs the skin is dull
   const runs = smoothstep(-0.05, 0.45, mx_noise_float(rest.mul(vec3(75, 8, 75)))), seat = smoothstep(0.75, 1.35, rest.y).mul(0.75).add(0.25).mul(smoothstep(0.62, 0.3, rest.x.abs()).mul(0.5).add(0.5)).add(smoothstep(1.52, 1.6, rest.y).mul(smoothstep(0.04, 0.09, rest.z)).mul(0.6));
@@ -101,17 +101,31 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   const {skin, face, mask, lip, brow, relief, openness, finish, shine} =
     portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,patch,hair,lost,fine,pore,wet,tone:U.tone});
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
-  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt),
+  let surface = skin;
+  if (torsoMap) {
+    const [height, channel, density] = ({
+      mur:[1.128,'r',.72], mur2:[1.128,'b',.85], sec:[1.147,'g',1],
+      thr:[1.093,'b',1.22], hop:[1.093,'g',.6], ret:[1.161,'r',.95],
+      pro:[1.147,'r',.63], pro2:[1.147,'b',.96]
+    })[body] ?? [1.128,'r',.6];
+    const coord = vec2(rest.x.add(.2),float(height+.28).sub(rest.y)).div(.4);
+    const strands = texture(torsoMap,coord)[channel].mul(density)
+      .mul(smoothstep(.058,.132,rest.z)).mul(smoothstep(.18,.128,rest.x.abs())).clamp();
+    surface = skin.mul(strands.mul(-.87).add(1));
+  }
+  k.colorNode = mix(mix(surface, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt),
     vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch);
   k.normalNode = rough3(relief, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores));
   k.aoNode = openness;
-  k.roughnessNode = clamp(finish.add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12))
+  // Keep the sweat highlights broken up across bare muscle.
+  const torso = calm ? float(0) : smoothstep(1.50, 1.38, rest.y);
+  k.roughnessNode = clamp(finish.add(torso.mul(.083)).add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12))
     .add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45))
     .sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22))
     .add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95);
   k.ior = 1.42;
   k.metalness = 0;
-  k.clearcoatNode = wet.mul(.44).add(drop.mul(wet).mul(.56)).mul(shine).mul(dirt.oneMinus()).mul(sandy.oneMinus());
+  k.clearcoatNode = wet.mul(torso.mul(-.26).add(.44)).add(drop.mul(wet).mul(.56)).mul(shine).mul(dirt.oneMinus()).mul(sandy.oneMinus());
   k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop);
   k.clearcoatNormalNode = normalMap(relief, vec2(1, -1));
   k.thinNode = (lost ? mix(q.b,float(.16),lost) : q.b).mul(hair.oneMinus());
@@ -259,9 +273,25 @@ export function loadShape(url, face) {
     return shape(url,H,name);
   });
 }
+async function physique(url,H,body,pos) {
+  const build = /body_(mur|thr|ret|sec)\.bin/.exec(url)?.[1];
+  if (build) {
+    const path = url.slice(0,url.lastIndexOf('/')+1)+'builds.bin.z';
+    const file = await one(sources,path,()=>unpack(path));
+    const ids = file.get(build+'_id'), xyz = file.get(build+'_xyz', H.scale);
+    // Keep clearance under the provocator's fitted breastplate.
+    for (let i=0; i<ids.length; i++) {
+      const j = ids[i]*3;
+      const weight = body.startsWith('pro') && pos[j+2]>0
+        ? 1-THREE.MathUtils.smoothstep(pos[j+1],1.13,1.22) : 1;
+      for (let c=0; c<3; c++) pos[j+c] += weight*xyz[i*3+c];
+    }
+  }
+}
 async function shape(url,H,body) {
   const g = new THREE.BufferGeometry(), pos = H.get('pos', H.scale), n = pos.length / 3, share = H.get('share'), idx = H.get('index'); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rest', new THREE.BufferAttribute(pos, 3)); const n8 = H.get('nor'), nor = new Float32Array(n * 3).map((_, i) => n8[i] / 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const t = H.get('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => t[i] / 65535), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(H.get('bone')), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(share.length).map((_, i) => share[i] / 255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
+  await physique(url,H,body,pos);
   const roots = await portrait(url,H,body,pos,like,lining);
   const {blink,arc} = setLids(H, body, pos);
   const sculpted = sculpt(H, pos, url);
