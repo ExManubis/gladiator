@@ -36,6 +36,14 @@ The original Raker variant writes body_att3.bin.z. Further sculpts store only th
 
 The lower half contains beard strokes, lip contours and a mask for the old moustache. Above the eyes the channels carry two different brow arches, one for each family of sockets. Blue contains pigmentation and fine lip creases with 128 as neutral throughout. The cast can share this one texture and still have different beard lengths, brows, scars and skin response. Review a new detail under direct light and in shade, at both speaking distance and arm's length.
 
+## Hair
+
+The roots come from the blue scalp mask in the skin map. `men.sh` calls `hairline.py roots` for the shared pale and olive hairlines and again for the helmet bearer’s own scalp. The taper in front of the ear uses fine strokes on the side of the UV plate.
+
+Edit `CUT` in `src/hero_hair.js` to change the length in millimetres, lift, part and wave of a particular head. For a curl that needs an exact silhouette, add a Catmull–Rom guide to `FRINGE`. Its first entry is the number of neighbours, followed by control points in millimetres from eye height, positive Z toward the nose. Bury the first point in the scalp. Use the profile and a view from above to judge the space under the fringe.
+
+Each near and medium cut shares the same buffers and one strand texture. The close version carries flyaways and more rows along each bend. Tips can follow the existing head motion with a short delay. Helmeted fighters keep the cropped shell underneath their helmets.
+
 ## Expressions
 
 The eye opening is adjusted per body in `hero_eyelids.js`. Preserve the clearance at both corners and the inner, upper and lower lid loops. The blink arc prevents the cornea from cutting through partway down. Check a glance from the side as well as a straight gaze.

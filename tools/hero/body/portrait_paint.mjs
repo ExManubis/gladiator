@@ -163,5 +163,30 @@ for (const side of [-1,1]) {
   }
 }
 
+// The first few millimetres of hairs running down from the temple
+// are short enough to lie against the skin. Use R outside the brows
+// and moustache to carry them, the same way on all three base skins.
+for (const side of [-1,1]) {
+  const fine = (x,y) => {
+    const t=soft(3159,3490,y);
+    const mid=584+19*t;
+    const spread=24+42*t;
+    return soft(3158,3492,y)*soft(3654,3537,y)*
+      soft(1.13,.37,Math.abs((x-mid)/spread))*(.48+.52*t);
+  };
+  for (let y=3154; y<3661; y++) for (let x=501; x<710; x++) {
+    const k=(size/2+side*x+(y-bottom)*size)*4;
+    map[k]=byte(fine(x,y)*.52);
+  }
+  for (let i=0; i<11460; i++) {
+    const x=511+188*rnd(), y=3181+471*rnd();
+    if (rnd()>fine(x,y)) continue;
+    const length=3.1+15*rnd()**1.4;
+    const bend=-.47-.16*soft(3370,3541,y)+scatter()*.43;
+    stroke(mid+side*x,y,side*length*Math.sin(bend),-length*Math.cos(bend),
+      side*(.32+.54*scatter()),.68+.46*rnd(),0,.55+.44*rnd());
+  }
+}
+
 execFileSync('convert',['-size',size+'x'+size,'-depth','8','rgba:-',
   '-define','webp:lossless=true','-define','webp:method=5',path],{input:map});
