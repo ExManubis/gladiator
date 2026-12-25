@@ -1,6 +1,7 @@
 import { clamp, ease, wrap } from '../arena_man.js';
-import { LIFT, LAND, REST, CRACK, timber } from './beam.js';
+import { LIFT, LAND, REST, CRACK, OPENED, timber } from './beam.js';
 
+export const OPENING = [.82, -.2]; // S  radians left and up from the way out: the first picture is the man at the whetstone, with the other fighter beside it
 const phase = (x, a, b) => ease((x-a)/(b-a));
 const pulse = (x, a, b, c) => phase(x,a,b)*(1-phase(x,b,c));
 
@@ -12,12 +13,13 @@ export function direct(I, parts, dt) {
   const fitting = beat === 'helmet';
   const weight = phase(input.idle, fitting ? .48 : 1.35, fitting ? 1 : 2.15);
   // Ease into a tighter field while the carriers take the load.
-  // Relax it before the doors part. Manual look releases the framing.
+  // Relax it as the doors part. Manual look releases the framing.
   const gate = beat === 'call' && !S.short;
-  const focus = gate ? phase(t,0,2.4)*(1-phase(t,REST+.17,CRACK+.55)) : 0;
+  const focus = gate ? phase(t,0,2.4)*(1-phase(t,CRACK+1.1,OPENED+.2)) : 0;
   const exchange = beat === 'wait' ? phase(t,1.3,3.55)*(1-phase(t,4.6,6.45)) : 0;
+  const opening = beat === 'dark' ? 1 : beat === 'wait' ? 1-phase(t,.5,2.6) : 0;
   const narrow = Math.min(1,view.camera.aspect/1.35);
-  const lens = weight*narrow*(focus*.31+exchange*.115);
+  const lens = weight*narrow*(focus*.17+exchange*.16+opening*.2);
   view.entranceFocus = (view.entranceFocus ?? 0)
     + (lens-(view.entranceFocus ?? 0))*(1-Math.exp(-dt*5));
   if (!weight || (walking && !I.auto && (I.me.order.forward || I.me.order.right))) {
@@ -32,6 +34,11 @@ export function direct(I, parts, dt) {
     pitch += (clamp(Math.atan2(y-eye.y,d),-.51,.32)-pitch)*k;
   }
   const porter = parts.men?.men?.find(h => h.name === 'bring')?.m;
+  if (beat === 'dark' || beat === 'wait') {
+    // Hands and steel first, then the face above them.
+    const up = beat === 'wait' ? phase(t,.1,1.9) : 0;
+    see(52,.98+.42*up,1.42-.25*up,opening);
+  }
   if (beat === 'wait') {
     // Catch the glance before the reply. Leave time to turn back for the fitting.
     see(b.head[0]-.23,b.head[1]-.08,b.head[2],phase(t,2.25,3.55)*(1-phase(t,4.92,6.36)));
@@ -53,7 +60,7 @@ export function direct(I, parts, dt) {
     // Lead the turn slightly and follow the outside man back to his door.
     const action = timber(t+.26), back = phase(t,REST+.22,CRACK-.25);
     see(action.x,bar.y+.07,action.z*.90,1-back);
-    see(44.37,1.26,0,back);
+    see(44.37,1.42,.42,back); // a little to his side, so that he stands against the light
   } else if (walking) {
     const ref = bout.refs[0].m;
     // Keep the rival on the left third as the lanes separate.
@@ -64,7 +71,7 @@ export function direct(I, parts, dt) {
     see(ref.x,ref.head[1],ref.z,phase(a.x,34,24));
     const company = phase(a.x-b.x,.2,1.45)*(1-phase(a.x,28,20));
     const bearing = wrap(Math.atan2(eye.x-b.x,eye.z-b.z)-yaw);
-    yaw += clamp(bearing-.32,0,.65)*company;
+    yaw += clamp(bearing-.32,0,.24)*company;
     pitch -= company*(.072+.035*reveal);
     const named = S.secondAt != null ? pulse(t,S.secondAt-.85,S.secondAt+.75,S.secondAt+3.1) : 0;
     see(b.head[0], b.head[1]-.1, b.head[2], Math.max(.84*named,phase(a.x,6,-3)));

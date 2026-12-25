@@ -14,8 +14,9 @@ const DEEP_X = 53, SAND_X = 37, ARCH_X = 44.37;           // metres from the mid
 const HALF_WAY = 2.1, MIX_LEAF_W = 1.83, LEAF_TOP = 2.9;       // the leaves: half the gap between the posts, width of one, height of the top over y 0
 const MIX_FADE = 1, MIX_TICK = 0.04;                               // seconds
 const STONE_HZ = 165, STONE_GAIN = 0.59;                   // S  what the shut leaves and the vault leave of the crowd
-const SLIT_OPEN = 0.38;                                          // S  how much of the way to full brightness the open leaves alone give, deep in the passage
-const ROAR_LIFT = 2.05;                                          // S  the roar as he comes out stands this much over the usual mix, and sinks back on the sand
+const SLIT_OPEN = 0.54;                                          // S  how much of the way to full brightness the open leaves alone give, deep in the passage
+const ROAR_LIFT = 3;                                          // S  the roar as he comes out stands this much over the usual mix, and sinks back on the sand
+const DOOR_LIFT = 1.1;                                          // S  the open door pours the house into the passage, before he has taken a step
 const LEAF_HZ = 420, LEAF_GAIN = 0.4;                      // S  the horn and single voices behind shut leaves
 const HELM_DB = -5, HELM_HZ = 2200;                        // S  a closed helmet at its strongest
 const MIX_HELM = { secutor: 1, provocator: 0.8, murmillo: 0.65, thraex: 0.6, hoplomachus: 0.6, retiarius: 0 };   // S  two small eye holes; then grilles, more or less open; the net man has none
@@ -40,14 +41,14 @@ const MIX_LEVEL = {
   settle: [.105,'near'], strap: [.06,'near'], weight: [.069,'near'],
   clasp: [.052,'near'], grit: [.065,'near'], brace: [.063,'own'],
   release: [.047,'own'],
-   call: [1.4, 'music'], end_call: [0.13, 'dulled'], pompa: [1, 'music'], whet: [0.055, 'near'], whet_run: [0.055, 'near'], bar: [.17, 'near'], leaf: [.145, 'near'], boom: [.21, 'near'], chain: [.075, 'near'], creak: [.065, 'near'], set_down: [0.15, 'near'], cheeks: [0.25, 'near'], tie: [0.22, 'near'], armour: [0.12, 'near'], cough: [0.09, 'near'], inhelm: [0.3, 'own'], breath: [0.06, 'own'], clash: [1.6, 'far'], shield: [1.8, 'far'], c_whoop: [0.85, 'voices'], c_cheer: [0.9, 'voices'], c_clap: [0.8, 'voices'] };
+   call: [1.4, 'music'], end_call: [0.13, 'dulled'], pompa: [1, 'music'], whet: [0.055, 'near'], whet_run: [0.055, 'near'], bar: [.17, 'near'], leaf: [.105, 'near'], boom: [.21, 'near'], chain: [.075, 'near'], creak: [.065, 'near'], set_down: [0.15, 'near'], cheeks: [0.25, 'near'], tie: [0.22, 'near'], armour: [0.12, 'near'], cough: [0.09, 'near'], inhelm: [0.3, 'own'], breath: [0.06, 'own'], clash: [1.6, 'far'], shield: [1.8, 'far'], c_whoop: [0.42, 'voices'], c_cheer: [0.9, 'voices'], c_clap: [0.8, 'voices'] };
 const MIX_LOOP = { stamp: [0.075, 'over', 'above'], murmur: [0.08, 'near', 'men'], inhelm: [0.14, 'own', null] };   // S  how loud at the most; ride() leads them
 const MIX_OBEYS = { near: 'fight', own: 'fight', amb: 'ambience', over: 'crowd', far: 'fight', music: 'music', dulled: 'music', voices: 'crowd' }, OUTSIDE = { far: true, music: true, voices: true }, MIX_REACH = { music: 20, dulled: 40, voices: 30 };   // MIX_REACH: metres of full strength
 // dulled: a recording that already sounds as if behind the gate
 
 // The score: second of the beat, sound, place, gain. Places are those of docs/INTRO.md; `me` and `foe` are the men, `band` the musicians, `sand` where the bout before ends.
 const MIX_SCORE = {
-  dark: [[0.5, 'breath', 'me', 1.2]],
+  dark: [[0.35, 'whet', 'whet', 1.5], [0.9, 'breath', 'me', 1.2], [1.75, 'whet', 'whet', 1.7]],
   wait: [[0.4, 'whet_run', 'whet', 1], [0.9, 'clash', 'sand', 0.8], [2.2, 'shield', 'sand', 1], [3.1, 'clash', 'sand', 1], [3.5, 'breath', 'me', 1], [4.2, 'mitte', 'house', 0.6], [4.6, 'end_call', 'band', 1], [5.4, 'applause', 'house', 0.5], [6.6, 'cough', 'men', 1]],
   helmet: [
     [.50,'armour','carried',.85,'helmet'], [.50,'net','carried',.74,'bare'],
@@ -230,7 +231,7 @@ export function makeThreshold(ctx) {
     const door = Math.max(Math.sqrt(gate), free);
     const heard = door * (SLIT_OPEN + (1 - SLIT_OPEN) * mixSoft(.08, .73, at));
     const drawBreath = name === 'call' ? 1 - .34 * (1 - mixSoft(.02, .26, gate)) : 1;
-    const late = name === 'sand' ? mixSoft(12, 4, S?.t ?? 0) : 1, lift = 1 + (ROAR_LIFT - 1) * mixSoft(.24, .69, at) * door * late;   // the root: sound leads light
+    const late = name === 'sand' ? mixSoft(12, 4, S?.t ?? 0) : 1, lift = 1 + ((ROAR_LIFT - 1) * mixSoft(.1, .69, at) + DOOR_LIFT * gate * (1 - mixSoft(.1, .6, at))) * door * late;   // the root: sound leads light
     to(g.lp.frequency, STONE_HZ * (top / STONE_HZ) ** heard); to(g.gain.gain, (STONE_GAIN + (1 - STONE_GAIN) * mixSoft(0, 0.8, heard)) * lift * drawBreath * (1-.18*speech)); to(g.door.frequency, LEAF_HZ * (top / LEAF_HZ) ** door); to(g.doorGain.gain, LEAF_GAIN + (1 - LEAF_GAIN) * door); to(g.doorSend.gain, 0.3 * (1 - mixSoft(0.3, 0.6, at)));
     const helm = S?.bare ? 0 : mixLim(S?.helmet ?? 0) * (MIX_HELM[mixKind(S?.me)] ?? 0.65);
     const fit = name==='helmet' ? mixSoft(3.71,4.14,S.t)*(1-mixSoft(4.29,5.47,S.t)) : 0;
@@ -248,7 +249,7 @@ export function makeThreshold(ctx) {
   }
   // How stirred the house is. The arena says the same a few times a second; the level itself is led here, so that it does not matter who speaks last.
   function mood(dt, at) {
-    const t = S?.t ?? 0; let v = 0.3; if (name === 'wait') v = t < 4.4 ? 0.4 : 0.75 - 0.45 * mixSoft(5.5, 9, t); if (name === 'call') v = t < 0.6 ? 0.3 : 0.06 + 0.3 * gate; if (name === 'walk') v = .36 + .64 * mixSoft(.18, .69, at); if (name === 'sand') v = 1 - .53 * mixSoft(2, 12, t);
+    const t = S?.t ?? 0; let v = 0.3; if (name === 'wait') v = t < 4.4 ? 0.4 : 0.75 - 0.45 * mixSoft(5.5, 9, t); if (name === 'call') v = t < 0.6 ? 0.3 : 0.06 + 0.62 * gate; if (name === 'walk') v = .72 + .28 * mixSoft(.1, .6, at); if (name === 'sand') v = 1 - .53 * mixSoft(2, 12, t);
     stir += (v - stir) * (1 - Math.exp(-dt / 0.7)); ctx.sound.excitement?.(stir); m.level += (stir - m.level) * (1 - Math.exp(-dt / 0.3));
   }
 

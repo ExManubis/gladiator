@@ -1,4 +1,4 @@
-import { acting, direct } from './direction.js';
+import { acting, direct, OPENING } from './direction.js';
 import { LIFT, REST, CRACK, OPENED } from './beam.js';
 // The way in: the player waits in the dark passage of the east gate beside the man he will fight, gets his helmet, the gate opens, and he walks out himself.
 // Beats, parts and what they rest on: docs/INTRO.md, docs/INTRO-HISTORY.md. This file holds the beats, where the bodies go, the look and the skipping; the other files of this folder make the
@@ -11,8 +11,9 @@ export const BEATS = ['dark', 'wait', 'helmet', 'call', 'walk', 'sand'];
 const LONG = { dark: 3, wait: 8, helmet: 6, call: 12.15 }, SHORT = { call: 4 };                  // S  seconds
 export const WAY = { floor: 0.38, long: 53.2, short: 48.4, lane: 0.75, side: 1.4, back: 54.6, shut: 46.8, leaves: 44.37, mouth: 41.3, out: 39.5 }; // S  metres, x along the axis, east is +: floor, where they wait, their places left and right of the axis, how far from it a man may go, how far back, how near to the shut gate; the leaves and the edge of the sand (docs/INTRO.md)
 const OPEN = [CRACK, OPENED], OPEN_SHORT = [0.3, 3.7], BAR = [LIFT, REST], CLEAR = 0.8;                                  // S  seconds of `call` between which the leaves move; how far open they must be to pass; BAR: the bar is lifted out and laid down
+const STEP = { from: [2.55, 2.8], to: [49.75, 50.1], on: [7.35, 7.75], near: [47.95, 49.1], pace: 1.12, soft: 0.9 };                          // S  in the long `call` the pair is led up to the corridor while the bar is carried off, then nearer to the gate: when the other man and he set out, how far, when and how far again, so that the other man stands against the light; metres a second, metres in which they slow down
 const PACE = { walk: 1.8, sand: 2.25, later: 2.4, jog: 2.9, side: 0.9, foe: 2.7 };                          // S  metres a second: the first time in the passage and on the sand, in later bouts, with Shift, sideways and backwards, the other man at most
-const LEAD = [2.12, 5.6], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
+const LEAD = [2.12, 3.7], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
 const STUCK = { go: 1.15, resume: 3.5 };                                                    // S  seconds without a step: he is waved on; his body goes by itself; the other man stops waiting
 const NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
@@ -23,11 +24,11 @@ const SAY = [ // S  beat, second, cue, position, only on the long walk, maximum 
   ['wait', 4, 'gate.wait', 'near', true, 3.6],
   ['helmet', 4.3, 'gate.helmet', 'near', true, 2.1],
   ['call', 1.3, 'gate.luck', 'near', true, 2.3],
-  ['call', CRACK + .24, 'gate.go', 'gate'],
+  ['call', OPENED - .95, 'gate.go', 'gate'], // the leaves speak first: he is sent out when the way is clear
   ['sand', 0.15, 'crowd.emperor', '', true, 3.5],
   ['sand', 4, 'herald.pair'],
 ];
-const HIS = [[28, 1.4], [19, 3.4], [5, 3.4], [-6.8, 2.6], [-9.6, 0.4]], MINE = [[20, -4], [5, -3.6]], AFTER = [8.5, -3.6]; // S  the ways over the sand, round the stair at x 13 and round the referee; where a man stands who jumped onto the sand
+const HIS = [[28, -0.9], [19, -3.9], [5.5, -3.9], [-6.2, 1.5], [-9.6, 0.4]], MINE = [[28, -2.7], [19.5, -5.5], [5, -4.9]], AFTER = [8.5, -3.6]; // S  the ways over the sand, both on the same side of the stair at x 13 so that they stay near each other, and round the referee; where a man stands who jumped onto the sand
 
 const ease = (k) => k * k * (3 - 2 * k), halt = (m) => { m.wantX = m.wantZ = 0; };
 
@@ -72,7 +73,7 @@ export async function addIntro(ctx) {
     S.profile = bout.entrance = entranceProfile(S.opts);
     if (i === 0) bout.mark.reverse(); // his own mark is the nearer one: the other man goes on and turns round to him
     for (const [m, z] of [[a, -WAY.lane], [b, WAY.lane]]) { m.place(x, z, -Math.PI / 2, WAY.floor); m.walks = false; m.setBase(m.fork ? 'lowerFork' : 'lower', 0.01); }
-    bout.refs.forEach((r, n) => { r.m.place(-7 + n * 0.8, n ? -4.7 : -0.3, Math.PI / 2, ctx.arena?.sand ?? r.m.y); }); view.yaw = Math.PI / 2; view.pitch = -0.02; view.set = false; view.slow = null;
+    bout.refs.forEach((r, n) => { r.m.place(-7 + n * 0.8, n ? -4.7 : -0.3, Math.PI / 2, ctx.arena?.sand ?? r.m.y); }); view.yaw = Math.PI / 2 + (short ? 0 : OPENING[0]); view.pitch = short ? -0.02 : OPENING[1]; view.set = false; view.slow = null;
     const p = ctx.player?.pos; I = { ...o, S, short, a, b, i, idle: 0, said: 0, still: 0, manual: false, held: 0, armed: false, auto: false, leg: 0, myLeg: 0, black: 1, fade: FADE, far: x, pan: 0, tilt: 0, from: p ? [p.x, p.y, p.z] : null };
     if (p) p.set(x, WAY.floor, -WAY.lane); // the walk's own body waits here meanwhile: below ground it would hide the house
     ctx.voice?.prepare?.('herald');
@@ -99,11 +100,18 @@ export async function addIntro(ctx) {
     const T = I.short ? SHORT : LONG; if (S.beat === 'call') { const [q, r] = I.short ? OPEN_SHORT : OPEN; const u = clamp((S.t - q) / (r - q)); parts.set?.gate?.(u); S.gate = parts.set?.open ?? ease(u); if (!I.short) parts.props?.bar?.(clamp((S.t - BAR[0]) / (BAR[1] - BAR[0]))); } if (T[S.beat] && S.t >= T[S.beat]) go(BEATS[BEATS.indexOf(S.beat) + 1]); speak(S);
     parts.words?.hold?.(I.held / HOLD);
     S.at = parts.threshold?.at?.(S.eye) ?? clamp((WAY.short - S.eye.x) / (WAY.short - WAY.out + 2));
-    bout.body(I.i, dt); bout.body(1 - I.i, dt); a.accel = b.accel = 7; const free = /walk|sand/.test(S.beat);
-    if (free) { mine(dt); his(dt); } else for (const [m, z] of [[a, -WAY.lane], [b, WAY.lane]]) { halt(m); m.wantYaw = m === a ? round(-Math.PI / 2) : -Math.PI / 2; const x = I.short ? WAY.short : WAY.long; m.wantX = clamp((x - m.x) * 2, -0.5, 0.5); m.wantZ = clamp((z - m.z) * 2, -0.5, 0.5); }
+    bout.body(I.i, dt); bout.body(1 - I.i, dt); a.accel = b.accel = S.beat === 'call' && !I.short ? 3.2 : 7; const free = /walk|sand/.test(S.beat);
+    if (free) { mine(dt); his(dt); } else for (const [m, z] of [[a, -WAY.lane], [b, WAY.lane]]) stand(m, z);
     rail(a); rail(b); if (free && a.x < WAY.out - 3) bout.fence(a, true); if (free && b.x < WAY.out - 3) bout.fence(b, true); draw(dt);
     if (S.beat === 'walk' && a.x < WAY.out) go('sand'); if (I.short && S.beat === 'sand' && a.x < BLINK && !I.jumped) { cut(); spot(AFTER[0], AFTER[1], HIS.length - 2, 0.6); } const [mx, mz] = bout.mark[I.i], at = (bout.mark[0][0] + bout.mark[1][0]) / 2, u = { x: at, z: mz }; bout.refs[0].go(at, mz + 1.2, a.x < 14 ? { x: a.x, z: a.z } : u, 'watch', 1.3); bout.refs[1]?.go(at + 0.8, mz - 3.2, { x: b.x, z: b.z }, 'watch', 1.3);
     if (S.beat === 'sand' && Math.hypot(a.x - mx, a.z - mz) < 1.5 && I.there) { const g = wrap(Math.atan2(a.x - b.x, a.z - b.z) - I.view.yaw); I.facing = (I.facing ?? 0) + dt; if (Math.abs(g) < FACE.gap || I.facing > FACE.wait) finish(); else if (input.idle > .55) I.view.yaw = wrap(I.view.yaw + clamp(g * 4, -FACE.turn, FACE.turn) * dt); }
+  }
+  // He stands in his place. Once the crew has the bar off its hooks, the two are led up to the corridor, so that the gate opens before them and not far away.
+  function stand(m, z) {
+    const { S, a } = I, mine_ = m === a, up = !I.short && S.beat === 'call' && S.t > STEP.from[+mine_], x = I.short ? WAY.short : up ? (S.t > STEP.on[+mine_] ? STEP.near : STEP.to)[+mine_] : WAY.long, d = m.x - x;
+    halt(m); m.wantZ = clamp((z - m.z) * 2, -0.5, 0.5);
+    if (up && d > 0.12) { m.walks = true; m.wantX = -Math.min(STEP.pace, 0.22 + d / STEP.soft); m.wantYaw = -Math.PI / 2; return; }
+    m.walks = false; m.wantX = clamp(-d * 2, -0.5, 0.5); m.wantYaw = mine_ ? round(-Math.PI / 2) : -Math.PI / 2;
   }
   const pace = () => (I.short ? PACE.later : I.S.beat === 'sand' ? PACE.sand : PACE.walk);
   function speak(S) {

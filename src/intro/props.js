@@ -173,7 +173,8 @@ function hooks(m, s) { // iron hooks nailed to one leaf. Hinge at 0, the leaf sh
 // walls just beneath the spring of the vault, clear of the helmet rack.
 // Brackets on solid masonry, clear of the cross passage and the open doors.
 // Each bowl supplies one wick, one highlight and one inverse-square source.
-const sconces = [[52.4,2.105,-1.62,.49], [53.45,2.12,1.62,.56], [46.73,2.1,-1.62,.53]];
+// The last hangs behind the waiting pair and lights whoever faces them.
+const sconces = [[52.4,2.105,-1.62,.55], [53.45,2.12,1.62,.6], [46.73,2.1,-1.62,.6], [54.75,2.11,-1.62,.6]];
 function sconce(m) {
   m.look('iron').box([0,-.074,.322], .045,.135,.021,.004);
   m.rod([[0,-.18,.323],[0,-.18,.26],[0,-.062,.065],[0,-.062,0]], .011);
@@ -201,7 +202,8 @@ function gather(m) {
 // the point light. Pick by position so all three can share a draw call.
 function wickAt(p, fire) {
   const gate = step(p.x, (sconces[0][0]+sconces[2][0])*.5);
-  return mix(mix(fire.x,fire.y,step(0,p.z)),fire.z,gate);
+  const rear = step((sconces[0][0]+sconces[3][0])*.5, p.x);
+  return mix(mix(mix(fire.x,fire.w,rear),fire.y,step(0,p.z)),fire.z,gate);
 }
 function propsMaterial(ctx, rows, fire) {
   const table = uniformArray(rows, 'vec4'), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), tint = attribute('tint', 'vec4'), kind = attribute('kind', 'vec4'), vN = varying(vec3(0, 1, 0), 'ipN'), vP = varying(vec3(0), 'ipP'); m.name = 'intro props';
@@ -271,7 +273,7 @@ function movingCards(cards, count) {
 }
 
 export function makeProps(ctx) {
-  const P = PROP_SPOTS, rows = Array.from({ length: SLOTS * 3 }, (_, i) => new THREE.Vector4(+(i % 3 === 0), +(i % 3 === 1), +(i % 3 === 2), 0)), fire = uniform(new THREE.Vector3(1, 1, 1)), all = new THREE.Group(), meshes = []; all.name = 'intro props';
+  const P = PROP_SPOTS, rows = Array.from({ length: SLOTS * 3 }, (_, i) => new THREE.Vector4(+(i % 3 === 0), +(i % 3 === 1), +(i % 3 === 2), 0)), fire = uniform(new THREE.Vector4(1, 1, 1, 1)), all = new THREE.Group(), meshes = []; all.name = 'intro props';
   const set = (i, c, s, x, y, z) => { rows[i * 3].set(c, 0, s, x); rows[i * 3 + 1].set(0, 1, 0, y); rows[i * 3 + 2].set(-s, 0, c, z); }; // turned about the upright line
   const shop = new Joiner(), put = (fn, at, yaw = 0, tilt = 0) => { const m = new Joiner(); fn(m); shop.sector = ''; shop.append(m, new THREE.Matrix4().makeTranslation(...at).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationX(tilt)).elements); };
   put(block, P.whet, 0.25); put(brazier, P.brazier, 0.06); put(bench, P.bench, 0.02); put(jug, P.jug, 2.5); put(stand, P.helm); put(bier, [P.bier[0], FLOOR, P.bier[2] - 0.03], Math.PI, -0.36); put(bar, [0, 0, 0]); put(sword, [0, 0, 0]); put((m) => hooks(m, -1), [0, 0, 0]); put((m) => hooks(m, 1), [0, 0, 0]);
@@ -415,7 +417,7 @@ export function makeProps(ctx) {
         f[1] = y + .074 + .003*flutter;
         passageLamps[i].value.set(x,y,sconces[i][2],f.intensity*f.wick*.30);
       }
-      fire.value.set(flames[0].wick,flames[1].wick,flames[2].wick);
+      fire.value.set(flames[0].wick,flames[1].wick,flames[2].wick,flames[3].wick);
       if (q?.gate !== undefined) swing(q.gate);
       contact(q); },
     end() { on = false; light_(false); show(); },

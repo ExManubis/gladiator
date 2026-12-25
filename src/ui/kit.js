@@ -4,7 +4,7 @@
 export const SETTINGS = {
   mouse: 1, invert: false, cutBy: 'directional',            // cutBy 'directional', 'buttons', 'mouse' or 'step'; hand: speed of the mouse 0.25..2.5; look up and down reversed; direction of a cut from the mouse or from the step keys
   fov: 86, helmet: 0.7, assist: true,                 // sight: vertical degrees 65..100; rim of the helmet 0..1; help to keep him in view
-  meters: 'full', signs: true, words: false, blood: 'full',           // bout: breath and wounds at the edge of the view; a line for what every blow did; blood full, less, off
+  meters: 'full', signs: true, words: false, history: true, blood: 'full',           // bout: breath and wounds at the edge of the view; a line for what every blow did; notes on what is known, on the way in; blood full, less, off
   volume: 1, crowd: 1, fight: 1, music: 1, ambience: 1, voice: 1, subtitles: 'both',            // sound: 0..1, 1 is the mix as it is meant
   cap: true,                                          // at most 60 pictures a second (src/pace.js)
   quality: 'auto', text: 1, calm: false,              // picture: auto high medium low; size of all words 1, 1.15, 1.3; no slow camera and no movement of the screens
