@@ -159,3 +159,16 @@ Resting definition varies by build. The breastplate limits front relief,
 the arm guard determines the bare side, and the head, hands and feet
 stay outside the sculpt. The skin shader samples pigment and roughness
 from the rest position so they follow the surface through a turn.
+
+### Gladiator skin
+
+Run `node tools/hero/body/dermis.mjs` with ImageMagick installed to
+rebuild assets/hero/dermis.webp. This is a linear data texture. Red
+and green store tangent slopes, blue stores pigment and alpha stores
+water height. Preserve RGB in low-alpha texels when exporting. The same
+tile is sampled at two scales to account for the larger facial UV island.
+
+In src/hero_body.js each fighter has a pigment multiplier, sun spot
+strength, pore depth and tile offset. The healed cuts use rest coordinates
+relative to the chest. Surface gradients lift both the base and sweat
+normals. Injury, grit and exertion layers are applied by src/fight/marks.js.

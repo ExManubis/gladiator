@@ -85,9 +85,18 @@ export const picture = (url, colour = false, repeat = false, hold = false) => { 
 
 // fine: the pores between the texels of the scan. sweat, dust: 0 to 1.
 const skins = new Map(), eyesOf = new Map(), one = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
+// Perturb the view-space normal by the height gradient on the triangle.
+// This keeps glints aligned when the skin turns or changes UV direction.
+function surfaceRelief(normal, height) {
+  const x = positionView.dFdx(), y = positionView.dFdy();
+  const a = y.cross(normal), b = normal.cross(x), det = x.dot(a);
+  const grad = a.mul(height.dFdx()).add(b.mul(height.dFdy()));
+  return normal.mul(det.abs().max(1e-10)).sub(grad.mul(det.sign())).normalize();
+}
+
 async function skinMaterial(base, name, tone, calm, body) { // calm: a man who does not fight. He hardly sweats, and his neck does not shine
   const bareHead = hasLocks(body);
-  const [c, n, m, paint, whiskers, torsoMap] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`), (body==='sec' || body==='pro2') ? picture(`${base}whiskers.webp`) : null, calm ? null : picture(`${base}torso.webp`)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
+  const [c, n, m, paint, whiskers, torsoMap, dermis] = await Promise.all([picture(`${base}skin_${name}_c.webp`, true), picture(`${base}skin_${name}_n.webp`), picture(`${base}skin_${name}_m.webp`), picture(`${base}portrait.webp`), (body==='sec' || body==='pro2') ? picture(`${base}whiskers.webp`) : null, calm ? null : picture(`${base}torso.webp`), calm ? null : picture(`${base}dermis.webp`,false,true)]), k = new SkinMaterial(), U = { sweat: uniform(calm ? 0.12 : 0.42), calm: uniform(calm ? 1 : 0), dust: uniform(0.3), tone: uniform(new THREE.Color(...(tone ?? [1, 1, 1]))), pores: uniform(1) };
   const at = uv(), q = texture(m, at), rest = attribute('rest', 'vec3'), patch = mx_fractal_noise_float(rest.mul(9), 3).mul(0.5).add(0.5), close = smoothstep(2.6, 0.9, positionView.z.negate()), fine = mx_noise_float(rest.mul(1500)).mul(close), drop = smoothstep(0.42, 0.7, mx_noise_float(rest.mul(330))).mul(close), pore = texture(tile('skin'), at.mul(17));
   // sweat stands on brow, breast, shoulders and down the back, and runs downwards; between the runs the skin is dull
   const runs = smoothstep(-0.05, 0.45, mx_noise_float(rest.mul(vec3(75, 8, 75)))), seat = smoothstep(0.75, 1.35, rest.y).mul(0.75).add(0.25).mul(smoothstep(0.62, 0.3, rest.x.abs()).mul(0.5).add(0.5)).add(smoothstep(1.52, 1.6, rest.y).mul(smoothstep(0.04, 0.09, rest.z)).mul(0.6));
@@ -96,7 +105,7 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   const hair=lost ? scalp.mul(lost.oneMinus()) : scalp;
   const wet = hair.oneMinus().mul(U.sweat).mul(smoothstep(0.3, 0.7, patch).mul(0.7).add(runs.mul(0.55))).mul(seat).mul(smoothstep(1.42, 1.5, rest.y).mul(-0.5).add(1)).clamp(0, 1), low = smoothstep(0.60, 0.03, rest.y), sole = smoothstep(0.05, 0.008, rest.y), knee = smoothstep(0.11, 0.03, rest.y.sub(0.5).abs()).mul(smoothstep(-0.01, 0.05, rest.z)), arm = smoothstep(0.42, 0.62, rest.x.abs()).mul(0.3);
   // dust: a soft coat, thickest on the feet and gone above the knee. It lies in the creases, is rubbed off on what stands out, and shows no single grains
-  const lay = low.mul(low).mul(1.5).add(low.mul(0.35)).add(knee.mul(0.55)).add(arm).add(smoothstep(0.56, 0.36, patch).mul(smoothstep(0.7, 1, rest.y)).mul(smoothstep(1.52, 1.44, rest.y)).mul(0.62)).add(0.05), dirt = clamp(lay.mul(U.dust.mul(1.25)).mul(patch.mul(1.3).add(0.3)).mul(pore.a.sub(0.5).mul(-0.5).add(1)).mul(q.r.oneMinus().mul(0.7).add(0.85)).add(sole.mul(0.3)), 0, 0.68).mul(hair.oneMinus().mul(0.8).add(0.2));
+  const lay = low.mul(low).mul(1.5).add(low.mul(0.35)).add(knee.mul(0.55)).add(arm).add(smoothstep(0.56, 0.36, patch).mul(smoothstep(0.7, 1, rest.y)).mul(smoothstep(1.52, 1.44, rest.y)).mul(calm ? .62 : .19)).add(0.05), dirt = clamp(lay.mul(U.dust.mul(1.25)).mul(patch.mul(1.3).add(0.3)).mul(pore.a.sub(0.5).mul(-0.5).add(1)).mul(q.r.oneMinus().mul(0.7).add(0.85)).add(sole.mul(0.3)), 0, 0.68).mul(hair.oneMinus().mul(0.8).add(0.2));
   // bare feet that have walked in sand all day: a thick pale coat to the ankle, broken by sweat, and loose grains on what looks up: instep and toes
   const ankle = smoothstep(0.19, 0.045, rest.y.add(patch.sub(0.5).mul(0.09))), up = smoothstep(0.15, 0.8, normalLocal.y), foot = ankle.mul(patch.mul(0.45).add(0.5)).mul(pore.a.sub(0.5).mul(-0.9).add(1)), heap = smoothstep(0.075, 0.03, rest.y.add(patch.sub(0.5).mul(0.05))).mul(up), sandy = clamp(foot.mul(0.78).add(heap.mul(0.4)).add(smoothstep(0.045, 0.015, rest.y).mul(0.55)), 0, 0.95), crumbs = mx_noise_float(rest.mul(900)).mul(close).mul(sandy);
   const {skin, face, mask, lip, brow, relief, openness, finish, shine} =
@@ -105,7 +114,8 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   // Medium-scale skin variation, anchored to the rest mesh between
   // the scan colour and fine pore detail. Keep the portrait untouched.
   const exposed = calm ? float(0) : smoothstep(1.51,1.39,rest.y).mul(smoothstep(.15,.43,rest.y));
-  let surface = skin, dryness = float(0);
+  let surface = skin, dryness = float(0), beads = float(0);
+  let baseNormal = relief, filmNormal = relief, ridge = float(0), sweat = wet, oil = float(0);
   if (torsoMap) {
     const [height, channel, density] = ({
       mur:[1.128,'r',.72], mur2:[1.128,'b',.85], sec:[1.147,'g',1],
@@ -117,27 +127,81 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
       .mul(smoothstep(.058,.132,rest.z)).mul(smoothstep(.18,.128,rest.x.abs())).clamp();
     const flush = mx_noise_float(rest.mul(39)).mul(.65).add(patch.sub(.5));
     const grain = mx_noise_float(rest.mul(168));
-    const flecks = smoothstep(.49,.74,grain).mul(close).mul(.65).add(smoothstep(.43,.64,fine).mul(.32));
-    const pigment = vec3(.064,-.037,-.056).mul(flush)
-      .sub(vec3(.29,.39,.42).mul(flecks)).sub(vec3(.56,.60,.63).mul(strands));
-    dryness = exposed.mul(grain.mul(.078).add(strands.mul(.21)).sub(flush.mul(.063)));
-    surface = skin.mul(pigment.mul(exposed).add(1)).mul(strands.mul(-.78).add(1));
+    // One UV unit covers about 2.5 m on the trunk and .69 m on the head.
+    // Sample both frequencies across the jaw without warping the pattern.
+    const [tan, sun, age, seed] = ({
+      mur:[[.59,.63,.69],.54,.72,.13], mur2:[[.80,.84,.87],.78,.86,.27],
+      sec:[[.91,.965,1.04],1.28,1.18,.41], thr:[[1.02,1.04,1.04],1.13,.94,.62],
+      ret:[[.91,.97,.99],.85,.78,.85]
+    })[body] ?? [[1,1,1],.86,.85,.31];
+    const head = smoothstep(height+.255,height+.385,rest.y);
+    const tissue = hair.oneMinus().mul(smoothstep(.04,.31,rest.y)).mul(brow.mul(-.91).add(1))
+      .mul(lip.mul(-.87).add(1)).clamp();
+    const sheet = mix(texture(dermis,at.mul(15.2).add(seed)),texture(dermis,at.mul(4.18).add(seed)),head);
+    const flecks = sheet.b.mul(sun).mul(tissue).mul(1.06).add(grain.mul(.038));
+    const slopes = sheet.xy.sub(128/255).mul(tissue).mul(U.pores);
+    const collar = smoothstep(height+.30,height+.42,rest.y).oneMinus();
+    const bronze = mix(vec3(1),vec3(...tan),collar);
+    const warmth = flush.mul(.6).add(grain.mul(.21)).add(patch.sub(.5).mul(.31));
+    const pigment = vec3(.092,-.088,-.109).mul(warmth)
+      .sub(vec3(.48,.63,.70).mul(flecks))
+      .sub(vec3(.55,.63,.68).mul(strands));
+    const follicle = strands.mul(.84).clamp();
+    surface = skin.mul(bronze).mul(pigment.mul(tissue).add(1).max(.28))
+      .mul(follicle.oneMinus());
+    // Separate the broad, dry reflection from the sparse liquid film.
+    // The central forehead and nose retain oil even before exertion.
+    const nose = smoothstep(.074,.022,rest.x.abs()).mul(face);
+    oil = nose.mul(.42).add(smoothstep(.32,.68,patch).mul(.31)).mul(tissue);
+    const pooling = runs.mul(.47).add(patch.mul(.72)).add(.16);
+    beads = smoothstep(.12,.79,sheet.a).mul(tissue).mul(pooling)
+      .mul(U.sweat.mul(2.4).clamp()).mul(close).clamp();
+    sweat = wet.mul(.71).add(beads.mul(.26)).clamp();
+    dryness = tissue.mul(grain.mul(.079).add(follicle.mul(.18)).add(flecks.mul(.095))
+      .sub(oil.mul(.075)).add(.028));
+    baseNormal = vec3(relief.xy.add(slopes.mul(.87*age)),relief.z);
+    filmNormal = vec3(relief.xy.add(slopes.mul(.32)),relief.z);
+
+    // Faded cuts have a pale centre and shallow, irregular margins.
+    // Position them in metres on the chest so they stretch with the rig.
+    const mark = ({
+      mur:[.127,.18,-.43,.052,.0016], sec:[.078,.044,.52,.064,.0012],
+      thr:[-.084,.154,.82,.039,.0018], ret:[-.118,.196,-.55,.055,.0011]
+    })[body];
+    if (mark) {
+      const [x,y,angle,length,width] = mark;
+      const dx=rest.x.sub(x), dy=rest.y.sub(height+y);
+      const along=dx.mul(Math.cos(angle)).add(dy.mul(Math.sin(angle)));
+      const across=dy.mul(Math.cos(angle)).sub(dx.mul(Math.sin(angle)))
+        .add(along.mul(65).sin().mul(.00125)).add(grain.mul(.00085));
+      const taper=smoothstep(length,length*.48,along.abs()).mul(smoothstep(.058,.123,rest.z));
+      const gap=across.abs().div(width);
+      const line=smoothstep(1.46,.06,gap).mul(taper);
+      const rim=smoothstep(3.9,.51,gap).mul(taper).sub(line);
+      const pale=line.mul(grain.mul(.26).add(.64));
+      surface = surface.mul(vec3(.03,.13,.14).mul(rim).oneMinus())
+        .add(vec3(.106,.078,.062).mul(pale));
+      ridge = line.mul(.00039).sub(rim.mul(.00018));
+      dryness = dryness.sub(line.mul(.073));
+    }
   }
   k.colorNode = mix(mix(surface, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt),
     vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch);
-  k.normalNode = rough3(relief, pore, hair.oneMinus().mul(face.mul(.26).add(.55).add(exposed.mul(.24))).mul(U.pores));
+  k.normalNode = rough3(baseNormal, pore, hair.oneMinus().mul(face.mul(.26).add(.55).add(exposed.mul(.24))).mul(U.pores));
+  if (torsoMap) k.normalNode = surfaceRelief(k.normalNode, ridge);
   k.aoNode = openness;
   // Keep the sweat highlights broken up across bare muscle.
   const torso = calm ? float(0) : smoothstep(1.50, 1.38, rest.y);
   k.roughnessNode = clamp(finish.add(dryness).add(torso.mul(.083)).add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12))
     .add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45))
-    .sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22))
+    .sub(sweat.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22))
     .add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95);
   k.ior = 1.42;
   k.metalness = 0;
-  k.clearcoatNode = wet.mul(torso.mul(-.26).add(.44)).add(drop.mul(wet).mul(.56)).mul(shine).mul(dirt.oneMinus()).mul(sandy.oneMinus());
-  k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop);
-  k.clearcoatNormalNode = normalMap(relief, vec2(1, -1));
+  k.clearcoatNode = sweat.mul(torso.mul(-.24).add(.44)).add(drop.mul(sweat).mul(.42)).add(beads.mul(.48)).add(oil.mul(.11)).clamp().mul(shine).mul(dirt.oneMinus()).mul(sandy.oneMinus());
+  k.clearcoatRoughnessNode = mix(float(.31),float(calm ? .145 : .21),drop.max(beads));
+  k.clearcoatNormalNode = normalMap(filmNormal, vec2(1, -1));
+  if (torsoMap) k.clearcoatNormalNode = surfaceRelief(k.clearcoatNormalNode, beads.mul(.00024).add(ridge));
   k.thinNode = (lost ? mix(q.b,float(.16),lost) : q.b).mul(hair.oneMinus());
   k.specularIntensityNode = mix(float(1), float(0.45), hair);
   k.userData.set = U;
