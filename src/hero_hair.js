@@ -12,6 +12,7 @@ const CUT = {
   att0: {seed:819, top:37, side:25, nape:24, lift:9.7, part:-.28, bend:.82},
   ref:  {seed:521, top:42, side:27, nape:22, lift:6.4, part:.86, bend:.54},
   ref2: {seed:319, top:54, side:34, nape:30, lift:16.5, part:-.44, bend:.89},
+  mur:  {seed:772, top:11.2, side:6.8, nape:7.8, lift:6.85, part:.1, bend:1.32, coil:true},
   ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
 };
 export const hasLocks = body => Object.hasOwn(CUT,body);
@@ -204,6 +205,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     p.fromArray(pos,i);
     if (Math.abs(p.x)>.115 || p.y<eye[1]-.132) continue;
     if (p.y<eye[1]-.047 && p.z>eye[2]-.083) continue;
+    if (body==='mur' && p.y<eye[1]-.025 && p.z>eye[2]-.124) continue;
     if (!hair[i/3] && atEar(p)) continue;
     near.push(i);
     const score=p.y*.81-p.z*.59-Math.abs(p.x);
@@ -214,7 +216,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
   const guides=hairline(body,eye);
   const root=roots(pos,idx,hair,rnd);
   const tufts=cut.coil ? 1210 : 766;
-  const temples=cut.coil ? 134 : 87;
+  const temples=body==='mur' ? 238 : cut.coil ? 134 : 87;
   const layers=cut.coil ? 2 : 3;
   const max=((tufts+temples)*ROWS+guides.length*FINE)*layers*2;
   const xyz=new Float32Array(max*3), nrm=new Float32Array(max*3);
@@ -233,13 +235,14 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
       // between the temple and the shorter hairs in front of it.
       const down=rnd()**1.4;
       const depth=.058-spread()*(.024-.014*down)+.005*(1-down);
-      foot.set((temple%2 ? 1 : -1)*(.071+.42*(depth-.06)),
-        eye[1]+.029-down*(cut.coil ? .029 : .041),eye[2]-depth);
-      full=(.81-.72*down)*(.65+.44*rnd());
+      foot.set((temple%2 ? 1 : -1)*((body==='mur' ? .079 : .071)+.42*(depth-.06)),
+        eye[1]+.029-down*(body==='mur' ? .045 : cut.coil ? .029 : .041),eye[2]-depth);
+      full=(body==='mur' ? .95-.7*down : .81-.72*down)*(.65+.44*rnd());
     } else if (styled) {
       styled.getPoint(0,foot);
       full=1;
     } else full=root((k+rnd())/tufts,foot);
+    if (body==='mur' && foot.y<eye[1]-.03 && foot.z>eye[2]-.119) continue;
     if (full<.036 || !surface.project(foot,normal) || atEar(foot)) continue;
     const top=smooth(normal.y,.08,.76);
     const back=smooth(crown.z-foot.z,-.007,.043), nape=back*(1-top);

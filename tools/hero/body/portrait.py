@@ -10,15 +10,25 @@ import numpy as np
 
 assets = Path(__file__).resolve().parents[3] / 'assets/hero'
 args = sys.argv[sys.argv.index('--')+1:]
-cast = {'Raker': 'att', 'Porter': 'att2', 'Veteran': 'ref', 'Deputy':'ref2', 'Bearer':'att', 'Retiarius':'ret'}
-# Translate the entire eye socket and its guide together, in millimetres.
-# Eye bones drive separate eyeballs with no influence on the skin.
-spacing = {'Raker': 3.2, 'Porter': .92, 'Veteran': 3.65, 'Deputy':3.14, 'Bearer':4.85, 'Retiarius':5.36}
+# Role, body on disk, name in portraits.bin.z, scalp if under a
+# helmet, eye offset per side in millimetres, taper at the neck.
+# Translate the entire eye socket and its guide together. Eye bones
+# drive separate eyeballs with no influence on the skin.
+cast = {
+    'Raker':     ('att', 'att3', None, 3.20, 1.00),
+    'Porter':    ('att2','att2', None,  .92,  .71),
+    'Bearer':    ('att', 'att',  None, 4.85,  .45),
+    'Veteran':   ('ref', 'ref',  None, 3.65,  .86),
+    'Deputy':    ('ref2','ref2', None, 3.14,  .70),
+    'Retiarius': ('ret', 'ret',  None, 5.36, 1.26),
+    'Murmillo':  ('mur', 'mur',  'm1', 2.45,  .22),
+}
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
     raise SystemExit('Use -- create OUTPUT.blend [Role] or open an edited blend and use -- export')
 creating = args[0]=='create'
 role = (args[2] if len(args)>2 else 'Raker') if creating else bpy.context.scene.get('portrait','Raker')
-source = assets / f'body_{cast[role]}.bin.z'
+base, label, scalp, spacing, lean = cast[role]
+source = assets / f'body_{base}.bin.z'
 buf = bytearray(zlib.decompress(source.read_bytes()))
 offset = 4 + struct.unpack_from('<I', buf)[0]
 h = json.loads(buf[4:offset])
@@ -53,7 +63,7 @@ local = pos[ids] - origin
 def create():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene['portrait'] = role
-    bpy.context.scene['socket_mm'] = spacing.get(role,0.)
+    bpy.context.scene['socket_mm'] = spacing
     bpy.context.preferences.filepaths.save_version = 0
     mesh = bpy.data.meshes.new(f'{role} • original UVs')
     mesh.from_pydata((local @ frame).tolist(), [], triangles.reshape(-1,3).tolist())
@@ -81,7 +91,7 @@ def create():
     for side, eye in h['eye'].items():
         ball = bpy.data.meshes.new('Cornea.'+side)
         v = decode('eye_pos')*(.02*h['eyeScale']/32767)+(np.array(eye)-origin)
-        v[:,0] += (.001 if side=='l' else -.001)*spacing.get(role,0.)
+        v[:,0] += (.001 if side=='l' else -.001)*spacing
         ball.from_pydata((v @ frame).tolist(), [], decode('eye_index').tolist())
         ball.update()
         for polygon in ball.polygons:
@@ -463,16 +473,108 @@ def sculpt(mm):
         dz -= 1.74*spot(4,-98,21,11)
         dz += 1.36*spot(12,-36,8,7)
         dx -= 1.34*side*spot(21,-102,15,12)
+    elif role=='Murmillo':
+        # The heavy shield fighter has a compact face and a broad
+        # chin. His brow sits close over both eyes and his left
+        # cheekbone sits a little higher. Keep the nose inside the
+        # grille, even when the eyes squeeze shut.
+        arch = spot(30,27+.016*x,33,19)
+        root = spot(4,11,15,20)
+        bridge = spot(6,-6,9,24)*soft(12,27,z)
+        nose = spot(6,-22,13,16)*soft(19,31,z)
+        wing = spot(15,-28,10,9)
+        cheek = spot(47,-27,20,19)
+        hollow = spot(49,-51,18,17)
+        corner = spot(21,-60,13,16)
+        jaw = spot(47,-79,21,24)
+        mouth = spot(6,-55,31,20)
+        chin = spot(8,-94,31,21)
+        lower = spot(19,-118,37,19)
+        dx = side*(2.18*cheek-4.12*hollow+5.73*jaw+2.7*chin)
+        dx += side*(1.71*mouth+1.49*corner-2.51*spot(61,22,18,44))
+        dx += side*(1.2*wing-1.42*bridge-1.53*spot(50,-64,16,19))
+        dx -= 1.57*bridge+.68*wing-.87*nose
+        dy = -9.83*arch-.83*root-1.97*spot(15,27,17,15)
+        dy -= 5.32*nose+4.16*wing+2.11*spot(3,-42,27,13)
+        dy += 2.37*cheek+side*(1.08*cheek+.71*corner+.65*arch)
+        dy -= 3.71*mouth+2.83*jaw+3.1*chin-2.74*lower
+        dy += 2.48*spot(4,-69,20,8)+.93*corner
+        dz = 6.93*arch+3.18*root-4.18*spot(19,39,39,21)
+        dz += 3.6*spot(26,15,27,9)+2.17*spot(56,36,19,23)
+        dz += 1.87*bridge+2.56*nose+1.57*wing
+        dz += 4.93*cheek+2.49*spot(26,-29,22,17)-1.81*hollow
+        dz -= 5.63*mouth-3.48*corner+1.71*spot(8,-63,18,11)
+        dz += 1.48*spot(8,-49,5,11)-1.4*spot(1,-43,4,11)
+        dz += 10.83*chin+4.41*spot(11,-78,21,9)-6.96*lower
+        dz -= 1.25*spot(3,-95,6,12)
+        dz += 5.17*jaw+3.44*spot(38,-62,21,22)
+        dy -= 2.19*spot(50,22,18,19)
+        dz -= 2.71*arch+2.42*spot(22,16,19,12)
+        dz += 1.94*spot(2,7,9,16)
+        dy -= 1.41*spot(0,-29,22,13)+1.62*spot(9,-41,22,11)
+        dz -= 2.6*spot(6,-15,14,20)
+        dz += 1.48*spot(19,-33,12,16)
+        dx -= side*(2.45*spot(10,-16,12,13)-1.34*spot(16,-29,14,8))
+        dx -= side*(2.13*spot(59,-46,19,24)+1.77*spot(27,-60,18,17))
+        dz -= 2.36*spot(33,-16,20,8)
+        dz += 1.53*spot(17,-44,23,11)
+        # Evert the wet edges and give the upper lip a longer
+        # slope up to the nose. Keep the angles of the mouth quiet.
+        dz += 3.11*spot(8,-53,18,9)+2.96*spot(5,-57,16,7)
+        dz -= 3.09*spot(11,-68,18,10)+3.71*spot(9,-79,19,9)
+        dz += 1.86*spot(21,-61,11,11)
+        dy -= 1.44*spot(9,-58,17,15)
+        dy += 1.87*spot(6,-70,16,9)
+        dy -= 1.67*spot(10,-99,23,19)
+        dx -= 1.78*side*spot(17,-101,17,20)
+        dx -= 1.11*side*spot(51,-86,16,17)
+        dz -= 1.15*spot(4,-96,21,16)
+        dx += 1.36*side*spot(44,-50,21,12)
+        # One cheek is flatter below the zygoma. The mouth has a
+        # broad lower lip and a shallow crease below it.
+        dy -= 2.25*spot(18,21,16,13)+1.15*spot(31,25,17,13)
+        dy += 1.21*spot(45,34,21,18)
+        dz += 3.14*spot(28,16,26,13)+1.42*spot(9,24,17,16)
+        dz -= 3.12*spot(37,-25,19,17)+2.16*spot(18,-29,11,20)
+        dz -= 1.51*spot(46,-43,16,17)
+        dz += 1.92*spot(12,-34,11,11)+2.8*spot(4,-38,14,9)
+        dx -= side*(2.08*spot(37,-36,23,20)+1.22*spot(42,-67,19,14))
+        dy += .68*side*spot(20,-56,13,16)
+        dy -= 1.48*spot(6,-72,22,12)
+        dz += 3.35*spot(6,-70,18,8)+1.26*spot(12,-61,18,5)
+        dz -= 1.71*spot(6,-52,18,10)
+        dz -= 1.97*spot(2,-100,16,12)
+        dx += side*1.04*spot(31,-87,17,14)
+        dz -= 1.26*spot(53,-49+.1*x,14,16)
+        # Keep the underside of his nose free of the moustache on
+        # the speaking shapes. Smooth the transitions at his chin.
+        dy += 2.19*spot(2,-34,11,7)
+        dy -= 1.43*spot(16,-29,12,16)
+        dz -= 2.17*spot(5,-34,9,7)*soft(36,28,z)
+        dz -= 2.16*spot(7,-14,23,26)
+        dz += 1.41*spot(14,-30,10,9)
+        dx -= 1.37*side*spot(16,-14,14,19)
+        dz -= 2.05*spot(8,-47,21,8)
+        dz += 1.36*spot(4,-58,15,7)
+        dz -= 1.11*spot(3,-70,18,8)
+        dz += 1.89*spot(11,-78,21,8)+1.62*spot(12,-96,25,11)
+        dy -= 1.08*spot(6,-64,21,16)
+        dy -= 1.36*spot(4,-104,36,16)
+        dy += 1.76*spot(15,26,12,13)-1.21*spot(46,27,19,12)
+        dz += 1.34*spot(28,21,19,17)
+        dz -= 2.35*spot(28,-14,17,7)
+        dy += .82*spot(21,-62,9,13)
+        dx -= 1.38*side*spot(24,-61,18,16)
+        dx += 2.18*side*spot(23,-98,21,14)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
 
     # Hold the rims perfectly rigid, fading out well beyond the
     # last eyelid loop so lash anchors and blinks remain aligned.
-    socket = np.sign(x)*spacing.get(role,0.)*soft(5,13,u)*soft(-13,2,z)*soft(
+    socket = np.sign(x)*spacing*soft(5,13,u)*soft(-13,2,z)*soft(
         34,16,np.hypot(u-eye,y*1.36))
 
     # Neck muscles run obliquely from below the ear to the clavicle.
     # Ease back into the existing rig well before the open boundary.
-    lean = {'Raker':1, 'Porter':.71, 'Veteran':.86, 'Deputy':.70, 'Bearer':.45, 'Retiarius':1.26}[role]
     neck = soft(-157,-131,y)*soft(-71,-108,y)*soft(-148,-91,z)*soft(-8,-44,z)
     diagonal = spot(46+.31*(y+96),-126,9,44)
     delta[:,0] -= lean*side*(5.6*spot(53,-122,37,35)-1.4*diagonal)*neck
@@ -610,6 +712,47 @@ def sculpt(mm):
         delta[:,1] -= 15.58*dome
         delta[:,0] -= 3.2*side*soft(61,81,u)*soft(18,76,y)
         delta[:,2] += 2.87*spot(12,86,35,28)*soft(-41,-10,z)
+    elif role=='Murmillo':
+        flank=soft(-147,-84,z)*soft(-12,-47,z)
+        helix = soft(70,80,u)*soft(-132,-89,z)*soft(-49,-73,z)
+        delta[:,0] -= side*4.12*spot(65,-53,18,23)*flank
+        delta[:,0] += side*4.89*spot(62,-82,20,16)*soft(-97,-58,z)*soft(5,-35,z)
+        delta[:,0] -= side*4.99*spot(63,-105,22,19)*flank
+        delta[:,0] -= side*3.86*spot(62,-113,23,19)*neck
+        delta[:,1] += 3.3*spot(39,-114,39,17)*soft(-106,-61,z)*soft(-22,-47,z)
+        delta[:,2] -= 13.88*spot(9,-129,37,22)*soft(-79,-24,z)*soft(-161,-136,y)
+        delta[:,2] += 2.71*spot(12,-96,37,23)*soft(-42,-17,z)
+        delta[:,1] += 5.56*helix*spot(81,-57,29,25)
+        delta[:,2] += 4.8*helix*spot(81,-24,24,41)
+        delta[:,0] -= 2.3*side*helix*spot(83,-43,21,19)
+        delta[:,1] -= 21.76*soft(44,124,y)
+        delta[:,1] += 3.37*helix*spot(80,-7,26,22)
+        delta[:,1] -= 2.61*helix*spot(78,-48,19,17)
+        delta[:,2] -= 2.73*helix*spot(82,-39,28,21)
+        delta[:,0] += 3.97*side*helix*spot(79,-27,20,34)
+        delta[:,2] -= 3.56*spot(12,-127,35,19)*soft(-72,-32,z)*soft(-160,-135,y)
+        delta[:,0] -= 3.15*side*spot(57,-111,23,20)*soft(-114,-74,z)
+        delta[:,2] += 3.7*spot(4,-109,24,17)*soft(-52,-5,z)
+        delta[:,0] += 1.85*side*spot(54,-86,17,13)*soft(-77,-41,z)
+        delta[:,0] -= 2.71*side*spot(63,19,18,24)*flank
+        delta[:,0] += 1.98*side*spot(60,-91,15,12)*soft(-116,-75,z)*soft(-16,-49,z)
+        delta[:,0] += 2.22*side*helix*spot(81,-23,18,26)
+        delta[:,2] += 1.43*helix*spot(84,-26,19,35)
+        delta[:,2] -= 2.3*spot(60,-47,21,16)*soft(-109,-68,z)*soft(-40,-67,z)
+        delta[:,2] += 2.67*spot(13,-113,36,16)*soft(-61,-21,z)
+        delta[:,2] -= 3.32*spot(13,-139,26,17)*soft(-63,-32,z)*soft(-163,-141,y)
+        delta[:,2] -= 3.78*spot(7,66,50,21)*soft(-47,-7,z)
+        delta[:,1] -= 2.73*soft(61,101,y)*soft(-108,-41,z)
+        delta[:,1] += 1.77*helix*spot(81,-22,13,23)
+        delta[:,2] += 4.68*spot(8,-129,35,18)*soft(-67,-35,z)*soft(-158,-130,y)
+        delta[:,0] += 3.32*side*spot(57,-111,23,28)*soft(-129,-88,z)
+        delta[:,1] -= 2.28*spot(14,-124,36,24)*soft(-63,-20,z)*soft(-159,-134,y)
+        delta[:,0] += 2.03*side*helix*spot(81,-19,18,28)
+        delta[:,1] -= 4.21*helix*spot(83,-41,18,31)
+        delta[:,2] -= 1.76*helix*spot(80,-41,24,17)
+        delta[:,1] -= 2.83*soft(44,91,y)*soft(-105,-36,z)
+        delta[:,0] -= 3.54*side*soft(4,89,y)*soft(42,72,u)
+        delta[:,2] -= 2.34*spot(11,54,49,32)*soft(-65,-14,z)
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -622,11 +765,18 @@ def sculpt(mm):
     moved = mm+delta
     val, counts = np.unique(i,return_counts=True)
     weight = np.maximum(weight,.78*soft(-158,-130,y)*soft(-95,-116,y)*soft(-62,-28,z))
-    if role in ('Veteran','Deputy','Bearer','Retiarius'):
+    if scalp or role in ('Veteran','Deputy','Bearer','Retiarius'):
         weight = np.maximum(weight,.45*spot(45,-77,33,38)*soft(-134,-84,z)*soft(18,4,z))
         weight = np.maximum(weight,.48*spot(26,16,28,12)*soft(-34,3,z)*lids)
         weight = np.maximum(weight,.92*soft(45,76,y))
         weight = np.maximum(weight,.37*spot(0,-130,35,27)*soft(-65,-22,z))
+    if role=='Murmillo':
+        weight = np.maximum(weight,.79*spot(7,-34,11,9)*soft(21,34,z))
+        weight = np.maximum(weight,.54*spot(11,-69,17,8)*soft(18,33,z))
+        weight = np.maximum(weight,.89*spot(21,13,22,15)*soft(-21,2,z)*lids)
+        weight = np.maximum(weight,.96*spot(35,-14,22,7)*soft(-15,1,z)*lids)
+        weight = np.maximum(weight,.38*spot(19,-63,19,21)*soft(6,23,z))
+        weight = np.maximum(weight,.48*spot(73,-10,17,27)*soft(-113,-82,z)*soft(-55,-81,z))
     if role=='Retiarius':
         weight = np.maximum(weight,.91*spot(33,-14,20,7)*soft(-16,1,z)*lids)
         weight = np.maximum(weight,.59*spot(14,-28,9,16)*soft(6,23,z))
@@ -656,6 +806,30 @@ def sculpt(mm):
     return delta
 
 
+def hair_roots():
+    # The same base can wear several hairlines. Sample the scalp in
+    # the blue channel of its own skin mask, in the unflipped game UVs.
+    image = bpy.data.images.load(str(assets/f'skin_{scalp}_m.webp'))
+    image.colorspace_settings.name = 'Non-Color'
+    w, h0 = image.size
+    pixels = np.empty(w*h0*4,'f')
+    image.pixels.foreach_get(pixels)
+    blue = pixels.reshape(h0,w,4)[::-1,:,2]
+    # Separable Gaussian at the edge hides compression blocks.
+    x = np.arange(-6,7)
+    kernel = np.exp(-x*x/8)
+    kernel /= kernel.sum()
+    for axis in (0,1):
+        blue = sum(k*np.roll(blue,d,axis) for k,d in zip(kernel,x))
+    uv = decode('uv')/65535
+    i,j = np.minimum((uv*[w,h0]).astype(int),[w-1,h0-1]).T
+    head = (decode('bone') == h['bones'].index('head'))
+    weight = (decode('share')*head).sum(axis=1)>140
+    roots = np.rint(255*np.clip((blue[j,i]-.8)*5,0,1)*weight)
+    print(f'{label}: {np.count_nonzero(roots)} hair roots')
+    return roots.astype('uint8')
+
+
 def save_sculpt(body, delta, socket):
     # All additional heads share one small deflated archive in the normal
     # body array format. Store only non-zero moves, in body quantisation.
@@ -665,7 +839,7 @@ def save_sculpt(body, delta, socket):
         data = zlib.decompress(path.read_bytes())
         start = 4+struct.unpack_from('<I',data)[0]
         for name, spec in json.loads(data[4:start])['arrays'].items():
-            size = spec['n']*spec['c']*2
+            size = spec['n']*spec['c']*np.dtype(spec['t']).itemsize
             at = start+spec['at']
             arrays[name] = (spec, data[at:at+size])
     moved = np.flatnonzero(delta.any(axis=1))
@@ -676,6 +850,9 @@ def save_sculpt(body, delta, socket):
     # scale as its vertices. Older sculpts are centred on the base pivots.
     q = np.array([socket],dtype=np.int16)
     arrays[body+'_socket'] = (dict(n=1,c=1,t='int16',d=0), q.tobytes())
+    if scalp:
+        roots = hair_roots()
+        arrays[body+'_hair'] = (dict(n=len(roots),c=1,t='uint8',d=0), roots.tobytes())
     packed = bytearray()
     header = {}
     for key in sorted(arrays):
@@ -718,7 +895,7 @@ def export():
         raw = struct.pack('<I',len(meta))+meta+buf[offset:]
         (assets/'body_att3.bin.z').write_bytes(zlib.compress(raw,9))
     else:
-        save_sculpt(cast[role],delta,socket)
+        save_sculpt(label,delta,socket)
 
 
 if creating:

@@ -16,6 +16,7 @@ From the repository root, choose the name in the last column of the command.
 | Senior referee | ref | r1 | Veteran |
 | Junior referee | ref2 | y1 | Deputy |
 | Net fighter | ret | y1 | Retiarius |
+| Murmillo | mur | m1 | Murmillo |
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /tmp/Porter.blend Porter
@@ -23,7 +24,7 @@ blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /t
 
 This saves the editable head and exports its sculpt. It replaces the named blend and the game data for this character. Run one export at a time because characters share an archive. With no role argument the command creates Raker.
 
-Edit the named shape key at full strength. Preserve Basis, vertex order and seams. Keep the eyelid rims, eye centres and open neck boundary fixed. The socket guides are separate objects. When designing a new face, set the lateral offset per eye in the `spacing` table in millimetres. Creating the blend moves the sockets and guides as a pair and records this offset in the scene's `socket_mm` property. The exporter carries the pivot offset into the game, including for the stand-alone variant. Do not change the stored value independently of the shape. The expression keys let you inspect the underlying animation. The game adds the final blink arc, eye and lash materials, hair, cloth, pose and lighting.
+Edit the named shape key at full strength. Preserve Basis, vertex order and seams. Keep the eyelid rims, eye centres and open neck boundary fixed. The socket guides are separate objects. When designing a new face, set the fourth value in the `cast` entry to the lateral offset per eye in millimetres. Creating the blend moves the sockets and guides as a pair and records this offset in the scene's `socket_mm` property. The exporter carries the pivot offset into the game, including for the stand-alone variant. Do not change the stored value independently of the shape. The expression keys let you inspect the underlying animation. The game adds the final blink arc, eye and lash materials, hair, cloth, pose and lighting.
 
 Save hand edits to a separate file and export it directly. The exporter reads the named sculpt at full strength, regardless of the viewport sliders. Older Raker files also work.
 
@@ -32,13 +33,13 @@ blender -b /tmp/Porter-edited.blend --python-exit-code 1 -P tools/hero/body/port
 npm run ready
 ```
 
-The original Raker variant writes body_att3.bin.z. Further sculpts store only the moved vertex numbers and offsets in portraits.bin.z, using the same quantisation as the base body. The loader carries the mouth lining along, fits the eyelids and rebuilds expression normals. When adding a head, update the role map and sculpt in portrait.py and the matching file list in hero_body.js together.
+The original Raker variant writes body_att3.bin.z. Further sculpts store only the moved vertex numbers and offsets in portraits.bin.z, using the same quantisation as the base body. The loader carries the mouth lining along, fits the eyelids and rebuilds expression normals. When adding a head, update the role map and sculpt in portrait.py. The second value is the identifier used by the game. If it differs from the base, give that entry in CAST its own `portrait` field. The cache for covers and armour must distinguish those heads too.
 
 ## Fine detail
 
 `tools/hero/body/portrait_paint.mjs` draws a shared 1536 × 1536 detail plate in the common face UVs. Run `node tools/hero/body/portrait_paint.mjs` from the root with ImageMagick installed to regenerate `assets/hero/portrait.webp`. Keep the lossless encoding and straight alpha. This is data for the skin shader. A colour profile or premultiplication would damage the hair channels.
 
-The lower half contains beard strokes, lip contours and a mask for the old moustache. Above the eyes the channels carry two different brow arches, one for each family of sockets. Blue contains pigmentation and fine lip creases with 128 as neutral throughout. The cast can share this one texture and still have different beard lengths, brows, scars and skin response. Review a new detail under direct light and in shade, at both speaking distance and arm's length.
+The lower half contains beard strokes, lip contours and a mask for the old moustache. Above the eyes the channels carry two different brow arches, one for each family of sockets. Blue contains pigmentation and fine lip creases with 128 as neutral throughout. The settings in `src/hero_portrait.js` let the cast share this one texture and still have different beard lengths, brows, scars and skin response. Review a new detail under direct light and in shade, at both speaking distance and arm's length.
 
 ## Hair
 
@@ -46,7 +47,7 @@ The roots come from the blue scalp mask in the skin map. `men.sh` calls `hairlin
 
 Edit `CUT` in `src/hero_hair.js` to change the length in millimetres, lift, part and wave of a particular head. For a curl that needs an exact silhouette, add a Catmull–Rom guide to `FRINGE`. Its first entry is the number of neighbours, followed by control points in millimetres from eye height, positive Z toward the nose. Bury the first point in the scalp. Use the profile and a view from above to judge the space under the fringe.
 
-Each near and medium cut shares the same buffers and one strand texture. The close version carries flyaways and more rows along each bend. Tips can follow the existing head motion with a short delay. Helmeted fighters keep the cropped shell underneath their helmets.
+Each near and medium cut shares the same buffers and one strand texture. The close version carries flyaways and more rows along each bend. Tips can follow the existing head motion with a short delay. For a helmeted man, the third value of his cast entry in portrait.py names the skin supplying the scalp mask. Blender saves the hair root weights alongside the sculpt. The game hides the locks when his helmet goes on.
 
 The bearer’s dark hair greys first at the temples. He shares his base body with another attendant. Only the r1 skin on att takes the Bearer sculpt. The y1 version keeps the underlying mesh, original cut and own cache entry, including in the comparison tool.
 

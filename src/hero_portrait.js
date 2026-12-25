@@ -14,6 +14,7 @@ const DETAIL = {
   att3: {brow:1.16, beard:1.05, shade:1.29},
   ref:  {brow:1.37, beard:.953, freckles:1.63, wash:.31, jaw:true},
   ref2: {brow:1.30, beard:.55, freckles:1.46, lip:[1.12,.93,1.028], jaw:true, smooth:true},
+  mur:  {brow:1.61, beard:1.88, shade:1.63, flush:.38, wash:.48, jaw:true, finish:.086, shine:.47, lip:[1.27,1.04,1.28]},
   ret:  {brow:1.48, beard:1.54, lip:[1.07,.832,.958], jaw:true, smooth:true, finish:.092, shine:.56},
 };
 
@@ -34,7 +35,7 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,at,q,rest,patch,hair,
   const a = layer.a.sub(1/255).max(0), lip = a.mul(lower);
   let brow = (high ? layer.g : layer.r).mul(upper)
     .mul(smoothstep(495,450,x)).mul(detail.brow).clamp();
-  const beard = layer.g.mul(lower).mul(smoothstep(636,564,x)).mul(detail.beard);
+  let beard = layer.g.mul(lower).mul(smoothstep(636,564,x)).mul(detail.beard);
   const freckles = layer.b.sub(128/255).mul(face).mul(detail.freckles ?? 1);
   const blood = mask.r.mul(mottled).mul(detail.flush ?? .84);
   const tint = vec3(1).add(vec3(.085,-.055,-.05).mul(blood))
@@ -170,6 +171,39 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,at,q,rest,patch,hair,
       const tone=warm.add(shade.mul(-.22)).sub(lipShade.mul(.29)).add(1)
         .add(socket.mul(.057));
       shaven=shaven.mul(tone).mul(shadow.mul(-.35).add(1)).add(vec3(.12,.10,.08).mul(line));
+    }
+    if (body==='mur') {
+      // A short healed cut across his right jaw. It cuts through
+      // the beard and sits on the cheek, just above the jawline.
+      const along=p.x.add(368);
+      const h=p.y.sub(482).add(along.mul(.74)).add(fine.mul(3.1)).add(along.mul(.162).sin().mul(1.23));
+      const taper=smoothstep(-84,-44,along).mul(smoothstep(93,56,along));
+      const scar=smoothstep(11,2,h.abs()).mul(taper);
+      const trough=smoothstep(7,1,h.sub(9).abs()).mul(taper);
+      const bridge=smoothstep(124,49,x).mul(smoothstep(111,47,p.y.sub(1143).abs()));
+      const warm=smoothstep(188,83,x).mul(smoothstep(176,82,p.y.sub(844).abs()));
+      const shadow=mask.g.mul(smoothstep(712,408,p.y)).mul(.31);
+      const neutral=texture(c,at.add(vec2(.02,.031))).rgb;
+      shaven=mix(shaven,neutral,bridge.mul(.65)).mul(vec3(.24,.13,.02).mul(warm).oneMinus());
+      shaven=shaven.mul(shadow.oneMinus()).mul(trough.mul(-.34).add(1)).add(vec3(.069,.045,.04).mul(scar));
+      beard=beard.mul(scar.mul(-.94).add(1));
+      relief=mix(relief,vec3(.5,.5,1),bridge.mul(.53));
+      const ear=smoothstep(137,43,vec2(x.sub(727),p.y.sub(835).mul(.56)).length());
+      const skin=texture(c,at.add(vec2(p.x.sign().mul(-.047),.048))).rgb;
+      shaven=mix(shaven,skin.mul(.91),ear.mul(.33));
+      openness=mix(openness,float(.68),ear.mul(.46));
+      const throat=smoothstep(306,171,x).mul(smoothstep(-334,-191,p.y)).mul(smoothstep(54,-47,p.y));
+      relief=mix(relief,vec3(.5,.5,1),throat.mul(.51));
+      const zone=smoothstep(95,0,p.y.sub(1262).abs()).mul(smoothstep(440,376,x));
+      const high=texture(paint,p.add(vec2(767,24)).div(1536).clamp()).g;
+      brow=brow.add(high.mul(zone).mul(.56)).clamp();
+      const crease=smoothstep(373,240,x).mul(smoothstep(108,43,p.y.sub(1188).abs()));
+      const temple=smoothstep(486,588,x).mul(smoothstep(704,624,x)).mul(smoothstep(876,1124,p.y));
+      const philtrum=smoothstep(121,41,x).mul(smoothstep(64,21,p.y.sub(689).abs()));
+      const eyes=smoothstep(85,184,x).mul(smoothstep(417,286,x)).mul(smoothstep(149,66,p.y.sub(931).abs()));
+      const cool=vec3(.39,.17,.061).mul(crease).add(temple.mul(.39)).add(philtrum.mul(.28));
+      shaven=shaven.mul(cool.oneMinus()).mul(eyes.mul(.12).add(1));
+      relief=mix(relief,vec3(.5,.5,1),crease.mul(.76).add(eyes.mul(.33)));
     }
     if (porter) {
       // A healed diagonal cut interrupts his left eyebrow. The pale

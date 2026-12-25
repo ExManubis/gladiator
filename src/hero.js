@@ -132,7 +132,7 @@ function onSkin(b, side, fist) {
 const PAST = { r: 0.033, l: 0.01 }, LIE = 0.0009, back9 = new THREE.Matrix4(); // metres: how far the strap runs up before the thumb; that leather lies above skin at least
 // Who plays whom. Nobody has the face of the man who was scanned: body.py gives every body its own face and build.
 export const CAST = {
-  murmillo: [{ body: 'mur', skin: 'm1' }, { body: 'mur', skin: 'y1' }, { body: 'mur', skin: 'm1', tone: [1.12, 1.1, 1.08] }], thraex: [{ body: 'thr', skin: 'y1' }], secutor: [{ body: 'sec', skin: 'r1' }], hoplomachus: [{ body: 'thr', skin: 'm1', tone: [1.25, 1.2, 1.15] }],
+  murmillo: [{ body: 'mur', skin: 'm1', tone:[.695,.602,.626], eyes:[.038,.017,.007] }, { body: 'mur', skin: 'y1' }, { body: 'mur', skin: 'm1', tone: [1.12, 1.1, 1.08] }], thraex: [{ body: 'thr', skin: 'y1' }], secutor: [{ body: 'sec', skin: 'r1' }], hoplomachus: [{ body: 'thr', skin: 'm1', tone: [1.25, 1.2, 1.15] }],
   provocator: [{ body: 'sec', skin: 'y1', tone: [1.08, 1.1, 1.12] }, { body: 'sec', skin: 'm1' }], retiarius: [{ body: 'ret', skin: 'y1', eyes: [.083,.049,.024], tone:[.771,.653,.572] }],
   referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [.805,.746,.705], eyes: [.075,.045,.02] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1', tone:[.793,.688,.622], eyes:[.051,.025,.013] }],
 };
@@ -176,7 +176,8 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
     eyes ??= [.048, .022, .009];
   }
   body ??= c.body ?? 'm1'; skin ??= c.skin ?? body; eyes ??= c.eyes; tone ??= c.tone;
-  const b = await makeBody(body, { base, skin, eyes, tone }), nodes = kit ? await b.wear(kit) : {};
+  const portrait = c.body===body && c.skin===skin ? c.portrait : undefined;
+  const b = await makeBody(body, { base, skin, eyes, tone, portrait }), nodes = kit ? await b.wear(kit) : {};
   const horn = extra ? (await b.wear(...extra))[extra[1]] : null; if (horn) b.root.add(horn); const tube = horn && tubeOf(horn), bar = horn && Array.from({ length: 41 }, (_, i) => HORN.bar.clone().addScaledVector(HORN.along, (i - 20) * 0.02)); // one piece of another kit: the horn of a musician
   const bones = b.bones.filter((x) => !/twist|jaw|eye/.test(x.name)), heroSkin = new HeroSkin(bones, bones.map((x) => b.rest[b.bones.indexOf(x)])), { gear, hold } = gearOf(nodes, heroSkin.joints), man = new HeroMan(kind, heroSkin.joints, typeof own === 'function' ? own(heroSkin.joints) : own ?? gear, { calm }); if (kit === 'referee' || kit === 'attendant') man.loose = [0.37, 0.3];
   const grips = body === CAST[kind]?.[0].body && kit === kind && !own ? GRIPS[kind] : null, fists = { r: new Fist(b, 'r', grips?.r), l: new Fist(b, 'l', grips?.l) }, HC = new THREE.Vector3(), HA = new THREE.Vector3(), HN = new THREE.Vector3(), slide = hold.weapon?.o.name === 'sword' && !grips?.r ? 0.0455 - fists.r.edge : 0; // a hilt is pushed up until its guard sits on the forefinger

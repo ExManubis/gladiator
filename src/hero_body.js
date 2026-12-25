@@ -211,15 +211,19 @@ function mouthMaterial() {
   return inPlace(k,base,{rough:float(.72),open:float(.83),shine:fill.mul(.018)});
 }
 
-const bodies = new Map(), portraits = new Map();
+// The musician and the grey-templed attendant share a body. The same
+// is true of some fighters. Cache geometry by portrait, with one copy
+// of their shared file and a separate set of eye pivots per sculpt.
+const bodies = new Map(), portraits = new Map(), sources = new Map();
+const faceOf = (name,skin) => name==='att' && skin!=='r1' ? 'att0' : name;
 // The Blender files edit only a few thousand vertices of the shared
 // bodies. Apply their offsets before fitting the lids and mouth seam,
 // and let the expression normals be built on the sculpted head.
-async function portrait(url,H,pos,like,lining) {
-  const match = /body_(att|att2|ref|ref2|ret)\.bin\.z$/.exec(url);
-  if (!match) return;
-  const name = match[1], path = url.slice(0,match.index)+'portraits.bin.z';
+async function portrait(url,H,name,pos,like,lining) {
+  if (name==='att0' || name==='att3') return;
+  const path = url.slice(0,url.lastIndexOf('/')+1)+'portraits.bin.z';
   const file = await one(portraits,path,()=>unpack(path));
+  if (!file.arrays[name+'_id']) return;
   const ids = file.get(name+'_id'), xyz = file.get(name+'_xyz',H.scale);
   if (file.arrays[name+'_socket']) {
     const shift = file.get(name+'_socket',H.scale)[0];
@@ -241,23 +245,24 @@ async function portrait(url,H,pos,like,lining) {
     const k=moved[like[i]];
     if (k>=0) for (let a=0; a<3; a++) lining[i*3+a]+=xyz[k+a];
   }
+  if (file.arrays[name+'_hair']) return file.get(name+'_hair');
 }
-export function loadShape(url, original=false) {
-  // The grey-templed attendant and a musician share a base body.
-  const keyName = original ? url+'#original' : url;
-  return one(bodies,keyName,async () => {
-    const H=await unpack(url);
-    const body = original ? 'att0' : /body_([^/]+)\.bin\.z$/.exec(url)?.[1];
-    return shape(url,H,body);
+export function loadShape(url, face) {
+  const name = face ?? /body_([^/]+)\.bin\.z$/.exec(url)?.[1];
+  return one(bodies,url+'#'+name,async () => {
+    const source=await one(sources,url,()=>unpack(url));
+    const {l,r}=source.eye;
+    const H={...source,eye:{l:l.slice(),r:r.slice()},joint:source.joint.map(v=>v.slice())};
+    return shape(url,H,name);
   });
 }
 async function shape(url,H,body) {
   const g = new THREE.BufferGeometry(), pos = H.get('pos', H.scale), n = pos.length / 3, share = H.get('share'), idx = H.get('index'); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rest', new THREE.BufferAttribute(pos, 3)); const n8 = H.get('nor'), nor = new Float32Array(n * 3).map((_, i) => n8[i] / 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const t = H.get('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => t[i] / 65535), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(H.get('bone')), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(share.length).map((_, i) => share[i] / 255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
-  if (body!=='att0') await portrait(url,H,pos,like,lining);
+  const roots = await portrait(url,H,body,pos,like,lining);
   const {blink,arc} = setLids(H, body, pos);
-  const sculpted = sculpt(H, pos, url);
-  setMouth(H, pos, url, like, lining);
+  const sculpted = sculpt(H, pos, url, roots);
+  setMouth(H, pos, body, like, lining);
   g.setAttribute('complexion', new THREE.BufferAttribute(complexion(H,pos,url,like),4,true));
   evenForearm(H.bones, (i) => new THREE.Vector3(...H.joint[i]), n, (p, i) => p.fromArray(pos, i * 3), g.attributes.skinIndex, g.attributes.skinWeight);
   // points that lie together at a seam of the layout share one normal
@@ -294,7 +299,7 @@ async function shape(url,H,body) {
   mn.push(new THREE.BufferAttribute(lift,3));
   const byName = name => mp[H.morphs.indexOf(name)].array;
   const l = lashes(H,pos,byName('blink'),arc,byName('squint'));
-  const hair = hasLocks(body) ? locks(pos,nor,idx,H.get('hair'),H.joint[H.bones.indexOf('head')],
+  const hair = hasLocks(body) ? locks(pos,nor,idx,roots ?? H.get('hair'),H.joint[H.bones.indexOf('head')],
     H.eye.l,body,g.attributes.complexion.array) : {near:scalp(H,pos,nor,t,idx)};
   return { H, arcIndex, skin: g, far: coarse(g, n0), mouth: mo, eye: e, lash: l, hair };
 }
@@ -368,10 +373,10 @@ class Galerus {
 }
 const NOTHING = { l: false, r: false };
 const LIFT = 0.03; // S  metres the strap gives
-export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes, tone } = {}) {
-  const S = await loadShape(`${base}body_${name}.bin.z`, name==='att' && skin!=='r1'), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
+export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes, tone, portrait: head = faceOf(name,skin) } = {}) {
+  const S = await loadShape(`${base}body_${name}.bin.z`, head), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
   bones.forEach((b, i) => { const p = H.parent[i]; if (p < 0) root.add(b); else { bones[p].add(b); b.position.copy(J[i]).sub(J[p]); } }); root.updateMatrixWorld(true);
-  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name}`, () => skinMaterial(base, skin, tone, calm, name==='att' && skin!=='r1' ? 'att0' : name)), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= mouthMaterial()), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
+  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${head}`, () => skinMaterial(base, skin, tone, calm, head)), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= mouthMaterial()), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
   for (const m of [body, mouth]) { root.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; m.updateMorphTargets(); } body.castShadow = true; body.name = 'skin'; lash.updateMorphTargets(); B.head.add(lash); lash.receiveShadow = true;
   const hair = new THREE.Mesh(S.hair.near,mat.userData.hair);
   const curl = S.hair.far && new Lag(41,.55,.009);
@@ -485,7 +490,7 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
     },
     twist(held = NOTHING) { if (g.legs) shins.part(g.legs); if (!g.isFar) g.clear?.part(held); for (const t of tw) { twistOf(t.from.quaternion, t.ax, Q); if (t.away) Q.conjugate(); t.b.quaternion.copy(NONE).slerp(Q, t.f); } for (const a of arms) a.turn(); g.galerus?.sit(); }, arms, shins, legs: 0, // legs: how near the middles of his shins may come, metres
     show(v) { for (const m of [body, mouth, lash, hair, ...eye]) m.visible = v; },
-    async wear(kind, only) { const [K, far] = await Promise.all([loadKit(kind, base), loadKit(kind, base, '_lod')]), pairs = (g.pairs ??= []), lot = {}; far.root.traverse((m) => { if (m.isMesh) lot[`${m.parent.name} ${m.name}`] = m; }); for (const m of far.soft) lot[`${m.parent.name} ${m.name}`] = m; const pair = (m, key) => { const f = lot[key]; if (f) pairs.push({ m, near: { g: m.geometry, p: m.parent.position.clone(), s: m.parent.scale.clone() }, far: { g: f.geometry, p: f.parent.position, s: f.parent.scale }, soft: m.isSkinnedMesh }); }; for (const o of K.soft) { const m = new THREE.SkinnedMesh(o.geometry, o.material), s = new THREE.Skeleton(o.skeleton.bones.map((b) => { if (!B[b.name]) throw new Error(`${kind}: no bone ${b.name}`); return B[b.name]; }), o.skeleton.boneInverses); if (o.userData.net) { const c = (g.loin = new Loincloth(o.userData.net, root, B, J, bones, S.skin, { o })); s.bones.push(...c.bones); s.boneInverses = [...s.boneInverses, ...o.userData.hang]; s.init(); } m.name = 'kit soft'; root.add(m); m.bind(s, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; pair(m, `${o.parent.name} ${o.name}`); } const nodes = {}; for (const o of root.children) if (o.name === 'kit soft' && o.material === K.materials.cloth) hang.push({ m: o, kind: 'cloth', dress: K.soft.find((q) => q.geometry === o.geometry)?.userData.skirt }); for (const r of K.rigid) { if (only && r.name !== only) continue; const c = r.clone(); c.position.set(0, 0, 0); (B[c.userData.bone] ?? root).add(c); nodes[c.name] = c; c.traverse((x) => { if (x !== c && x.name) nodes[x.name] ??= x; if (x.isMesh) { pair(x, `${x.parent.name} ${x.name}`); if (x.material === K.materials.hair || x.material === K.materials.net) hang.push({ m: x, kind: x.material === K.materials.net ? 'net' : 'hair' }); } }); } for (const h of hang) Object.assign(h.m.userData, { sway: new THREE.Vector3(), swayAt: new THREE.Vector2(...(h.m.userData.net ?? [0, 0])), swayTurn: 0, inhale: 0, swayClock: Math.random() * 6 }); for (const h of hang) if (h.dress && !h.m.userData.skirtTop) { dress(h.m.userData, h.dress); skirt(h.m.userData); } const [near1, far1] = [[S.skin, ''], [S.far, ' far']].map(([q, f]) => { const id = `${name} ${kind}${f}`, g = uncovered(q, H, K.cover, id); if (!nodes.breast) return g; if (!behindOf.has(id)) behindOf.set(id, behind(g, bones.indexOf(B.spine_03), plateOf(K, J[bones.indexOf(B.spine_03)]), H.bones)); return behindOf.get(id); }); if (!only) { body.geometry = near1; const get = (k) => (k === 'index' ? near1.index.array : H.get(k)); g.H = Object.assign(Object.create(H), { get }); /* the view from inside his head cuts the skin anew: it must leave out the same parts, or the arm shows through its guard */ } let isFar = false, small = false; g.detail = (d) => { headDetail(d); const c = small ? d > 11.5 : d > 13; if (c !== small) { small = c; body.geometry = c ? far1 : near1; } const f = isFar ? d > 7.5 : d > 9; if (f === isFar) return; isFar = g.isFar = f; hair.visible = !f && !g.kit?.helmet; for (const q of pairs) { const t = f ? q.far : q.near; q.m.geometry = t.g; if (!q.soft) { q.m.parent.position.copy(t.p); q.m.parent.scale.copy(t.s); } } }; g.kit = Object.assign(nodes, { ...g.kit, ...nodes }); if (nodes.galerus) g.galerus = new Galerus(nodes.galerus, B, J, K.soft.map((o) => ({ g: o.geometry, names: o.skeleton.bones.map((b) => b.name) })), { g: near1, names: bones.map((b) => b.name) }); if (nodes.helmet) hair.visible = false; const guards = K.soft.filter((o) => /^greave_/.test(o.parent.name)).length; if (!only) { const on = (l, q) => K.cover?.some((c) => c[0] === l && c[1] === q), pad = (q) => (K.soft.some((o) => o.parent.name === `greave_${q}`) ? 0.024 : on('leg', q) && K.cover.find((c) => c[0] === 'leg' && c[1] === q)[2] < 0.3 ? 0.01 : 0); g.clear = new Arms(B, J, H.bones, S.skin, { l: on('arm', 'l') ? 0.006 : 0, r: on('arm', 'r') ? 0.006 : 0 }, { l: pad('l'), r: pad('r') }); } if (!only && !TUNIC.has(kind)) g.legs = guards > 1 ? 0.165 : guards ? 0.155 : 0.14; return nodes; } };
+    async wear(kind, only) { const [K, far] = await Promise.all([loadKit(kind, base), loadKit(kind, base, '_lod')]), pairs = (g.pairs ??= []), lot = {}; far.root.traverse((m) => { if (m.isMesh) lot[`${m.parent.name} ${m.name}`] = m; }); for (const m of far.soft) lot[`${m.parent.name} ${m.name}`] = m; const pair = (m, key) => { const f = lot[key]; if (f) pairs.push({ m, near: { g: m.geometry, p: m.parent.position.clone(), s: m.parent.scale.clone() }, far: { g: f.geometry, p: f.parent.position, s: f.parent.scale }, soft: m.isSkinnedMesh }); }; for (const o of K.soft) { const m = new THREE.SkinnedMesh(o.geometry, o.material), s = new THREE.Skeleton(o.skeleton.bones.map((b) => { if (!B[b.name]) throw new Error(`${kind}: no bone ${b.name}`); return B[b.name]; }), o.skeleton.boneInverses); if (o.userData.net) { const c = (g.loin = new Loincloth(o.userData.net, root, B, J, bones, S.skin, { o })); s.bones.push(...c.bones); s.boneInverses = [...s.boneInverses, ...o.userData.hang]; s.init(); } m.name = 'kit soft'; root.add(m); m.bind(s, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; pair(m, `${o.parent.name} ${o.name}`); } const nodes = {}; for (const o of root.children) if (o.name === 'kit soft' && o.material === K.materials.cloth) hang.push({ m: o, kind: 'cloth', dress: K.soft.find((q) => q.geometry === o.geometry)?.userData.skirt }); for (const r of K.rigid) { if (only && r.name !== only) continue; const c = r.clone(); c.position.set(0, 0, 0); (B[c.userData.bone] ?? root).add(c); nodes[c.name] = c; c.traverse((x) => { if (x !== c && x.name) nodes[x.name] ??= x; if (x.isMesh) { pair(x, `${x.parent.name} ${x.name}`); if (x.material === K.materials.hair || x.material === K.materials.net) hang.push({ m: x, kind: x.material === K.materials.net ? 'net' : 'hair' }); } }); } for (const h of hang) Object.assign(h.m.userData, { sway: new THREE.Vector3(), swayAt: new THREE.Vector2(...(h.m.userData.net ?? [0, 0])), swayTurn: 0, inhale: 0, swayClock: Math.random() * 6 }); for (const h of hang) if (h.dress && !h.m.userData.skirtTop) { dress(h.m.userData, h.dress); skirt(h.m.userData); } const [near1, far1] = [[S.skin, ''], [S.far, ' far']].map(([q, f]) => { const id = `${head} ${kind}${f}`, g = uncovered(q, H, K.cover, id); if (!nodes.breast) return g; if (!behindOf.has(id)) behindOf.set(id, behind(g, bones.indexOf(B.spine_03), plateOf(K, J[bones.indexOf(B.spine_03)]), H.bones)); return behindOf.get(id); }); if (!only) { body.geometry = near1; const get = (k) => (k === 'index' ? near1.index.array : H.get(k)); g.H = Object.assign(Object.create(H), { get }); /* the view from inside his head cuts the skin anew: it must leave out the same parts, or the arm shows through its guard */ } let isFar = false, small = false; g.detail = (d) => { headDetail(d); const c = small ? d > 11.5 : d > 13; if (c !== small) { small = c; body.geometry = c ? far1 : near1; } const f = isFar ? d > 7.5 : d > 9; if (f === isFar) return; isFar = g.isFar = f; hair.visible = !f && !g.kit?.helmet; for (const q of pairs) { const t = f ? q.far : q.near; q.m.geometry = t.g; if (!q.soft) { q.m.parent.position.copy(t.p); q.m.parent.scale.copy(t.s); } } }; g.kit = Object.assign(nodes, { ...g.kit, ...nodes }); if (nodes.galerus) g.galerus = new Galerus(nodes.galerus, B, J, K.soft.map((o) => ({ g: o.geometry, names: o.skeleton.bones.map((b) => b.name) })), { g: near1, names: bones.map((b) => b.name) }); if (nodes.helmet) hair.visible = false; const guards = K.soft.filter((o) => /^greave_/.test(o.parent.name)).length; if (!only) { const on = (l, q) => K.cover?.some((c) => c[0] === l && c[1] === q), pad = (q) => (K.soft.some((o) => o.parent.name === `greave_${q}`) ? 0.024 : on('leg', q) && K.cover.find((c) => c[0] === 'leg' && c[1] === q)[2] < 0.3 ? 0.01 : 0); g.clear = new Arms(B, J, H.bones, S.skin, { l: on('arm', 'l') ? 0.006 : 0, r: on('arm', 'r') ? 0.006 : 0 }, { l: pad('l'), r: pad('r') }); } if (!only && !TUNIC.has(kind)) g.legs = guards > 1 ? 0.165 : guards ? 0.155 : 0.14; return nodes; } };
   if (calm) g.inhale = amount => { g.air = amount; };
   else if (body.morphTargetInfluences.length>H.morphs.length) {
     g.inhale = amount => { body.morphTargetInfluences[H.morphs.length] = g.kit?.breast ? 0 : amount; };
