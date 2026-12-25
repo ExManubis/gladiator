@@ -35,7 +35,7 @@ export function callShape(H, pos, lip, d) {
 // triangle, then use its barycentric weights for the shape keys and
 // jaw influence. The tip follows the skin just below the root.
 function moustache(H,skin,mesh,body) {
-  const trimmed=body==='hop', full=body==='sec';
+  const black=body==='pro2', trimmed=body==='hop' || black, full=body==='sec';
   const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
   const {position,uv,skinIndex,skinWeight}=skin.attributes;
   const faces=skin.index.array, local=[], u=i=>uv.getX(i)*4096-1028, v=i=>uv.getY(i)*4096;
@@ -77,13 +77,13 @@ function moustache(H,skin,mesh,body) {
     const start=sample(sign*x,y), end=sample(sign*(x+14),2977-56*outer);
     if (!start || !end) continue;
     const clump=Math.sin(s*39+sign)+.4*Math.sin(s*79);
-    const length=(trimmed ? .00081 : full ? .00099 : .001)*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
+    const length=(black ? .00065 : trimmed ? .00081 : full ? .00099 : .001)*(3.46+7.86*row+3.89*outer)*(1+.35*bell()+.07*clump);
     const tilt=.065+.51*Math.sin(Math.PI*s)-.1*s+.52*bell()+.13*clump;
-    const push=(trimmed ? .00078 : full ? .00094 : .001)*(2.6+row*3.44+1.53*bell());
+    const push=(black ? .00065 : trimmed ? .00078 : full ? .00094 : .001)*(2.6+row*3.44+1.53*bell());
     const turn=.001*(bell()*1.79+.52*clump);
     const curl=.001*bell()*1.24;
     const grey=rnd()<(full ? .085+.097*s : .17+.24*s);
-    const colour=trimmed ? [.031,.019,.012] : grey ? [.221,.193,.162] : full ? [.024,.017,.012] : [.053,.038,.027];
+    const colour=black ? [.011,.007,.004] : trimmed ? [.031,.019,.012] : grey ? [.221,.193,.162] : full ? [.024,.017,.012] : [.053,.038,.027];
     const radius=(trimmed ? .000072 : full ? .000091 : .000086)*(1+.35*bell())*(grey?.95:1);
     const tint=.96+.47*bell();
     for (let j=0; j<5; j++) {
@@ -113,7 +113,7 @@ function moustache(H,skin,mesh,body) {
 // Short beard, laid in tufts down the cheeks and around the chin.
 // Choose roots on surface triangles by area. Each lock inherits the
 // local jaw and neck weights and all eight expression channels.
-function shortBeard(H,skin,mesh) {
+function shortBeard(H,skin,mesh,close) {
   const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
   const {position,normal,uv,skinIndex,skinWeight}=skin.attributes;
   const faces=skin.index.array, V=()=>new THREE.Vector3();
@@ -150,7 +150,7 @@ function shortBeard(H,skin,mesh) {
   const neck=H.bones.indexOf('neck_02'), spine=H.bones.indexOf('spine_04');
   const rootBone=[skull,mandible,neck,spine];
   const share=new Float32Array(4), move=morph.map(V);
-  const picks=1597;
+  const picks=close ? 1127 : 1597;
   for (let r=0,slot=0; r<picks; r++) {
     const at=area*(r+rnd())/picks;
     while (slot<sums.length-1 && sums[slot]<at) slot++;
@@ -177,11 +177,11 @@ function shortBeard(H,skin,mesh) {
     n.normalize();
     const side=smooth(x,190,510), white=1-smooth(x,90,361);
     const roll=.92*Math.sin(s*.046+y*.018)+.57*Math.cos(s*.021-y*.042);
-    const steel=rnd()<.146+.38*white+.19*side+.12*bell();
-    const colour=steel ? [.192,.178,.166] : [.033,.022,.015];
+    const steel=!close && rnd()<.146+.38*white+.19*side+.12*bell();
+    const colour=close ? [.011,.007,.004] : steel ? [.192,.178,.166] : [.033,.022,.015];
     const value=.93+.32*bell()+.07*roll;
-    const length=.001*(5.06+2.65*white+.97*side)*(1+.49*bell()+.17*roll)*(.31+.69*mask);
-    const lift=.001*(1.78+1.93*white+1.27*bell());
+    const length=(close ? .00064 : .001)*(5.06+2.65*white+.97*side)*(1+.49*bell()+.17*roll)*(.31+.69*mask);
+    const lift=(close ? .00075 : .001)*(1.78+1.93*white+1.27*bell());
     const radius=.000089*(1+.39*bell())*(steel ? .61 : 1);
     const curl=.001*(1.58*roll+2.06*bell());
     along.set(sign*(.04+.48*bell()-.17*side),-1,.27*side+.36*bell());
@@ -335,9 +335,10 @@ export function makeMouth(H, skin, shared, like, lining, body) {
     }
     if (row) strip(root+(row-1)*span,root+row*span,span);
   }
+  const lined=index.length;
   const mesh={xyz,joints,weights,dye,morph,index,skull,mandible};
-  if (body==='att' || body==='hop' || body==='sec') moustache(H,skin,mesh,body);
-  if (body==='sec') shortBeard(H,skin,mesh);
+  if (body==='att' || body==='hop' || body==='sec' || body==='pro2') moustache(H,skin,mesh,body);
+  if (body==='sec' || body==='pro2') shortBeard(H,skin,mesh,body==='pro2');
   const g=new THREE.BufferGeometry(), vec3=a=>new THREE.Float32BufferAttribute(a,3);
   g.setAttribute('position',vec3(xyz));
   g.setAttribute('inside',new THREE.Float32BufferAttribute(dye,4));
@@ -347,5 +348,14 @@ export function makeMouth(H, skin, shared, like, lining, body) {
   g.computeVertexNormals();
   g.morphAttributes.position=morph.map(vec3);
   g.morphTargetsRelative=true;
-  return g;
+  // Skip the individual hairs behind a closed visor or well beyond
+  // speaking distance. Teeth and lips keep the same expression.
+  if (lined===index.length) return {near:g,far:g};
+  const far=new THREE.BufferGeometry();
+  for (const [k,v] of Object.entries(g.attributes)) far.setAttribute(k,v);
+  far.setIndex(g.index);
+  far.setDrawRange(0,lined);
+  far.morphAttributes=g.morphAttributes;
+  far.morphTargetsRelative=true;
+  return {near:g,far};
 }

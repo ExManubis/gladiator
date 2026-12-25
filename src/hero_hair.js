@@ -15,6 +15,8 @@ const CUT = {
   hop:  {seed:147, top:21, side:16, nape:18, lift:15.7, part:.1, bend:1.3, coil:true},
   mur2: {seed:529, top:52, side:27, nape:32, lift:10.1, part:-.63, bend:.93},
   sec:  {seed:149, top:48, side:31, nape:36, lift:15.7, part:-.46, bend:1.51},
+  pro:  {seed:231, top:22, side:14, nape:15, lift:8.1, part:.54, bend:1.16},
+  pro2: {seed:330, top:9, side:5.7, nape:8, lift:6.6, part:.1, bend:1.16, coil:true},
   thr:  {seed:917, top:34, side:20, nape:21, lift:13.5, part:.04, bend:1.41},
   mur:  {seed:772, top:11.2, side:6.8, nape:7.8, lift:6.85, part:.1, bend:1.32, coil:true},
   ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
@@ -165,6 +167,12 @@ const FRINGE = {
     [3, [-43,65,-20],[-44,73,-13],[-50,70,-12],[-59,62,-9],[-61,55,-12],[-57,53,-10],[-54,62,-6]],
     [5, [11,88,-21],[18,96,-11],[13,89,-1],[0,85,5],[-16,81,4],[-28,74,1]],
   ],
+  pro: [
+    [3, [20,85,-24],[13,90,-12],[4,87,-1],[-1,80,4],[ 5,72,5],[ 9,68,6],[12,71,7]],
+    [2, [-14,85,-19],[-6,91,-8],[4,83,-4],[7,77,2],[ 6,69,6],[ 1,67,7],[-2,72,6]],
+    [2, [19,79,-19],[14,86,-7],[16,80,-1],[22,76,3],[28,71,1],[29,66,2]],
+    [2, [-26,81,-21],[-21,88,-9],[-19,79,1],[-11,74,3],[-7,70,6],[-8,67,7]],
+  ],
   thr: [
     [6, [-7,69,-4],[-14,85,6],[-3,76,15],[ 7,63,18],[ 4,54,22],[-2,55,23],[-7,63,24],[ 1,70,26]],
     [5, [24,69,-6],[34,77,-1],[38,66, 6],[34,56,12],[29,54,16],[28,59,18],[37,58,14]],
@@ -261,7 +269,7 @@ const WIDTH=1024, HEIGHT=512;
 export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
   const cut=CUT[body] || CUT.att;
   const rnd=random(cut.seed), spread=()=>rnd()+rnd()-1;
-  const broad=body==='mur' || body==='mur2' || body==='sec';
+  const broad=body==='mur' || body==='mur2' || body==='sec' || body==='pro' || body==='pro2';
   const atEar = p => {
     const z=p.z-eye[2], y=p.y-eye[1];
     if (body==='mur2') return y<-.008 && y>-.071 && z>-.12 && z<-.064 && Math.abs(p.x)>.056;
@@ -321,6 +329,8 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     } else full=root((k+rnd())/tufts,foot);
     if (broad && foot.y<eye[1]-.03 && foot.z>eye[2]-.119) continue;
     if (full<.036 || !surface.project(foot,normal) || atEar(foot)) continue;
+    if (body==='pro2' && foot.y-eye[1]>.032 && foot.z-eye[2]>-.062 && full<.211) continue;
+    if (body==='pro' && !styled && foot.y-eye[1]>.041 && foot.z-eye[2]>-.055 && full<.197) continue;
     const top=smooth(normal.y,.08,.76);
     const back=smooth(crown.z-foot.z,-.007,.043), nape=back*(1-top);
     const frontal=smooth(foot.z-eye[2],-.069,-.01);
@@ -334,6 +344,7 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
       lift*=band ? .81 : 1.21-.69*fringe;
       length*=band ? .88 : 1-.22*fringe;
     }
+    if (body==='pro' && !styled) { lift*=1-.62*fringe; length*=1-.46*fringe; }
     if (body==='sec' && !styled) lift*=1.27+.35*top-.51*fringe;
     if (body==='thr' && !styled) lift*=1.13+.47*top-.49*fringe;
     if (body==='ret' && !styled) lift*=1.08+.31*top-.36*fringe;
@@ -560,7 +571,7 @@ const COLOUR = {
 export function lockMaterial(name,tone,inPlace,body) {
   const k=new HairMaterial({side:THREE.DoubleSide,alphaToCoverage:true});
   const at=uv(), q=texture(lockPicture(),at), l=varying(attribute('lock','vec3'));
-  const [dark,pale]=body==='mur2' ? [[.017,.0068,.0027],[.195,.078,.026]] : COLOUR[name] ?? COLOUR.y1;
+  const [dark,pale]=body==='pro' ? [[.029,.023,.02],[.224,.194,.151]] : body==='mur2' ? [[.017,.0068,.0027],[.195,.078,.026]] : COLOUR[name] ?? COLOUR.y1;
   // Only tips can trail a nod. A curl in the fringe has more give
   // than the close crop over the ear. The roots stay against the scalp.
   const forward=smoothstep(.037,.092,positionGeometry.z);
@@ -582,12 +593,12 @@ export function lockMaterial(name,tone,inPlace,body) {
   const deep=q.g.mul(.59).add(.41).mul(smoothstep(-.12,.59,l.y).mul(.69).add(.31));
   // On the bearer the first silver is at his temples. Individual
   // dark and fair locks preserve their colour from root to tip.
-  const bear=name==='r1' && (body==='att' || body==='sec');
+  const bear=body==='pro' || (name==='r1' && (body==='att' || body==='sec'));
   const grey=bear ? smoothstep(.042,.073,positionGeometry.x.abs())
     .mul(smoothstep(.155,.085,positionGeometry.y)) : null;
-  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(body==='sec' ? .31 : .235))) : smoothstep(.10,.89,hue);
+  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(body==='pro' ? .45 : body==='sec' ? .31 : .235))) : smoothstep(.10,.89,hue);
   const ends=body==='ret' ? vec3(.065,.037,.021) : body==='thr' ? vec3(.086,.042,.026) : vec3(...pale);
-  const base=mix(bear ? vec3(.009,.0057,.004) : vec3(...dark),ends,shade)
+  const base=mix(bear && body!=='pro' ? vec3(.009,.0057,.004) : vec3(...dark),ends,shade)
     .mul(tone.r.mul(.5).add(.5)).mul(deep);
   const direction=key=>varying(modelViewMatrix.mul(vec4(attribute(key,'vec3'),0)).xyz).normalize();
   const along=direction('along'), n=direction('normal');

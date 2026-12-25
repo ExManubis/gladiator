@@ -18,11 +18,29 @@ const DETAIL = {
   hop:  {brow:1.33, beard:.33, shade:.55, wash:.87, flush:.42, jaw:true, finish:.12, shine:.53, lip:[1.19,.97,1.11]},
   mur2: {brow:1.75, beard:1.65, shade:1.42, freckles:2.06, wash:.23, flush:.81, jaw:true, strand:[.049,.021,.009], finish:.11, shine:.54, lip:[1.07,.83,.94]},
   sec:  {brow:1.26, beard:1.39, shade:1.32, freckles:1.54, wash:.3, flush:.84, strand:[.017,.012,.008], jaw:true, finish:.087, shine:.49, lip:[1.06,.814,.92]},
+  pro:  {brow:1.34, beard:1.35, shade:1.31, freckles:1.63, wash:.66, flush:.64, jaw:true, strand:[.022,.013,.008], finish:.097, shine:.49, lip:[1.12,.84,.96]},
+  pro2: {brow:1.55, beard:.74, shade:.51, freckles:.71, wash:.96, flush:.49, jaw:true, strand:[.006,.003,.002], finish:.097, shine:.52, lip:[1.22,.91,1.08]},
   mur:  {brow:1.61, beard:1.88, shade:1.63, flush:.38, wash:.48, jaw:true, finish:.086, shine:.47, lip:[1.27,1.04,1.28]},
   ret:  {brow:1.48, beard:1.54, lip:[1.07,.832,.958], jaw:true, smooth:true, finish:.092, shine:.56},
 };
 
-export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,patch,hair,fine,pore,wet,tone}) {
+// Blend all skin properties together at a receding hairline. The
+// underlying scan also encodes the edge in its transmission map.
+export function hairline(body,at,fine) {
+  if (body!=='pro2' && body!=='pro') return null;
+  const p=at.mul(4096).sub(vec2(1028,2352)), x=p.x.abs();
+  if (body==='pro') {
+    const retreat=x.sub(349).abs().div(164).pow(2).negate().exp().mul(69).add(1517);
+    return smoothstep(528,357,x).mul(smoothstep(1360,1469,p.y))
+      .mul(smoothstep(retreat.add(48),retreat.sub(51),p.y.add(fine.mul(37))));
+  }
+  const edge=smoothstep(357,625,x).mul(-195).add(1472);
+  return smoothstep(627,513,x).mul(smoothstep(1136,1276,p.y))
+    .mul(smoothstep(edge.add(53),edge.sub(35),p.y.add(fine.mul(31))))
+    .mul(smoothstep(142,317,x));
+}
+
+export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,patch,hair,lost,fine,pore,wet,tone}) {
   const high = name==='m1', veteran = body==='ref', net = body==='ret';
   const bearer = body==='att' && name==='r1', porter = body==='att2';
   const detail = DETAIL[body] ?? {brow:name==='r1' ? .78 : .98, beard:.66};
@@ -292,6 +310,53 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,pa
       const strokes=texture(paint,p.add(vec2(772,browY)).div(1536).clamp()).r;
       brow=brow.add(strokes.mul(upper).mul(.77).mul(smoothstep(456,378,x))).clamp();
     }
+    if (body==='pro') {
+      // Extend the skin above the scanned hairline to meet the
+      // receding hair roots. Keep the fine grain visible at the edge.
+      const bald=texture(c,vec2(at.x.mul(.81).add(.0475),p.y.sub(1400).mul(.23).add(3723).div(4096))).rgb;
+      shaven=mix(shaven,bald.mul(.98),lost);
+      relief=mix(relief,vec3(.5,.5,1),lost);
+      openness=mix(openness,float(.94),lost);
+      // A healed split crosses both lips.
+      const rise=p.y.sub(488);
+      const line=p.x.sub(59).add(rise.mul(.102)).add(rise.mul(.073).sin().mul(3.08)).add(fine.mul(1.9));
+      const taper=smoothstep(251,352,p.y).mul(smoothstep(691,593,p.y));
+      const scar=smoothstep(8,1,line.abs()).mul(taper);
+      const trough=smoothstep(7,2,line.sub(7).abs()).mul(taper);
+      shaven=shaven.mul(scar.mul(-.29).add(1)).add(vec3(.104,.081,.072).mul(trough));
+      beard=beard.mul(trough.mul(-.86).add(1));
+      const jaw=mask.g.mul(smoothstep(749,491,p.y)).mul(.26);
+      const cold=vec3(.39,.27,.12).mul(jaw);
+      shaven=shaven.mul(cold.oneMinus());
+      const brows=texture(paint,p.add(vec2(768,15)).div(1536).clamp()).r;
+      brow=brow.add(brows.mul(upper).mul(.81).mul(smoothstep(452,384,x))).clamp();
+      const crease=smoothstep(55,16,x).mul(smoothstep(97,29,p.y.sub(1299).abs()));
+      const clean=texture(c,at.add(vec2(-.021,.003))).rgb;
+      shaven=mix(shaven,clean,crease.mul(.76));
+    }
+    if (body==='pro2') {
+      const ridge=smoothstep(56,24,x).mul(smoothstep(115,38,p.y.sub(1303).abs()));
+      const shore=texture(c,at.add(vec2(-.031,.003))).rgb;
+      shaven=mix(shaven,shore,ridge.mul(.52));
+      const bald=texture(c,vec2(p.x.mul(.32).add(1028).div(4096),p.y.sub(1200).mul(.18).add(3683).div(4096))).rgb;
+      shaven=mix(shaven,bald.mul(.97),lost);
+      relief=mix(relief,vec3(.5,.5,1),lost);
+      openness=mix(openness,float(.95),lost);
+      const cross=smoothstep(120,331,x);
+      const strokes=texture(paint,p.add(vec2(768,cross.mul(12).sub(13))).div(1536).clamp()).r;
+      brow=strokes.mul(upper).mul(detail.brow).add(layer.r.mul(upper).mul(.24)).mul(smoothstep(464,392,x)).clamp();
+      const creaseBand=smoothstep(370,252,x).mul(smoothstep(84,26,p.y.sub(1186).abs()));
+      const highlight=texture(c,at.add(vec2(p.x.sign().mul(-.006),.045))).rgb;
+      const warm=smoothstep(190,71,x).mul(smoothstep(150,47,p.y.sub(835).abs()));
+      shaven=mix(shaven,highlight,creaseBand.mul(.71)).mul(vec3(.33,.12,.02).mul(warm).oneMinus());
+      const eyes=smoothstep(81,168,x).mul(smoothstep(431,294,x)).mul(smoothstep(148,68,p.y.sub(949).abs()));
+      shaven=shaven.mul(eyes.mul(.25).add(1));
+      relief=mix(relief,vec3(.5,.5,1),eyes.mul(.39));
+      const crease=smoothstep(65,23,x).mul(smoothstep(122,29,p.y.sub(1239).abs()));
+      relief=mix(relief,vec3(.5,.5,1),crease.mul(.67));
+      const jaw=mask.g.mul(smoothstep(753,490,p.y)).mul(.38);
+      shaven=shaven.mul(vec3(.39,.27,.12).mul(jaw).oneMinus());
+    }
     if (body==='mur') {
       // A short healed cut across his right jaw. It cuts through
       // the beard and sits on the cheek, just above the jawline.
@@ -355,15 +420,16 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,pa
     const chin=smoothstep(520,176,p.y).mul(smoothstep(334,104,x));
     const edge=smoothstep(129,215,p.y).mul(smoothstep(580,491,x));
     const grey=smoothstep(.098,.68,short.g).add(chin.mul(.081)).mul(edge.mul(.26).add(.84));
-    const fur=mix(vec3(.012,.008,.006),vec3(.263,.228,.201),grey);
+    const fur=body==='pro2' ? vec3(.006,.004,.003) : mix(vec3(.012,.008,.006),vec3(.263,.228,.201),grey);
     const patch=short.b.mul(.91).add(.53).mul(fine.mul(.22).add(1));
-    const base=short.r.mul(.99).mul(smoothstep(604,540,x)).mul(lip.oneMinus())
+    const base=short.r.mul(body==='pro2' ? .74 : .99).mul(smoothstep(604,540,x)).mul(lip.oneMinus())
       .mul(smoothstep(138,208,p.y.sub(x.mul(x).mul(.00093)))).clamp();
     bearded=mix(bearded,fur.mul(patch),base);
   }
   const skin = mix(bearded,strand,browDepth)
     .mul(fine.mul(.048).add(1)).mul(pore.a.sub(.5).mul(.325).add(1)).mul(wet.mul(-.135).add(1));
-  const finish = detail.finish ? q.g.add(face.mul(detail.finish)) : q.g;
+  const base = lost ? mix(q.g,float(.48),lost) : q.g;
+  const finish = detail.finish ? base.add(face.mul(detail.finish)) : base;
   const shine = detail.shine ? face.mul(-detail.shine).add(1) : float(1);
   return {skin, face, mask, lip, brow, relief, openness, finish, shine};
 }

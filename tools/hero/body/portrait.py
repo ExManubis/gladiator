@@ -25,6 +25,8 @@ cast = {
     'Hoplomachus':('thr','hop','m1',4.41,1.08),
     'Murmillo2': ('mur', 'mur2', 'y1', 1.78, 0.30),
     'Secutor': ('sec', 'sec', 'r1', 5.31, 0.38),
+    'Provocator': ('sec', 'pro', 'y1', 5.04, 0.71),
+    'Provocator2': ('sec', 'pro2', 'm1', 4.68, 0.74),
     'Thraex':    ('thr', 'thr',  'y1', 4.69,  .34),
 }
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
@@ -876,6 +878,86 @@ def sculpt(mm):
         dy-=1.31*spot(34,21,24,16)
         dy+=1.37*spot(17,-59,13,9)
         dy-=.92*spot(7,-73,17,7)
+    elif role=='Provocator':
+        # The older challenger. Receding temples, lean cheeks, long
+        # narrow bridge with a heavy tip and a straight upper lip.
+        arch=spot(29,21-.025*x,27,13)
+        root=spot(8,21,16,16)
+        tail=spot(44,23,17,14)
+        nose=spot(2,-27,11,17)*soft(15,31,z)
+        wing=spot(15,-32,13,13)
+        bridge=spot(6,-11,11,17)*soft(11,24,z)
+        cheek=spot(41,-27,23,18)
+        hollow=spot(43,-52,17,21)
+        mouth=spot(11,-61,24,17)
+        corner=spot(24,-62,13,12)
+        jaw=spot(46,-82,22,22)
+        chin=spot(8,-98,21,17)
+        low=spot(11,-115,29,17)
+        dx=side*(2.94*cheek-4.43*hollow+1.23*jaw-1.42*chin)
+        dx-=side*(4.75*spot(60,14,24,36)+3.62*spot(64,-49,17,32))
+        dx-=side*(2.41*wing+2.17*bridge+1.92*corner)
+        dx-=1.17*bridge-1.48*nose+.33*mouth
+        dx-=2.84*side*spot(10,-21,14,14)
+        dy=-4.25*arch-3.42*root-6.64*tail
+        dy-=7.74*nose+3.99*wing+2.39*bridge
+        dy-=2.64*spot(2,-37,14,9)+2.22*spot(9,-46,17,12)
+        dy+=side*(.91*cheek+.37*corner-1.26*arch+.51*jaw)
+        dy+=1.75*cheek-2.85*chin-2.84*jaw-2.86*mouth+1.22*low
+        dy+=.75*spot(11,-54,18,8)-.67*spot(10,-69,17,9)
+        dz=5.64*arch+2.16*root+1.76*tail-1.17*spot(1,21,5,14)
+        dz-=2.74*spot(43,13,13,14)
+        dz+=3.46*bridge-.72*wing+2.42*nose+3.16*spot(3,-34,11,9)
+        dz+=6.61*cheek+1.55*spot(29,-17,18,11)-2.15*hollow
+        dz+=4.53*spot(23,-36,16,22)+3.94*spot(35,-63,21,19)
+        dz+=3.63*mouth+3.28*corner+1.63*spot(9,-56,17,8)
+        dz-=1.76*spot(4,-45,6,9)+2.14*spot(12,-79,19,8)
+        dz+=1.84*spot(12,-70,18,10)
+        dz+=4.73*chin+4.81*jaw-6.27*low-1.13*spot(1,-96,6,12)
+        dz+=5.92*spot(19,54,39,22)+3.04*spot(4,38,22,15)
+    elif role=='Provocator2':
+        # Wide low bridge, flared nostrils, jutting cheek bones and
+        # broad chin. The corners of the mouth turn slightly up.
+        root=spot(9,17,17,12)
+        arch=spot(34,20+.016*x,27,12)
+        outside=spot(46,23,17,14)
+        tip=spot(4,-27,11,15)*soft(23,40,z)
+        wing=spot(17,-32,13,13)
+        bridge=spot(6,-6,16,19)*soft(12,21,z)
+        cheek=spot(45,-25,22,18)
+        hollow=spot(46,-51,20,19)
+        mouth=spot(10,-61,24,17)
+        corner=spot(24,-62,13,12)
+        jaw=spot(44,-82,22,24)
+        chin=spot(9,-98,21,17)
+        low=spot(9,-114,29,17)
+        dx=side*(4.32*cheek-4.46*hollow+3.46*jaw+2.35*chin)
+        dx-=side*(4.85*spot(61,14,24,36)+1.87*spot(65,-48,17,34))
+        dx+=side*(4.72*wing+2.24*bridge+2.48*corner)
+        dx+=.68*bridge-.34*wing-.53*mouth
+        dy=-3.14*arch-5.77*root-3.88*outside
+        dy-=3.74*tip+1.23*wing+1.19*bridge
+        dy+=side*(.56*cheek-.49*corner-1.11*arch+.74*jaw)
+        dy+=1.75*cheek-4.85*chin-2.84*jaw+1.19*corner-1.48*mouth
+        dy+=1.42*spot(11,-53,18,8)-2.13*spot(10,-69,17,9)
+        dz=5.28*arch+2.58*root+1.52*outside-1.36*spot(2,19,6,12)
+        dz-=2.34*spot(44,13,14,13)
+        dz-=5.65*bridge+3.46*tip
+        dz+=1.74*spot(16,-31,10,9)-3.31*spot(1,-37,11,9)
+        dz+=7.27*cheek+1.72*spot(29,-17,18,11)-2.61*hollow
+        dz+=3.86*spot(23,-36,16,22)+3.27*spot(35,-63,21,19)
+        dz+=6.14*mouth+4.13*corner+2.43*spot(9,-56,17,8)
+        dz-=1.43*spot(4,-45,6,9)+2.05*spot(12,-79,19,8)
+        dz+=3.14*spot(12,-69,18,10)
+        dz+=4.24*chin+4.04*jaw-6.57*low-1.18*spot(1,-96,6,12)
+        dz+=5.92*spot(16,54,39,22)+3.41*spot(4,38,22,15)
+        dx-=side*4.19*spot(62,-51,20,45)
+        dx-=side*4.61*spot(47,-82,22,29)
+        dx-=side*2.47*spot(27,-98,21,29)
+        dy-=1.61*spot(19,-103,27,19)
+        dz+=1.13*spot(13,-61,24,17)
+        dz+=2.32*spot(29,-21,25,11)
+        dz+=4.04*spot(44,40,25,35)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
 
     # Hold the rims perfectly rigid, fading out well beyond the
@@ -1181,6 +1263,53 @@ def sculpt(mm):
         delta[:,0]-=2.66*side*spot(63,-77,14,21)*flank
         delta[:,1]-=2.79*spot(86,-40,21,18)*fold
         delta[:,2]+=2.13*spot(79,-47,22,18)*flank
+    elif role=='Provocator':
+        # Left upper ear dented from a previous injury. The folded
+        # edge turns in over the concha close to the temple.
+        flank=soft(-148,-91,z)*soft(-29,-66,z)
+        fold=soft(64,97,u)*soft(-146,-104,z)*soft(-35,-67,z)
+        delta[:,0]-=side*fold*(7.95*spot(91,-14,31,42)+3.79*spot(89,-43,23,21))
+        delta[:,0]-=side*flank*(7.82*spot(82,-11,24,67)+4.31*spot(71,-52,21,26))
+        delta[:,0]-=3.92*fold*spot(97,-9,16,14)*(1+side)
+        delta[:,1]-=fold*(3.46*spot(97,-9,16,21)-.86*spot(83,-47,21,23))
+        delta[:,2]+=fold*(5.93*spot(97,-9,29,25)+4.81*spot(87,-33,17,19))
+        delta[:,2]+=2.73*fold*spot(93,-14,15,12)*(1+side)
+        delta[:,0]+=2.87*side*spot(57,-86,17,19)*soft(-89,-49,z)
+        delta[:,1]-=5.81*spot(52,-80,23,18)*soft(-107,-52,z)*soft(-9,-32,z)
+        delta[:,2]-=10.63*spot(11,-126,39,19)*soft(-72,-29,z)*soft(-159,-134,y)
+        delta[:,1]-=12.74*soft(44,119,y)
+        delta[:,0]-=5.74*side*soft(9,65,y)*soft(43,72,u)
+        delta[:,2]+=5.92*spot(13,66,55,26)*soft(-46,-12,z)
+        delta[:,0]+=2.84*side*spot(58,-84,22,18)*flank
+        delta[:,0]+=2.32*side*spot(63,-66,18,19)*flank
+        delta[:,0]-=2.14*side*spot(60,-55,19,21)*flank
+        delta[:,1]-=2.61*spot(73,-49,19,22)*flank
+        delta[:,0]+=2.16*side*spot(67,-51,14,15)*flank
+        delta[:,0]-=3.33*side*spot(66,-58,17,45)*soft(-66,-35,z)
+        delta[:,0]-=2.11*side*spot(43,-81,24,17)*soft(-57,-29,z)
+        delta[:,2]+=2.44*spot(27,-71,24,21)*soft(-12,10,z)
+        delta[:,1]-=2.18*spot(13,-97,31,20)*soft(-5,17,z)
+        delta[:,2]+=2.94*spot(13,-97,30,17)*soft(-5,17,z)
+        delta[:,0]+=2.87*side*spot(83,-34,29,25)*fold
+    elif role=='Provocator2':
+        flank=soft(-148,-91,z)*soft(-29,-66,z)
+        fold=soft(64,97,u)*soft(-146,-104,z)*soft(-35,-67,z)
+        delta[:,0]-=side*fold*(7.95*spot(91,-14,31,42)+3.79*spot(89,-43,23,21))
+        delta[:,0]-=side*flank*(6.13*spot(82,-11,24,67)+4.31*spot(71,-52,21,26))
+        delta[:,1]-=fold*(5.83*spot(97,-9,16,21)-.86*spot(83,-47,21,23))
+        delta[:,2]+=fold*(3.28*spot(97,-9,29,25)+4.81*spot(87,-33,17,19))
+        delta[:,0]+=2.87*side*spot(57,-86,17,19)*soft(-89,-49,z)
+        delta[:,1]-=6.75*spot(52,-80,23,18)*soft(-107,-52,z)*soft(-9,-32,z)
+        delta[:,2]-=10.63*spot(11,-126,39,19)*soft(-72,-29,z)*soft(-159,-134,y)
+        delta[:,1]-=8.84*soft(44,119,y)
+        delta[:,0]-=4.74*side*soft(9,65,y)*soft(43,72,u)
+        delta[:,2]+=7.34*spot(13,66,55,26)*soft(-46,-12,z)
+        delta[:,0]+=2.84*side*spot(58,-84,22,18)*flank
+        delta[:,0]-=3.14*side*spot(60,-55,19,21)*flank
+        delta[:,1]-=2.61*spot(73,-49,19,22)*flank
+        delta[:,0]+=2.16*side*spot(67,-51,14,15)*flank
+        delta[:,0]-=3.33*side*spot(66,-58,17,45)*soft(-66,-35,z)
+        delta[:,0]-=2.11*side*spot(43,-81,24,17)*soft(-57,-29,z)
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -1224,6 +1353,22 @@ def sculpt(mm):
         weight = np.maximum(weight,.65*spot(81,-39,23,19)*soft(-138,-94,z)*soft(-43,-69,z))
         weight = np.maximum(weight,.39*spot(21,-66,21,11)*soft(2,17,z))
         weight = np.maximum(weight,.74*spot(51,-94,32,28)*soft(-85,-43,z))
+    if role=='Provocator':
+        weight = np.maximum(weight,.86*spot(44,8,14,9)*soft(-32,-2,z)*lids)
+        weight = np.maximum(weight,.74*spot(24,16,24,16)*soft(-25,-2,z)*lids)
+        weight = np.maximum(weight,.56*spot(34,-15,22,10)*soft(-22,5,z)*lids)
+        weight = np.maximum(weight,.73*spot(5,-33,12,15)*soft(18,30,z))
+        weight = np.maximum(weight,.68*spot(81,-39,23,19)*soft(-138,-94,z)*soft(-43,-69,z))
+        weight = np.maximum(weight,.52*spot(21,-66,21,11)*soft(2,17,z))
+        weight = np.maximum(weight,.73*spot(51,-94,32,28)*soft(-85,-43,z))
+    if role=='Provocator2':
+        weight = np.maximum(weight,.76*spot(46,8,14,9)*soft(-32,-2,z)*lids)
+        weight = np.maximum(weight,.83*spot(24,16,24,16)*soft(-25,-2,z)*lids)
+        weight = np.maximum(weight,.54*spot(34,-15,22,10)*soft(-22,5,z)*lids)
+        weight = np.maximum(weight,.55*spot(5,-33,12,15)*soft(18,30,z))
+        weight = np.maximum(weight,.75*spot(86,-39,23,19)*soft(-138,-94,z)*soft(-43,-69,z))
+        weight = np.maximum(weight,.61*spot(21,-66,21,11)*soft(2,17,z))
+        weight = np.maximum(weight,.76*spot(51,-94,32,28)*soft(-85,-43,z))
     if role=='Thraex':
         weight = np.maximum(weight,.94*spot(45,9,13,11)*soft(-32,-2,z)*lids)
         weight = np.maximum(weight,.59*spot(24,16,24,16)*soft(-25,-2,z)*lids)
@@ -1289,6 +1434,15 @@ def hair_roots():
     head = (decode('bone') == h['bones'].index('head'))
     weight = (decode('share')*head).sum(axis=1)>140
     roots = np.rint(255*np.clip((blue[j,i]-.8)*5,0,1)*weight)
+    if label=='pro2':
+        u,v=(uv*4096-[1028,2352]).T
+        edge=1472-195*soft(357,625,abs(u))
+        roots=np.rint(roots*(1-soft(652,528,abs(u))*soft(971,1219,v)*soft(edge+42,edge-12,v)))
+    if label=='pro':
+        # The older man has lost most of the hair near the temples.
+        u,v=(uv*4096-[1028,2352]).T
+        retreat=1517+69*np.exp(-((abs(u)-349)/164)**2)
+        roots=np.rint(roots*(1-soft(540,334,abs(u))*soft(1398,1485,v)*soft(retreat+56,retreat-15,v)))
     print(f'{label}: {np.count_nonzero(roots)} hair roots')
     return roots.astype('uint8')
 

@@ -21,6 +21,8 @@ From the repository root, choose the name in the last column of the command.
 | Hoplomachus | thr | m1 | Hoplomachus |
 | Second murmillo | mur | y1 | Murmillo2 |
 | Secutor | sec | r1 | Secutor |
+| Provocator | sec | y1 | Provocator |
+| Second provocator | sec | m1 | Provocator2 |
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /tmp/Porter.blend Porter
@@ -51,13 +53,13 @@ The roots come from the blue scalp mask in the skin map. `men.sh` calls `hairlin
 
 Edit `CUT` in `src/hero_hair.js` to change the length in millimetres, lift, part and wave of a particular head. For a curl that needs an exact silhouette, add a Catmull–Rom guide to `FRINGE`. Its first entry is the number of neighbours, followed by control points in millimetres from eye height, positive Z toward the nose. Bury the first point in the scalp. Use the profile and a view from above to judge the space under the fringe.
 
-Each near and medium cut shares the same buffers and one strand texture. The close version carries flyaways and more rows along each bend. Tips can follow the existing head motion with a short delay. For a helmeted man, the third value of his cast entry in portrait.py names the skin supplying the scalp mask. Blender saves the hair root weights alongside the sculpt. The game hides the locks when his helmet goes on.
+Each near and medium cut shares the same buffers and one strand texture. The close version carries flyaways and more rows along each bend. Tips can follow the existing head motion with a short delay. For a helmeted man, the third value of his cast entry in portrait.py names the skin supplying the scalp mask. Blender saves the hair root weights alongside the sculpt. The game hides the locks when his helmet goes on. For a receding or reshaped hairline, edit both the root weights in the Blender exporter and the matching scalp blend in hairline() in hero_portrait.js. Otherwise the original dark rim will show through.
 
 The bearer’s dark hair greys first at the temples. He shares his base body with another attendant. Only the r1 skin on att takes the Bearer sculpt. The y1 version keeps the underlying mesh, original cut and own cache entry, including in the comparison tool.
 
 The bearer and hoplomachus have moustaches on the existing mouth draw. In `hero_mouth.js` each root borrows the position, expression offsets and jaw weight of its skin triangle. The tip takes part of the motion from a second point closer to the lip. The fourth channel of the mouth colour separates hair in full light from enamel in the shade of the lips.
 
-The secutor’s short beard combines a dark close crop in the skin shader with individually rooted hairs in `shortBeard`. Regenerate the shared undercoat with `node tools/hero/body/whiskers.mjs`. Its third channel picks up grey hairs. Before changing the spacing of his eyes, look through the holes in the fitted visor at both detail levels. The fitting scene uses matching centres in `src/intro/helm.js`.
+The secutor’s short beard combines a dark close crop in the skin shader with individually rooted hairs in `shortBeard`. Regenerate the shared undercoat with `node tools/hero/body/whiskers.mjs`. Its green channel picks up grey hairs. The second provocator uses the same undercoat tinted dark, with shorter locks. Each man has one shared geometry with two draw ranges so that only the inner mouth is drawn at a distance or behind the closed visor. Before changing the spacing of his eyes, look through the holes in the fitted visor at both detail levels. The fitting scene uses matching centres in `src/intro/helm.js`.
 
 ## Expressions
 
