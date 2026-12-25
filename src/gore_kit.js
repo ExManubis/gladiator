@@ -127,10 +127,13 @@ export function makeKitBlood(hero, { ctx = null } = {}) {
     const cut = (c) => { const l = c.dot(vec3(0.34)).max(0.02), bright = c.mul(float(0.52).div(l).clamp(1, 3.2)), onMetal = mix(c, bright, line.x.max(line.y.mul(0.45)).mul(0.9)), onPaint = mix(mix(c.mul(line.z.mul(-0.18).add(1)), pale, bare.mul(0.92)), vec3(0.052, 0.028, 0.015), gash.mul(0.92)); return mix(onPaint, onMetal, bronze); };
     // linen: at the front the threads are only tinted, behind it they are full and dark; the weave still shows
     const cloth = (c) => { const weave = c.dot(vec3(0.33)).div(0.3).clamp(0.45, 1.5), tint = c.mul(mix(v3(CLOTH.pale), v3(CLOTH.brown), blood.y)), full = mix(v3(CLOTH.wet), v3(CLOTH.dry), blood.y).mul(weave).mul(blood.w.mul(mix(float(-0.3), float(-0.35), blood.y)).add(1)); return mix(c, mix(tint, full, smoothstep(0.18, 0.85, blood.x)), smoothstep(0, 0.3, blood.x)); };
+    // A cut depresses the surface and lifts a splintered lip in paint.
+    const relief = S.key==='arms' ? line.y.mul(bronze.oneMinus()).mul(.0007)
+      .sub(line.x.mul(mix(float(.0017),float(.00036),bronze))) : float(0);
     const film = blood.x.mul(-3.2).exp().oneMinus().toVar();
     return own(k, [
       [k.colorNode, (c) => { const d = cut(c.rgb), f = layer(d, blood.x, blood.y); return hard ? f : mix(f, cloth(d), linen); }],
-      [k.normalNode, (n) => raised(n, blood.z.mul(0.0011))],
+      [k.normalNode, (n) => raised(n, blood.z.mul(0.0011).add(relief))],
       [k.roughnessNode, (r) => { const s = mix(r, mix(float(0.9), float(0.3), bronze), line.x.max(bare.mul(bronze.oneMinus()))), f = mix(s, mix(float(0.16), float(0.8), blood.y), film); return hard ? f : mix(f, mix(s, mix(float(0.5), float(0.92), blood.y), blood.x), linen); }],
       [k.metalnessNode, (r) => r.mul(film.mul(linen.oneMinus()).mul(0.96).oneMinus())]]);
   }
@@ -207,8 +210,15 @@ export function makeKitBlood(hero, { ctx = null } = {}) {
       (hit.cut==='slash' ? 1+.68*k*k : 1); placeOf(q, v, M); I.copy(M).invert(); normalAt(q, v, N1);
     let line = []; const inside = (p) => { V.set(p[0], p[1], p[2]).applyMatrix4(I); beside.n = N1; const j = beside(q, V, 0.05); beside.n = null; if (j < 0) return null; const t = S.shape.tag, o = j * 4, pp = S.shape.pos; P.fromArray(pp, j * 3).sub(V); G.set(t[o], t[o + 1], t[o + 2]).normalize(); return V.clone().addScaledVector(G, P.dot(G)); };
     if (hit.path?.length > 1) line = hit.path.map(inside).filter(Boolean); if (line.length < 2) { pointAt(q, v, P); const dir = hit.dir ?? [0, -1, 0]; D.set(dir[0], dir[1], dir[2]).transformDirection(I); D.addScaledVector(N1, -D.dot(N1)); if (D.lengthSq() < 0.05) D.set(0.3, -1, 0.1).addScaledVector(N1, -(0.3 * N1.x - N1.y + 0.1 * N1.z)); D.normalize(); const len = clamp(hit.cut === 'thrust' || hit.cut === 'fork' ? 0.018 + 0.02 * k : hit.len ?? 0.09, 0.012, 0.4); line = [P.clone().addScaledVector(D, -len / 2), P.clone(), P.clone().addScaledVector(D, len / 2)]; }
+    // A point leaves a stubby puncture. A cut follows the swept edge.
+    const puncture = q.name==='shield' && (hit.cut==='thrust' || hit.cut==='fork');
+    if (puncture && line.length>1) {
+      pointAt(q,v,P);
+      const along=line.at(-1).clone().sub(line[0]).normalize().multiplyScalar(.004+.005*k);
+      line=[P.clone().sub(along),P.clone().add(along)];
+    }
     let a = line[0], total = 0; const keep = [a]; for (let i = 1; i < line.length; i++) { const c = line[i]; if (i < line.length - 1 && c.distanceTo(a) < 0.07) continue; if (c.distanceTo(a) < 0.004) continue; keep.push(c); total += c.distanceTo(a); a = c; }
-    for (let i = 1; i < keep.length; i++) { const e = { a: keep[i - 1], b: keep[i], half, deep: 0.35 + 0.6 * k, id: q.id }; let j = S.cuts.length; if (j >= LINES) { j = 0; for (let z = 1; z < LINES; z++) if (S.cuts[z].half * S.cuts[z].a.distanceTo(S.cuts[z].b) < S.cuts[j].half * S.cuts[j].a.distanceTo(S.cuts[j].b)) j = z; } S.cuts[j] = e; S.lines[j * 2].set(e.a.x, e.a.y, e.a.z, e.half + (i === 1 ? 2 : 0) + (i === keep.length - 1 ? 1 : 0)) /* where the line ends it thins out: 2 at a, 1 at b */; S.lines[j * 2 + 1].set(e.b.x, e.b.y, e.b.z, e.id + e.deep * 0.98); } S.count.value = S.cuts.length;
+    for (let i = 1; i < keep.length; i++) { const e = { a: keep[i - 1], b: keep[i], half: puncture ? half*2.7 : half, deep: 0.35 + 0.6 * k, id: q.id }; let j = S.cuts.length; if (j >= LINES) { j = 0; for (let z = 1; z < LINES; z++) if (S.cuts[z].half * S.cuts[z].a.distanceTo(S.cuts[z].b) < S.cuts[j].half * S.cuts[j].a.distanceTo(S.cuts[j].b)) j = z; } S.cuts[j] = e; S.lines[j * 2].set(e.a.x, e.a.y, e.a.z, e.half + (i === 1 ? 2 : 0) + (i === keep.length - 1 ? 1 : 0)) /* where the line ends it thins out: 2 at a, 1 at b */; S.lines[j * 2 + 1].set(e.b.x, e.b.y, e.b.z, e.id + e.deep * 0.98); } S.count.value = S.cuts.length;
     return { piece: q.name, len: total };
   }
 

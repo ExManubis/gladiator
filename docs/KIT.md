@@ -130,3 +130,9 @@ Every piece is a surface in metres, fitted to the body in `kit_fit.py`. For anot
 - **Arms** (`src/hero_arms.js`, called by `twist()`). Upper arm and forearm are kept out of the trunk and off the knees: the elbow swings about the line from shoulder to hand, the collar bone gives 0.3 radians at most, a hand that holds something stays where it is (`twist({ l, r })` in `src/hero.js`), an empty one goes along. `SOFT` is how far flesh gives way. The fight does not know of it. Not done beyond 9 m.
 - **Tunics**: `sew()` joins the edges of front and back; the trunk under the cloth is not drawn (`hips` in the cover list).
 - **Still weak:** when a thigh is drawn up to the belly (`fails`, `hitBelly`, `downGuard`) the cloth in front is too short to cover it and lies in the fold of the hip; the belt is stiff there and the thigh stands before it. The pouch of a tunic tears a ragged line where a forearm crosses it low (`staff/rake0`). The streaks on the breast of the attendant are in the pictures of the kit and stay until it is built again.
+
+## Shield finishing in the game
+
+The five shield kits retain their exported dimensions, curvature, rim dents and painted devices. After loading, `src/hero_shield.js` fits a separate mesh to the grip frame at each detail level. Keep its dimensions in step with `tools/hero/kit_arms.py`. The collision samples in `src/hero.js` exclude this mesh. The board and face still use the original UVs for blood and live impact marks.
+
+The scuta and parmula take their layered construction from the Fayum and Dura-Europos analogies above. The Hoplomachus keeps the Medusa and laurel design associated with Naples 5669 on the exterior. The interior finish, binding colours, peened repairs, stitching, fittings and individual wear patterns are artistic choices. The fixed scuffs stay with the kit. Fresh scratches and punctures last for the bout and use surface shading rather than holes in the mesh.

@@ -20,6 +20,9 @@ const DETAIL = {
   sec:  {brow:1.26, beard:1.39, shade:1.32, freckles:1.54, wash:.3, flush:.84, strand:[.017,.012,.008], jaw:true, finish:.087, shine:.49, lip:[1.06,.814,.92]},
   pro:  {brow:1.34, beard:1.35, shade:1.31, freckles:1.63, wash:.66, flush:.64, jaw:true, strand:[.022,.013,.008], finish:.097, shine:.49, lip:[1.12,.84,.96]},
   pro2: {brow:1.55, beard:.74, shade:.51, freckles:.71, wash:.96, flush:.49, jaw:true, strand:[.006,.003,.002], finish:.097, shine:.52, lip:[1.22,.91,1.08]},
+  horn: {brow:1.26, beard:1.07, shade:1.01, wash:.75, flush:.61, jaw:true, finish:.075, shine:.49, strand:[.014,.009,.006], lip:[1.14,.91,.958]},
+  horn2:{brow:1.04, beard:.33, shade:.59, wash:.79, flush:.39, jaw:true, finish:.055, shine:.43, strand:[.012,.009,.007], lip:[1.16,.96,1.04]},
+  tuba: {brow:1.55, beard:.89, shade:.81, wash:.87, flush:.64, jaw:true, finish:.075, shine:.49, strand:[.011,.006,.003], lip:[1.14,.91,.958]},
   mur:  {brow:1.61, beard:1.88, shade:1.63, flush:.38, wash:.48, jaw:true, finish:.086, shine:.47, lip:[1.27,1.04,1.28]},
   ret:  {brow:1.48, beard:1.54, lip:[1.07,.832,.958], jaw:true, smooth:true, finish:.092, shine:.56},
 };
@@ -334,6 +337,18 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,pa
       const clean=texture(c,at.add(vec2(-.021,.003))).rgb;
       shaven=mix(shaven,clean,crease.mul(.76));
     }
+    if (body==='tuba') {
+      const field=smoothstep(154,121,x).mul(smoothstep(579,640,p.y)).mul(smoothstep(743,690,p.y));
+      beard=beard.mul(field.mul(2.35).add(1));
+      const forehead=smoothstep(1313,1412,p.y).mul(smoothstep(1556,1453,p.y));
+      const temple=smoothstep(467,558,x).mul(smoothstep(689,594,x));
+      const roots=smoothstep(824,981,p.y).mul(hair);
+      const dark=roots.mul(.47).add(temple.mul(smoothstep(797,1101,p.y)).mul(.34)).clamp();
+      shaven=shaven.mul(dark.oneMinus());
+      const browBand=smoothstep(87,41,p.y.sub(1191).abs()).mul(smoothstep(405,312,x));
+      const skin=texture(c,at.add(vec2(.003,.025))).rgb;
+      shaven=mix(shaven,skin,browBand.mul(.65).add(forehead.mul(.15)));
+    }
     if (body==='pro2') {
       const ridge=smoothstep(56,24,x).mul(smoothstep(115,38,p.y.sub(1303).abs()));
       const shore=texture(c,at.add(vec2(-.031,.003))).rgb;
@@ -356,6 +371,19 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,pa
       relief=mix(relief,vec3(.5,.5,1),crease.mul(.67));
       const jaw=mask.g.mul(smoothstep(753,490,p.y)).mul(.38);
       shaven=shaven.mul(vec3(.39,.27,.12).mul(jaw).oneMinus());
+    }
+    if (body==='horn2') {
+      const browBand=smoothstep(396,271,x).mul(smoothstep(83,27,p.y.sub(1188).abs()));
+      const neutral=texture(c,at.add(vec2(p.x.sign().mul(-.006),.045))).rgb;
+      shaven=mix(shaven,neutral,browBand.mul(.54));
+      const height=smoothstep(122,343,x).mul(21).sub(26);
+      const strokes=texture(paint,p.add(vec2(768,height)).div(1536).clamp()).r;
+      brow=strokes.mul(upper).mul(detail.brow).add(layer.r.mul(upper).mul(.23)).mul(smoothstep(461,394,x)).clamp();
+      relief=mix(relief,vec3(.5,.5,1),browBand.mul(.54));
+      const warm=smoothstep(164,74,x).mul(smoothstep(187,79,p.y.sub(853).abs()));
+      const light=smoothstep(195,83,x).mul(smoothstep(135,64,p.y.sub(342).abs()));
+      shaven=shaven.mul(vec3(.30,.11,.02).mul(warm).oneMinus());
+      beard=beard.mul(light.mul(3.29).add(1));
     }
     if (body==='mur') {
       // A short healed cut across his right jaw. It cuts through
@@ -410,7 +438,9 @@ export function portraitSkin(body,name,bareHead,{c,n,paint,whiskers,at,q,rest,pa
   const strand = vec3(...(detail.strand ?? (name==='r1' ? [.047,.035,.025] : [.0065,.0039,.0028])));
   const temple = layer.r.mul(smoothstep(455,508,x)).mul(smoothstep(624,596,x)).mul(bareHead ? (porter ? 1.02 : .86) : .39);
   const browDepth = mask.b.mul(.033).add(brow.mul(.89)).add(temple).clamp();
-  const bristle = veteran || bearer ? mix(strand,bearer ? vec3(.167,.157,.15) : vec3(.30,.26,.23),
+  const bristle = body==='horn2' ? mix(strand,vec3(.18,.16,.15),
+    smoothstep(188,82,x).mul(smoothstep(158,41,p.y.sub(314).abs())).mul(smoothstep(.03,.24,layer.g.add(fine.mul(.16))))) :
+    veteran || bearer ? mix(strand,bearer ? vec3(.167,.157,.15) : vec3(.30,.26,.23),
     smoothstep(bearer ? .46 : .52,.86,layer.g.add(fine.mul(.21)))) : strand;
   let bearded=mix(bare,bristle,beard.mul(.91));
   if (whiskers) {

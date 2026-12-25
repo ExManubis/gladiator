@@ -13,8 +13,9 @@ const upper=Q(), lower=Q(), palm=Q(), parent=Q(), rotation=Q(), q=Q();
 
 // Hinge the elbow in its existing plane. Keep both bone lengths and
 // carry the gripped object with the hand, including the pommel.
-function fold(hero,offset,deflection) {
-  const {upperarm_r:up,lowerarm_r:low,hand_r:hand}=hero.b.B;
+function fold(hero,offset,deflection,left=false) {
+  const B=hero.b.B;
+  const up=left?B.upperarm_l:B.upperarm_r, low=left?B.lowerarm_l:B.lowerarm_r, hand=left?B.hand_l:B.hand_r;
   const piece=hero.hold.weapon.o;
   hand.updateWorldMatrix(true,false);
   S.setFromMatrixPosition(up.matrixWorld);
@@ -41,7 +42,8 @@ function fold(hero,offset,deflection) {
   low.quaternion.copy(upper.invert()).multiply(lower);
   hand.quaternion.copy(lower.invert()).multiply(palm);
   hand.updateWorldMatrix(true,false);
-  hero.b.arms[1].turn();
+  hero.b.arms[left?0:1].turn();
+  if (left) return;
   piece.matrix.copy(hero.root.matrixWorld).invert().multiply(hand.matrixWorld).multiply(relative);
   piece.matrixWorldNeedsUpdate=true;
 }
@@ -89,4 +91,65 @@ export function intercept(shield,hero,me) {
   if (step.lengthSq()>.001) rotation.setFromAxisAngle(step.normalize(),tilt);
   const give=Math.min(.42,Math.max(push,slide-tilt*piece.box.max.z*.76))*cover;
   fold(hero,step.copy(normal).multiplyScalar(give),rotation);
+}
+
+const target=V(), wrist=V(), reach=V(), delta=V(), lead=V(), rest=Q();
+const before=new THREE.Matrix4(), dir=[0,0,0];
+
+// Both views pose the arm after collision detection. Bring the rendered
+// edge back to the swept hit, then release it into the recorded recovery.
+export function connectWeapon(hero) {
+  const m=hero.man, hit=m.weaponContact, piece=hero.hold?.weapon;
+  if (!m.modeR || !piece?.point) return false;
+  if (piece.o.name==='spear' && (m.spearDraw>.001 || hit?.shield)) {
+    // Let the straight haft slide in the fist without scaling the head.
+    const z=piece.point.z, take=hit?.shield ? z*(1-hit.s) : 0;
+    const blend=hit ? 1-ease((hit.age-hit.hold)/.09) : 0;
+    const draw=THREE.MathUtils.lerp(m.spearDraw || 0,Math.min(take,z-.18),blend);
+    weapon.copy(piece.local).invert().premultiply(piece.o.matrix);
+    piece.o.matrix.setPosition(origin.setFromMatrixPosition(piece.o.matrix)
+      .addScaledVector(axis.setFromMatrixColumn(weapon,2),-draw));
+    piece.o.matrixWorldNeedsUpdate=true;
+    if (!hit) return true;
+  }
+  if (!hit) return false;
+  const weight=1-ease((hit.age-hit.hold)/.09);
+  target.fromArray(hit.at);
+  const shield=hit.shield;
+  if (shield?.modeL===1) {
+    // Follow the moving board in its own coordinates during recoil.
+    const p=shield.body.plate, u=clamp(hit.u,-.98,.98), v=clamp(hit.v,-.98,.98);
+    target.fromArray(shield.shieldC);
+    for (const [basis,d] of [[p.ac,p.hw*u],[p.up,p.hh*v],[p.n,p.front-p.sag*u*u+.012]]) {
+      shield.toDir(basis,dir);
+      target.addScaledVector(axis.fromArray(dir),d);
+    }
+  }
+  piece.o.updateWorldMatrix(true,false);
+  weapon.copy(piece.local).invert().premultiply(piece.o.matrixWorld);
+  const t=piece.o.name==='spear' && shield ? 1 : hit.s, tip=piece.point;
+  mid.set(m.fork?0:tip.x*Math.max(0,2*t-1),m.fork?0:tip.y*t,tip.z*t).applyMatrix4(weapon);
+  hero.b.B.hand_r.getWorldPosition(wrist);
+  reach.subVectors(mid,wrist);
+  axis.subVectors(target,wrist);
+  if (reach.lengthSq()<.002 || axis.lengthSq()<.002) return false;
+  rotation.setFromUnitVectors(step.copy(reach).normalize(),axis.normalize());
+  const cap=m.fork?.22:.58;
+  rotation.rotateTowards(rest,Math.max(0,rotation.angleTo(rest)-cap));
+  delta.copy(target).sub(wrist).sub(reach.applyQuaternion(rotation))
+    .clampLength(0,m.fork?.09:.21).multiplyScalar(weight);
+  rotation.slerp(rest,1-weight);
+  const two=m.fork && m.modeL===2;
+  if (two) {
+    before.copy(piece.o.matrixWorld).invert();
+    hero.b.B.hand_l.getWorldPosition(lead);
+  }
+  fold(hero,delta,rotation);
+  if (two) {
+    // Use the achieved motion after the right elbow's reach limit.
+    piece.o.updateWorldMatrix(true,false);
+    delta.copy(lead).applyMatrix4(before).applyMatrix4(piece.o.matrixWorld).sub(lead);
+    fold(hero,delta,rotation,true);
+  }
+  return true;
 }

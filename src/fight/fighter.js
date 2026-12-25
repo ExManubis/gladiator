@@ -90,13 +90,15 @@ export class Fighter {
     const apart = Object.getPrototypeOf(man).yield; if (apart) man.yield = (o) => (this.halt || (this.state === 'drive' && !this.landed && !this.sweep && this.line !== 'bash' && this.line !== 'hook') ? 0 : apart.call(man, o));
   }
   reset() {
+    this.man.weaponContact = null;
+    this.man.spearDraw = 0;
     this.guardHit = this.deflected = this.lastHit = null;
     this.man.bladeWard = false;
     this.extension = 0;
     Object.assign(this, { strength: 100, breath: 100, wind: 100, dregs: 0, state: 'free', t: 0, busy: 0, reel: 0, sore: 0, coverT: 99, cover: 0, duck: 0.2, sink: 0, rim: 0, dashT: 0, dashWait: 0, ran: 0, pushT: 0, held: false, wasBash: false, wasDash: false, wasCover: false, queued: 0, charge: 0, landed: false, move: null, line: null, clip: null, passing: false, bad: '', aside: null, toward: 9,
       wounds: {}, bleeding: 0, gaveUp: false, why: null, stats: { thrown: 0, hits: 0, blocked: 0, parried: 0, taken: 0, missed: 0 }, sinceBlow: 9, sinceShove: 9, sag: 0, caught: null, flow: 0, windowT: 0, asked: null, changed: 0, behind: false, riposteT: 0, twist: 0, watchT: 0, warned: false, dip: 0, bent: 0, sweep: null, knock: null, met: null, halt: null, drag: 0, pays: 1 }); this.man.lean.fill(0); this.body?.reset(); this.nets?.reset();
   }
-  free() { this.man.bladeWard = false; delete this.man.yield; const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.man.lean.fill(0); this.caught = null; this.nets?.reset(); }
+  free() { this.man.spearDraw = 0; this.man.weaponContact = null; this.man.bladeWard = false; delete this.man.yield; const i = this.man.hooks.indexOf(this.hook); if (i >= 0) this.man.hooks.splice(i, 1); this.man.lean.fill(0); this.caught = null; this.nets?.reset(); }
   tell(kind, data = {}) { this.on?.(kind, this, data); }
   get spent() { return this.breath < TUNE.spent; }
   get limp() { const w = this.wounds; return (w.thighL ?? 0) + (w.thighR ?? 0) + (w.shinL ?? 0) + (w.shinR ?? 0); }
@@ -129,6 +131,17 @@ export class Fighter {
 
   // ---- before the figures move
   before(dt) {
+    const contact = this.man.weaponContact;
+    // Choke up on the spear while loading a close cut. A shield can
+    // catch the wooden shaft well before the head reaches its mark.
+    if (this.man.kind === 'hoplomachus') {
+      const m = this.man;
+      const loading = this.cutting && ['draw','hold','drive'].includes(this.state);
+      const short = loading ? clamp(2.36 - this.far(), 0, .56) : 0;
+      const held = contact?.shield && contact.age < contact.hold;
+      if (!held) m.spearDraw += (short - m.spearDraw) * (1 - Math.exp(-dt * (loading ? 18 : 10)));
+    }
+    if (contact && (contact.age += dt) >= contact.hold + .09) this.man.weaponContact = null;
     for (const key of ['guardHit','deflected','lastHit']) {
       const hit = this[key];
       if (hit && (hit.age += dt) > .9) this[key] = null;
@@ -177,6 +190,7 @@ export class Fighter {
   wish(o) { const list = this.man.kit.moves, L = this.kind.line; let line = this.named(o.line); if (!line) { line = o.pitch < -0.2 ? 'low' : o.pitch > 0.1 ? 'over' : L[0]; if (!list[line]) line = L.find((n) => list[n]); } return line; }
   // on: it flows out of the blow before
   draw(o, on = false) {
+    this.man.weaponContact = null;
     const line = this.wish(o), list = this.man.kit.moves, T = TUNE, cut = BLOWS[line].cut, d = this.far(), long = this.reach(line); this.passing = !on && (line === 'thrust' ? !!list.thrust2 : line === 'cutR' && !!list.cutR2?.clip.lead) && !this.man.fork && o.forward > 0.3 && this.breath > PASS.breath && d > long + PASS.gap && d < long + PASS.far;
     const first = this.clipFor(line); this.clip = line === 'hook' && list.hook2 ? 'hook2' : this.passing ? `${line}2` : !on && list[`${first}2`] && !(cut && list[`${first}2`].clip.lead) && (first !== 'thrust' || this.man.fork) && (first !== 'cut' || o.pitch < -0.15) && rnd() < OTHER ? `${first}2` : first; const mv = list[this.clip];
     const slow = 1 + 0.35 * clamp((T.spent * 2 - this.breath) / (T.spent * 2)) + 0.25 * (this.wounds.armR ?? 0) + (this.passing ? 0.2 : 0), quick = (on ? (cut ? T.flow.draw : T.flow.stab) : 1) * (this.riposteT > 0 ? T.riposte.draw : 1);
@@ -277,6 +291,16 @@ export class Fighter {
     const c = this.cover, big = this.kind.shieldWeight > 5, tired = clamp((TIRED - this.breath) / TIRED) + 0.4 * (this.wounds.armL ?? 0); this.sag += (tired - this.sag) * Math.min(1, dt * 2); const a = this.aside; if (a) { const s = this.move ? (big ? 0.6 : 0.85) : 1; /* in his own blow a heavy board is not thrown as far as a light one */ L[21] = a[0] * s; L[22] = a[1] * s - 0.06 * this.sag; L[23] = 0; L[24] = 0; L[25] = a[2]; L[1] = 0; L[6] = 5 * this.sag; this.rimLow(dt, 0); return; }
     const up = clamp(o.pitch * 2.4 + (big ? 0 : 0.1), -1, 1), k = (0.35 + 0.65 * c) * (this.caught ? NET.bound : 1), held = this.knock && this.knock.x && this.knock.t < this.knock.out ? 0 : 1, side = clamp(o.side + this.leans, -1, 1) * held, rest = 1 - c; // held: the other's blade has the board now. A man who does not cover himself lets the heavy board rest lower and to his left
     L[21] = side * (big ? 0.14 : 0.24) * k + (big ? 0.18 : 0.17) * rest; L[22] = up * (up > 0 ? (big ? 0.2 : 0.27) : big ? 0.16 : 0.42) * k + 0.05 * c - (big ? 0.2 : 0.15) * rest - 0.13 * this.sag; L[21] += this.leans * held * TUNE.same.over * (1 - Math.abs(clamp(o.side, -1, 1))); L[23] = 0.07 * c - 0.05 * rest; L[24] = -up * 9 * k + 5 * this.sag; L[25] = side * 16 * k; L[26] = 0; if (this.caught) { const [x, y, a] = NET.drag; L[21] += x; L[22] += y; L[24] += a; } L[1] = -0.035 * c; L[6] = 4 * c + 5 * this.sag;
+    // Damped twist around the hand, driven by contact height and offset.
+    // The full-size scutum recoils more slowly than a light bronze shield.
+    const impact = this.guardHit;
+    if (impact?.board && impact.age < .35) {
+      const t = impact.age, mass = this.kind.shieldWeight;
+      const ring = Math.sin(t*(66-4*mass))*Math.exp(-t*11)*impact.force*(impact.turned?.6:1);
+      L[25] += impact.offset * ring * (10-.75*mass);
+      L[24] -= impact.high * ring * (9-.65*mass);
+      L[23] -= .024*impact.force*Math.sin(Math.PI*clamp(t/.16))*Math.min(1,4/mass);
+    }
     this.rimLow(dt, c);
   }
   // he looks over the rim, and his helmet guards what is above it. While he covers himself the rim stays just under his eyes (duck); at all other times, in his own blows too, further down (sink), or the board would jump up before him and drop again
@@ -375,12 +399,22 @@ export class Fighter {
   struck(by, h) {
     const m = this.man, a = by.man, b = BLOWS[by.line] ?? BLOWS.thrust, cut = !!b.cut, again = h.same ? 0 : this.again(cut ? b.from : by.line), dx = m.x - a.x, dz = m.z - a.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, k = b.force * (0.7 + 0.6 * by.charge) * (by.spent ? 0.7 : 1), way = { cut: a.fork ? 'fork' : cut ? 'slash' : 'thrust', dir: h.dir ?? [ux, 0, uz], axis: h.axis ?? [ux, 0, uz], len: h.len ?? 0, speed: h.speed ?? 0, line: by.line };
     const late0 = this.coverT < this.parryWindow(by) * (1 + TUNE.same.late * again); if (cut && late0 && !h.same && m.modeL === 1 && /^(arm|hand)L$/.test(h.what) && this.faces(b.from)) h = { ...h, what: 'shield', part: -1, u: b.from === 'right' ? 1 : -1, v: 0 }; // the arm goes out behind its board towards the cut: what would touch it is caught by the rim
+    // Keep the first swept contact for the visible arm. Subsequent samples
+    // of a cut through flesh must not drag the sword from limb to limb.
+    const board = h.what === 'shield', shaft = h.what === 'shaft';
+    const armour = board || shaft ? 0 : Math.max(this.kind.armour[h.what] ?? 0, this.shoulder(h,b,by));
+    const metalHit = armour > .8;
+    if (h.at && (!h.same || board || shaft || metalHit)) {
+      const hold = board ? HALT.board.hold : shaft ? HALT.shaft.hold : metalHit ? HALT.metal.hold : cut ? .012 : HALT.stab.hold;
+      a.weaponContact = { age:0, hold, at:h.at.slice(), s:h.s ?? 1,
+        shield:board ? m : null, u:h.u, v:h.v };
+    }
     if (h.what === 'shield' || h.what === 'shaft') {
       const turned = late0 && (cut ? this.faces(b.from) : Math.max(Math.abs(h.u), Math.abs(h.v)) < MIDDLE); // a light shield is quicker
       if (cut) { const p = 0.25 * Math.min(1, k), e = [0, 1, 2].map((i) => h.at[i] + way.dir[i] * p); way.len = p; way.path = [h.at, e]; }
       by.stats.blocked++; m.jolt(ux * k * (turned ? 0.35 : cut ? 0.5 : 0.8), cut ? 0 : h.v > 0.3 ? -0.3 : 0.2, uz * k * (turned ? 0.35 : cut ? 0.5 : 0.8), 1); if (!cut) m.vel[25] += h.u * 90 * k; a.jolt(-ux * 0.45, 0.1, -uz * 0.45, 1);
       const side = b.from==='left' ? 1 : b.from==='right' ? -1 : Math.sign(h.u || 1);
-      this.guardHit = {age:0, at:h.at?.slice(), side, high:clamp(h.v || 0,-1,1), force:k, turned, blade:!!h.blade};
+      this.guardHit = {age:0, board, offset:clamp(h.u || 0,-1,1), at:h.at?.slice(), side, high:clamp(h.v || 0,-1,1), force:k, turned, blade:!!h.blade};
       if (turned) {
         by.deflected = {age:0, side:-side, force:k};
         a.vel[12] += side * 2.4 * k;
@@ -390,7 +424,7 @@ export class Fighter {
       this.work(TUNE.blockCost * (b.guard ?? 1) * (again ? TUNE.same.cost : 1) * k * (this.cover > 0.5 ? 1 : 1.35) * (this.kind.shieldWeight > 5 ? 0.9 : 0.95)); this.tell('block', { ...h, ...way, by, k, rim: h.what === 'shield' && Math.max(Math.abs(h.u), Math.abs(h.v)) > RIM }); if (a.gear.weapon.length > 1 && !cut) { const two = a.fork ? 1 : 0, w = HOLD.speed[two] * Math.min(1.25, k); this.pushed(ux, uz, w, HOLD.time[two]); if (two && this.state === 'draw') { m.cancel(0.1); this.end(0.12); } } // a long point against the board holds a man off; with two hands behind it he does not get his arm back under it either
       if (!this.empty() && this.breath <= 0) this.stagger(ux, uz, 0.7); return;
     }
-    const armour = Math.max(this.kind.armour[h.what] ?? 0, this.shoulder(h, b, by)), power = (h.power ?? 1) * (by.behind0 ? TUNE.behind.harm : 1), limb = /arm|hand|thigh|shin/.test(h.what), raw = (1 - TUNE.same.ride * (h.same ? this.rode ?? 0 : (this.rode = again))) * TUNE.harm * b.harm * power * (cut && limb ? TUNE.limb : 1) * ((cut ? by.kind.edge : by.kind.point) ?? 1) * (0.65 + 0.7 * by.charge) * PLACE[h.what] * (b.prey?.[h.what] ?? 1) * (1 - armour) * (by.spent ? (cut ? 0.5 : 0.75) : 1) * rnd(0.9, 1.1), wound = Math.min(TUNE.deep, by.pays * TUNE.deep * (1 - Math.exp(-raw / TUNE.deep))), bare = wound > TUNE.open[cut ? 1 : 0]; if (!h.same) { by.stats.hits++; this.stats.taken++; } this.strength -= wound; this.wounds[h.what] = clamp((this.wounds[h.what] ?? 0) + wound / 40); if (bare) this.bleeding = Math.min(TUNE.bleed.most, this.bleeding + wound * TUNE.bleed[cut ? (limb ? 'limb' : 'cut') : 'stab']); this.wind = Math.max(TUNE.windLeast, this.wind - wound * TUNE.tire[limb ? 1 : 0]);
+    const power = (h.power ?? 1) * (by.behind0 ? TUNE.behind.harm : 1), limb = /arm|hand|thigh|shin/.test(h.what), raw = (1 - TUNE.same.ride * (h.same ? this.rode ?? 0 : (this.rode = again))) * TUNE.harm * b.harm * power * (cut && limb ? TUNE.limb : 1) * ((cut ? by.kind.edge : by.kind.point) ?? 1) * (0.65 + 0.7 * by.charge) * PLACE[h.what] * (b.prey?.[h.what] ?? 1) * (1 - armour) * (by.spent ? (cut ? 0.5 : 0.75) : 1) * rnd(0.9, 1.1), wound = Math.min(TUNE.deep, by.pays * TUNE.deep * (1 - Math.exp(-raw / TUNE.deep))), bare = wound > TUNE.open[cut ? 1 : 0]; if (!h.same) { by.stats.hits++; this.stats.taken++; } this.strength -= wound; this.wounds[h.what] = clamp((this.wounds[h.what] ?? 0) + wound / 40); if (bare) this.bleeding = Math.min(TUNE.bleed.most, this.bleeding + wound * TUNE.bleed[cut ? (limb ? 'limb' : 'cut') : 'stab']); this.wind = Math.max(TUNE.windLeast, this.wind - wound * TUNE.tire[limb ? 1 : 0]);
     Object.assign(way, { depth: armour > 0.8 ? 0 : (cut ? 0.004 : 0.012) + (wound / TUNE.deep) * (cut ? 0.035 : 0.13), bone: BONES[h.what] }); if (!a.fork && wound < GRAZE && armour <= 0.8) way.cut = 'graze';
     const late = this.state === 'drive' && !this.landed && this.toward < TUNE.late, metal = armour > 0.8, might = k * (h.power ?? 1), crack = metal && b.from === 'up' && h.what === 'head' && might > REACT.crack, knock = metal ? !crack && might < REACT.metal : wound < REACT.light, leg = /thigh|shin/.test(h.what), n = HURT[h.what];
     const stun = metal ? 0.22 : (REACT.stun[0] + (REACT.stun[1] - REACT.stun[0]) * clamp(wound / 30)) * (b.stun ?? 1); // his own blow is as good as there: both are hit

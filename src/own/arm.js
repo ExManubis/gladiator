@@ -172,7 +172,10 @@ export class OwnArm {
     this.restore();
     const active = this.fights(), first = this.on===0;
     this.on = first ? +active : THREE.MathUtils.damp(this.on,+active,13,dt);
-    const on = this.on;
+    // A close spear cut needs the combat rig's low elbow and shaft
+    // direction. Fade out the high camera pose as the grip slides up.
+    const short = THREE.MathUtils.smoothstep(m.spearDraw || 0,.03,.48);
+    const on = this.on * (1-short);
     if (on<.002) {
       this.on = 0;
       this.put.set(9,9,9,9);
@@ -237,9 +240,10 @@ export class OwnArm {
     } else sight(this.stroke.contact,me?.impact?.at,eye);
     a.copy(this.along).applyQuaternion(palm).applyQuaternion(turn);
     const bend = a.angleTo(fore);
-    if (bend>43*RAD) {
+    const limit=(m.act?.name==="cutD" ? (m.kind==="hoplomachus" ? 32 : 23) : 43)*RAD;
+    if (bend>limit) {
       q.setFromUnitVectors(a,fore);
-      turn.premultiply(r.identity().rotateTowards(q,bend-43*RAD));
+      turn.premultiply(r.identity().rotateTowards(q,bend-limit));
     }
     // Limit changes relative to the moving forearm, so a stopped cut,
     // feint or change of line cannot flip the grip in a single frame.

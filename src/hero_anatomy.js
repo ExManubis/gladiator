@@ -1,9 +1,11 @@
+import {armRelief} from './hero_arm_relief.js';
 // Rest-space relief in metres. Work relative to the rig so a short fighter
 // and a tall one keep their own proportions. Leave joints and eyelids alone.
 const bell = x => Math.exp(-x*x);
 export function sculpt(H, pos, url) {
   const match = /body_(mur|thr|ret|sec)\.bin/.exec(url);
   if (!match) return false;
+  armRelief(H,pos);
   const joint = name => H.joint[H.bones.indexOf(name)];
   const head = joint('head'), chest = joint('spine_03');
   const scale = head[1]/1.54;
@@ -17,16 +19,15 @@ export function sculpt(H, pos, url) {
       const sternum=bell(u/.014)*bell((v-.13)/.055);
       const core=bell((u-.036)/.028)*(bell((v-.058)/.028)+bell((v-.002)/.026)+bell((v+.054)/.026));
       const flank=bell((u-.11)/.029)*bell((v+.008)/.083);
-      const clavicle=bell((v-.218-.017*Math.sin(u*19))/.009)*bell((u-.087)/.075);
       const ribs=bell((u-.134)/.031)*bell((v-.065)/.066);
       const serratus=ribs*Math.cos(172*(v-.6*u));
-      pos[j+2]+=scale*front*volume*(.0034*clavicle+.0019*serratus);
+      pos[j+2]+=scale*front*volume*.0019*serratus;
       pos[j+2]+=scale*front*volume*(.0075*pec-.002*sternum+.0038*core+.003*flank);
     } else if (z<0 && v>-.13 && v<.23 && u<.20) {
       const back=bell((z/scale+.125)/.065);
-      const spine=bell(u/.013)*bell((v-.04)/.16);
+      const spine=bell(u/.021)*bell((v-.04)/.16);
       const lat=bell((u-.115-.24*v)/.045)*bell((v-.09)/.115);
-      pos[j+2]+=scale*back*volume*(.0028*spine-.005*lat);
+      pos[j+2]+=scale*back*volume*(.0015*spine-.002*lat);
     }
   }
   return true;
@@ -106,7 +107,7 @@ export function inhaleShape(H, pos) {
 // The scanned mouth has raised corners even at rest. Neutralise the
 // smile on the unhelmeted faces, with a tighter set on the net fighter.
 // Carry the lining by exactly the same distance at its matching lip rim.
-const corners = {pro2:1.22,pro:3.11,sec:3.31,mur2:2.37,ret:3.7,ref:3.8,ref2:3.3,att:2.1,att0:2.1,att2:2.1,att3:4.6,mur:1.75,thr:1.24,hop:1.04};
+const corners = {tuba:1.55,horn2:1.37,horn:5.11,pro2:1.22,pro:3.11,sec:3.31,mur2:2.37,ret:3.7,ref:3.8,ref2:3.3,att:2.1,att0:2.1,att2:2.1,att3:4.6,mur:1.75,thr:1.24,hop:1.04};
 export function setMouth(H, pos, body, like, lining) {
   const depth = corners[body]*.001;
   if (!depth) return;

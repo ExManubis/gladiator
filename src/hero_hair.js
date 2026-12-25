@@ -17,6 +17,9 @@ const CUT = {
   sec:  {seed:149, top:48, side:31, nape:36, lift:15.7, part:-.46, bend:1.51},
   pro:  {seed:231, top:22, side:14, nape:15, lift:8.1, part:.54, bend:1.16},
   pro2: {seed:330, top:9, side:5.7, nape:8, lift:6.6, part:.1, bend:1.16, coil:true},
+  horn: {seed:1621, top:53, side:44, nape:43, lift:20.9, part:-.41, bend:1.21},
+  horn2:{seed:482, top:10, side:8, nape:9, lift:8.6, part:.1, bend:1.43, coil:true},
+  tuba: {seed:813, top:41, side:27, nape:28, lift:17.2, part:.22, bend:1.41},
   thr:  {seed:917, top:34, side:20, nape:21, lift:13.5, part:.04, bend:1.41},
   mur:  {seed:772, top:11.2, side:6.8, nape:7.8, lift:6.85, part:.1, bend:1.32, coil:true},
   ret:  {seed:471, top:42, side:26, nape:21, lift:14.5, part:.225, bend:1.22},
@@ -172,6 +175,26 @@ const FRINGE = {
     [2, [-14,85,-19],[-6,91,-8],[4,83,-4],[7,77,2],[ 6,69,6],[ 1,67,7],[-2,72,6]],
     [2, [19,79,-19],[14,86,-7],[16,80,-1],[22,76,3],[28,71,1],[29,66,2]],
     [2, [-26,81,-21],[-21,88,-9],[-19,79,1],[-11,74,3],[-7,70,6],[-8,67,7]],
+  ],
+  horn: [
+    [8, [ 30,89,-10],[24,96,10],[ 12,88,16],[ -4,78,22],[-13,63,21],[-10,52,21],[-13,37,26],[-23,29,25],[-29,33,24]],
+    [9, [ 11,95,-18],[ 4,94,12],[ -9,85,19],[-21,69,20],[-23,56,22],[-18,46,22],[-21,35,25],[-28,32,25],[-33,34,21]],
+    [7, [ 12,94,-18],[ 3,96,10],[-18,79,16],[-26,62,20],[-23,51,21],[-19,38,25],[-32,27,25],[-37,18,22],[-35,13,22]],
+    [4, [ -4,84,-20],[-12,94,8],[-29,80,11],[-33,63,15],[-31,54,18],[-34,41,20],[-41,35,17],[-45,42,19]],
+    [5, [ 25,91,-12],[10,98,8],[  6,88,15],[  3,75,18],[  6,62,22],[ 11,58,22],[ 10,54,21]],
+    [4, [-11,86,-23],[-27,93,0],[-46,79,4],[-49,60,8],[-44,51,12],[-42,45,17],[-46,37,14],[-55,35,10],[-58,23,5]],
+    [4, [-40,72,-22],[-56,76,-12],[-60,60,-4],[-51,41,4],[-52,31,9],[-58,22,6],[-66,15,-9],[-62,10,-16]],
+    [4, [  3,86,-18],[ 16,99,5],[ 28,95,9],[ 39,80,5],[47,73,-2],[53,63,-7],[62,55,-16]],
+    [4, [ 11,85,-19],[ 24,92,7],[ 41,85,5],[ 48,76,1],[52,68, 0],[47,60,1],[58,49,-6],[65,43,-17]],
+  ],
+  tuba: [
+    [5, [ 23,96,-22],[ 31,97, 3],[ 32,81,12],[ 25,69,14],[ 11,66,21],[  9,78,22],[ 16,83,20],[ 24,76,15]],
+    [6, [ 15,88,-12],[  6,96,10],[ 12,85,24],[ 21,71,23],[ 11,56,22],[  1,53,21],[ -5,61,23],[-1,72,21],[8,69,22]],
+    [4, [ -5,87,-13],[-11,92,10],[-16,77,18],[-13,65,21],[-16,59,19],[-21,63,21],[-25,78,22],[-30,80,17]],
+    [4, [-31,88,-18],[-36,91,5],[-40,80,8],[-34,66,11],[-28,66,17],[-23,72,14],[-27,81,13],[-31,78,11]],
+    [5, [-22,88,-20],[-29,95,-1],[-45,81,0],[-51,69,0],[-45,61,6],[-36,68, 8],[-41,77, 9],[-52,80,1]],
+    [4, [ 41,77,-15],[ 54,80,-1],[ 59,64,-6],[ 50,57,3],[ 46,60,8],[ 47,70,7],[ 56,70,1],[62,60,-11]],
+    [4, [ 45,76,-16],[ 57,75,-2],[ 59,57,-5],[ 50,45,2],[ 56,38,-1],[62,43,-7],[61,49,-2],[53,48,-2]],
   ],
   thr: [
     [6, [-7,69,-4],[-14,85,6],[-3,76,15],[ 7,63,18],[ 4,54,22],[-2,55,23],[-7,63,24],[ 1,70,26]],
@@ -346,6 +369,8 @@ export function locks(pos,nor,idx,hair,joint,eye,body,shadow) {
     }
     if (body==='pro' && !styled) { lift*=1-.62*fringe; length*=1-.46*fringe; }
     if (body==='sec' && !styled) lift*=1.27+.35*top-.51*fringe;
+    if (body==='tuba' && !styled) lift*=1.24+.12*top-.53*fringe;
+    if (body==='horn' && !styled) lift*=1.35+.09*top-.61*fringe;
     if (body==='thr' && !styled) lift*=1.13+.47*top-.49*fringe;
     if (body==='ret' && !styled) lift*=1.08+.31*top-.36*fringe;
     // The part eases into a sideways wave over the front. Guides in
@@ -571,7 +596,7 @@ const COLOUR = {
 export function lockMaterial(name,tone,inPlace,body) {
   const k=new HairMaterial({side:THREE.DoubleSide,alphaToCoverage:true});
   const at=uv(), q=texture(lockPicture(),at), l=varying(attribute('lock','vec3'));
-  const [dark,pale]=body==='pro' ? [[.029,.023,.02],[.224,.194,.151]] : body==='mur2' ? [[.017,.0068,.0027],[.195,.078,.026]] : COLOUR[name] ?? COLOUR.y1;
+  const [dark,pale]=body==='tuba' ? [[.006,.003,.0015],[.068,.046,.032]] : body==='horn2' ? [[.014,.011,.009],[.171,.153,.144]] : body==='horn' ? [[.013,.0076,.005],[.069,.046,.031]] : body==='pro' ? [[.029,.023,.02],[.224,.194,.151]] : body==='mur2' ? [[.017,.0068,.0027],[.195,.078,.026]] : COLOUR[name] ?? COLOUR.y1;
   // Only tips can trail a nod. A curl in the fringe has more give
   // than the close crop over the ear. The roots stay against the scalp.
   const forward=smoothstep(.037,.092,positionGeometry.z);
@@ -584,7 +609,7 @@ export function lockMaterial(name,tone,inPlace,body) {
   const temple=mix(float(1),l.z.abs().mul(.74).add(.12),smoothstep(-.02,0,l.z).oneMinus());
   // Retain the coverage of subpixel strands at a distance, while
   // keeping real openings in the locks around the hairline.
-  const a=q.a.mul(lod.mul(.044).add(body==='mur2' ? 1.48 : body==='ret' ? 1.22 : body==='thr' ? 1.29 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
+  const a=q.a.mul(lod.mul(.044).add(body==='mur2' ? 1.48 : body==='horn' ? 1.35 : body==='ret' ? 1.22 : body==='thr' ? 1.29 : 1.06)).mul(root).mul(temple).mul(end.mul(-.27).add(1));
   // Let coverage follow the mipmapped density of the lock. A second
   // alpha test makes every strand in a narrow card opaque.
   k.opacityNode=a.clamp();
@@ -593,10 +618,10 @@ export function lockMaterial(name,tone,inPlace,body) {
   const deep=q.g.mul(.59).add(.41).mul(smoothstep(-.12,.59,l.y).mul(.69).add(.31));
   // On the bearer the first silver is at his temples. Individual
   // dark and fair locks preserve their colour from root to tip.
-  const bear=body==='pro' || (name==='r1' && (body==='att' || body==='sec'));
+  const bear=body==='horn2' || body==='pro' || (name==='r1' && (body==='att' || body==='sec'));
   const grey=bear ? smoothstep(.042,.073,positionGeometry.x.abs())
     .mul(smoothstep(.155,.085,positionGeometry.y)) : null;
-  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(grey.mul(body==='pro' ? .45 : body==='sec' ? .31 : .235))) : smoothstep(.10,.89,hue);
+  const shade=bear ? smoothstep(.43,1.05,q.r.mul(.89).add(l.x.mul(.11)).add(body==='horn2' ? .09 : 0).add(grey.mul(body==='horn2' ? .26 : body==='pro' ? .45 : body==='sec' ? .31 : .235))) : smoothstep(.10,.89,hue);
   const ends=body==='ret' ? vec3(.065,.037,.021) : body==='thr' ? vec3(.086,.042,.026) : vec3(...pale);
   const base=mix(bear && body!=='pro' ? vec3(.009,.0057,.004) : vec3(...dark),ends,shade)
     .mul(tone.r.mul(.5).add(.5)).mul(deep);

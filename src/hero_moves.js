@@ -812,6 +812,57 @@ export class HeroMan extends Man {
       }
     }
   }
+  // During recovery the heavy shaft lags behind the turning chest. Carry
+  // the rear fist forward and tip the shaft clear before fitting the lead
+  // hand. Sliding alone cannot clear a line that passes through the ribs.
+  clearTrident() {
+    const B = this.body, { G, X } = B, r = C.hand_r, ch = C.spine_03;
+    const chest = G.subarray(ch*4,ch*4+4);
+    const inverse = [-chest[0],-chest[1],-chest[2],chest[3]];
+    const grip = turnv(inverse,sub(B.hand(1),X.subarray(ch*3,ch*3+3)));
+    const shaft = G.subarray(QW*4,QW*4+4);
+    const axis = turnv(inverse,turnv(shaft,[0,0,1]));
+    const spacing = clamp(this.shaft2 || this.f.shaft || .4, .28, .52);
+    const need = .254 - grip[2] - axis[2]*spacing;
+    if (need <= 0) return;
+    const lift = min(.19,need*.76)*ease(need/.05);
+    const [x,y,z] = turnv(chest,[0,0,lift]);
+    const i = r*3;
+    B.reachTo(C.upperarm_r,X[i]+x,X[i+1]+y,X[i+2]+z);
+    const pitch = min(.31,(need-lift)/spacing)*ease(need/.06);
+    const turn = swing(turnv(chest,axis),turnv(chest,[axis[0],axis[1],axis[2]+pitch]));
+    for (const bone of [QW,r]) {
+      qm(T0,0,turn,0,G,bone*4);
+      G.set(T0,bone*4);
+    }
+  }
+
+  // Swivel about shoulder-to-wrist so the palm stays on the shaft.
+  // Choose the outside of the rib cage in chest space even when the
+  // wrist crosses the centre line on the way back to guard.
+  guideSupport() {
+    const B = this.body, { G, X } = B;
+    const point = b => X.subarray(b*3,b*3+3);
+    const shoulder = point(C.upperarm_l), elbow = point(C.lowerarm_l);
+    const arm = sub(point(C.hand_l),shoulder), axis = unit(arm);
+    const chest = G.subarray(C.spine_03*4,C.spine_03*4+4);
+    const forward = turnv(chest,[0,0,1]);
+    const depth = dot(arm,forward);
+    const weight = ease((.31-depth)/.20)*ease((B.arms-hypot(...arm))/.07);
+    if (!weight) return;
+    const pole = turnv(chest,[.75,-.72,1]);
+    const project = v => sub(v,axis.map(d=>d*dot(axis,v)));
+    const from = project(sub(elbow,shoulder)), to = project(pole);
+    if (hypot(...from)<.001 || hypot(...to)<.01) return;
+    const angle = Math.atan2(dot(axis,cross(from,to)),dot(from,to));
+    qa(T0,0,...axis,angle*weight);
+    for (const bone of [C.upperarm_l,C.lowerarm_l]) {
+      qm(T1,0,T0,0,G,bone*4);
+      G.set(T1,bone*4);
+    }
+    B.place3(C.lowerarm_l);
+    B.place3(C.hand_l);
+  }
   weapon(o, probe) {
     if (!probe) this.walkArms();
     const dt2 = this.stepT;
@@ -822,8 +873,34 @@ export class HeroMan extends Man {
     if (this.loose && !probe) { this.clear(C.upperarm_r, r); if (this.modeL === 0) this.clear(C.upperarm_l, l); }
     qm(G, QW * 4, G, r * 4, L, QW * 4); if (!probe && !(this.cross > 0)) this.mass(r, dt2); if (!probe && !(this.cross > 0)) this.turned9(r, dt2); if (!probe && this.fighter && this.modeR && (!this.now.raw || X[1] > 0.4)) this.flesh(r, dt2); if (!probe && this.modeR && this.gear?.weapon) this.sand(r);
     { const w = this.modeL === 2 && this.now.both ? 1 : 0; this.grab = probe || !(this.stepT > 0) || this.grab === undefined ? w : clamp(this.grab + clamp(w - this.grab, -this.stepT * 5, this.stepT * 5)); }
-    if (this.modeL === 2 && this.grab > 0) { const g = B.hand(1); qv(V1, 0, G, QW * 4, 0, 0, 1); const hx = g[0], hy = g[1], hz = g[2]; let s = this.f.shaft || 0.6; keep(l); const w = B.hand(0), a = C.upperarm_l * 3, ox = X[l * 3] - w[0] + hx, oy = X[l * 3 + 1] - w[1] + hy, oz = X[l * 3 + 2] - w[2] + hz; for (let i = 0; i < 12 && s > 0.2 && hypot(ox + V1[0] * s - X[a], oy + V1[1] * s - X[a + 1], oz + V1[2] * s - X[a + 2]) > B.arms * 0.985; i++) s -= 0.03; if (!probe && this.stepT > 0) s = this.shaft2 = this.shaft2 ? this.shaft2 + clamp(s - this.shaft2, -this.stepT * 1.6, this.stepT * 1.6) : s; else if (!probe && this.hipOn && this.shaft2) s = this.shaft2; const e = ease(this.grab), q = 1 - e; B.reachTo(C.upperarm_l, (ox + V1[0] * s) * e + X[l * 3] * q, (oy + V1[1] * s) * e + X[l * 3 + 1] * q, (oz + V1[2] * s) * e + X[l * 3 + 2] * q); // the hand slides along the shaft rather than let go
-      G.set(A, l * 4); }
+    const support = !probe && this.fork && this.modeR && this.modeL === 2 &&
+      this.now.both && this.grab > .99 && !this.now.raw && this.base === this.kit?.guard &&
+      (!this.act || this.act.name === 'cutD');
+    if (support) this.clearTrident();
+    if (this.modeL === 2 && this.grab > 0) {
+      // Both calls to hand() share a scratch vector.
+      const [hx,hy,hz] = B.hand(1);
+      qv(V1, 0, G, QW * 4, 0, 0, 1);
+      keep(l);
+      const w = B.hand(0), a = C.upperarm_l * 3;
+      const ox = X[l*3]-w[0]+hx, oy = X[l*3+1]-w[1]+hy, oz = X[l*3+2]-w[2]+hz;
+      let s = this.f.shaft || .6;
+      // Slide the supporting palm down the shaft as it nears full reach.
+      for (let i=0; i<12 && s>.2; i++) {
+        if (hypot(ox+V1[0]*s-X[a], oy+V1[1]*s-X[a+1], oz+V1[2]*s-X[a+2]) <= B.arms*.985) break;
+        s -= .03;
+      }
+      if (!probe && this.stepT > 0) {
+        const slide = this.stepT*1.6;
+        if (this.shaft2) s = this.shaft2 + clamp(s-this.shaft2,-slide,slide);
+        this.shaft2 = s;
+      } else if (!probe && this.hipOn && this.shaft2) s = this.shaft2;
+      const e = ease(this.grab), q = 1-e;
+      B.reachTo(C.upperarm_l, (ox+V1[0]*s)*e+X[l*3]*q,
+        (oy+V1[1]*s)*e+X[l*3+1]*q, (oz+V1[2]*s)*e+X[l*3+2]*q);
+      G.set(A, l * 4);
+      if (support) this.guideSupport();
+    }
     // while the right hand throws or hauls the net, the left alone carries the trident (netCast, netHaul: its place on the left hand is kept where a shield has its own)
     { const w = this.now.trident === 'left' ? 1 : 0; this.cross = probe || !(this.stepT > 0) || this.cross === undefined ? w : clamp(this.cross + clamp(w - this.cross, -this.stepT * 6, this.stepT * 6)); if (w) for (let i = 0; i < 4; i++) (this.q3 ??= F(4))[i] = this.f.q[QS * 4 + i]; }
     if (this.cross > 0 && this.q3) { qm(T0, 0, G, l * 4, this.q3, 0); const e = ease(this.cross), q = QW * 4, s = T0[0] * G[q] + T0[1] * G[q + 1] + T0[2] * G[q + 2] + T0[3] * G[q + 3] < 0 ? -e : e; let n = 0; for (let i = 0; i < 4; i++) { G[q + i] = G[q + i] * (1 - e) + T0[i] * s; n += G[q + i] ** 2; } n = 1 / sqrt(n); for (let i = 0; i < 4; i++) G[q + i] *= n; if (!probe) { this.mass(-1, dt2); if (this.modeR && this.gear?.weapon) this.sand(-1); } }

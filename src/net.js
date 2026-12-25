@@ -96,19 +96,51 @@ export class Net {
 const PULLS = (t) => { const p = t < 0.85 ? t / 0.85 : (t - 0.85) / 0.95; return p > 0.38 && p < 0.92 ? sin(((p - 0.38) / 0.54) * PI) : 0; };
 
 // ---- the picture: the net itself, and in a second mesh the cord round its edge, its weights and the line. mat: { net, cord } materials
-const LEADS = 24, SIDES = 4;
+// Cast lead sinkers with a pinched waist where the cord is tied.
+const LEADS = 24, SIDES = 8;
+const sinker = [];
+for (const [y,r,shade] of [[.009,0,.12],[.006,.007,.19],[.002,.009,.15],
+  [0,.007,.065],[-.004,.009,.12],[-.019,.011,.16],[-.027,.007,.12],[-.029,0,.08]]) {
+  for (let i=0;i<SIDES;i++) {
+    const a=2*PI*i/SIDES;
+    sinker.push([r*cos(a),y,r*sin(a),shade*(1+.1*sin(17*a))]);
+  }
+}
 export function netMesh(THREE, net, mat) {
   const group = new THREE.Group(), g = new THREE.BufferGeometry(), pos = new Float32Array(POINTS * 3), nor = new Float32Array(POINTS * 3), uv = new Float32Array(POINTS * 2), idx = [], at = (j, i) => (j ? 1 + (j - 1) * SECTORS + (i % SECTORS) : 0); for (let j = 0; j <= RINGS; j++) for (let i = 0; i < (j ? SECTORS : 1); i++) { const a = (i / SECTORS) * 2 * PI, o = at(j, i) * 2; uv[o] = cos(a) * j * GAP; uv[o + 1] = sin(a) * j * GAP; } for (let j = 0; j < RINGS; j++) for (let i = 0; i < SECTORS; i++) { if (j) idx.push(at(j, i), at(j + 1, i), at(j + 1, i + 1), at(j, i), at(j + 1, i + 1), at(j, i + 1)); else idx.push(0, at(1, i), at(1, i + 1)); }
   const dyn = (a, n) => { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); return b; }; g.setAttribute('position', dyn(pos, 3)); g.setAttribute('normal', dyn(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
-  const tubes = (SECTORS + CORD) * SIDES, total = tubes + LEADS * 6, p2 = new Float32Array(total * 3), n2 = new Float32Array(total * 3), col = new Float32Array(total * 3), i2 = []; for (let i = 0; i < SECTORS; i++) for (let s = 0; s < SIDES; s++) { const a = i * SIDES + s, b = i * SIDES + ((s + 1) % SIDES), c = ((i + 1) % SECTORS) * SIDES; i2.push(a, b, c + s, b, c + ((s + 1) % SIDES), c + s); } for (let i = 0; i < CORD - 1; i++) for (let s = 0; s < SIDES; s++) { const q = SECTORS * SIDES + i * SIDES, a = q + s, b = q + ((s + 1) % SIDES); i2.push(a, b, a + SIDES, b, b + SIDES, a + SIDES); } for (let k = 0; k < LEADS; k++) { const o = tubes + k * 6; for (const [a, b, c] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) i2.push(o + a, o + b, o + c); }
-  for (let i = 0; i < total; i++) { const c = i < tubes ? [0.15, 0.105, 0.06] : [0.13, 0.135, 0.14]; col.set(c, i * 3); } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', dyn(p2, 3)); g2.setAttribute('normal', dyn(n2, 3)); g2.setAttribute('color', new THREE.BufferAttribute(col, 3)); g2.setIndex(i2); g2.boundingSphere = g.boundingSphere;
+  const tubes = (SECTORS + CORD) * SIDES, total = tubes + LEADS * sinker.length, p2 = new Float32Array(total * 3), n2 = new Float32Array(total * 3), col = new Float32Array(total * 3), i2 = []; for (let i = 0; i < SECTORS; i++) for (let s = 0; s < SIDES; s++) { const a = i * SIDES + s, b = i * SIDES + ((s + 1) % SIDES), c = ((i + 1) % SECTORS) * SIDES; i2.push(a, b, c + s, b, c + ((s + 1) % SIDES), c + s); } for (let i = 0; i < CORD - 1; i++) for (let s = 0; s < SIDES; s++) { const q = SECTORS * SIDES + i * SIDES, a = q + s, b = q + ((s + 1) % SIDES); i2.push(a, b, a + SIDES, b, b + SIDES, a + SIDES); }
+  for (let i=0;i<tubes;i++) {
+    const f = .8+.23*cos(i*2.35);
+    col.set([.17*f,.112*f,.052*f],3*i);
+  }
+  for (let k=0;k<LEADS;k++) {
+    const start=tubes+k*sinker.length;
+    for (let i=0;i<sinker.length;i++) {
+      const [x,y,z,shade]=sinker[i], a=start+i, l=hypot(x,y+.01,z);
+      col.set([shade*.88,shade*.95,shade],3*a);
+      n2.set([x/l,(y+.01)/l,z/l],3*a);
+      if (i<SIDES) continue;
+      const b = (i+1)%SIDES ? a+1 : a+1-SIDES;
+      i2.push(a-SIDES,b-SIDES,a,b-SIDES,b,a);
+    }
+  }
+  const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', dyn(p2, 3)); g2.setAttribute('normal', dyn(n2, 3)); g2.setAttribute('color', new THREE.BufferAttribute(col, 3)); g2.setIndex(i2); g2.boundingSphere = g.boundingSphere;
   const web = new THREE.Mesh(g, mat.net), line = new THREE.Mesh(g2, mat.cord); for (const m of [web, line]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); } web.name = 'net'; line.name = 'net cord'; let seen = -1;
   const ring = (k, x, y, z, tx, ty, tz, r) => { const l = 1 / (hypot(tx, ty, tz) || 1); tx *= l; ty *= l; tz *= l; let ax = -tz, ay = 0, az = tx, n = hypot(ax, az); if (n < 0.1) { ax = 1; az = 0; n = 1; } ax /= n; az /= n; const bx = ty * az - tz * ay, by = tz * ax - tx * az, bz = tx * ay - ty * ax; for (let s = 0; s < SIDES; s++) { const a = ((s + 0.5) / SIDES) * 2 * PI, c = cos(a), d = sin(a), o = (k + s) * 3, X = ax * c + bx * d, Y = ay * c + by * d, Z = az * c + bz * d; n2[o] = X; n2[o + 1] = Y; n2[o + 2] = Z; p2[o] = x + X * r; p2[o + 1] = y + Y * r; p2[o + 2] = z + Z * r; } };
   return { group, web, line, draw(far = 0) {
     const P = net.P, C = net.C; if (seen === net.version && net.state !== 'haul' && net.state !== 'lies') return; seen = net.version; const X = P[0], Y = P[1], Z = P[2]; group.position.set(X, Y, Z); for (let i = 0; i < POINTS * 3; i += 3) { pos[i] = P[i] - X; pos[i + 1] = P[i + 1] - Y; pos[i + 2] = P[i + 2] - Z; }
     for (let j = 1; j <= RINGS; j++) for (let i = 0; i < SECTORS; i++) { const o = at(j, i) * 3, a = at(j, i + 1) * 3, b = at(j, i + SECTORS - 1) * 3, c = at(j - 1, i) * 3, d = at(min(RINGS, j + 1), i) * 3, ux = pos[a] - pos[b], uy = pos[a + 1] - pos[b + 1], uz = pos[a + 2] - pos[b + 2], vx = pos[d] - pos[c], vy = pos[d + 1] - pos[c + 1], vz = pos[d + 2] - pos[c + 2]; let x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux; const l = 1 / (hypot(x, y, z) || 1); nor[o] = x * l; nor[o + 1] = y * l; nor[o + 2] = z * l; } nor[1] = 1;
     const thick = 0.0055 + min(0.008, far * 0.0005), e = (i) => at(RINGS, i + SECTORS) * 3; for (let i = 0; i < SECTORS; i++) { const o = e(i), a = e(i + 1), b = e(i - 1); ring(i * SIDES, pos[o], pos[o + 1], pos[o + 2], pos[a] - pos[b], pos[a + 1] - pos[b + 1], pos[a + 2] - pos[b + 2], thick); } for (let i = 0; i < CORD; i++) { const o = i * 3, a = min(CORD - 1, i + 1) * 3, b = max(0, i - 1) * 3; ring((SECTORS + i) * SIDES, C[o] - X, C[o + 1] - Y, C[o + 2] - Z, C[a] - C[b], C[a + 1] - C[b + 1], C[a + 2] - C[b + 2], thick * 0.95); }
-    for (let k = 0; k < LEADS; k++) { const o = e(k * 2), q = (tubes + k * 6) * 3, r = 0.013, v = [[r, 0, 0], [-r, 0, 0], [0, 0, r], [0, 0, -r], [0, 0.02, 0], [0, -0.024, 0]]; for (let s = 0; s < 6; s++) { const w = v[s], l = hypot(...w); p2[q + s * 3] = pos[o] + w[0]; p2[q + s * 3 + 1] = max(pos[o + 1] + w[1] - 0.012, net.man.y + 0.002 - Y); p2[q + s * 3 + 2] = pos[o + 2] + w[2]; n2[q + s * 3] = w[0] / l; n2[q + s * 3 + 1] = w[1] / l; n2[q + s * 3 + 2] = w[2] / l; } }
+    for (let k=0;k<LEADS;k++) {
+      const o=e(k*2), start=tubes+k*sinker.length;
+      for (let i=0;i<sinker.length;i++) {
+        const w=sinker[i], q=(start+i)*3;
+        p2[q]=pos[o]+w[0];
+        p2[q+1]=max(pos[o+1]+w[1],net.man.y+.002-Y);
+        p2[q+2]=pos[o+2]+w[2];
+      }
+    }
     for (const a of [g.attributes.position, g.attributes.normal, g2.attributes.position, g2.attributes.normal]) a.needsUpdate = true;
   } };
 }

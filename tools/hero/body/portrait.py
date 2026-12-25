@@ -27,6 +27,9 @@ cast = {
     'Secutor': ('sec', 'sec', 'r1', 5.31, 0.38),
     'Provocator': ('sec', 'pro', 'y1', 5.04, 0.71),
     'Provocator2': ('sec', 'pro2', 'm1', 4.68, 0.74),
+    'Horn': ('att', 'horn', 'y1', 4.01, 1.10),
+    'Horn2': ('att2', 'horn2', 'm1', 1.04, 0.55),
+    'Trumpeter': ('att', 'tuba', 'r1', 5.01, 1.15),
     'Thraex':    ('thr', 'thr',  'y1', 4.69,  .34),
 }
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
@@ -958,6 +961,129 @@ def sculpt(mm):
         dz+=1.13*spot(13,-61,24,17)
         dz+=2.32*spot(29,-21,25,11)
         dz+=4.04*spot(44,40,25,35)
+    elif role=='Horn':
+        # The near cornu player. A prominent hooked tip and loose,
+        # angular cheeks. The lips seal against the mouthpiece.
+        brow=spot(27,16+.049*x,26,12)
+        root=spot(6,7,14,13)
+        tail=spot(42,14,19,12)
+        tip=spot(3,-23,14,15)*soft(18,34,z)
+        wing=spot(15,-31,10,9)
+        bridge=spot(3,-5,10,15)
+        cheek=spot(45,-25,19,15)
+        hollow=spot(48,-56,19,24)
+        mouth=spot(6,-59,18,14)
+        corner=spot(22,-59,16,14)
+        jaw=spot(44,-81,21,21)
+        chin=spot(9,-95,23,19)
+        dx=side*(2.49*cheek-6.49*hollow-3.23*jaw-2.95*chin-2.19*wing)
+        dx-=side*(4.15*spot(59,12,22,32)+3.62*spot(64,-49,17,32))
+        dx+=.94*bridge-1.42*tip-.34*chin
+        dx-=side*(4.15*corner+1.83*spot(10,-22,13,16))
+        dy=2.16*cheek-4.52*tip-1.93*wing-3.83*chin-2.71*mouth
+        dy-=1.46*brow+3.46*root+2.34*tail+2.11*corner
+        dy+=side*(.91*cheek+.37*corner-1.26*brow+.41*jaw)
+        dy+=.81*spot(39,-106,29,26)
+        dz=5.94*cheek-3.87*hollow+10.14*chin+4.32*brow+1.72*root
+        dz+=2.17*bridge+2.08*wing-1.18*spot(10,-43,12,12)
+        dz+=6.43*mouth+4.51*corner+1.78*jaw
+        dz+=2.41*spot(6,-69,17,7)-1.96*spot(5,-78,18,6)
+        dz+=1.04*spot(26,-29,17,19)+1.62*spot(49,-13,15,12)
+        dz-=7.94*spot(8,-122,37,17)
+        dz+=8.24*spot(5,49,44,21)+3.62*spot(34,32,28,21)
+        dz+=1.12*spot(37,-54,19,29)+3.94*spot(36,-76,27,17)
+        dz+=1.61*spot(25,-15,21,12)
+        dz-=1.39*spot(1,-93,4,12)
+        dz+=2.35*spot(8,-57,12,9)
+        dy-=2.02*spot(13,-52,19,9)
+        dy+=1.56*spot(8,-68,12,8)
+        dz-=4.21*spot(7,-53,18,18)
+        dz+=1.67*spot(43,-49,21,25)
+        dy+=1.61*spot(21,19,23,18)
+        dx+=2.76*side*spot(63,-14,18,38)
+    elif role=='Horn2':
+        # The older cornu player. A broad forehead and brow, low
+        # eyelid folds, big square chin and the lower lip pushed up.
+        arch=spot(31,25+.019*x,34,19)
+        root=spot(2,11,15,19)
+        outside=spot(44,23,19,17)
+        cheek=spot(42,-25,23,18)
+        jaw=spot(49,-77,23,27)
+        chin=spot(6,-99,27,19)
+        low=spot(19,-121,32,21)
+        mouth=spot(9,-67,22,14)
+        corner=spot(23,-65,13,16)
+        tip=spot(5,-26,14,17)*soft(19,31,z)
+        wing=spot(17,-35,12,10)
+        hollow=spot(47,-54,18,24)
+        dx=side*(3.46*cheek+5.33*jaw+2.42*chin+3.06*wing-3.76*corner)
+        dx-=side*(2.63*hollow-1.42*outside+2.81*spot(7,-58,17,14))
+        dx+=.83*tip-.33*corner-.61*wing
+        dy=-5.87*arch-3.41*root-2.85*outside
+        dy-=1.69*cheek+4.43*tip+1.79*wing+2.45*jaw-5.31*low
+        dy+=1.51*mouth+2.61*spot(11,-74,24,12)-2.34*spot(11,-57,19,9)
+        dy+=side*(.42*corner-.74*arch+.59*jaw)
+        dz=5.52*arch+5.63*root+2.38*outside
+        dz+=4.43*cheek-1.72*hollow+5.16*jaw+13.82*chin
+        dz-=7.82*low+3.29*spot(39,44,43,32)
+        dz+=3.91*tip+2.48*spot(6,-15,14,24)-1.51*wing
+        dz+=2.76*spot(21,-47,16,19)+3.6*spot(36,-66,21,19)
+        dz+=1.73*mouth+1.64*corner
+        dz-=1.35*spot(6,-52,7,10)+1.62*spot(9,-80,17,8)
+        dz+=1.44*spot(4,-69,17,11)+2.31*spot(8,-88,24,13)
+        dz+=2.71*spot(28,-16,18,12)+2.24*spot(26,51,29,25)
+        dz+=1.77*spot(15,27,29,15)-1.55*spot(1,21,6,12)
+        dz+=1.98*spot(19,-22,27,23)+2.21*spot(21,17,28,21)
+        dx-=1.32*side*spot(51,-61,18,37)
+        dy+=2.74*spot(40,25,26,15)
+        dx+=2.58*side*spot(56,-1,22,25)
+        dz+=2.85*spot(42,-7,22,18)
+        dz+=3.82*spot(9,-15,14,24)
+        dz+=2.56*spot(11,-49,14,19)
+        dz+=1.82*spot(41,-57,19,25)
+        dy-=1.44*spot(28,-74,26,28)
+    elif role=='Trumpeter':
+        # A long angular midface, thin nose and inward cheeks.
+        arch=spot(29,18+.033*x,29,14)
+        root=spot(8,14,19,17)
+        nose=spot(4,-22,13,16)*soft(18,33,z)
+        wing=spot(14,-31,10,9)
+        bridge=spot(6,-6,9,24)*soft(9,24,z)
+        cheek=spot(42,-28,19,17)
+        hollow=spot(45,-51,18,24)
+        mouth=spot(8,-59,22,14)
+        corner=spot(23,-59,16,15)
+        jaw=spot(45,-80,23,19)
+        chin=spot(11,-96,22,19)
+        dx=side*(2.18*cheek-6.73*hollow-4.53*jaw-2.37*chin-2.41*wing)
+        dx-=side*(4.68*spot(58,14,25,34)+4.69*spot(62,-47,21,32))
+        dx+=1.17*bridge-1.42*nose-.37*chin-1.09*corner
+        dx-=side*(2.14*corner+1.66*spot(11,-22,14,18))
+        dy=1.83*cheek-9.83*nose-4.12*wing-6.36*chin-5.31*mouth
+        dy-=2.36*arch+2.86*root+3.11*corner+3.74*jaw
+        dy+=side*(.91*cheek-.53*corner-1.28*arch+.44*jaw)
+        dy+=1.43*spot(31,-107,30,27)
+        dz=5.72*cheek-3.63*hollow+9.71*chin+4.41*arch+1.79*root
+        dz+=3.14*bridge+2.28*wing+3.83*nose-1.64*spot(10,-43,12,12)
+        dz+=4.94*mouth+4.41*corner+2.24*jaw
+        dz+=2.21*spot(7,-68,18,8)-1.96*spot(5,-78,18,6)
+        dz+=.91*spot(26,-29,17,19)+1.62*spot(49,-13,15,12)
+        dz-=7.94*spot(8,-122,37,17)
+        dz+=6.29*spot(5,49,44,21)+3.62*spot(34,32,28,21)
+        dz+=1.66*spot(37,-54,19,29)+3.94*spot(36,-76,27,17)
+        dz+=2.71*spot(24,-12,21,11)-1.11*spot(2,22,6,16)
+        dz-=1.39*spot(1,-93,4,12)
+        dz+=2.35*spot(8,-57,12,9)
+        dy-=1.48*spot(13,-52,19,9)
+        dy+=1.71*spot(8,-68,12,8)
+        dz-=4.38*spot(4,-25,14,24)
+        dz-=1.88*spot(7,-53,18,18)
+        dz+=1.71*spot(46,-43,26,27)
+        dz+=2.21*spot(34,-63,27,19)
+        dx+=2.16*side*spot(61,-61,18,29)
+        dx+=2.43*side*spot(67,21,17,26)
+        dy+=2.84*spot(28,-77,23,15)
+        dy+=1.65*spot(15,-55,19,17)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
 
     # Hold the rims perfectly rigid, fading out well beyond the
@@ -1310,6 +1436,61 @@ def sculpt(mm):
         delta[:,0]+=2.16*side*spot(67,-51,14,15)*flank
         delta[:,0]-=3.33*side*spot(66,-58,17,45)*soft(-66,-35,z)
         delta[:,0]-=2.11*side*spot(43,-81,24,17)*soft(-57,-29,z)
+    elif role=='Horn':
+        flank=soft(-148,-91,z)*soft(-29,-66,z)
+        fold=soft(59,81,u)*soft(-130,-104,z)*soft(-38,-61,z)
+        delta[:,0]-=side*fold*(5.14*spot(81,-11,32,42)+3.69*spot(79,-46,19,21))
+        delta[:,0]-=side*flank*(4.94*spot(68,-19,23,57)+2.76*spot(61,-54,22,24))
+        delta[:,1]-=fold*(3.46*spot(80,-9,16,21)-.86*spot(81,-47,21,23))
+        delta[:,2]+=fold*(3.83*spot(77,-9,29,25)+4.81*spot(77,-33,17,19))
+        delta[:,0]+=2.87*side*spot(54,-86,17,19)*soft(-89,-49,z)
+        delta[:,1]-=4.81*spot(52,-80,23,18)*soft(-107,-52,z)*soft(-9,-32,z)
+        delta[:,2]-=7.63*spot(11,-126,39,19)*soft(-72,-29,z)*soft(-159,-134,y)
+        delta[:,1]-=3.74*soft(44,119,y)
+        delta[:,2]+=3.22*spot(13,66,55,26)*soft(-46,-12,z)
+        delta[:,0]-=5.24*side*spot(57,-65,22,28)*flank
+        delta[:,0]+=1.62*side*spot(62,-5,19,38)*flank
+        delta[:,0]-=2.45*side*spot(64,-81,21,25)*soft(-73,-39,z)
+        delta[:,2]+=2.72*spot(25,-96,25,27)*soft(-31,11,z)
+        delta[:,0]+=6.47*side*spot(79,-27,18,38)*fold
+        delta[:,2]+=4.61*spot(77,-25,19,32)*fold
+        delta[:,0]+=2.39*side*spot(73,-19,20,69)*flank
+    elif role=='Horn2':
+        flank=soft(-148,-91,z)*soft(-29,-66,z)
+        fold=soft(59,79,u)*soft(-130,-104,z)*soft(-38,-61,z)
+        delta[:,0]-=side*fold*(5.14*spot(81,-11,32,42)+3.69*spot(79,-46,19,21))
+        delta[:,0]-=side*flank*(3.25*spot(68,-19,23,57)-1.24*spot(61,-54,22,24))
+        delta[:,1]-=fold*(3.46*spot(80,-9,16,21)-.86*spot(81,-47,21,23))
+        delta[:,2]+=fold*(3.83*spot(77,-9,29,25)+4.81*spot(77,-33,17,19))
+        delta[:,0]+=2.87*side*spot(54,-86,17,19)*soft(-89,-49,z)
+        delta[:,1]-=4.81*spot(52,-80,23,18)*soft(-107,-52,z)*soft(-9,-32,z)
+        delta[:,2]-=6.17*spot(11,-126,39,19)*soft(-72,-29,z)*soft(-159,-134,y)
+        delta[:,1]-=4.93*soft(44,119,y)
+        delta[:,2]+=1.83*spot(13,66,55,26)*soft(-46,-12,z)
+        delta[:,0]-=1.22*side*spot(57,-65,22,28)*flank
+        delta[:,0]+=3.16*side*spot(62,-5,19,38)*flank
+        delta[:,0]+=4.12*side*spot(58,-81,21,25)*soft(-73,-39,z)
+        delta[:,2]+=2.72*spot(25,-96,25,27)*soft(-31,11,z)
+    elif role=='Trumpeter':
+        flank=soft(-148,-91,z)*soft(-29,-66,z)
+        fold=soft(59,81,u)*soft(-130,-104,z)*soft(-38,-61,z)
+        delta[:,0]-=side*fold*(2.86*spot(81,-11,32,42)+3.21*spot(79,-46,19,21))
+        delta[:,0]-=side*flank*(4.96*spot(68,-19,23,57)+2.46*spot(61,-54,22,24))
+        delta[:,1]-=fold*(2.56*spot(80,-9,16,21)-1.16*spot(81,-47,21,23))
+        delta[:,2]+=fold*(8.83*spot(77,-9,29,25)+7.26*spot(77,-33,17,19))
+        delta[:,0]+=2.87*side*spot(54,-86,17,19)*soft(-89,-49,z)
+        delta[:,1]-=4.18*spot(52,-80,23,18)*soft(-107,-52,z)*soft(-9,-32,z)
+        delta[:,2]-=6.86*spot(11,-126,39,19)*soft(-72,-29,z)*soft(-159,-134,y)
+        delta[:,1]+=2.71*soft(44,119,y)
+        delta[:,2]+=3.22*spot(13,66,55,26)*soft(-46,-12,z)
+        delta[:,0]-=4.54*side*spot(57,-65,22,28)*flank
+        delta[:,0]+=1.62*side*spot(62,-5,19,38)*flank
+        delta[:,0]-=2.45*side*spot(64,-81,21,25)*soft(-73,-39,z)
+        delta[:,2]+=2.72*spot(25,-96,25,27)*soft(-31,11,z)
+        delta[:,0]+=3.48*side*spot(79,-27,18,38)*fold
+        delta[:,0]-=1.41*side*spot(70,49,34,51)*flank
+        delta[:,0]+=2.57*side*spot(67,-69,25,36)*flank
+        delta[:,0]+=2.79*side*spot(78,-16,23,35)*fold
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -1369,6 +1550,27 @@ def sculpt(mm):
         weight = np.maximum(weight,.75*spot(86,-39,23,19)*soft(-138,-94,z)*soft(-43,-69,z))
         weight = np.maximum(weight,.61*spot(21,-66,21,11)*soft(2,17,z))
         weight = np.maximum(weight,.76*spot(51,-94,32,28)*soft(-85,-43,z))
+    if role=='Horn':
+        weight = np.maximum(weight,.89*spot(39,13,16,13)*soft(-26,-6,z)*lids)
+        weight = np.maximum(weight,.67*spot(26,-15,23,9)*soft(-16,2,z)*lids)
+        weight = np.maximum(weight,.71*spot(5,-30,13,13)*soft(18,30,z))
+        weight = np.maximum(weight,.66*spot(18,-62,21,13)*soft(1,21,z))
+        weight = np.maximum(weight,.55*spot(46,-90,26,23)*soft(-77,-41,z))
+        weight = np.maximum(weight,.68*spot(81,-27,23,23)*soft(-138,-94,z)*soft(-43,-69,z))
+    if role=='Horn2':
+        weight = np.maximum(weight,.9*spot(39,13,16,13)*soft(-26,-6,z)*lids)
+        weight = np.maximum(weight,.71*spot(26,-15,23,9)*soft(-16,2,z)*lids)
+        weight = np.maximum(weight,.64*spot(5,-30,13,13)*soft(18,30,z))
+        weight = np.maximum(weight,.48*spot(18,-62,21,13)*soft(1,21,z))
+        weight = np.maximum(weight,.62*spot(46,-90,26,23)*soft(-77,-41,z))
+        weight = np.maximum(weight,.68*spot(81,-27,23,23)*soft(-138,-94,z)*soft(-43,-69,z))
+    if role=='Trumpeter':
+        weight = np.maximum(weight,.89*spot(39,13,16,13)*soft(-26,-6,z)*lids)
+        weight = np.maximum(weight,.54*spot(26,-15,23,9)*soft(-16,2,z)*lids)
+        weight = np.maximum(weight,.61*spot(5,-30,13,13)*soft(18,30,z))
+        weight = np.maximum(weight,.59*spot(18,-62,21,13)*soft(1,21,z))
+        weight = np.maximum(weight,.64*spot(46,-90,26,23)*soft(-77,-41,z))
+        weight = np.maximum(weight,.64*spot(81,-27,23,23)*soft(-138,-94,z)*soft(-43,-69,z))
     if role=='Thraex':
         weight = np.maximum(weight,.94*spot(45,9,13,11)*soft(-32,-2,z)*lids)
         weight = np.maximum(weight,.59*spot(24,16,24,16)*soft(-25,-2,z)*lids)

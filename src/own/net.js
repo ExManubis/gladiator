@@ -1,3 +1,4 @@
+import {closeGrip} from '../hero_wrist.js';
 import { forkWind } from './wind.js';
 // What the net man sees of himself: the trident lies steadily before him with his left fist on it, the net hangs from that fist, his throwing hand passes well before his face, and the bronze on his shoulder keeps clear of his eye.
 // Only for the eye: runs after his figure is placed and the camera stands (View.update), moves the bones of both arms, the trident, the net and the shoulder guard, and puts all back when he is seen from outside.
@@ -64,6 +65,11 @@ export class OwnNet {
       Q.setFromUnitVectors(A, D); R.copy(P).addScaledVector(D, -this.long); M2.makeRotationFromQuaternion(Q).setPosition(S.copy(R).sub(E.copy(G).applyQuaternion(Q))); M.copy(root.matrixWorld).invert().multiply(M2).multiply(root.matrixWorld); const o = hero.hold.weapon.o; o.matrix.multiplyMatrices(M, this.shaft); o.matrixWorldNeedsUpdate = true; // R: the grip, D: along the shaft
       const s = L.subVectors(l0, G).dot(A), z0 = ahead(R), dz = ahead(P) - z0, level = ease((dz / this.long - 0.35) / 0.35), front = ((FRONT - z0) / max(dz, 0.3)) * this.long, share = one * left;
       QT.copy(Q); this.hold('r', R, D, 0, QT, share); this.hold('l', R, D, s + (clamp(front, 0.2, this.long - 0.35) - s) * left * level, QT, share); // level: a shaft held across has no front
+      if (m.act?.name==='cutD') {
+        const grip=share*ease(m.t/.12)*(1-ease((m.t-m.act.hit-.28)/Math.max(.01,m.act.clip.time-m.act.hit-.28)));
+        closeGrip(F.r,m,grip,true);
+        closeGrip(F.l,m,grip*.7,true);
+      }
     }
     // ---- the throwing hand, and the hand on the cord
     let hw = 0; if (m.act?.name === 'netCast' && m.cross > 0) { const t = m.t; let i = 0; while (i < THROW.length - 2 && t > THROW[i + 1][0]) i++; const a = THROW[i], z = THROW[i + 1], u = ease((t - a[0]) / (z[0] - a[0])); hw = ease((t - 0.42) / 0.16) * (1 - ease((t - 0.95) / 0.22)); if (hw > 0) place(C, a[1] + (z[1] - a[1]) * u, a[2] + (z[2] - a[2]) * u, a[3] + (z[3] - a[3]) * u).sub(r0).multiplyScalar(hw); }
@@ -93,6 +99,19 @@ export class OwnNet {
     QH.premultiply(Q.setFromAxisAngle(d,clamp(spin,-SPIN,SPIN)));
     this.face(hand,QH);
     for (let n = 0; n < 3; n++) { W.setFromMatrixPosition(hand.matrixWorld); if (n) { U.copy(H); root.worldToLocal(U); L.copy(d).transformDirection(M2.copy(root.matrixWorld).invert()); f.free = 0; f.hold(U, L, side === 'l' ? null : false, K); const w9 = K.length(); K.transformDirection(root.matrixWorld).multiplyScalar(w9); hand.updateWorldMatrix(false, true); hand.getWorldQuaternion(QH); W.setFromMatrixPosition(hand.matrixWorld); } if (n) W.sub(K); else W.add(H).sub(N.copy(f.palm).applyMatrix4(hand.matrixWorld)); this.arm(side, W); this.face(hand, QH); }
+    // With both hands engaged the forward hand slides on the wood.
+    // Keep its finger pose fitted even near the reach limit, where the
+    // generic reach solver otherwise starts opening the fingers.
+    if (side==='l' && a?.name==='cutD' && f.grip) {
+      L.copy(d).applyQuaternion(Q.copy(QH).invert());
+      const angle=Math.atan2(L.dot(f.along)*Math.sign(L.dot(f.across)),Math.abs(L.dot(f.across)))*180/Math.PI;
+      const poses=f.grip;
+      let j=0;
+      while(j<poses.length-2 && angle>poses[j+1].slant) j++;
+      const lo=poses[j], hi=poses[j+1] ?? lo;
+      const blend=lo===hi ? 0 : clamp((angle-lo.slant)/(hi.slant-lo.slant));
+      f.joints.forEach((bone,i)=>bone.quaternion.copy(lo.q[i]).slerp(hi.q[i],blend));
+    }
     if (k > 0.999) return; const first = this.bones.indexOf(hand); f.joints.forEach((j, i) => j.quaternion.slerp(this.was[first + 1 + i].q, 1 - k)); N.copy(f.palm).applyMatrix4(hand.matrixWorld); QH.slerp(TQ, 1 - k); this.face(hand, QH); W.setFromMatrixPosition(hand.matrixWorld).add(N.lerp(TP, 1 - k)).sub(L.copy(f.palm).applyMatrix4(hand.matrixWorld)); this.arm(side, W); this.face(hand, QH);
   }
   // shoulder and elbow bring the wrist to a place; the elbow stays on its side, the hand keeps its bend. at: in the world

@@ -1,7 +1,7 @@
 // The loincloth as cloth. A net of COLS x ROWS points hangs from the lower edge of the belt; it falls, is held by its threads, and lies on thighs, hips and sand. The fine mesh of the kit (tools/hero/kit_body.py)
 // hangs in this net: each point of the net is one more bone of its skeleton, so folds and hem keep their shape, and the graphics card has nothing more to do than for any other bone.
 import * as THREE from 'three/webgpu';
-const COLS = 32, ROWS = 6, N = COLS * ROWS, OPEN = 1.3, SLIP = 0.06, STEP = 1 / 110, DRAG = 5, RUB = 0.35, AIR = 0.0065; // S  points round the hips and down; how far the folds open when it is pulled wide; metres the cloth can slip up under the belt; seconds; loss of speed per second; share of the way of the flesh that the cloth on it goes along; metres between linen and skin
+const COLS = 32, ROWS = 6, N = COLS * ROWS, OPEN = 1.3, SLIP = 0.017, STEP = 1 / 110, DRAG = 7, RUB = 0.16, AIR = 0.0065; // S  points round the hips and down; how far the folds open when it is pulled wide; metres the cloth can slip up under the belt; seconds; loss of speed per second; share of the way of the flesh that the cloth on it goes along; metres between linen and skin
 const TH = 24, TS = 14, at = (c, r) => ((c + COLS) % COLS) * ROWS + r, sm = THREE.MathUtils.smoothstep;
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 
@@ -34,12 +34,21 @@ export function netOf(o, names, from = null) {
 function reachOf(points, zero, axis, long, back) { // zero, axis: the line; long: its length; back: how far before zero the table begins
   const T = new Float32Array(TH * TS), x = new THREE.Vector3(1, 0, 0).addScaledVector(axis, -axis.x).normalize(), z = x.clone().cross(axis).normalize(); for (const p of points) { V.copy(p).sub(zero); const s = V.dot(axis), a = V.dot(x), b = V.dot(z), k = Math.round(((s + back) / (long + back)) * (TS - 1)); if (k < 0 || k >= TS) continue; const r = Math.hypot(a, b), h = Math.round((Math.atan2(a, b) / (2 * Math.PI) + 1) * TH) % TH; T[k * TH + h] = Math.max(T[k * TH + h], r); }
   for (let turn = 0; turn < 8; turn++) { const old = T.slice(); for (let k = 0; k < TS; k++) for (let h = 0; h < TH; h++) if (!old[k * TH + h]) { let a = 0, n = 0; for (const e of [k * TH + ((h + 1) % TH), k * TH + ((h + TH - 1) % TH), k ? (k - 1) * TH + h : -1, k < TS - 1 ? (k + 1) * TH + h : -1]) if (e >= 0 && old[e]) { a += old[e]; n++; } if (n) T[k * TH + h] = a / n; } }
-  return { T, most: (Math.max(...T) + 0.016) ** 2, zero, axis, x, z, long, back, now: new THREE.Matrix4(), was: new THREE.Matrix4(), E: new Float64Array(12), I: new Float64Array(12) };
+  // Average over the width of a cloth cell. A single high point on a
+  // leather strap must not catch the hem like a hook as the knee bends.
+  const raw = T.slice();
+  for (let k=0; k<TS; k++) for (let j=0; j<TH; j++) {
+    const i=k*TH+j;
+    const around=raw[k*TH+(j+1)%TH]+raw[k*TH+(j+TH-1)%TH];
+    const along=raw[Math.max(0,k-1)*TH+j]+raw[Math.min(TS-1,k+1)*TH+j];
+    T[i]=Math.max(raw[i]-.006, .46*raw[i]+.16*around+.11*along);
+  }
+  return { T, most: (Math.max(...T) + 0.024) ** 2, zero, axis, x, z, long, back, now: new THREE.Matrix4(), was: new THREE.Matrix4(), E: new Float64Array(12), I: new Float64Array(12) };
 }
 export class Loincloth {
   // B: his bones, J: their places at rest, skin: his whole skin, soft: the mesh with the net
   constructor(net, root, B, J, bones, skin, soft) {
-    Object.assign(this, { net, root, B }); this.p = new Float64Array(N * 3); this.q = new Float64Array(N * 3); this.on = false; this.still = Array.from({ length: N }, () => new THREE.Matrix4()); this.up = new Float64Array(COLS); this.high = new Float64Array(COLS); this.bones = Array.from({ length: N }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); const names = bones.map((b) => b.name), joint = (n) => J[names.indexOf(n)];
+    Object.assign(this, { net, root, B }); this.p = new Float64Array(N * 3); this.q = new Float64Array(N * 3); this.on = false; this.still = Array.from({ length: N }, () => new THREE.Matrix4()); this.up = new Float64Array(COLS); this.high = new Float64Array(COLS); this.guide = new Float64Array(COLS*3); this.bones = Array.from({ length: N }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); const names = bones.map((b) => b.name), joint = (n) => J[names.indexOf(n)];
     const lot = { l: [], r: [], hip: [] }, take = (g, list, pos) => { const I = g.attributes.skinIndex, S = g.attributes.skinWeight; for (let i = 0; i < I.count; i++) { let l = 0, r = 0, h = 0; for (let k = 0; k < 4; k++) { const b = list[I.getComponent(i, k)] ?? '', w = S.getComponent(i, k); if (/^thigh.*_l$/.test(b)) l += w; else if (/^thigh.*_r$/.test(b)) r += w; else if (/^(pelvis|spine_01)$/.test(b)) h += w; } if (Math.max(l, r, h) < 0.45) continue; lot[l >= r && l >= h ? 'l' : r >= h ? 'r' : 'hip'].push(pos(i).clone()); } };
     const R = skin.attributes.rest; take(skin, names, (i) => W.fromBufferAttribute(R, i)); { const n = soft.o.skeleton.bones.map((b) => b.name), P = soft.o.geometry.attributes.position, was = lot.hip; lot.hip = []; take(soft.o.geometry, n, (i) => soft.o.applyBoneTransform(i, W.fromBufferAttribute(P, i))); lot.hip = was; } // of the kit only what is on the thighs
     this.limbs = ['l', 'r'].map((s) => { const a = joint(`thigh_${s}`).clone(), u = joint(`calf_${s}`).clone().sub(a), long = u.length(); u.divideScalar(long); return Object.assign(reachOf(lot[s], a, u, long * 0.95, 0.03), { b: B[`thigh_${s}`], home: a, leg: 1 }); }); { const y = Math.min(joint('thigh_l').y, net.top); this.limbs.push(Object.assign(reachOf(lot.hip, new THREE.Vector3(0, net.top, net.cz), new THREE.Vector3(0, -1, 0), 0.16, 0.005), { b: B.pelvis, home: joint('pelvis').clone(), leg: 0, y })); }
@@ -51,8 +60,44 @@ export class Loincloth {
   }
   // A thigh that is raised stands before the lower edge of the belt. The cloth goes up with it behind the bronze, and comes out where the thigh does: so far has each column to rise
   rise() {
-    const { limbs, net, up, high } = this, H = limbs[2].now.elements; let far = SLIP; for (let k = 0; k < 2; k++) { V.copy(limbs[k].axis).transformDirection(limbs[k].now); far = Math.max(far, SLIP + 0.065 * sm(V.x * H[4] + V.y * H[5] + V.z * H[6], -0.4, 0.05)); } /* a thigh drawn up to the belly: further */ for (let c = 0; c < COLS; c++) { const i = c * ROWS * 3; let y = net.rest[i + 1], h = 0; for (; h < far; h += 0.01, y += 0.01) { let free = true; for (let e = 0; e < 3; e++) V.setComponent(e, H[e] * net.rest[i] + H[4 + e] * y + H[8 + e] * net.rest[i + 2] + H[12 + e]); for (let k = 0; k < 2 && free; k++) { const l = limbs[k], E = l.now.elements, X = V.x - E[12], Y = V.y - E[13], Z = V.z - E[14], a = E[0] * X + E[1] * Y + E[2] * Z - l.zero.x, b = E[4] * X + E[5] * Y + E[6] * Z - l.zero.y, d = E[8] * X + E[9] * Y + E[10] * Z - l.zero.z, s = a * l.axis.x + b * l.axis.y + d * l.axis.z, q = Math.sqrt(Math.max(0, a * a + b * b + d * d - s * s)); if (s > -0.02 && q < 0.13 * (0.7 + 0.3 * sm(s, 0, 0.085))) free = false; } if (free) break; } high[c] = h; }
-    for (let c = 0; c < COLS; c++) { const a = high[(c + COLS - 1) % COLS], b = high[(c + 1) % COLS], to = Math.max(high[c], (a + b) * 0.33); up[c] += (to - up[c]) * (this.on ? 0.3 : 1); }
+    const { limbs, net, up, high } = this, H = limbs[2].now.elements; let far = SLIP; for (let k = 0; k < 2; k++) { V.copy(limbs[k].axis).transformDirection(limbs[k].now); far = Math.max(far, SLIP + 0.021 * sm(V.x * H[4] + V.y * H[5] + V.z * H[6], -0.4, 0.05)); } /* a thigh drawn up to the belly: further */ for (let c = 0; c < COLS; c++) { const i = c * ROWS * 3; let y = net.rest[i + 1], h = 0; for (; h < far; h += 0.01, y += 0.01) { let free = true; for (let e = 0; e < 3; e++) V.setComponent(e, H[e] * net.rest[i] + H[4 + e] * y + H[8 + e] * net.rest[i + 2] + H[12 + e]); for (let k = 0; k < 2 && free; k++) { const l = limbs[k], E = l.now.elements, X = V.x - E[12], Y = V.y - E[13], Z = V.z - E[14], a = E[0] * X + E[1] * Y + E[2] * Z - l.zero.x, b = E[4] * X + E[5] * Y + E[6] * Z - l.zero.y, d = E[8] * X + E[9] * Y + E[10] * Z - l.zero.z, s = a * l.axis.x + b * l.axis.y + d * l.axis.z, q = Math.sqrt(Math.max(0, a * a + b * b + d * d - s * s)); if (s > -0.02 && q < 0.13 * (0.7 + 0.3 * sm(s, 0, 0.085))) free = false; } if (free) break; } high[c] = h; }
+    for (let c = 0; c < COLS; c++) { const a = high[(c + COLS - 1) % COLS], b = high[(c + 1) % COLS], to = (a + 2*high[c] + b)*.25; up[c] += (to - up[c]) * (this.on ? 0.3 : 1); }
+  }
+  // A soft bending constraint. In front the fabric runs towards the knee
+  // supporting it. Across the groin it spans both thighs. On the back it
+  // hangs freely. Follow the axis only, so thigh twist cannot wind it up.
+  drape(h) {
+    const {p,net,limbs,guide}=this, H=limbs[2].E;
+    const spring=1-Math.exp(-615*h*h);
+    for(let c=0;c<COLS;c++){
+      const i=c*ROWS*3, x=net.rest[i], z=net.rest[i+2]-net.cz;
+      const front=sm(z,-.04,.105), side=sm(x,-.074,.074);
+      let dx=-H[3],dy=-H[4],dz=-H[5];
+      for(let k=0;k<2;k++){
+        const {axis,E}=limbs[k];
+        const a=E[0]*axis.x+E[3]*axis.y+E[6]*axis.z;
+        const b=E[1]*axis.x+E[4]*axis.y+E[7]*axis.z;
+        const d=E[2]*axis.x+E[5]*axis.y+E[8]*axis.z;
+        const lift=sm(a*H[3]+b*H[4]+d*H[5],-.99,-.12);
+        const share=front*(k?1-side:side)*(.33+.52*lift);
+        dx+=share*(a+H[3]);dy+=share*(b+H[4]);dz+=share*(d+H[5]);
+      }
+      const inv=1/Math.max(.5,Math.hypot(dx,dy,dz));
+      guide[c*3]=dx*inv;guide[c*3+1]=dy*inv;guide[c*3+2]=dz*inv;
+    }
+    for(let c=0;c<COLS;c++){
+      const i=c*ROWS*3, left=(c+COLS-1)%COLS, right=(c+1)%COLS;
+      for(let r=1;r<ROWS;r++){
+        const j=i+r*3, t=r/(ROWS-1), len=net.long[c]*t;
+        const stiffness=spring*(1.15-.59*t);
+        for(let e=0;e<3;e++){
+          const dir=.6*guide[c*3+e]+.2*(guide[left*3+e]+guide[right*3+e]);
+          const radial=(net.rest[j]-net.rest[i])*H[e]+(net.rest[j+2]-net.rest[i+2])*H[6+e];
+          const target=p[i+e]+dir*len+radial;
+          p[j+e]+=(target-p[j+e])*stiffness;
+        }
+      }
+    }
   }
   // one short step. t: how far from the last place of the limbs to the new one
   fall(h, t, drag) {
@@ -61,6 +106,7 @@ export class Loincloth {
       // Air pressure on the free hem, before cloth and thigh constraints.
       if (this.wind) p[i] += this.wind * 1.45 * h*h * r/(ROWS-1);
     }
+    this.drape(h);
     for (let turn = 0; turn < 3; turn++) { for (let i = 0; i < T.length; i += 2) { const a = T[i], b = T[i + 1], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d2 = x * x + y * y + z * z, to = d2 > span[i + 1] ? span[i + 1] : d2 < span[i] ? span[i] : 0; if (to === 0) continue; const wa = free[a], wb = free[b], f = (1 - Math.sqrt(to / (d2 + 1e-12))) / (wa + wb || 1), u = f * wa, v = f * wb; p[a] += x * u; p[a + 1] += y * u; p[a + 2] += z * u; p[b] -= x * v; p[b + 1] -= y * v; p[b + 2] -= z * v; } if (turn !== 1) this.lie(turn === 2); }
   }
   lie(rub) { // out of thighs and hips, and off the sand
@@ -68,8 +114,22 @@ export class Loincloth {
       for (const l of limbs) { const E = l.E, X = p[i] - E[9], Y = p[i + 1] - E[10], Z = p[i + 2] - E[11], x = E[0] * X + E[1] * Y + E[2] * Z - l.zero.x, y = E[3] * X + E[4] * Y + E[5] * Z - l.zero.y, z = E[6] * X + E[7] * Y + E[8] * Z - l.zero.z, s = x * l.axis.x + y * l.axis.y + z * l.axis.z; if (s < -l.back || s > l.long) continue; const a = x * l.x.x + y * l.x.y + z * l.x.z, b = x * l.z.x + y * l.z.y + z * l.z.z, d2 = a * a + b * b; if (d2 > l.most) continue;
         const d = Math.sqrt(d2) || 1e-5, h = (Math.atan2(a, b) / (2 * Math.PI) + 1) * TH, v = ((s + l.back) / (l.long + l.back)) * (TS - 1), h0 = Math.floor(h), v0 = Math.min(TS - 2, Math.floor(v)), fh = h - h0, fv = v - v0, A = l.T, i0 = h0 % TH, i1 = (h0 + 1) % TH, R = (A[v0 * TH + i0] * (1 - fh) + A[v0 * TH + i1] * fh) * (1 - fv) + (A[(v0 + 1) * TH + i0] * (1 - fh) + A[(v0 + 1) * TH + i1] * fh) * fv;
         // the flesh just below the belt gives way and is not drawn (hips in the cover list): there the cloth sinks into it, and comes out from under the belt instead of climbing over it
-        const need = l.leg ? R * (0.62 + 0.38 * sm(s, -0.01, 0.085)) + pad : R + pad; if (d >= need) continue; const f = (need - d) / d, ax = a * f, bx = b * f, dx = l.x.x * ax + l.z.x * bx, dy = l.x.y * ax + l.z.y * bx, dz = l.x.z * ax + l.z.z * bx; p[i] += E[0] * dx + E[3] * dy + E[6] * dz; p[i + 1] += E[1] * dx + E[4] * dy + E[7] * dz; p[i + 2] += E[2] * dx + E[5] * dy + E[8] * dz;
-        if (rub) for (let e = 0; e < 3; e++) { const go = l.go[e] + l.go[3 + e] * (x + l.zero.x) + l.go[6 + e] * (y + l.zero.y) + l.go[9 + e] * (z + l.zero.z); q[i + e] += (p[i + e] - go - q[i + e]) * RUB; } } // it goes along with the flesh it lies on
+        const need = l.leg ? R * (0.52 + 0.48 * sm(s, 0, 0.105)) + pad + .003 : R + pad; if (d >= need) continue; const f = (need - d) / d, ax = a * f, bx = b * f, dx = l.x.x * ax + l.z.x * bx, dy = l.x.y * ax + l.z.y * bx, dz = l.x.z * ax + l.z.z * bx; p[i] += E[0] * dx + E[3] * dy + E[6] * dz; p[i + 1] += E[1] * dx + E[4] * dy + E[7] * dz; p[i + 2] += E[2] * dx + E[5] * dy + E[8] * dz;
+        // A collision displaces both Verlet samples. Cancel the inward
+        // normal velocity relative to the moving leg, retaining sliding.
+        const nx=(E[0]*dx+E[3]*dy+E[6]*dz)/(need-d);
+        const ny=(E[1]*dx+E[4]*dy+E[7]*dz)/(need-d);
+        const nz=(E[2]*dx+E[5]*dy+E[8]*dz)/(need-d);
+        q[i]+=nx*(need-d); q[i+1]+=ny*(need-d); q[i+2]+=nz*(need-d);
+        if (rub) {
+          const X=x+l.zero.x,Y=y+l.zero.y,Z=z+l.zero.z,G=l.go;
+          const vx=p[i]-q[i]-G[0]-G[3]*X-G[6]*Y-G[9]*Z;
+          const vy=p[i+1]-q[i+1]-G[1]-G[4]*X-G[7]*Y-G[10]*Z;
+          const vz=p[i+2]-q[i+2]-G[2]-G[5]*X-G[8]*Y-G[11]*Z;
+          const vn=Math.min(0,nx*vx+ny*vy+nz*vz)*(1-RUB);
+          q[i]+=vx*RUB+nx*vn; q[i+1]+=vy*RUB+ny*vn; q[i+2]+=vz*RUB+nz*vn;
+        }
+      }
       if (p[i + 1] < floor) { p[i + 1] = floor; if (rub) { q[i] += (p[i] - q[i]) * 0.6; q[i + 2] += (p[i + 2] - q[i + 2]) * 0.6; } } }
   }
   over() { // it lies upside down over the belt though he has no thigh raised: it would never come down by itself

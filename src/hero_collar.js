@@ -55,8 +55,10 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
     const across=front*fade(3,24,u)*fade(.99,.62,t);
     const ridge=across*bell((y-bone)/13);
     const fossa=across*bell((y-bone-23)/18);
-    dz+=6.7*ridge-5.3*fossa-2.7*across*bell((y-bone+18)/16);
-    dy+=3*ridge-3*fossa;
+    if(!fighter) {
+      dz+=6.7*ridge-5.3*fossa-2.7*across*bell((y-bone+18)/16);
+      dy+=3*ridge-3*fossa;
+    }
     if(fighter) {
       // Lengthen the slope from the nape, blending through the upper
       // trapezius into the outer third of the clavicle.
@@ -72,11 +74,15 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
       dz+=relief*(5*cord-3*plane-4*notch*front);
       // Carry the bony edge out across the chest. Let it flatten
       // towards the shoulder where the surface faces upward.
-      const edge=across*bell((y-bone+3)/14);
-      const end=front*bell((u-22)/17)*bell((y-3)/16);
+      // One crest, with a much longer fall into the clavicular head
+      // of the pectoral than into the hollow above the bone.
+      const distance=y-bone;
+      const edge=across*bell(distance/(distance<0?33:19));
       const shelf=fade(47,154,u);
-      dz+=relief*(6*edge+3*end-3.5*fossa-2*across*bell((y-bone+23)/19));
-      dy+=relief*(3*shelf*edge-2*fossa);
+      const apron=front*fade(0,42,u)*fade(span+15,span-49,u)
+        *bell((distance+43)/49);
+      dz+=relief*(6.4*edge-3.1*fossa+3.6*apron);
+      dy+=relief*(2.5*shelf*edge-1.6*fossa);
       // Spread elevation over the clavicle. A small motion at the
       // shoulder must not drag the side of the neck along with it.
       const share=fade(14,79,u)*fade(span+34,108,u)*fade(-86,4,y)*fade(123,63,y);
@@ -128,8 +134,8 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
         rollMask[j/3]=fade(-64,16,outside)*fade(157,124,outside)*fade(-150,-64,y)*fade(88,31,y);
         smooth[j/3]=Math.max(smooth[j/3],rollMask[j/3]);
         // Round the cap forward and narrow it as it meets the biceps.
-        const form=relief*(11*cap+7*fan-3*groove-3*taper);
-        detail[j/3]=unit*relief*(3*cap-5.5*groove-2*taper);
+        const form=relief*(9*cap+5*fan-2*groove-3*taper);
+        detail[j/3]=unit*relief*(2*cap-3.2*groove-2*taper);
         dz+=(front-back)*5*wrap+form+6*tie;
         dx+=.43*form+3*tie;
         dy+=2*cap+3*tie;
@@ -155,13 +161,49 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
       // Ease off as the advancing clavicle takes up the slope.
       reach[j+1]+=unit*(roll*(exposed?6:2)+2*edge*shelf-.68*bridge);
       reach[j+2]+=unit*relief*(2*cord-1.6*fossa);
-      reach[j+2]+=unit*roll*7;
+      // Keep the upper fibres moving with the collar as the arm
+      // advances, tapering into the separate reach shape below.
+      reach[j+1]+=unit*apron*3;
+      reach[j+2]+=unit*(roll*5+apron*2);
     }
     pos[j]+=unit*open*side*dx;
     pos[j+1]+=unit*open*dy;
     pos[j+2]+=unit*open*dz;
   }
   if(!fighter) return;
+  // Ease the step from the clavicle down to the chest across UV seams.
+  for(let i=0;i<smooth.length;i++) {
+    const j=i*3, y=(pos[j+1]-level)/unit, z=pos[j+2]/unit;
+    const chest=fade(52,127,z)*fade(176,106,Math.abs(pos[j])/unit)
+      *fade(-194,-131,y)*fade(58,1,y);
+    const upper=fade(24,93,z)*fade(span+54,span-8,Math.abs(pos[j])/unit)
+      *fade(-132,-64,y)*fade(71,12,y);
+    smooth[i]=Math.max(smooth[i],.78*chest,upper);
+    rollMask[i]=Math.max(rollMask[i],upper*.58);
+  }
+  // Blend both shoulder blades into the ribs, including the wrapped
+  // side. Keep the centre furrow and the free edge of the armpit.
+  for(let i=0;i<smooth.length;i++) {
+    const j=i*3, y=(pos[j+1]-level)/unit, z=pos[j+2]/unit;
+    if(z>-52 || y < -282 || y>81) continue;
+    const u=Math.abs(pos[j])/unit;
+    const blade=fade(-52,-108,z)*fade(-282,-175,y)*fade(81,20,y)
+      *fade(0,40,u)*fade(span+48,span-17,u);
+    if(!blade) continue;
+    smooth[i]=Math.max(smooth[i],blade);
+    rollMask[i]=Math.max(rollMask[i],.92*blade);
+    // Keep the rib surface anchored to the thorax when the arm lifts.
+    const share=blade*fade(20,-110,y)*.44;
+    for(let k=0;k<4;k++) {
+      if(indices.getComponent(i,k)!==clav[+(pos[j]>0)]) continue;
+      for(let b=0;b<4;b++) if(indices.getComponent(i,b)===spine) {
+        const w=weights.getComponent(i,k);
+        weights.setComponent(i,k,w*(1-share));
+        weights.setComponent(i,b,weights.getComponent(i,b)+w*share);
+        break;
+      }
+    }
+  }
   soften(pos,triangles,smooth,indices,weights,rollMask);
   // Restore the narrow separation after smoothing the broader cap.
   for(let i=0;i<detail.length;i++) if(detail[i]) {

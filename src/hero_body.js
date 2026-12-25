@@ -1,3 +1,7 @@
+import { fitHelmet, bronzeFinish } from './hero_helmet.js';
+import { hasArmour, finishArmour, armourSurface } from './hero_armour.js';
+import { dressShield, shieldFinish } from './hero_shield.js';
+import {fingerWeights} from './hero_arm_relief.js';
 import { collar } from './hero_collar.js';
 import { muscles, driveMuscles } from './hero_muscle.js';
 import { portraitSkin, hairline } from './hero_portrait.js';
@@ -48,7 +52,7 @@ let place = null; export const heroLight = (grid, env) => { place = { grid, env 
 const OUTLINE = { sky: [0.98, 1, 1.05], skin: 0.3, cloth: 0.2, metal: 0.8 }; // S  colour of the open sky seen through down and dust, which are straw coloured, and how much of the light around a man his outline sends on
 export function inPlace(m, base, { rough = float(0.6), metal = float(0), open = float(1), skin = 0, shine = 1, glint = null } = {}) {
   if (!place) { if (glint) m.emissiveNode = glint; return m; }
-  const c = mix(base, color(GRADE[1]).mul(base.dot(vec3(0.33)).mul(0.7).add(0.45)), evidence.mul(0.82)), L = softLight(place.grid, 0.3, normalWorld).light.div(Math.PI).toVar(), nv = normalWorld.dot(cameraPosition.sub(positionWorld).normalize()).clamp(0, 1).toVar(), graze = nv.oneMinus().pow(5).toVar(), o = open.clamp(0.05, 1), bounce = o.div(c.mul(o.oneMinus()).oneMinus());
+  const c = mix(base, color(GRADE[1]).mul(base.dot(vec3(0.33)).mul(0.7).add(0.45)), evidence.mul(0.82)), L = softLight(place.grid, 0.3, normalWorld, null, !!skin).light.div(Math.PI).toVar(), nv = normalWorld.dot(cameraPosition.sub(positionWorld).normalize()).clamp(0, 1).toVar(), graze = nv.oneMinus().pow(5).toVar(), o = open.clamp(0.05, 1), bounce = o.div(c.mul(o.oneMinus()).oneMinus());
   const F = c.add(c.oneMinus().mul(graze).mul(rough.oneMinus()).mul(OUTLINE.metal)).mul(metal).add(metal.oneMinus().mul(graze.mul(rough.oneMinus()).mul(0.6).add(0.03)).mul(shine)); m.colorNode = c; m.aoNode = null; m.envMapIntensity = 0;
   m.emissiveNode = c.mul(L).mul(bounce).mul(metal.oneMinus()).mul(skin ? vec3(1.1, 0.98, 0.94) : vec3(1)).add(pmremTexture(place.env, reflectVector, rough).rgb.mul(F).mul(o).mul(L.g.mul(2.5).clamp(0, 1)))
     .add(vec3(...OUTLINE.sky).mul(L.g).mul(nv.oneMinus().pow(3)).mul(normalWorld.y.mul(0.5).add(0.5)).mul(o).mul(metal.oneMinus()).mul(shine).mul(skin ? OUTLINE.skin : OUTLINE.cloth));
@@ -115,7 +119,7 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   // Medium-scale skin variation, anchored to the rest mesh between
   // the scan colour and fine pore detail. Keep the portrait untouched.
   const exposed = calm ? float(0) : smoothstep(1.51,1.39,rest.y).mul(smoothstep(.15,.43,rest.y));
-  let surface = skin, dryness = float(0), beads = float(0);
+  let skinAO = openness, surface = skin, dryness = float(0), beads = float(0);
   let baseNormal = relief, filmNormal = relief, ridge = float(0), sweat = wet, oil = float(0);
   if (torsoMap) {
     const [height, channel, density] = ({
@@ -164,7 +168,14 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
     // Fade that relief, keeping pores and the live sweat layer intact.
     const cap = smoothstep(.115,.19,rest.x.abs()).mul(smoothstep(.372,.273,rest.x.abs()))
       .mul(smoothstep(.09,.016,rest.y.sub(height+.219).abs())).mul(smoothstep(-.05,.026,rest.z));
-    const broad = mix(relief,vec3(.5,.5,1),cap.mul(.72));
+    // The scan carries the resting blade in both its cavity map and
+    // normal map. Leave the changing contour to the skinned mesh.
+    const back = smoothstep(-.047,-.103,rest.z).mul(smoothstep(.220,.145,rest.x.abs()))
+      .mul(smoothstep(.195,.090,rest.y.sub(height+.125).abs()));
+    const blade = back.mul(smoothstep(.006,.036,rest.x.abs()));
+    skinAO = mix(openness,openness.max(.965),blade.mul(.94));
+    dryness = dryness.add(float(.67).sub(finish).mul(blade).mul(.78));
+    const broad = mix(relief,vec3(.5,.5,1),cap.mul(.72).add(back.mul(.80)).add(blade.mul(.20)).clamp());
     dryness = dryness.add(cap.mul(.078));
     baseNormal = vec3(broad.xy.add(slopes.mul(.87*age)),broad.z);
     filmNormal = vec3(broad.xy.add(slopes.mul(.32)),broad.z);
@@ -196,7 +207,7 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
     vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch);
   k.normalNode = rough3(baseNormal, pore, hair.oneMinus().mul(face.mul(.26).add(.55).add(exposed.mul(.24))).mul(U.pores));
   if (torsoMap) k.normalNode = surfaceRelief(k.normalNode, ridge);
-  k.aoNode = openness;
+  k.aoNode = skinAO;
   // Keep the sweat highlights broken up across bare muscle.
   const torso = calm ? float(0) : smoothstep(1.50, 1.38, rest.y);
   k.roughnessNode = clamp(finish.add(dryness).add(torso.mul(.083)).add(mask.g.mul(.046)).sub(lip.mul(.089)).add(brow.mul(.12))
@@ -376,6 +387,7 @@ async function shape(url,H,body) {
   const roots = await portrait(url,H,body,pos,like,lining);
   const {blink,arc} = setLids(H, body, pos);
   const sculpted = sculpt(H, pos, url);
+  if (sculpted) fingerWeights(H,pos,g.attributes.skinIndex.array,g.attributes.skinWeight.array);
   const flex = sculpted ? muscles(H,pos,url,body) : [];
   collar(H,pos,url,g.attributes.skinIndex,g.attributes.skinWeight,flex,idx);
   setMouth(H, pos, body, like, lining);
@@ -622,7 +634,7 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
     },
     twist(held = NOTHING) { if (g.legs) shins.part(g.legs); if (!g.isFar) g.clear?.part(held); for (const t of tw) { twistOf(t.from.quaternion, t.ax, Q); if (t.away) Q.conjugate(); t.b.quaternion.copy(NONE).slerp(Q, t.f); } for (const a of arms) a.turn(); g.galerus?.sit(); }, arms, shins, legs: 0, // legs: how near the middles of his shins may come, metres
     show(v) { for (const m of [body, mouth, lash, hair, ...eye]) m.visible = v; },
-    async wear(kind, only) { const [K, far] = await Promise.all([loadKit(kind, base), loadKit(kind, base, '_lod')]), pairs = (g.pairs ??= []), lot = {}; far.root.traverse((m) => { if (m.isMesh) lot[`${m.parent.name} ${m.name}`] = m; }); for (const m of far.soft) lot[`${m.parent.name} ${m.name}`] = m; const pair = (m, key) => { const f = lot[key]; if (f) pairs.push({ m, near: { g: m.geometry, p: m.parent.position.clone(), s: m.parent.scale.clone() }, far: { g: f.geometry, p: f.parent.position, s: f.parent.scale }, soft: m.isSkinnedMesh }); }; for (const o of K.soft) { const m = new THREE.SkinnedMesh(o.geometry, o.material), s = new THREE.Skeleton(o.skeleton.bones.map((b) => { if (!B[b.name]) throw new Error(`${kind}: no bone ${b.name}`); return B[b.name]; }), o.skeleton.boneInverses); if (o.userData.net) { const c = (g.loin = new Loincloth(o.userData.net, root, B, J, bones, S.skin, { o })); s.bones.push(...c.bones); s.boneInverses = [...s.boneInverses, ...o.userData.hang]; s.init(); } m.name = 'kit soft'; root.add(m); m.bind(s, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; pair(m, `${o.parent.name} ${o.name}`); } const nodes = {}; for (const o of root.children) if (o.name === 'kit soft' && o.material === K.materials.cloth) hang.push({ m: o, kind: 'cloth', dress: K.soft.find((q) => q.geometry === o.geometry)?.userData.skirt }); for (const r of K.rigid) { if (only && r.name !== only) continue; const c = r.clone(); c.position.set(0, 0, 0); (B[c.userData.bone] ?? root).add(c); nodes[c.name] = c; c.traverse((x) => { if (x !== c && x.name) nodes[x.name] ??= x; if (x.isMesh) { pair(x, `${x.parent.name} ${x.name}`); if (x.material === K.materials.hair || x.material === K.materials.net) hang.push({ m: x, kind: x.material === K.materials.net ? 'net' : 'hair' }); } }); } for (const h of hang) Object.assign(h.m.userData, { sway: new THREE.Vector3(), swayAt: new THREE.Vector2(...(h.m.userData.net ?? [0, 0])), swayTurn: 0, inhale: 0, swayClock: Math.random() * 6 }); for (const h of hang) if (h.dress && !h.m.userData.skirtTop) { dress(h.m.userData, h.dress); skirt(h.m.userData); } const [near1, far1] = [[S.skin, ''], [S.far, ' far']].map(([q, f]) => { const id = `${head} ${kind}${f}`, g = uncovered(q, H, K.cover, id); if (!nodes.breast) return g; if (!behindOf.has(id)) behindOf.set(id, behind(g, bones.indexOf(B.spine_03), plateOf(K, J[bones.indexOf(B.spine_03)]), H.bones)); return behindOf.get(id); }); if (!only) { body.geometry = near1; const get = (k) => (k === 'index' ? near1.index.array : H.get(k)); g.H = Object.assign(Object.create(H), { get }); /* the view from inside his head cuts the skin anew: it must leave out the same parts, or the arm shows through its guard */ } let isFar = false, small = false; g.detail = (d) => { headDetail(d); const c = small ? d > 11.5 : d > 13; if (c !== small) { small = c; body.geometry = c ? far1 : near1; } const f = isFar ? d > 7.5 : d > 9; if (f === isFar) return; isFar = g.isFar = f; hair.visible = !f && !g.kit?.helmet; for (const q of pairs) { const t = f ? q.far : q.near; q.m.geometry = t.g; if (!q.soft) { q.m.parent.position.copy(t.p); q.m.parent.scale.copy(t.s); } } }; g.kit = Object.assign(nodes, { ...g.kit, ...nodes }); if (nodes.galerus) g.galerus = new Galerus(nodes.galerus, B, J, K.soft.map((o) => ({ g: o.geometry, names: o.skeleton.bones.map((b) => b.name) })), { g: near1, names: bones.map((b) => b.name) }); if (nodes.helmet) { hair.visible = false; mouthDetail(); } const guards = K.soft.filter((o) => /^greave_/.test(o.parent.name)).length; if (!only) { const on = (l, q) => K.cover?.some((c) => c[0] === l && c[1] === q), pad = (q) => (K.soft.some((o) => o.parent.name === `greave_${q}`) ? 0.024 : on('leg', q) && K.cover.find((c) => c[0] === 'leg' && c[1] === q)[2] < 0.3 ? 0.01 : 0); g.clear = new Arms(B, J, H.bones, S.skin, { l: on('arm', 'l') ? 0.006 : 0, r: on('arm', 'r') ? 0.006 : 0 }, { l: pad('l'), r: pad('r') }); } if (!only && !TUNIC.has(kind)) g.legs = guards > 1 ? 0.165 : guards ? 0.155 : 0.14; return nodes; } };
+    async wear(kind, only) { const [K, far] = await Promise.all([loadKit(kind, base), loadKit(kind, base, '_lod')]), pairs = (g.pairs ??= []), lot = {}; far.root.traverse((m) => { if (m.isMesh) lot[`${m.parent.name} ${m.name}`] = m; }); for (const m of far.soft) lot[`${m.parent.name} ${m.name}`] = m; const pair = (m, key) => { const f = lot[key]; if (f) pairs.push({ m, near: { g: m.geometry, p: m.parent.position.clone(), s: m.parent.scale.clone() }, far: { g: f.geometry, p: f.parent.position, s: f.parent.scale }, soft: m.isSkinnedMesh }); }; for (const o of K.soft) { const m = new THREE.SkinnedMesh(o.geometry, o.material), s = new THREE.Skeleton(o.skeleton.bones.map((b) => { if (!B[b.name]) throw new Error(`${kind}: no bone ${b.name}`); return B[b.name]; }), o.skeleton.boneInverses); if (o.userData.net) { const c = (g.loin = new Loincloth(o.userData.net, root, B, J, bones, S.skin, { o })); s.bones.push(...c.bones); s.boneInverses = [...s.boneInverses, ...o.userData.hang]; s.init(); } m.name = 'kit soft'; root.add(m); m.bind(s, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; pair(m, `${o.parent.name} ${o.name}`); } const nodes = {}; for (const o of root.children) if (o.name === 'kit soft' && o.material === K.materials.cloth) hang.push({ m: o, kind: 'cloth', dress: K.soft.find((q) => q.geometry === o.geometry)?.userData.skirt }); for (const r of K.rigid) { if (only && r.name !== only) continue; const c = r.clone(); c.position.set(0, 0, 0); (B[c.userData.bone] ?? root).add(c); nodes[c.name] = c; c.traverse((x) => { if (x !== c && x.name) nodes[x.name] ??= x; if (x.isMesh) { pair(x, `${x.parent.name} ${x.name}`); if (x.material === K.materials.hair || x.material === K.materials.net) hang.push({ m: x, kind: x.material === K.materials.net ? 'net' : 'hair' }); } }); } for (const h of hang) Object.assign(h.m.userData, { sway: new THREE.Vector3(), swayAt: new THREE.Vector2(...(h.m.userData.net ?? [0, 0])), swayTurn: 0, inhale: 0, swayClock: Math.random() * 6 }); for (const h of hang) if (h.dress && !h.m.userData.skirtTop) { dress(h.m.userData, h.dress); skirt(h.m.userData); } const [near1, far1] = [[S.skin, ''], [S.far, ' far']].map(([q, f]) => { const id = `${head} ${kind}${f}`, g = uncovered(q, H, K.cover, id); if (!nodes.breast) return g; if (!behindOf.has(id)) behindOf.set(id, behind(g, bones.indexOf(B.spine_03), plateOf(K, J[bones.indexOf(B.spine_03)]), H.bones)); return behindOf.get(id); }); if (!only) { innerFold(root,sk,S.skin,H,K.cover,kind); body.geometry = near1; const get = (k) => (k === 'index' ? near1.index.array : H.get(k)); g.H = Object.assign(Object.create(H), { get }); /* the view from inside his head cuts the skin anew: it must leave out the same parts, or the arm shows through its guard */ } let isFar = false, small = false; g.detail = (d) => { headDetail(d); const c = small ? d > 11.5 : d > 13; if (c !== small) { small = c; body.geometry = c ? far1 : near1; } const f = isFar ? d > 7.5 : d > 9; if (f === isFar) return; isFar = g.isFar = f; hair.visible = !f && !g.kit?.helmet; for (const q of pairs) { const t = f ? q.far : q.near; q.m.geometry = t.g; if (!q.soft) { q.m.parent.position.copy(t.p); q.m.parent.scale.copy(t.s); } } }; g.kit = Object.assign(nodes, { ...g.kit, ...nodes }); if (nodes.galerus) g.galerus = new Galerus(nodes.galerus, B, J, K.soft.map((o) => ({ g: o.geometry, names: o.skeleton.bones.map((b) => b.name) })), { g: near1, names: bones.map((b) => b.name) }); if (nodes.helmet) { hair.visible = false; mouthDetail(); } const guards = K.soft.filter((o) => /^greave_/.test(o.parent.name)).length; if (!only) { const on = (l, q) => K.cover?.some((c) => c[0] === l && c[1] === q), pad = (q) => (K.soft.some((o) => o.parent.name === `greave_${q}`) ? 0.024 : on('leg', q) && K.cover.find((c) => c[0] === 'leg' && c[1] === q)[2] < 0.3 ? 0.01 : 0); g.clear = new Arms(B, J, H.bones, S.skin, { l: on('arm', 'l') ? 0.006 : 0, r: on('arm', 'r') ? 0.006 : 0 }, { l: pad('l'), r: pad('r') }); } if (!only && !TUNIC.has(kind)) g.legs = guards > 1 ? 0.165 : guards ? 0.155 : 0.14; return nodes; } };
   if (calm) g.inhale = amount => { g.air = amount; };
   else if (body.morphTargetInfluences.length>H.morphs.length) {
     g.inhale = amount => { body.morphTargetInfluences[H.morphs.length] = g.kit?.breast ? 0 : amount; };
@@ -682,12 +694,12 @@ const SWAY = {
 export async function netMaterials(base = 'assets/hero/', mesh = 0.07) { // mesh: S  side of one mesh of the net, metres
   const [c, n] = await Promise.all([picture(`${base}kit_net_c.webp`, true, true), picture(`${base}kit_net_n.webp`, false, true)]); for (const t of [c, n]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   const cord = new THREE.MeshStandardNodeMaterial(), col = attribute('color', 'vec3'); cord.colorNode = col; cord.roughness = 0.75; const net = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), at = uv().mul(0.25 / mesh), t = texture(c, at), worn = mix(color(0x9c8258), t.rgb, smoothstep(0.6, 0.95, t.a)).mul(vec3(0.42, 0.38, 0.34)); // between the cords the picture is black. Tanned dark, so that it shows on the sand: S
-  net.normalNode = normalMap(texture(n, at), vec2(1, -1)); net.opacityNode = t.a.mul(mix(1.3, 2.6, smoothstep(3, 14, positionView.z.negate()))).clamp(0, 1); net.alphaToCoverage = true; net.maskShadowNode = texture(c, at).level(0).a.greaterThan(0.5); // far away it is a haze, not a cloth
+  net.normalNode = normalMap(texture(n, at), vec2(1, -1)); net.opacityNode = t.a.mul(mix(1.3, 2.6, smoothstep(3, 14, positionView.z.negate()))).clamp(0, 1); net.alphaTest = .38; net.alphaToCoverage = true; net.maskShadowNode = texture(c, at).level(0).a.greaterThan(0.5); // far away it is a haze, not a cloth
   return { net: inPlace(net, worn, { rough: float(0.75), shine: 0.4 }), cord: inPlace(cord, col, { rough: float(0.7), shine: 0.4 }) };
 }
 const WORN = { from: 16, to: 88, spread: 1.31, smooth: .055, patch: .24 }; // S  1/m  bend at which metal begins to be rubbed bright, and where it is bare; how much wider than in the pictures the roughness spreads, how much smoother all of it is, and what the patches add
 const IRON = [5.58, .63];                   // S  polished iron against its picture: so much lighter, so much smoother
-function kitMaterial(c, n, m, repeat, sway, sheer, board) { // board: the wooden back of a shield. sheer: thin linen, through which light comes where one looks along it
+function kitMaterial(c, n, m, repeat, sway, sheer, board, shieldKind, armourKind, helmetKind) { // board: the wooden back of a shield. sheer: thin linen, through which light comes where one looks along it
   const at = repeat ? uv().mul(vec2(...repeat)) : uv(), k = m ? new THREE.MeshStandardNodeMaterial() : new THREE.MeshPhysicalNodeMaterial({ alphaTest: 0.12, alphaToCoverage: true, side: THREE.DoubleSide }), t = texture(c, at); if (sway) k.positionNode = SWAY[sway](); k.colorNode = t.rgb; k.normalNode = normalMap(texture(n, at), vec2(1, -1)); if (!m) { { const a = sway === 'net' ? texture(c, at).bias(-1).a.mul(1.3) : t.a, w = a.fwidth().max(0.12); k.opacityNode = a.sub(0.35).div(w).add(0.5).clamp(0, 1); } // the edge is one pixel wide and shared out over its samples; // far away the cords would thin out to nothing
      k.roughness = 0.5; k.specularIntensity = 0.25; return inPlace(k, t.rgb, { rough: float(0.5), shine: 0.3 }); }
   const q = texture(m, at);
@@ -719,6 +731,17 @@ function kitMaterial(c, n, m, repeat, sway, sheer, board) { // board: the wooden
       ro = ro.mul(iron.mul(IRON[1]-1).add(1)).add(oxide.mul(.16)).clamp(.08,1);
     }
   }
+  if (helmetKind) {
+    const cloth=texture(tile('linen'),at.mul(48));
+    const pad=attribute('chasing','vec3').x;
+    k.normalNode=mix(k.normalNode,rough3(texture(n,at).rgb,cloth,float(.8)),pad).normalize();
+    [col,ro]=bronzeFinish(helmetKind,col,ro,q,cloth);
+  }
+  if (armourKind) {
+    const cloth=texture(tile('linen'),at.mul(18));
+    [col,ro]=armourSurface(armourKind,col,ro,k,{a:cloth.a,normal:rough3(texture(n,at).rgb,cloth,float(.68))},q.b);
+  }
+  if (shieldKind) [col,ro] = shieldFinish(shieldKind,board,k,col,ro,q.b);
   k.colorNode = col;
   // dust of the arena on shoes, wraps and the foot of a greave, by the height of each point when he stands
   if (place) { const low = attribute('high', 'float'), n = mx_noise_float(vec3(at.mul(70), 0.5)).mul(0.5).add(0.5),
@@ -747,6 +770,55 @@ function behind(g, on, plate, names) {
     if (d < 0.055) { const t = 1 - up(d, 0.012, 0.055); let mine = 0; for (const c of w) if (arm[c[0]]) mine += c[1]; const s = t * (1 - up(mine, 0.3, 0.8)); if (s > 0) { for (const c of w) c[1] *= 1 - s; const at = w.find((c) => c[0] === on) ?? w.reduce((a, c) => (c[1] < a[1] ? c : a)); if (at[0] !== on) { at[0] = on; at[1] = 0; } at[1] += s; const all = w.reduce((a, c) => a + c[1], 0); for (const c of w) c[1] /= all; } } w.forEach((c, k) => { J[i * 4 + k] = c[0]; W[i * 4 + k] = c[1]; }); }
   o.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); o.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); return o;
 }
+// The loose outer wrap can lift clear of the upper thigh. Use the same
+// skin weights as the covered hip for the close-fitting inner fold so it
+// stays between the legs even when the outer hem swings forward.
+function innerFold(root, sk, skin, H, cover, kind) {
+  const hips=cover?.find(c=>c[0]==='hips');
+  if(!hips || !hasArmour(kind))return;
+  const [, ,bottom,top]=hips;
+  const {rest,normal,skinIndex,skinWeight}=skin.attributes;
+  const body=H.bones.map(b=>/^(pelvis|spine|thigh)/.test(b));
+  const map=new Int32Array(rest.count).fill(-1), indices=[],pos=[],normals=[],joints=[],weights=[];
+  for(let i=0;i<rest.count;i++){
+    const x=rest.getX(i), y=rest.getY(i), z=rest.getZ(i);
+    if(y<bottom-.048 || y>top+.023 || Math.abs(x)>.245)continue;
+    let share=0;
+    for(let k=0;k<4;k++)if(body[skinIndex.getComponent(i,k)])share+=skinWeight.getComponent(i,k);
+    if(share<.7)continue;
+    const inset=.003+.005*THREE.MathUtils.smoothstep(y,top-.058,top);
+    map[i]=pos.length/3;
+    for(let k=0;k<3;k++){
+      const n=normal.getComponent(i,k);
+      pos.push(rest.getComponent(i,k)-inset*n);
+      normals.push(n);
+    }
+    for(let k=0;k<4;k++){
+      joints.push(skinIndex.getComponent(i,k));weights.push(skinWeight.getComponent(i,k));
+    }
+  }
+  const I=skin.index.array;
+  for(let i=0;i<I.length;i+=3){
+    const a=map[I[i]],b=map[I[i+1]],c=map[I[i+2]];
+    if(Math.min(a,b,c)>=0)indices.push(a,b,c);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(joints,4));
+  geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
+  geo.setIndex(indices);
+  const m=new THREE.MeshStandardNodeMaterial({roughness:.96,side:THREE.DoubleSide});
+  const p=attribute('position','vec3');
+  const weave=texture(tile('linen'),p.xy.mul(15));
+  const shadow=mx_noise_float(p.mul(vec3(50,14,30))).mul(.24).add(.78);
+  const tint=kind==='thraex'?0x865131:kind==='secutor'?0x907451:0xaf956d;
+  m.colorNode=color(tint).mul(shadow).mul(weave.a.sub(.5).add(1));
+  const layer=new THREE.SkinnedMesh(geo,inPlace(m,m.colorNode,{rough:float(.96)}));
+  layer.name='inner linen';layer.frustumCulled=false;layer.receiveShadow=true;
+  root.add(layer);layer.bind(sk,new THREE.Matrix4());
+}
+
 function uncovered(g, H, cover, id) {
   if (!cover?.length) return g; if (bare.has(id)) return bare.get(id); const P = g.attributes.rest.array, B = g.attributes.skinIndex, W = g.attributes.skinWeight, n = P.length / 3, hid = new Uint8Array(n), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   for (const [limb, q, from, to, ...more] of cover) { if (limb === 'hips') { const own = new Set(H.bones.map((b, i) => (/^(pelvis|spine|thigh)/.test(b) ? i : -1))); for (let i = 0; i < n; i++) { const y = P[i * 3 + 1]; if (y < from || y > to) continue; let s = 0; for (let k = 0; k < 4; k++) if (own.has(B.getComponent(i, k))) s += W.getComponent(i, k); if (s > 0.9) hid[i] = 1; } continue; } const flap = limb === 'flap', sleeve = limb === 'sleeve', [slant, ...pit] = flap ? [0, ...more] : more, L = LIMB[flap || sleeve ? 'arm' : limb], own = new Set(H.bones.map((b, i) => (b.endsWith(`_${q}`) && L.some((l) => b.startsWith(l)) ? i : -1))), [a, b, c] = L.map((l) => H.joint[H.bones.indexOf(`${l}_${q}`)]), u = sub(b, a), w = sub(c, b), lu = Math.hypot(...u), lw = Math.hypot(...w);
@@ -877,9 +949,11 @@ function lining(o, names, cover) {
 const RING = 0.2; // S  what the collar bone holds of that edge
 const kits = new Map();
 export function loadKit(kind, base = 'assets/hero/', lod = '') { const id = kind + lod; if (!kits.has(id)) kits.set(id, (async () => {
-  const f = `kit_${kind}${lod}`, j = (await (kits.json ??= getFile(`${base}kit.json`).then((r) => r.json()))).files[f], M = {}; for (const [k, s] of Object.entries(j.materials)) { const [c, n, m] = await Promise.all([picture(`${base}${s.map}_c.webp`, true, !!s.repeat, k === 'worn' && !s.alpha), picture(`${base}${s.map}_n.webp`, false, !!s.repeat), s.alpha ? null : picture(`${base}${s.map}_m.webp`, false, false, k === 'worn')]); if (s.repeat) for (const t of [c, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...s.repeat); } M[k] = kitMaterial(c, n, m, s.repeat, s.alpha ? (k === 'net' ? 'net' : 'hair') : '', false, k === 'board'); if (m) Object.assign(M[k].userData, { kit: k, map: c, pack: m, drinks: k === 'worn' ? linen(s.map, c, m) : null }); /* for the blood on it: src/gore_kit.js */ if (kind === 'musician') M[k].side = THREE.DoubleSide; if (k === 'worn') { if (TUNIC.has(kind)) { M.cloth = kitMaterial(c, n, m, s.repeat, 'skirt', true); Object.assign(M.cloth.userData, M[k].userData); M.cloth.side = THREE.DoubleSide; } } }
+  const f = `kit_${kind}${lod}`, j = (await (kits.json ??= getFile(`${base}kit.json`).then((r) => r.json()))).files[f], M = {}; for (const [k, s] of Object.entries(j.materials)) { const [c, n, m] = await Promise.all([picture(`${base}${s.map}_c.webp`, true, !!s.repeat, k === 'worn' && !s.alpha), picture(`${base}${s.map}_n.webp`, false, !!s.repeat), s.alpha ? null : picture(`${base}${s.map}_m.webp`, false, false, k === 'worn')]); if (s.repeat) for (const t of [c, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...s.repeat); } M[k] = kitMaterial(c, n, m, s.repeat, s.alpha ? (k === 'net' ? 'net' : 'hair') : '', false, k === 'board', (k === 'board' || k === 'arms') && ['murmillo','secutor','provocator','hoplomachus','thraex'].includes(kind) ? kind : null, k==='worn' && hasArmour(kind) ? kind : null, k==='helmet' && hasArmour(kind) ? kind : null); if (m) Object.assign(M[k].userData, { kit: k, map: c, pack: m, drinks: k === 'worn' ? linen(s.map, c, m) : null }); /* for the blood on it: src/gore_kit.js */ if (kind === 'musician') M[k].side = THREE.DoubleSide; if (k === 'worn') { if (TUNIC.has(kind)) { M.cloth = kitMaterial(c, n, m, s.repeat, 'skirt', true); Object.assign(M.cloth.userData, M[k].userData); M.cloth.side = THREE.DoubleSide; } } }
   const root = await loadGlb(THREE, `${base}${f}.glb.z`, (n) => M[n]), soft = [], rigid = []; root.traverse((o) => { if (o.isSkinnedMesh) soft.push(o); if (o.isMesh && !o.isSkinnedMesh && o.material === M.net) { const b = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox), h = b.max.y - b.min.y; o.userData.net = [b.max.y / h, -1 / h]; } });
-  finishKit(THREE, root, kind);
+  finishKit(THREE, root, kind, kitMaterial, !!lod);
+  fitHelmet(root,kind,!!lod,inPlace);
+  dressShield(root,kind,!!lod,inPlace);
   root.updateMatrixWorld(true); { const e = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, h = new Float32Array(P.count); for (let i = 0; i < h.length; i++) { e.fromBufferAttribute(P, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, e); else e.applyMatrix4(o.matrixWorld); h[i] = e.y; } o.geometry.setAttribute('high', new THREE.BufferAttribute(h, 1)); }); }
   for (const o of soft) { const I = o.skeleton.boneInverses, g = o.geometry, w8 = g.attributes.skinWeight; g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(w8.count * 4).map((_, i) => w8.getComponent(i >> 2, i & 3)), 4)); /* in steps of 1/255 the shares would no longer add up to one */ evenForearm(o.skeleton.bones.map((b) => b.name), (i) => new THREE.Vector3().setFromMatrixPosition(I[i].clone().invert()), g.attributes.position.count, (p, i) => o.applyBoneTransform(i, p.fromBufferAttribute(g.attributes.position, i)), g.attributes.skinIndex, g.attributes.skinWeight); }
   if (TUNIC.has(kind)) for (const o of soft) if (o.name === 'worn') { sew(o.geometry); underarm(o); }
@@ -887,7 +961,15 @@ export function loadKit(kind, base = 'assets/hero/', lod = '') { const id = kind
     const g = o.geometry, names = o.skeleton.bones.map((b) => b.name), hip = names.indexOf('pelvis'), ok = new Set(['pelvis', 'thigh_l', 'thigh_r'].map((x) => names.indexOf(x))), J = g.attributes.skinIndex, W = g.attributes.skinWeight, P = g.attributes.position, n = P.count, s = new Float32Array(n), e = new THREE.Vector3(), at = new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[hip].clone().invert()).y, y = new Float32Array(n); let low = 0, any = false; if (!TUNIC.has(kind)) wrapHips(o, names);
     for (let i = 0; i < n; i++) { let hold = 0, all = 0; for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k), j = J.getComponent(i, k); if (ok.has(j)) all += w; if (j === hip) hold += w; } if (all < 0.98 || (o.userData.wrap ? !o.userData.wrap[i] : hold < 0.97)) continue; e.fromBufferAttribute(P, i); o.applyBoneTransform(i, e); y[i] = at + 0.05 - e.y; if (y[i] > 0) { s[i] = 1; low = Math.max(low, y[i]); any = true; } }
     if (any) { for (let i = 0; i < n; i++) s[i] = s[i] ? Math.max(0.001, Math.min(1, y[i] / Math.max(low, 0.2))) : 0; g.setAttribute('sway', new THREE.BufferAttribute(s, 1)); if (M.cloth) { o.userData.skirt = [at + 0.05, low]; o.material = M.cloth; } } }
- { const arm = (await kits.json).types[kind]?.cover?.find((c) => c[0] === 'arm'); if (arm) for (const o of soft) if (o.name === 'worn') { const names = o.skeleton.bones.map((b) => b.name); ringArm(o, names, arm); if (!lod) lining(o, names, (await kits.json).types[kind].cover); } }
+ const cover = (await kits.json).types[kind]?.cover;
+ const arm = cover?.find(c => c[0] === 'arm');
+ if (arm) {
+   const sleeves = soft.filter(o => o.name === 'worn');
+   for (const o of sleeves) ringArm(o, o.skeleton.bones.map(b => b.name), arm);
+   // Fit the straps to the final weights before adding reversed lining faces.
+   if (hasArmour(kind)) finishArmour(root, kind, !!lod, soft, inPlace);
+   if (!lod) for (const o of sleeves) lining(o, o.skeleton.bones.map(b => b.name), cover);
+ }
  for (const o of root.children) if (o.userData.bone !== undefined && !o.userData.soft) { if (/^greave_/.test(o.name) && soft.length) soft.push(...hinge(o, soft[0].skeleton)); else rigid.push(o); } if (rigid.some((r) => r.name === 'breast')) for (const o of soft) if (o.name === 'worn' && o.parent.name === 'soft') { const names = o.skeleton.bones.map((b) => b.name), k = names.indexOf('spine_03'); o.geometry = behind(o.geometry, k, plateOf({ rigid }, new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[k].clone().invert())), names); }
  if (!TUNIC.has(kind)) { const near = lod ? (await loadKit(kind, base)).soft.map((o) => o.userData.net).find(Boolean) : null; for (const o of soft) if (o.geometry.attributes.sway) netOf(o, o.skeleton.bones.map((b) => b.name), near); }
- return { soft, rigid, root, materials: M, cover: (await kits.json).types[kind]?.cover }; })()); return kits.get(id); }
+ return { soft, rigid, root, materials: M, cover }; })()); return kits.get(id); }

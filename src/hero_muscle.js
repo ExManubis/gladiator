@@ -7,8 +7,11 @@ const fade = (a,b,x) => MathUtils.smoothstep((x-a)/(b-a),0,1);
 export function muscles(H, pos, url, portrait) {
   const build = /body_(mur|thr|ret|sec)\.bin/.exec(url)[1];
   const tone = {mur:.42, thr:.68, sec:.90, ret:1}[build];
+  const leanBack = build==='ret' ? 1 : .62;
   const bare = build==='ret' ? -1 : 1;
   const plate = portrait.startsWith('pro');
+  // Depth correction in metres, scaled to the rib cage of each build.
+  const flatten = {mur:.010,thr:.015,sec:.019,ret:.014}[build];
   const joint = k => H.joint[H.bones.indexOf(k)];
   const scale = joint('spine_03')[1]/1.128;
   const shapes = Array.from({length:6},()=>new Float32Array(pos.length));
@@ -42,20 +45,37 @@ export function muscles(H, pos, url, portrait) {
       const mid=v+.09*u+.004*side;
       const bands=bell((mid-.04)/.011)+.8*bell((mid+.019)/.012);
       // Fan toward the clavicle. Leave a softer broad plane on the heavy build.
-      const fan=bell((v-.167-.28*(u-.09))/.05)*bell((u-.083)/.079);
-      const line=bell((u-.158+.36*(v-.18))/.014)*bell((v-.184)/.05);
-      const scapula=bell((v-.147+.36*(u-.096))/.029)*bell((u-.106)/.058);
-      pos[j+2]+=scale*tone*(front*(.006*fan-.005*line+.003*belly*(1-1.65*bands)
+      const fan=bell((v-.178-.21*(u-.09))/.071)*bell((u-.083)/.079);
+      const line=bell((u-.158+.36*(v-.18))/.024)*bell((v-.184)/.05);
+      // Let the blade lie against the rib cage. The base mesh already
+      // carries its crest and medial border, particularly on the lean builds.
+      const scapula=bell((v-.137+.24*(u-.096))/.072)*bell((u-.108)/.070);
+      pos[j+2]+=scale*tone*(front*(.004*fan-.003*line+.003*belly*(1-1.65*bands)
         -.005*groove-.004*seam+.0035*rib*Math.sin(161*(v-.52*u)))
-        -back*(.006*scapula-.004*bell((u-.068)/.018)*bell((v-.121)/.068)));
+        +back*(.008*scapula-.003*bell((u-.059)/.034)*bell((v-.130)/.090)));
+      // Spread the lower bulge into a broad plane from sternum to
+      // armpit. Keep the lower border, but carry the ribs up behind it.
+      // The plated build already has a fitted, recessed chest.
+      if (front) {
+        const panel = front*fade(.192,.128,u);
+        const lower = bell((v-.072)/.039);
+        const face = bell((v-.141)/.080)*(.78+.22*bell((u-.086)/.085));
+        pos[j+2]+=scale*panel*(.006*lower-flatten*face);
+      }
       // As the elbow moves forward the outer pec slides up and inward,
       // and the shoulder blade travels out over the back of the ribs.
       const reach=side>0 ? left : right;
-      const pec=front*fade(.005,.068,u)*bell((u-.113)/.093)*bell((v-.139)/.076);
-      const blade=back*fade(.012,.065,u)*bell((u-.11)/.064)*bell((v-.121)/.098);
-      reach[j]=side*(.014*blade-.010*pec);
-      reach[j+1]=.012*pec+.005*blade;
-      reach[j+2]=.010*pec-.008*blade+.005*front*rib;
+      const pec=front*fade(.005,.068,u)*bell((u-.113)/.093)*bell((v-.151)/.085);
+      // Let the inferior angle swing farther laterally than the upper
+      // border. As the arm reaches forward, the medial edge settles
+      // against the ribs and the rear deltoid carries the fullness.
+      const blade=back*fade(.008,.066,u)*bell((u-.104)/.080)*bell((v-.132)/.110);
+      const lower=fade(.206,.074,v);
+      const inner=back*bell((u-.065-.16*(v-.128))/.042)*bell((v-.139)/.087);
+      const outer=back*bell((u-.143)/.046)*bell((v-.174)/.075);
+      reach[j]=side*((.008+.009*lower)*blade-.010*pec);
+      reach[j+1]=.009*pec+.005*blade+.006*outer;
+      reach[j+2]=.002*pec+.004*blade+leanBack*(.004*inner-.005*outer)+.005*front*rib;
       const core=front*bell((v-.006)/.082);
       brace[j]=side*.005*centre*fade(.08,.17,u)*bell(v/.09);
       brace[j+1]=-.006*core;

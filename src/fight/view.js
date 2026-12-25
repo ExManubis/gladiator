@@ -8,7 +8,7 @@ import { ownShield } from '../own/shield.js';
 import { OwnArm } from '../own/arm.js';
 import { HeadMotion } from './head.js';
 import { WeaponWeight } from '../own/weight.js';
-import { intercept } from '../own/intercept.js';
+import { intercept, connectWeapon } from '../own/intercept.js';
 import { OwnNet } from '../own/net.js';
 
 const SHADOW_ONLY = 5;                      // layer that only the camera of the moving shadows sees: his own head and helmet
@@ -81,6 +81,7 @@ export class View {
       if (this.shield && me?.cover>.22) intercept(this.shield,this.opponent,me);
       this.arm?.update(cam, dt, me, this.weight);
       this.gear?.update(dt);
+      if (connectWeapon(this.hero) && this.arm) this.arm.put.copy(this.arm.up.quaternion);
     }
   }
   // How he carries his weapon while nothing happens: a hand higher and further forward than in the recordings, so that he has the point in his eye. ready: 0..1

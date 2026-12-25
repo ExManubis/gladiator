@@ -1,7 +1,7 @@
 // Reads the baked soft light (see lightgrid.js) in a material. Three small 3D textures, all with the light of one
 // state of the awning; drawing or taking away the awning puts the other bytes into the same textures.
 import * as THREE from 'three/webgpu';
-import { Loop, cameraPosition, float, faceDirection, int, min, mix, normalWorld, normalWorldGeometry, positionWorld, smoothstep, texture3D, uniform, uniformArray, vec2, vec3 } from 'three/tsl';
+import { Loop, cameraPosition, float, faceDirection, int, min, mix, normalWorld, normalWorldGeometry, positionWorld, smoothstep, texture3D, uniform, uniformArray, varying, vec2, vec3 } from 'three/tsl';
 import { GRID, SKY, SUNLIGHT, RANGE, LAMP_COLOUR } from './lightgrid.js';
 import { ARENA_Y, RING } from './spec.js';
 import { ringAt } from './oval.js';
@@ -76,10 +76,15 @@ export function sunRim(sun) { const see = positionWorld.sub(cameraPosition).norm
 // Returns light: everything together, as light falling on the surface. { sky, sun } hold the same light in the
 // units that materials.js used before, so that skyLight*sky + sunBounce*sun gives it too.
 // away: read this much further off, for reflections.
-export function softLight(grid, off = GRID.off, n = normalWorld, away = null) {
+export function softLight(grid, off = GRID.off, n = normalWorld, away = null, vertexGrid = false) {
   if (grid.men) away ??= vec3(0, positionWorld.y.negate().add(ARENA_Y + 1.35).clamp(0, 1.35), 0); // the lowest cell lies half in the ground and holds half the light: legs were twice as dark as chests. Men read above it
-  const front = normalWorldGeometry.mul(faceDirection), at = (away ? positionWorld.add(away) : positionWorld).add(front.mul(Math.min(off, GRID.off))).sub(vec3(...GRID.min)).div(GRID.cell).add(0.5).div(vec3(...GRID.size)).toVar();
-  const a = texture3D(grid.sky, at), b = texture3D(grid.bounce, at), c = texture3D(grid.dir, at), open = (v) => v.sub(128 / 255).mul(255 / 120);
+  const front = vertexGrid ? normalWorldGeometry : normalWorldGeometry.mul(faceDirection), at = (away ? positionWorld.add(away) : positionWorld).add(front.mul(Math.min(off, GRID.off))).sub(vec3(...GRID.min)).div(GRID.cell).add(0.5).div(vec3(...GRID.size)).toVar();
+  // Skin plus wound, reflection and shadow maps can exceed 16 fragment
+  // samplers. Interpolate the metre-scale grid across the dense skin mesh.
+  // Its outward normal is available before rasterization, unlike faceDirection.
+  // Keep directional lighting per pixel so pores and cuts still catch the light.
+  const read = map => vertexGrid ? varying(texture3D(map, at).level(0)) : texture3D(map, at);
+  const a = read(grid.sky), b = read(grid.bounce), c = read(grid.dir), open = (v) => v.sub(128 / 255).mul(255 / 120);
   const shut = gateLight().toVar(), sky = a.a.mul(a.a).mul(a.a).mul(RANGE.sky * Math.PI).mul(shut).mul(towards(open(a.rgb), n)), bounce = b.rgb.mul(b.rgb).mul(b.rgb).mul(RANGE.bounce * Math.PI).mul(shut).mul(towards(open(c.rgb), n)), lamp = b.a.mul(b.a).mul(b.a).mul(RANGE.lamp).mul(lampPower);
   let day = V(SKY.colour).mul(sky).add(bounce); if (grid.men) day = manShade(day, n).add(reflectedOil(n)); else if (grid.yard) day = yardShade(day, n); const inside = day.add(V(LAMP_COLOUR).mul(lamp));
   // beyond the grid: open sky above, sunlit ground below

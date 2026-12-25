@@ -1,6 +1,7 @@
 // The fighters, referees and helpers as seen from close by: body and kit of hero_body.js, moved by hero_moves.js.
 import * as THREE from 'three/webgpu';
 import { Expression } from './hero_expression.js';
+import { connectWeapon } from './own/intercept.js';
 import { alignGrip } from './hero_wrist.js';
 import { makeBody, netMaterials } from './hero_body.js';
 import { Net, netMesh } from './net.js';
@@ -23,7 +24,7 @@ function gearOf(nodes, J) { // sizes of the things in his hands, for the man who
     // over a hand's breadth to one side of the haft's forward axis.
     const point = use === 'weapon' ? new THREE.Vector3() : null;
     o.traverse((m) => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || m.name === 'shield fittings') return;
       const p = m.geometry.attributes.position, M = local.clone().multiply(m.matrixWorld), step = Math.max(1, Math.floor(p.count / 4000));
       for (let i = 0; i < p.count; i += step) {
         V.fromBufferAttribute(p, i).applyMatrix4(M);
@@ -137,6 +138,29 @@ export const CAST = {
   provocator: [{ body: 'sec', skin: 'y1', portrait:'pro', tone:[.746,.618,.528], eyes:[.071,.048,.022] }, { body: 'sec', skin: 'm1', portrait:'pro2', tone:[.726,.583,.498], eyes:[.041,.019,.009] }], retiarius: [{ body: 'ret', skin: 'y1', eyes: [.083,.049,.024], tone:[.771,.653,.572] }],
   referee: [{ body: 'ref', skin: 'r1', tone: [.785,.694,.63], eyes: [.050,.024,.009] }, { body: 'ref2', skin: 'y1', tone: [.805,.746,.705], eyes: [.075,.045,.02] }], attendant: [{ body: 'att', skin: 'y1', tone: [1.1, 1.12, 1.15] }, { body: 'att2', skin: 'm1', tone: [.89,.80,.84], eyes: [.042,.022,.013] }, { body: 'att', skin: 'r1', tone:[.793,.688,.622], eyes:[.051,.025,.013] }],
 };
+// The two horn players, trumpeter and organist follow the three
+// attendants in arena.js. Only the first two carry a cornu.
+const BAND = [
+  {body:'att', skin:'y1', portrait:'horn', tone:[.723,.639,.572], eyes:[.058,.031,.011]},
+  {body:'att2', skin:'m1', portrait:'horn2', tone:[.801,.727,.688], eyes:[.051,.023,.009]},
+  {body:'att', skin:'r1', portrait:'tuba', tone:[.765,.647,.532], eyes:[.051,.029,.012]},
+];
+
+// The horn rests against the closed lips of the individual player.
+// The head joint alone does not account for the shape of the mouth.
+function lipSeat(b) {
+  const H=b.H, pos=b.body.geometry.attributes.position;
+  const boundary=H.get('mouth_like'), head=H.joint[H.bones.indexOf('head')];
+  let x=0, y=0;
+  for (const i of boundary) { x+=pos.getX(i); y+=pos.getY(i); }
+  x/=boundary.length; y/=boundary.length;
+  let z=-Infinity;
+  for (let i=0; i<pos.count; i++) {
+    if (Math.abs(pos.getY(i)-y)<.0045 && Math.abs(pos.getX(i)-x)<.008)
+      z=Math.max(z,pos.getZ(i));
+  }
+  return new THREE.Vector3(x-head[0],y-head[1],z-head[2]);
+}
 const HORN = { mouth: new THREE.Vector3(-0.051, 0.090, -0.344), bar: new THREE.Vector3(0.066, -0.026, 0.042), bell: new THREE.Vector3(-0.271, 0.311, -0.190), along: new THREE.Vector3(-0.149, 0.330, 0.932), up: new THREE.Vector3(0, 0.95, -0.3) }; // points of the piece cornu in kit_musician: nodes mouth_cornu and grip_l, and the bell. Measure again whenever that kit is built on another body
 // The middle line of the tube near the mouth, in the frame of the horn: from 7 to 26 cm off the lips
 function tubeOf(horn) {
@@ -168,7 +192,7 @@ function reach(b, side, d, a = null) { // a: along this line he may also take th
 }
 const TW2 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), V1 = new THREE.Vector3(), BOSS = 0.055, qm3 = (m, R, o, x, y, z) => m.set(R[o], R[o + 1], R[o + 2], x, R[o + 3], R[o + 4], R[o + 5], y, R[o + 6], R[o + 7], R[o + 8], z, 0, 0, 0, 1);
 export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'assets/hero/', kit = kind, gear: own, calm, extra } = {}) {
-  const c = CAST[kind]?.[n % CAST[kind].length] ?? {};
+  const c = (kind==='attendant' && BAND[n-3]) || CAST[kind]?.[n % CAST[kind].length] || {};
   // Only the first gate attendant wears the rake carrier’s head. Later cast slots
   // reuse the original body and complexion.
   if (kind === 'attendant' && n === 0 && !body) {
@@ -179,8 +203,14 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
   body ??= c.body ?? 'm1'; skin ??= c.skin ?? body; eyes ??= c.eyes; tone ??= c.tone;
   const portrait = c.body===body && c.skin===skin ? c.portrait : undefined;
   const b = await makeBody(body, { base, skin, eyes, tone, portrait }), nodes = kit ? await b.wear(kit) : {};
-  const horn = extra ? (await b.wear(...extra))[extra[1]] : null; if (horn) b.root.add(horn); const tube = horn && tubeOf(horn), bar = horn && Array.from({ length: 41 }, (_, i) => HORN.bar.clone().addScaledVector(HORN.along, (i - 20) * 0.02)); // one piece of another kit: the horn of a musician
-  const bones = b.bones.filter((x) => !/twist|jaw|eye/.test(x.name)), heroSkin = new HeroSkin(bones, bones.map((x) => b.rest[b.bones.indexOf(x)])), { gear, hold } = gearOf(nodes, heroSkin.joints), man = new HeroMan(kind, heroSkin.joints, typeof own === 'function' ? own(heroSkin.joints) : own ?? gear, { calm }); if (kit === 'referee' || kit === 'attendant') man.loose = [0.37, 0.3];
+  const horn = extra ? (await b.wear(...extra))[extra[1]] : null; if (horn) b.root.add(horn); const seat = horn && lipSeat(b).add(new THREE.Vector3(-.006,.0035,-.0018)), tube = horn && tubeOf(horn), bar = horn && Array.from({ length: 41 }, (_, i) => HORN.bar.clone().addScaledVector(HORN.along, (i - 20) * 0.02)); // one piece of another kit: the horn of a musician
+  const bones = b.bones.filter((x) => !/twist|jaw|eye/.test(x.name)), heroSkin = new HeroSkin(bones, bones.map((x) => b.rest[b.bones.indexOf(x)])), { gear, hold } = gearOf(nodes, heroSkin.joints), man = new HeroMan(kind, heroSkin.joints, typeof own === 'function' ? own(heroSkin.joints) : own ?? gear, { calm }); if (portrait==='tuba') {
+    // The tuba is a free prop. Supply its player with the head-local
+    // contact point, just as for each man's own cornu.
+    const tip=lipSeat(b);
+    man.mouthpiece=[tip.x,tip.y,tip.z-.0013];
+  }
+  if (kit === 'referee' || kit === 'attendant') man.loose = [0.37, 0.3];
   const grips = body === CAST[kind]?.[0].body && kit === kind && !own ? GRIPS[kind] : null, fists = { r: new Fist(b, 'r', grips?.r), l: new Fist(b, 'l', grips?.l) }, HC = new THREE.Vector3(), HA = new THREE.Vector3(), HN = new THREE.Vector3(), slide = hold.weapon?.o.name === 'sword' && !grips?.r ? 0.0455 - fists.r.edge : 0; // a hilt is pushed up until its guard sits on the forefinger
   if (grips) for (const side of ['r', 'l']) onSkin(b, side, fists[side]);
   // the dagger in the belt goes with the hips, its hilt lies on the waist: when he bends, the hilt leans with him about the edge of the belt
@@ -209,9 +239,10 @@ export async function makeHero(kind, { n = 0, body, skin, eyes, tone, base = 'as
       }
       if (net) { if (!net.group.parent) b.root.parent?.add(net.group); net.group.visible = b.root.visible && man.thrown.ready; net.draw(far); }
       if (horn) { // the mouthpiece at the lips, the bar in the left fist, the bell over the head
-        const { H } = b, e = H.eye, k = H.eyeScale ?? 1, h = H.joint[H.bones.indexOf('head')], lips = V1.set((e.l[0] + e.r[0]) / 2 - h[0], (e.l[1] + e.r[1]) / 2 - 0.071 * k - h[1], (e.l[2] + e.r[2]) / 2 + 0.017 * k - h[2]); b.root.updateMatrixWorld(true); b.root.worldToLocal(b.B.head.localToWorld(lips)); const fist = b.root.worldToLocal(b.B.hand_l.localToWorld(fists.l.palm.clone()));
+        const lips=V1.copy(seat); b.root.updateMatrixWorld(true); b.root.worldToLocal(b.B.head.localToWorld(lips)); const fist = b.root.worldToLocal(b.B.hand_l.localToWorld(fists.l.palm.clone()));
         const frame = (o, axis, up, m) => { const x = axis.clone().normalize(), y = up.clone().addScaledVector(x, -up.dot(x)).normalize(); return m.makeBasis(x, y, x.clone().cross(y)).setPosition(o); }; { const v = HORN.bar.clone().sub(HORN.mouth), t = v.dot(HORN.along), past = fist.distanceToSquared(lips) - v.lengthSq() + t * t, at = Math.max(-0.29, Math.sqrt(Math.max(0, past)) - t); horn.rest = frame(HORN.mouth, v.addScaledVector(HORN.along, at), HORN.bell.clone().sub(HORN.mouth), new THREE.Matrix4()).invert(); } // he holds the bar where his hand is as far from the lips as the bar is from the mouthpiece
         HC.copy(fist); frame(lips, fist.sub(lips), HORN.up, M1).multiply(horn.rest).decompose(horn.position, horn.quaternion, horn.scale); if (far < 12) { grasp(b, fists.l, bar, horn, 'l', 0.0125); grasp(b, fists.r, tube, horn, 'r', 0.0095); } }
+      if (!man.firstPerson && far < 12) connectWeapon(this);
       b.sway(dt, undefined, man.ceremony?.wind, man.gait ? man.speedNow : 0);
     } };
 }

@@ -35,7 +35,7 @@ export function callShape(H, pos, lip, d) {
 // triangle, then use its barycentric weights for the shape keys and
 // jaw influence. The tip follows the skin just below the root.
 function moustache(H,skin,mesh,body) {
-  const black=body==='pro2', trimmed=body==='hop' || black, full=body==='sec';
+  const black=body==='pro2' || body==='tuba', trimmed=body==='hop' || black, full=body==='sec';
   const {xyz,joints,weights,dye,morph,index,skull,mandible}=mesh;
   const {position,uv,skinIndex,skinWeight}=skin.attributes;
   const faces=skin.index.array, local=[], u=i=>uv.getX(i)*4096-1028, v=i=>uv.getY(i)*4096;
@@ -337,7 +337,7 @@ export function makeMouth(H, skin, shared, like, lining, body) {
   }
   const lined=index.length;
   const mesh={xyz,joints,weights,dye,morph,index,skull,mandible};
-  if (body==='att' || body==='hop' || body==='sec' || body==='pro2') moustache(H,skin,mesh,body);
+  if (body==='tuba' || body==='att' || body==='hop' || body==='sec' || body==='pro2') moustache(H,skin,mesh,body);
   if (body==='sec' || body==='pro2') shortBeard(H,skin,mesh,body==='pro2');
   const g=new THREE.BufferGeometry(), vec3=a=>new THREE.Float32BufferAttribute(a,3);
   g.setAttribute('position',vec3(xyz));

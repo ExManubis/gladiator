@@ -30,15 +30,30 @@ const EDGE = {
 // The sand throws its light up: the metal over his eyes takes it, the cheeks take less. Order from the hole outwards: the worn lip, the thickness of the sheet, the hammered inside that falls off into the dark.
 const metal = (kind) => (/murmillo|thraex|provocator|hoplomachus/.test(kind) ? 'grille' : kind === 'secutor' ? 'holes' : null);
 function sheet(kind, wide) { // the metal at a place of the view: writes colour and cover into P
+  // The HUD is inset by -3% for head sway. Let the brow clear that
+  // margin, keeping the binocular field open below it.
+  const [height,curve,temple] = ({
+    murmillo:[.899,.070,.972], thraex:[.89,.093,.968],
+    hoplomachus:[.908,.085,.977], provocator:[.918,.051,.962]
+  })[kind] ?? [0,0,0];
   const grille = metal(kind) === 'grille', join = (a, b, k) => { const t = clamp(0.5 + (0.5 * (a - b)) / k); return b + (a - b) * t + k * t * (1 - t); };
   return (X, y, P) => {
     const x = X * wide, ax = Math.abs(x), wave = (noise(x * 1.7 + 11, y * 1.7 + 3) - 0.5) * 0.024 + (noise(x * 5.3 + 2, y * 5.3 + 44) - 0.5) * 0.009; let d, up; // x to the right, y up, half the height is 1. d: how far inside the metal. up: how much it faces the sand
-    if (grille) { const brim = 0.985 - 0.06 * X * X, cheek = wide * 1.03; d = join(y - brim, ax - cheek, 0.2) + wave * 0.6; /* two open eyes see past the metal: only the brim over them stays at the edge of the sight, and nothing at the sides */ up = smooth(-0.12, 0.14, y - brim); }
-    else { d = Math.hypot(Math.max(0, ax - Math.max(0.42, wide - 0.72)), y + 0.02) - 1.05 + wave * 1.6; /* he may turn his eyes behind them: only the corners stay dark */ up = clamp(0.5 + 0.6 * y); } // his two holes: each eye has its own, together they make one lying oval
+    if (grille) { const brim = height - curve * X * X, cheek = wide * (temple - .032 * smooth(.28,-.85,y)); d = join(y - brim, ax - cheek, 0.2) + wave * 0.6;  up = smooth(-0.12, 0.14, y - brim); }
+    else { d = Math.hypot(Math.max(0, ax - Math.max(0.42, wide - 0.79)), y + 0.02) - .959 + wave * 1.6; /* he may turn his eyes behind them: only the corners stay dark */ up = clamp(0.5 + 0.6 * y); } // his two holes: each eye has its own, together they make one lying oval
     const s = grille ? 1 : 1.7, a = smooth(-0.02 * s, 0.014 * s, d), v = grille ? 0.1 * smooth(-0.16, 0, d) : 0.6 * smooth(-0.3, 0.03, d) ** 1.5, all = a + (1 - a) * v; if (all <= 0) return; const k = a / all; // v: the shade beside the edge
     const dent = cloud(x * 5 + 7, y * 5 + 31), worn = smooth(0.36, 0.66, noise(x * 1.25 + 50, y * 1.25 + 12) * 0.65 + noise(x * 5.2 + 8, y * 5.2 + 61) * 0.35), sun = 0.62 + 0.38 * smooth(1.2, -1.2, x + noise(x * 0.9, 7) * 0.8); // worn: the lip takes the light in a few places only; sun: more of it on one side
     const lip = Math.exp(-(((d - 0.008 * s) / ((0.0045 + 0.0055 * worn) * s)) ** 2)) * (0.13 + 0.87 * worn), sheet = Math.exp(-(((d - 0.034 * s) / (0.014 * s)) ** 2)), inside = Math.exp(-Math.max(0, d) / 0.16) * (0.3 + 1.1 * dent) * (0.55 + 0.45 * worn);
-    const l = (lip * (0.14 + 0.54 * up) * (grille ? 1 : 0.7) + inside * (0.06 + 0.3 * up) * (1 - 0.72 * sheet)) * sun, hot = l * l; P[0] = (9 + 160 * l + 70 * hot) * k; P[1] = (7 + 114 * l + 68 * hot) * k; P[2] = (5 + 62 * l + 58 * hot) * k; P[3] = all;
+    // Diffuse reflections from the pierced brow, not a sharp grid in the eye.
+    const facet = grille ? .83 + .17*Math.cos(37*x + wave*32) : 1;
+    const bead = Math.exp(-(((d/s-.052)/.012)**2));
+    const burnish = (lip*(.29+.69*up) + bead*(.08+.22*worn))*facet;
+    const l = (burnish + inside*(.13+.42*up)*(1-.74*sheet))*sun;
+    const hot = l*l, oxide = 1-.27*smooth(.28,.65,dent);
+    P[0]=(12+178*l*oxide+62*hot)*k;
+    P[1]=(9+129*l+64*hot)*k;
+    P[2]=(6+74*l+58*hot)*k;
+    P[3]=all;
   };
 }
 const SUN = (() => { const [x, , z] = sunDirection(), l = Math.hypot(x, z); return [x / l, z / l]; })();
