@@ -170,7 +170,7 @@ function makeAir() {
   const to = cameraPosition.sub(spot).toVar(), far = to.length().max(0.05), n = to.div(far), side = vec3(n.z, 0, n.x.negate()).normalize(), size = k.y.max(far.mul(0.0009)), card = spot.add(side.mul(u.x).add(n.cross(side).mul(u.y)).mul(size));
   m.positionNode = mix(vec3(base.x.add(gateGap.x), base.y.add(u.y.mul(1.7)), u.x.mul(3.4)), card, mote);
   const faint = varying(mix(float(1), k.y.div(size).pow(2).mul(wave(0.9, 5.3).mul(0.35).add(0.65)), mote)), w = positionWorld, d = w.x.sub(gateGap.x).max(0.05).toVar(), lit = through(w.z.sub(gapCentre), d, gateGap.y).mul(d.mul(-0.22).exp()).toVar();
-  const way = w.z.sub(gapCentre).div(d.add(0.25)), up = w.y.sub(1.3).div(d.add(0.7)), rays = mx_noise_float(vec3(way.mul(mix(9, 2.2, gateGap.y.div(HALF))), up.mul(2.2), clock.mul(0.07))).mul(0.9).add(mx_noise_float(vec3(w.xy.mul(1.1), w.z.mul(1.6).add(clock.mul(0.06)))).mul(0.35)).add(0.75).max(0.1);
+  const way = w.z.sub(gapCentre).div(d.add(0.25)), up = w.y.sub(1.3).div(d.add(0.7)), rays = mx_noise_float(vec3(way.mul(mix(9, 1.6, gateGap.y.div(HALF).mul(2.2).min(1))), up.mul(2.2), clock.mul(0.07))).mul(0.9).add(mx_noise_float(vec3(w.xy.mul(1.1), w.z.mul(1.6).add(clock.mul(0.06)))).mul(0.35)).add(0.75).max(0.1);
   // Break the shaft into a bright centre and a feathered halo. The
   // width follows the physical gap, including the late second leaf.
   const penumbra = d.mul(.32).add(.095);
