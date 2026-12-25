@@ -57,6 +57,74 @@ export function garments(g,parts){
   return belt;
 }
 
+// The belt was fitted 15 to 45 mm off the skin and stood open like a hoop.
+// Draw belt, straps and the cloth beneath it in to the waist, most at the
+// sides. Metres off the radius at the upper rim (front, side, back) and at
+// the lower rim. tools/hero/body/compose.py brings the flesh out to meet it.
+const CINCH={
+  murmillo:[.004,.008,.008,.006],
+  thraex:[.006,.011,.010,.006],hoplomachus:[.006,.011,.010,.006],
+  secutor:[.004,.022,.012,.007],provocator:[.004,.022,.012,.007],
+  retiarius:[.004,.026,.016,.007]
+};
+const soft=(a,b,x)=>T.MathUtils.smoothstep((x-a)/(b-a),0,1);
+export function cinch(root,kind){
+  const set=CINCH[kind];
+  if(!set)return;
+  const [front,side,back,low]=set,p=new T.Vector3(),q=new T.Vector3();
+  const pelvis=root.userData.bones?.findIndex(b=>b.name==='pelvis');
+  let lo=0,hi=0,cz=0;
+  const move=v=>{
+    if(v.y<lo-.11 || v.y>hi+.09 || Math.abs(v.x)>.32)return false;
+    const x=v.x,z=v.z-cz,r=Math.hypot(x,z)||1,s=x/r,c=z/r;
+    const rim=side*s*s+(c>0?front:back)*c*c;
+    const t=Math.min(1.15,(v.y-lo)/(hi-lo));
+    const k=(t>0?low+(rim-low)*t:low*soft(lo-.11,lo,v.y))
+      *soft(.32,.29,Math.abs(x))*soft(hi+.09,hi+.035,v.y);
+    v.x-=s*k;v.z-=c*k;
+    return true;
+  };
+  const meshes=[];
+  root.traverse(o=>{if(o.isSkinnedMesh && o.name==='worn')meshes.push(o);});
+  for(const o of meshes){
+    const P=o.geometry.attributes.position,I=o.geometry.index.array,n=P.count;
+    const at=new Float32Array(n*3);
+    for(let i=0;i<n;i++)o.applyBoneTransform(i,p.fromBufferAttribute(P,i)).toArray(at,3*i);
+    if(!hi){
+      // the belt: a closed ring at the hips, 9 to 13 cm high
+      const up=Int32Array.from({length:n},(_,i)=>i),top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;};
+      for(let f=0;f<I.length;f+=3){const r=top(I[f]);up[top(I[f+1])]=r;up[top(I[f+2])]=r;}
+      const box=new Map();
+      for(let i=0;i<n;i++){
+        const r=top(i);
+        if(!box.has(r))box.set(r,new T.Box3());
+        box.get(r).expandByPoint(p.fromArray(at,3*i));
+      }
+      let best=null;
+      for(const b of box.values()){
+        const h=b.max.y-b.min.y;
+        if(b.min.y>.8 && b.max.x-b.min.x>.33 && h>.09 && h<.13 && (!best || b.max.x>best.max.x))best=b;
+      }
+      if(!best)return;
+      lo=best.min.y;hi=best.max.y;cz=(best.min.z+best.max.z)/2;
+    }
+    // The packed points share one scale and offset, whatever bone holds them.
+    const m=new T.Matrix4().multiplyMatrices(o.skeleton.bones[pelvis].matrixWorld,o.skeleton.boneInverses[pelvis]).invert();
+    for(let i=0;i<n;i++)if(move(p.fromArray(at,3*i))){
+      q.copy(p).applyMatrix4(m);
+      P.setXYZ(i,q.x,q.y,q.z);
+    }
+  }
+  // The dagger behind the belt goes with it.
+  root.traverse(o=>{
+    if(!hi || o.name!=='dagger')return;
+    const box=new T.Box3().setFromObject(o);
+    p.set((box.min.x+box.max.x)/2,hi-.03,(box.min.z+box.max.z)/2);
+    q.copy(p);
+    if(move(q))for(const c of o.children)c.position.add(p.copy(q).sub(p));
+  });
+}
+
 export function fittings(kind,far,sample,patch){
   const [step,hide,bronze]=finish[kind];
   const arch=t=>Math.sin(t*Math.PI);

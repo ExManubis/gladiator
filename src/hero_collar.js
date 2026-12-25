@@ -166,6 +166,7 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
       reach[j+1]+=unit*apron*3;
       reach[j+2]+=unit*(roll*5+apron*2);
     }
+    if(fighter) continue;
     pos[j]+=unit*open*side*dx;
     pos[j+1]+=unit*open*dy;
     pos[j+2]+=unit*open*dz;
@@ -205,11 +206,6 @@ export function collar(H, pos, url, indices, weights, flex, triangles) {
     }
   }
   soften(pos,triangles,smooth,indices,weights,rollMask);
-  // Restore the narrow separation after smoothing the broader cap.
-  for(let i=0;i<detail.length;i++) if(detail[i]) {
-    pos[3*i]+=free*.48*detail[i];
-    pos[3*i+2]+=detail[i];
-  }
 }
 
 // Smooth the high curvature at the acromion in mesh space. Average
@@ -270,20 +266,6 @@ function soften(pos,triangles,mask,indices,weights,rollMask) {
     if(list) for(let k=0;k<4;k++) {
       indices.setComponent(i,k,list[k]?.[0]??0);
       weights.setComponent(i,k,list[k]?.[1]??0);
-    }
-  }
-  const tmp=new Float32Array(pos.length);
-  for(let pass=0;pass<16;pass++) {
-    for(const [a,ring] of adjacent) {
-      for(let k=0;k<3;k++) {
-        const j=a*3+k;
-        let sum=0;
-        for(const b of ring) sum+=pos[b*3+k];
-        tmp[j]=pos[j]+.54*(pass<8?mask[a]:rollMask[a])*(sum/ring.size-pos[j]);
-      }
-    }
-    for(const i of points) if(adjacent.has(ids[i])) {
-      for(let k=0;k<3;k++) pos[i*3+k]=tmp[ids[i]*3+k];
     }
   }
 }

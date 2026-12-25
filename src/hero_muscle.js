@@ -50,18 +50,6 @@ export function muscles(H, pos, url, portrait) {
       // Let the blade lie against the rib cage. The base mesh already
       // carries its crest and medial border, particularly on the lean builds.
       const scapula=bell((v-.137+.24*(u-.096))/.072)*bell((u-.108)/.070);
-      pos[j+2]+=scale*tone*(front*(.004*fan-.003*line+.003*belly*(1-1.65*bands)
-        -.005*groove-.004*seam+.0035*rib*Math.sin(161*(v-.52*u)))
-        +back*(.008*scapula-.003*bell((u-.059)/.034)*bell((v-.130)/.090)));
-      // Spread the lower bulge into a broad plane from sternum to
-      // armpit. Keep the lower border, but carry the ribs up behind it.
-      // The plated build already has a fitted, recessed chest.
-      if (front) {
-        const panel = front*fade(.192,.128,u);
-        const lower = bell((v-.072)/.039);
-        const face = bell((v-.141)/.080)*(.78+.22*bell((u-.086)/.085));
-        pos[j+2]+=scale*panel*(.006*lower-flatten*face);
-      }
       // As the elbow moves forward the outer pec slides up and inward,
       // and the shoulder blade travels out over the back of the ribs.
       const reach=side>0 ? left : right;
@@ -90,7 +78,6 @@ export function muscles(H, pos, url, portrait) {
       const split=bell((t-.334-.11*c)/.075)*fade(-.18,.55,b);
       const rest=mask*tone*(.002*cap+.006*triceps+.004*biceps-.001*split);
       const flex=mask*(.014*biceps-.004*triceps-.005*fade(.05,.75,c)*bell((t-.75)/.14));
-      pos[j]+=side*a*rest; pos[j+1]+=b*rest; pos[j+2]+=c*rest;
       curl[j]=side*a*flex; curl[j+1]=b*flex; curl[j+2]=c*flex;
     }
     if(v<-.29 && u<.27) {
@@ -101,7 +88,6 @@ export function muscles(H, pos, url, portrait) {
       const quad=mask*fade(-.22,.65,c)*(.006*outer+.007*inner+.004*bell(a/.37));
       const knee=side>0 ? kneeL : kneeR;
       knee[j]=side*a*quad; knee[j+1]=b*quad; knee[j+2]=c*quad;
-      pos[j]+=tone*knee[j]; pos[j+2]+=tone*knee[j+2];
     }
   }
   return shapes;

@@ -1,3 +1,4 @@
+import { cinch } from './hero_waist.js';
 import { fitHelmet, bronzeFinish } from './hero_helmet.js';
 import { hasArmour, finishArmour, armourSurface } from './hero_armour.js';
 import { dressShield, shieldFinish } from './hero_shield.js';
@@ -365,7 +366,7 @@ export function loadShape(url, face) {
     return shape(url,H,name);
   });
 }
-async function physique(url,H,body,pos) {
+async function physique(url,H,body,pos,bones,shares) {
   const build = /body_(mur|thr|ret|sec)\.bin/.exec(url)?.[1];
   if (build) {
     const path = url.slice(0,url.lastIndexOf('/')+1)+'builds.bin.z';
@@ -378,12 +379,18 @@ async function physique(url,H,body,pos) {
         ? 1-THREE.MathUtils.smoothstep(pos[j+1],1.13,1.22) : 1;
       for (let c=0; c<3; c++) pos[j+c] += weight*xyz[i*3+c];
     }
+    // The flesh at the rim of the belt moves with the belt.
+    const rim = file.get(build+'_wid'), bone = file.get(build+'_wbone'), share = file.get(build+'_wshare');
+    for (let i=0; i<rim.length; i++) for (let c=0; c<4; c++) {
+      bones[rim[i]*4+c] = bone[i*4+c];
+      shares[rim[i]*4+c] = share[i*4+c]/255;
+    }
   }
 }
 async function shape(url,H,body) {
   const g = new THREE.BufferGeometry(), pos = H.get('pos', H.scale), n = pos.length / 3, share = H.get('share'), idx = H.get('index'); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rest', new THREE.BufferAttribute(pos, 3)); const n8 = H.get('nor'), nor = new Float32Array(n * 3).map((_, i) => n8[i] / 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const t = H.get('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => t[i] / 65535), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(H.get('bone')), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(share.length).map((_, i) => share[i] / 255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
-  await physique(url,H,body,pos);
+  await physique(url,H,body,pos,g.attributes.skinIndex.array,g.attributes.skinWeight.array);
   const roots = await portrait(url,H,body,pos,like,lining);
   const {blink,arc} = setLids(H, body, pos);
   const sculpted = sculpt(H, pos, url);
@@ -951,6 +958,7 @@ const kits = new Map();
 export function loadKit(kind, base = 'assets/hero/', lod = '') { const id = kind + lod; if (!kits.has(id)) kits.set(id, (async () => {
   const f = `kit_${kind}${lod}`, j = (await (kits.json ??= getFile(`${base}kit.json`).then((r) => r.json()))).files[f], M = {}; for (const [k, s] of Object.entries(j.materials)) { const [c, n, m] = await Promise.all([picture(`${base}${s.map}_c.webp`, true, !!s.repeat, k === 'worn' && !s.alpha), picture(`${base}${s.map}_n.webp`, false, !!s.repeat), s.alpha ? null : picture(`${base}${s.map}_m.webp`, false, false, k === 'worn')]); if (s.repeat) for (const t of [c, n]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...s.repeat); } M[k] = kitMaterial(c, n, m, s.repeat, s.alpha ? (k === 'net' ? 'net' : 'hair') : '', false, k === 'board', (k === 'board' || k === 'arms') && ['murmillo','secutor','provocator','hoplomachus','thraex'].includes(kind) ? kind : null, k==='worn' && hasArmour(kind) ? kind : null, k==='helmet' && hasArmour(kind) ? kind : null); if (m) Object.assign(M[k].userData, { kit: k, map: c, pack: m, drinks: k === 'worn' ? linen(s.map, c, m) : null }); /* for the blood on it: src/gore_kit.js */ if (kind === 'musician') M[k].side = THREE.DoubleSide; if (k === 'worn') { if (TUNIC.has(kind)) { M.cloth = kitMaterial(c, n, m, s.repeat, 'skirt', true); Object.assign(M.cloth.userData, M[k].userData); M.cloth.side = THREE.DoubleSide; } } }
   const root = await loadGlb(THREE, `${base}${f}.glb.z`, (n) => M[n]), soft = [], rigid = []; root.traverse((o) => { if (o.isSkinnedMesh) soft.push(o); if (o.isMesh && !o.isSkinnedMesh && o.material === M.net) { const b = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox), h = b.max.y - b.min.y; o.userData.net = [b.max.y / h, -1 / h]; } });
+  cinch(root,kind);
   finishKit(THREE, root, kind, kitMaterial, !!lod);
   fitHelmet(root,kind,!!lod,inPlace);
   dressShield(root,kind,!!lod,inPlace);
