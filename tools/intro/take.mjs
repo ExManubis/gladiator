@@ -30,7 +30,7 @@ const [from] = cue(E.FROM ?? 'dark 0'), [to] = cue(E.TO ?? 'fight 1');
 for (let n = 0; ; ) {
   const r = await pg.evaluate(async ([fps, from, to]) => { // the clock runs at 60 steps a second, whatever is drawn
     const g = window.colosseum, c = g.ctx, F = window.film, h = 1 / 60, past = (q) => F.at() > q.b || (F.at() === q.b && F.s >= q.t); let left = 1 / fps;
-    do { while (left > 1e-6) { F.step(h); left -= h; if (left > 1e-6) for (const u of c.updates) u(h, F.t); } left = 1 / fps; } while (!past(from) && F.t < 200);
+    do { while (left > 1e-6) { F.step(h); left -= h; if (left > 1e-6) for (const u of c.updates) u(h, F.t); } left = 1 / fps; if (past(from) || F.t >= 200) break; for (const u of c.updates) u(h, F.t); } while (true);
     await g.render(F.t * 1000, h); const p = c.camera.position, v = document.getElementById('intro-veil'), w = c.intro.S;
     return { over: past(to) || F.t > 200, dark: v && !v.hidden ? +v.style.opacity : 0, line: `${F.b} ${F.s.toFixed(2)} t ${F.t.toFixed(2)} eye ${p.x.toFixed(2)} ${p.y.toFixed(3)} ${p.z.toFixed(2)} yaw ${c.fight.view.yaw.toFixed(3)} pitch ${c.fight.view.pitch.toFixed(3)} exp ${g.renderer.toneMappingExposure.toFixed(3)} gate ${(w?.gate ?? 1).toFixed(2)}` }; }, [fps, from, to]);
   const name = String(Math.round(+r.line.match(/ t ([\d.]+)/)[1] * fps)).padStart(5, '0'); writeFileSync(`${out}/${name}.jpg`, await pg.screenshot({ type: 'jpeg', quality: 88, timeout: 300000 })); appendFileSync(`${out}/log.txt`, `${name} ${r.line}\n`); if (n++ % 30 === 0) console.log(name, r.line, Date.now() - t0); if (r.over) break;

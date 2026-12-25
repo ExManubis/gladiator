@@ -17,7 +17,7 @@ The gate attendant speaks on the long walk and calls the player out on both rout
 | `helmet` | 6 | an attendant lifts the helmet onto his head; sound dulls, the rim comes into view. The other man gets his. The retiarius has none: the net is laid in his hand | stands |
 | `call` | 12.15 | a horn outside, the house falls quiet, two men carry the bar off its hooks. Meanwhile the pair is led up to the corridor, then nearer (`STEP` in intro.js), so that the leaves open close before them and the other man stands against the light | led |
 | `walk` | about 12 | he walks out himself, the other man beside him; attendants fall back to both sides | player |
-| `sand` | about 22 | past the arch: the whole bowl, the roar; names; to the marks by the referee | player |
+| `sand` | about 22 | past the arch: the whole bowl, the roar; names; to the marks by the referee, to whom a player who aims beside him is led (`LED`) | player |
 | then `ready` | | the bout as before | |
 Every bout has the whole way in (`plan()` answers 'full'); the short form is still in the code and is not used. Skip: a press goes to the next beat, holding goes to the sand.
 

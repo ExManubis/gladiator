@@ -14,6 +14,7 @@ const OPEN = [CRACK, OPENED], OPEN_SHORT = [0.3, 3.7], BAR = [LIFT, REST], CLEAR
 const STEP = { from: [2.55, 2.8], to: [49.75, 50.1], on: [7.35, 7.75], near: [47.95, 49.1], pace: 1.12, soft: 0.9 };                          // S  in the long `call` the pair is led up to the corridor while the bar is carried off, then nearer to the gate: when the other man and he set out, how far, when and how far again, so that the other man stands against the light; metres a second, metres in which they slow down
 const PACE = { walk: 1.8, sand: 2.25, later: 2.4, jog: 2.9, side: 0.9, foe: 2.7 };                          // S  metres a second: the first time in the passage and on the sand, in later bouts, with Shift, sideways and backwards, the other man at most
 const LEAD = [2.12, 3.7], FACE = { gap: 0.45, wait: 2, turn: 2.2 };                                                                          // S  how far the other man is ahead, in the passage and on the sand: enough to be in view. FACE: at the marks his look goes to him, radians, seconds at most, radians a second
+const LED = { from: 11, over: 7, pace: 1.6 };                                                    // S  metres before his mark where he begins to be led to it, over how many, metres a second sideways
 const BLINK = 33;                                                                               // S  m  in later bouts his eyes close here for a moment, and the long way over the sand is behind him
 const STUCK = { go: 1.15, resume: 3.5 };                                                    // S  seconds without a step: he is waved on; his body goes by itself; the other man stops waiting
 const NECK = 0.95;                                  // S  seconds the mouse must rest before the look is drawn, 1/s, radians a second; how far he looks round before his body turns
@@ -154,6 +155,8 @@ export async function addIntro(ctx) {
     if (I.auto) { while (I.myLeg < MINE.length && a.x < MINE[I.myLeg][0] + 0.5) I.myLeg++; const m = a.x > WAY.out ? [WAY.out - 1, -WAY.lane] : MINE[I.myLeg] ?? I.bout.mark[I.i], d = Math.hypot(m[0] - a.x, m[1] - a.z); yaw = Math.atan2(m[0] - a.x, m[1] - a.z); k = Math.min(top, d * 1.5); } else { const l = Math.hypot(f, r) || 1; k = (f / l) * (f > 0 ? (r ? Math.min(top, 1.6) : top) : PACE.side) * Math.min(1, l); s = (r / l) * PACE.side * Math.min(1, l); }
     if (I.auto && I.myLeg === MINE.length && k < .45) { k = 0; yaw = -Math.PI/2; }
     a.walks = k > 0.3 && Math.abs(s) < k; a.wantYaw = k || s ? yaw : round(a.yaw); const sn = Math.sin(yaw), cs = Math.cos(yaw); a.wantX = sn * k - cs * s; a.wantZ = cs * k + sn * s; I.far = Math.min(I.far, a.x);
+    // Nobody walks past the referee. Whoever comes near is led to his mark, also when he aimed a few metres beside it.
+    if (S.beat === 'sand' && !I.auto && a.wantX < -0.3) { const [mx, mz] = I.bout.mark[I.i], near = ease(clamp((mx + LED.from - a.x) / LED.over)); a.wantZ += (clamp((mz - a.z) * 1.2, -LED.pace, LED.pace) - a.wantZ) * near; a.wantX = Math.max(a.wantX, Math.min(0, (mx - a.x) * 1.5)); }
   }
   // The other man walks beside him, a little ahead, further on the sand, and waits for him only a while.
   function his(dt) {
