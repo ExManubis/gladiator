@@ -19,7 +19,7 @@ blender -b -t 2 --python-exit-code 1 -P tools/hero/body/portrait.py -- create /t
 
 This saves the editable head and exports its sculpt. It replaces the named blend and the game data for this character. Run one export at a time because characters share an archive. With no role argument the command creates Raker.
 
-Edit the named shape key at full strength. Preserve Basis, vertex order and seams. Keep the eyelid rims, eye centres and open neck boundary fixed. The socket guides are separate objects. The expression keys let you inspect the underlying animation. The game adds the final blink arc, eye and lash materials, hair, cloth, pose and lighting.
+Edit the named shape key at full strength. Preserve Basis, vertex order and seams. Keep the eyelid rims, eye centres and open neck boundary fixed. The socket guides are separate objects. When designing a new face, set the lateral offset per eye in the `spacing` table in millimetres. Creating the blend moves the sockets and guides as a pair and records this offset in the scene's `socket_mm` property. The exporter carries the pivot offset into the game, including for the stand-alone variant. Do not change the stored value independently of the shape. The expression keys let you inspect the underlying animation. The game adds the final blink arc, eye and lash materials, hair, cloth, pose and lighting.
 
 Save hand edits to a separate file and export it directly. The exporter reads the named sculpt at full strength, regardless of the viewport sliders. Older Raker files also work.
 

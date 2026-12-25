@@ -11,6 +11,9 @@ import numpy as np
 assets = Path(__file__).resolve().parents[3] / 'assets/hero'
 args = sys.argv[sys.argv.index('--')+1:]
 cast = {'Raker': 'att', 'Porter': 'att2'}
+# Translate the entire eye socket and its guide together, in millimetres.
+# Eye bones drive separate eyeballs with no influence on the skin.
+spacing = {'Raker': 3.2, 'Porter': .92}
 if not args or args[0] not in ('create', 'export') or (args[0]=='create' and len(args) not in (2,3)):
     raise SystemExit('Use -- create OUTPUT.blend [Role] or open an edited blend and use -- export')
 creating = args[0]=='create'
@@ -50,6 +53,7 @@ local = pos[ids] - origin
 def create():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene['portrait'] = role
+    bpy.context.scene['socket_mm'] = spacing.get(role,0.)
     bpy.context.preferences.filepaths.save_version = 0
     mesh = bpy.data.meshes.new(f'{role} • original UVs')
     mesh.from_pydata((local @ frame).tolist(), [], triangles.reshape(-1,3).tolist())
@@ -77,6 +81,7 @@ def create():
     for side, eye in h['eye'].items():
         ball = bpy.data.meshes.new('Cornea.'+side)
         v = decode('eye_pos')*(.02*h['eyeScale']/32767)+(np.array(eye)-origin)
+        v[:,0] += (.001 if side=='l' else -.001)*spacing.get(role,0.)
         ball.from_pydata((v @ frame).tolist(), [], decode('eye_index').tolist())
         ball.update()
         for polygon in ball.polygons:
@@ -151,6 +156,21 @@ def sculpt(mm):
         dz += 3*spot(0,-88,23,17) - 2.7*spot(21,8,24,13)
         dz += 1.55*spot(0,-61,27,11) - 2.7*spot(0,-29,18,20)
         dz -= 2.9*spot(42,-67,17,28)
+        # Fill the plane over the brow ridge and soften the central
+        # ridge of the nose. Keep its slight bend to the right.
+        dz += 7.3*spot(0,47,51,18) - 3.15*spot(0,-22,13,28)
+        dz += 1.82*spot(11,-45,15,12) + 1.3*spot(27,-43,12,16)
+        dz -= 3.15*spot(0,-98,21,19) + 1.1*spot(9,-23,14,9)
+        dx += side*(3.25*spot(24,-62,19,19) - 3.15*spot(24,-100,24,17))
+        dy += 1.65*spot(0,-104,25,15) - 1.95*spot(0,-33,21,10)
+        dy -= 1.78*spot(14,-72,17,13) + 1.75*spot(12,-54,16,5.7)
+        dy += 1.2*spot(35,21,25,8)
+        dz += 1.4*spot(11,-74,15,6) + 1.5*spot(10,-56,16,5.7)
+        # Shape the jaw angle behind the cheek separately from the
+        # front plane. Avoid flattening the ear or its attachment.
+        masseter = spot(60,-55,19,39)*soft(-102,-57,z)*soft(-22,-45,z)
+        dx -= side*(9.6*masseter + 3.7*spot(64,-19,20,16)*soft(-70,-18,z))
+        dx += side*4.9*spot(48,-84,22,18)*soft(-8,-28,z)
     elif role=='Porter':
         # Lower the arch into the plane of the forehead. A narrower skin
         # fold and projecting orbital rim leave the lid itself free.
@@ -176,7 +196,18 @@ def sculpt(mm):
         dz -= 3.9*mouth + .25*bow + 8.9*lower + 1.5*spot(43,-56,22,18)
         dz += 1.7*spot(0,-25,13,16) - 1.25*nostril + 2*spot(15,49,46,16)
         dz += .95*spot(8,-61,5,11) - .95*spot(0,-54,4,10)
+        dz -= 3.55*spot(15,35,43,24)
+        dx += side*(2.85*spot(52,-80,18,19) - 1.4*spot(22,-66,22,16))
+        dy += 4.65*spot(0,-103,41,21) + 2.35*spot(0,-65,38,19)
+        dz += 1.22*spot(0,-65,19,8) + 2.35*spot(0,-87,27,9)
+        dy -= 1.26*spot(27,24,24,12)
+        dz -= 1.47*spot(0,-105,29,19)
     delta = np.column_stack([dx,dy,dz])*(face*lids)[:,None]
+
+    # Hold the rims perfectly rigid, fading out well beyond the
+    # last eyelid loop so lash anchors and blinks remain aligned.
+    socket = np.sign(x)*spacing.get(role,0.)*soft(5,13,u)*soft(-13,2,z)*soft(
+        34,16,np.hypot(u-eye,y*1.36))
 
     # Neck muscles run obliquely from below the ear to the clavicle.
     # Ease back into the existing rig well before the open boundary.
@@ -187,6 +218,33 @@ def sculpt(mm):
     delta[:,0] -= side*((8.1 if role=='Raker' else 10.1)*below*spot(57,-102,42,45)+1.2*angle)
     delta[:,1] += 3.75*angle - 1.5*below
     delta[:,2] -= 2.3*angle
+    # Move the throat forward under the jaw. Fade the correction
+    # through the collar and into the muscles either side.
+    delta[:,2] += (10.3 if role=='Raker' else 12.5)*spot(0,-131,35,24)*soft(-78,-34,z)*soft(-158,-140,y)
+    delta[:,0] += 3.2*side*spot(46,-129,26,28)*neck
+    if role=='Raker':
+        # Bring the lobes in towards the jaw and turn the outer rim
+        # forward. The lower ear shouldn't project farther than the helix.
+        flank = soft(-109,-68,z)*soft(-17,-44,z)
+        delta[:,0] -= side*4.2*spot(67,-41,18,24)*flank
+        delta[:,0] += side*1.35*spot(52,-80,23,19)*flank
+        helix = soft(65,79,u)*soft(-121,-92,z)*soft(-47,-69,z)
+        delta[:,0] += side*helix*(2.4*spot(78,-6,16,19)-5.25*spot(79,-51,20,19))
+        delta[:,1] += 4.35*helix*spot(79,-46,17,18)
+        delta[:,2] += 5.2*helix*spot(78,-24,20,44)
+        delta[:,0] -= 2.45*side*spot(55,-38,30,39)*soft(-47,-16,z)
+        delta[:,1] += 1.65*spot(27,-60,18,11)*soft(4,17,z)
+        delta[:,2] += (1.45*spot(30,-58,17,12)+1.85*spot(40,-13,15,12))*soft(2,7,z)*lids
+    elif role=='Porter':
+        # Tuck in the lobe, narrow the shoulders of the throat a fraction,
+        # and lift the brow ridge away from the medial corner.
+        delta[:,0] -= side*3*spot(75,-46,22,16)*soft(-51,-72,z)
+        delta[:,0] -= side*3.1*spot(53,-131,25,24)*neck
+        delta[:,1] += 2.45*spot(19,24,18,12)*soft(0,10,z)*lids
+        delta[:,2] -= .94*spot(13,25,17,19)*soft(0,10,z)*lids
+        delta[:,2] += 1.5*spot(9,-63,13,6)*soft(14,26,z)
+        delta[:,2] -= 1.23*spot(0,-77,28,12)*soft(14,26,z)
+
     delta[:,2] += lean*(2.5*diagonal-6.2*spot(19,-128,35,34)+2.4*spot(0,-134,12,7))*neck
     # Ease the neck surface, maintaining coincident vertices at UV cuts.
     # Average the full position so local bumps on the original scan soften.
@@ -198,17 +256,24 @@ def sculpt(mm):
     weight = soft(-154,-126,y)*soft(-35,-82,y)*soft(-147,-102,z)*soft(11,-39,z)
     moved = mm+delta
     val, counts = np.unique(i,return_counts=True)
-    for _ in range(5):
+    weight = np.maximum(weight,.78*soft(-158,-130,y)*soft(-95,-116,y)*soft(-62,-28,z))
+    for _ in range(7):
         unique = np.empty_like(reps)
         unique[shared.ravel()] = moved
         near = np.zeros_like(reps)
         np.add.at(near, i, unique[j])
         near[val] /= counts[:,None]
         moved += .38*weight[:,None]*(near[shared.ravel()]-moved)
-    return moved-mm
+    # Protect the eyelid thickness even where secondary jaw strokes
+    # taper off. The nearest vertices move with the eye as a unit.
+    rim = np.sqrt((u-eye)**2+y*y+z*z)
+    keep = soft(16,12.25,rim)
+    delta = (moved-mm)*(1-keep[:,None])
+    delta[:,0] += socket
+    return delta
 
 
-def save_sculpt(body, delta):
+def save_sculpt(body, delta, socket):
     # All additional heads share one small deflated archive in the normal
     # body array format. Store only non-zero moves, in body quantisation.
     path = assets/'portraits.bin.z'
@@ -224,6 +289,10 @@ def save_sculpt(body, delta):
     for suffix, values, dtype in [('id',moved[:,None],'uint16'),('xyz',delta[moved],'int16')]:
         values = np.diff(values, axis=0, prepend=0).astype(dtype)
         arrays[body+'_'+suffix] = (dict(n=len(values),c=values.shape[1],t=dtype,d=1), values.T.tobytes())
+    # Export an independent pivot offset with each head, in the same
+    # scale as its vertices. Older sculpts are centred on the base pivots.
+    q = np.array([socket],dtype=np.int16)
+    arrays[body+'_socket'] = (dict(n=1,c=1,t='int16',d=0), q.tobytes())
     packed = bytearray()
     header = {}
     for key in sorted(arrays):
@@ -253,14 +322,20 @@ def export():
     changed = pos.copy()
     changed[ids] += coords(keys[role]) - basis
     delta = np.rint((changed-pos)/scale).astype(int)
+    socket = round(bpy.context.scene.get('socket_mm',0)*.001/scale)
     if role=='Raker':
         # Keep the existing stand-alone variant compatible with the
         # original attendant blend file, which predates the shared archive.
         encode('pos',decode('pos')+delta)
         encode('mouth_pos',decode('mouth_pos')+delta[decode('mouth_like').ravel()])
-        (assets/'body_att3.bin.z').write_bytes(zlib.compress(buf,9))
+        for side, sign in [('l',1),('r',-1)]:
+            h['eye'][side][0] += sign*socket*scale
+            h['joint'][h['bones'].index('eye_'+side)][0] = h['eye'][side][0]
+        meta = json.dumps(h,separators=(',',':')).encode()
+        raw = struct.pack('<I',len(meta))+meta+buf[offset:]
+        (assets/'body_att3.bin.z').write_bytes(zlib.compress(raw,9))
     else:
-        save_sculpt(cast[role],delta)
+        save_sculpt(cast[role],delta,socket)
 
 
 if creating:

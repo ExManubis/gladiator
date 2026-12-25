@@ -118,13 +118,19 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   const colour = texture(c,at).rgb;
   // Suppress the blur of the old painted brow and upper lip before
   // laying new hairs. Recover the local skin tone from above and beside.
-  let shaven = colour;
+  let shaven = colour, openness = q.r;
   if (high) {
+    const throat = smoothstep(288,71,x).mul(smoothstep(-122,7,p.y)).mul(smoothstep(119,52,p.y));
     const flank = lower.mul(.082).mul(p.x.sign());
-    const near = texture(c,at.add(vec2(flank,upper.mul(.022)))).rgb;
+    const nearby = mix(vec2(0,-.045),vec2(flank,upper.mul(.022)),smoothstep(122,177,p.y));
+    const near = texture(c,at.add(nearby)).rgb;
     const dark = smoothstep(.213,.087,colour.r);
     const wash = mix(layer.r,a,upper).mul(face).mul(dark);
+    // A hard dark triangle is baked into the neck of the source.
+    // Restore the skin below the jaw, retaining some of the fold.
+    openness = mix(q.r,float(.80),throat.mul(.75));
     shaven = mix(colour,near.mul(.91),wash.mul(porter ? .96 : .63));
+    shaven = mix(shaven,near.mul(.88),throat.mul(.84));
     if (porter) {
       // A healed diagonal cut interrupts his left eyebrow. The pale
       // center has a thin dark edge where the skin is slightly sunken.
@@ -146,8 +152,8 @@ async function skinMaterial(base, name, tone, calm, body) { // calm: a man who d
   const skin = mix(mix(bare,strand,beard.mul(.91)),strand,browDepth)
     .mul(fine.mul(.048).add(1)).mul(pore.a.sub(.5).mul(.325).add(1)).mul(wet.mul(-.135).add(1));
   const touch = smoothstep(-.004,.028,rest.y).mul(.4).add(.6); // where the foot meets the sand it is dark
-  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(texture(n, at).rgb, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores)); k.aoNode = q.r; k.roughnessNode = clamp(q.g.add(mask.g.mul(.046)).sub(lip.mul(.063)).add(brow.mul(.12)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
-  k.clearcoatNode = wet.mul(.44).add(drop.mul(wet).mul(.56)).mul(dirt.oneMinus()).mul(sandy.oneMinus()); k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop); k.clearcoatNormalNode = normalMap(texture(n, at), vec2(1, -1)); k.thinNode = q.b.mul(hair.oneMinus()); k.specularIntensityNode = mix(float(1), float(0.45), hair); k.userData.set = U; k.userData.hair = hairMaterial(c, m, U.tone, name === 'm1' ? 0.0045 : 0.009); k.userData.locks = name === 'm1' ? null : lockMaterial(name, U.tone, inPlace); return inPlace(k, k.colorNode, { rough: k.roughnessNode, open: q.r, skin: 1, shine: hair.oneMinus().mul(0.8).add(0.2) });
+  k.colorNode = mix(mix(skin, vec3(0.40, 0.285, 0.165).mul(patch.mul(0.35).add(0.8)), dirt), vec3(0.355, 0.262, 0.165).mul(patch.mul(0.3).add(0.82)).mul(crumbs.mul(0.55).add(1)), sandy).mul(touch); k.normalNode = rough3(texture(n, at).rgb, pore, hair.oneMinus().mul(face.mul(.26).add(.55)).mul(U.pores)); k.aoNode = openness; k.roughnessNode = clamp(q.g.add(mask.g.mul(.046)).sub(lip.mul(.063)).add(brow.mul(.12)).add(fine.mul(0.06)).add(pore.b.sub(0.5).mul(0.35)).add(dirt.mul(0.4)).add(sandy.mul(0.45)).sub(wet.mul(0.46)).add(seat.clamp(0, 1).oneMinus().mul(0.09)).add(patch.sub(0.5).mul(-0.22)).add(U.calm.mul(smoothstep(1.3, 1.4, rest.y)).mul(smoothstep(1.62, 1.54, rest.y)).mul(0.16)).add(0.06), 0.24, 0.95); k.ior = 1.42; k.metalness = 0;
+  k.clearcoatNode = wet.mul(.44).add(drop.mul(wet).mul(.56)).mul(dirt.oneMinus()).mul(sandy.oneMinus()); k.clearcoatRoughnessNode = mix(float(.31),float(.145),drop); k.clearcoatNormalNode = normalMap(texture(n, at), vec2(1, -1)); k.thinNode = q.b.mul(hair.oneMinus()); k.specularIntensityNode = mix(float(1), float(0.45), hair); k.userData.set = U; k.userData.hair = hairMaterial(c, m, U.tone, name === 'm1' ? 0.0045 : 0.009); k.userData.locks = name === 'm1' ? null : lockMaterial(name, U.tone, inPlace); return inPlace(k, k.colorNode, { rough: k.roughnessNode, open: openness, skin: 1, shine: hair.oneMinus().mul(0.8).add(0.2) });
 }
 
 // Short hair as eight thin shells over the scalp, each with fewer strands than the one below. It breaks the smooth outline of the head. The hair is combed forwards from the crown and lies in locks about 2 cm wide, as on
@@ -236,6 +242,14 @@ async function portrait(url,H,pos,like,lining) {
   const name = match[1], path = url.slice(0,match.index)+'portraits.bin.z';
   const file = await one(portraits,path,()=>unpack(path));
   const ids = file.get(name+'_id'), xyz = file.get(name+'_xyz',H.scale);
+  if (file.arrays[name+'_socket']) {
+    const shift = file.get(name+'_socket',H.scale)[0];
+    for (const side of ['l','r']) {
+      const centre = H.eye[side];
+      centre[0] += side==='l' ? shift : -shift;
+      H.joint[H.bones.indexOf('eye_'+side)][0] = centre[0];
+    }
+  }
   const moved = new Int32Array(pos.length/3).fill(-1);
   for (let i=0; i<ids.length; i++) {
     const j = ids[i]*3;
