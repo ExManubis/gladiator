@@ -1,3 +1,4 @@
+import { setLids, lashes } from './hero_eyelids.js';
 import { finishKit } from './hero_forge.js';
 import { sculpt, complexion, inhaleShape, setMouth, mouthSeam } from './hero_anatomy.js';
 // The people seen from close by: a scanned body (tools/hero/body/body.py) with skin, eyes, lashes and expressions, and the kit it wears.
@@ -124,22 +125,54 @@ function scalp(H, pos, nor, t, idx) { // the faces of the skull above the brow a
   const q = list.length, P = new Float32Array(q * N * 3), R = new Float32Array(q * N * 3), M = new Float32Array(q * N * 3), T = new Float32Array(q * N * 2), S = new Float32Array(q * N), I = new Uint32Array(F.length * N); for (let s = 0; s < N; s++) { list.forEach((i, j) => { const o = s * q + j; for (let k = 0; k < 3; k++) { P[o * 3 + k] = pos[i * 3 + k] - J[k]; R[o * 3 + k] = pos[i * 3 + k]; M[o * 3 + k] = nor[i * 3 + k]; } T[o * 2] = t[i * 2] / 65535; T[o * 2 + 1] = t[i * 2 + 1] / 65535; S[o] = (s + 1) / N; }); F.forEach((j, e) => { I[s * F.length + e] = s * q + j; }); }
   const g = new THREE.BufferGeometry(); for (const [k, a, c] of [['position', P, 3], ['rest', R, 3], ['normal', M, 3], ['uv', T, 2], ['shell', S, 1]]) g.setAttribute(k, new THREE.BufferAttribute(a, c)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
-function eyeMaterial(colour = [0.085, 0.038, 0.015]) { // The iris lies 2.6 mm behind the cornea and is seen through it, bent as by water.
-  const k = new THREE.MeshPhysicalNodeMaterial(), p = positionLocal.mul(100), v = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.mul(100).sub(p).normalize(), n = p.normalize(), bent = v.negate().add(n.mul(v.dot(n))).div(1.336).sub(n.mul(0.74)).normalize(), inside = p.add(bent.mul(p.z.sub(1.0).max(0).div(bent.z.negate().max(0.25))));
-  const front = smoothstep(0.66, 0.71, p.xy.length()).oneMinus().mul(smoothstep(0, 0.2, p.z)), at = mix(p.xy, inside.xy, front), r = at.length(), a = at.y.atan(at.x), ray = mx_noise_float(vec3(a.cos().mul(9), a.sin().mul(9), r.mul(3))).mul(0.5).add(mx_noise_float(vec3(a.cos().mul(26), a.sin().mul(26), r.mul(5))).mul(0.5));
-  // The pupil expands under the vault. Sample the same diffuse
-  // illumination as the face, independent of the direction of gaze.
+// Centimetres in eye space. The cornea is part of the rotating eye mesh.
+// Trace a short refracted ray to the iris plane, keeping the white on the
+// outer surface. The lid shadow belongs to the socket, not to the pupil.
+function eyeMaterial(colour = [.067, .031, .012]) {
+  const k = new THREE.MeshPhysicalNodeMaterial();
+  const p = positionLocal.mul(100), n = p.normalize();
+  const v = modelWorldMatrixInverse.mul(vec4(cameraPosition,1)).xyz.mul(100).sub(p).normalize();
+  const ray = v.negate().refract(n, 1/1.336);
+  const lens = smoothstep(.64,.74,p.xy.length()).oneMinus().mul(smoothstep(0,.35,p.z));
+  const inside = p.add(ray.mul(p.z.sub(.985).max(0).div(ray.z.negate().max(.27))));
+  const at = mix(p.xy,inside.xy,lens), r = at.length();
+  const axis = at.div(r.max(.0001));
   const dark = place ? smoothstep(.015,.42,softLight(place.grid,.3,vec3(0,1,0)).light.g).oneMinus() : float(0);
-  const C = vec3(...colour), iris = mix(C.mul(1.92), C.mul(0.82), smoothstep(0.24, 0.6, r)).mul(ray.mul(0.85).add(1)).mul(smoothstep(0.66, 0.54, r).mul(0.8).add(0.2)), pupil = smoothstep(0.17, 0.2, r.sub(dark.mul(.096)));
-  const vein = smoothstep(0.86, 0.99, mx_noise_float(p.mul(vec3(3, 9, 3)).add(mx_noise_float(p.mul(7)).mul(0.8))).abs().oneMinus()).mul(smoothstep(0.6, 1.15, r)), white = mix(vec3(0.62, 0.55, 0.48), vec3(0.5, 0.22, 0.17), clamp(vein.mul(0.5).add(smoothstep(0.72, 1.08, r).mul(0.6)), 0, 0.85));
-  const lids = smoothstep(0.5, -0.06, p.y).mul(0.59).add(0.41).mul(smoothstep(-0.7, -0.3, p.y).mul(0.45).add(0.55)).mul(smoothstep(1.02, 0.6, p.x.abs()).mul(0.72).add(0.28)); // the lids keep the light off
-  k.colorNode = mix(white, iris.mul(pupil).add(0.002), smoothstep(0.59, 0.65, r).oneMinus()).mul(lids); k.aoNode = lids; k.roughness = 0.09; k.ior = 1.376;
-  // A small opening to the sky reflected in the cornea. It tracks the
-  // view and surface normal, and disappears in the dark passage.
-  const gleam = reflectVector.dot(vec3(.36,.29,.88).normalize()).clamp().pow(62);
-  const glint = vec3(.91,.97,1).mul(gleam).mul(front).mul(lids).mul(.78).add(vec3(1,.66,.36).mul(reflectVector.dot(vec3(-.69,.13,.71).normalize()).clamp().pow(95)).mul(front).mul(lids).mul(dark).mul(1.45));
-  inPlace(k, k.colorNode, { rough: float(0.09), open: lids.mul(0.6).add(0.4), shine: 2.4, glint });
-  return k;
+  const pupil = dark.mul(.10).add(.222);
+  const rays = mx_noise_float(vec3(axis.mul(14),r.mul(5)));
+  const fibre = mx_noise_float(vec3(axis.mul(38),r.mul(9)));
+  const ridge = r.add(rays.mul(.053)).sub(pupil);
+  const amber = smoothstep(.018,.16,ridge.abs()).oneMinus();
+  const pigment = vec3(...colour).mul(.72).mul(mix(vec3(1),vec3(1.43,1.32,1.22),amber))
+    .mul(rays.mul(.52).add(fibre.mul(.46)).add(1.16))
+    .mul(smoothstep(.505,.627,r).oneMinus().mul(.78).add(.22));
+  const iris = mix(vec3(.0016,.001,.0009),pigment,smoothstep(-.012,.013,r.sub(pupil)));
+  const vein = smoothstep(.90,.99,mx_noise_float(p.mul(vec3(3,10,3)).add(mx_noise_float(p.mul(7)).mul(.72))).abs().oneMinus());
+  const pink = smoothstep(.58,1.16,r).mul(vein.mul(.31).add(.67));
+  const white = mix(vec3(.345,.296,.26),vec3(.252,.135,.11),pink);
+  const turn = userData('socket','vec3');
+  const y = p.y.mul(turn.x.cos()).sub(p.z.mul(turn.x.sin()));
+  const z = p.y.mul(turn.x.sin()).add(p.z.mul(turn.x.cos()));
+  const x = p.x.mul(turn.y.cos()).add(z.mul(turn.y.sin())).abs();
+  const upper = y.add(turn.z.mul(.69)).add(x.mul(x).mul(.24));
+  const shade = smoothstep(-.19,.43,upper).oneMinus().mul(.64).add(.36)
+    .mul(smoothstep(-.59,-.19,y).mul(.34).add(.66))
+    .mul(smoothstep(.49,1.14,x).oneMinus().mul(.77).add(.23));
+  const albedo = mix(white,iris,smoothstep(.589,.631,r).oneMinus()).mul(shade);
+  k.colorNode = albedo;
+  k.aoNode = shade;
+  k.roughness = .155;
+  k.ior = 1.376;
+  k.specularIntensity = .35;
+  // A soft patch of sky and two smaller lamps, reflected in the tear film.
+  const gleam = (x,y,z,power) => reflectVector.dot(vec3(x,y,z).normalize()).clamp().pow(power);
+  const sky = vec3(.84,.94,1).mul(gleam(.34,.48,-.82,91).add(gleam(-.45,.42,.79,110))).mul(2.4);
+  const lamp = vec3(1,.66,.36).mul(gleam(.42,.36,-.79,135).add(gleam(-.63,.32,.71,135))).mul(4.5);
+  const shine = normalView.dot(vec3(-.145,.017,1).normalize()).clamp();
+  const spark = mix(vec3(.86,.95,1),vec3(1,.70,.41),dark).mul(
+    shine.pow(66).mul(.115).add(shine.pow(1100).mul(2.18)));
+  const glint = mix(sky,lamp,dark).mul(.44).add(spark).mul(shade).mul(lens);
+  return inPlace(k,albedo,{rough:float(.155),open:shade.mul(.56).add(.44),shine:.64,glint});
 }
 
 // The same body for a man far away: the points in each cell of 3 cm become one, on the head and the hands of 2 cm. Only the list of triangles is
@@ -156,6 +189,7 @@ export const LID = 0.5; // S
 const bodies = new Map();
 export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(url).then((H) => {
   const g = new THREE.BufferGeometry(), pos = H.get('pos', H.scale), n = pos.length / 3, share = H.get('share'), idx = H.get('index'); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rest', new THREE.BufferAttribute(pos, 3)); const n8 = H.get('nor'), nor = new Float32Array(n * 3).map((_, i) => n8[i] / 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const t = H.get('uv'); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, i) => t[i] / 65535), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(H.get('bone')), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(share.length).map((_, i) => share[i] / 255), 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const {blink,arc} = setLids(H, url, pos);
   const sculpted = sculpt(H, pos, url);
   const like = H.get('mouth_like'), lining = H.get('mouth_pos', H.scale);
   setMouth(H, pos, url, like, lining);
@@ -164,11 +198,11 @@ export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(ur
   // points that lie together at a seam of the layout share one normal
   const key = new Map(), one = new Int32Array(n); for (let i = 0; i < n; i++) { const k = `${Math.round(pos[i * 3] * 2e4)},${Math.round(pos[i * 3 + 1] * 2e4)},${Math.round(pos[i * 3 + 2] * 2e4)}`; if (!key.has(k)) key.set(k, i); one[i] = key.get(k); }
   const normals = (p) => { const s = new Float32Array(n * 3); for (let f = 0; f < idx.length; f += 3) { const [a, b, c] = [idx[f] * 3, idx[f + 1] * 3, idx[f + 2] * 3], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], u = p[c] - p[a], v = p[c + 1] - p[a + 1], w = p[c + 2] - p[a + 2], X = y * w - z * v, Y = z * u - x * w, Z = x * v - y * u; for (const i of [idx[f], idx[f + 1], idx[f + 2]]) { const o = one[i] * 3; s[o] += X; s[o + 1] += Y; s[o + 2] += Z; } } const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const q = one[i] * 3, l = Math.hypot(s[q], s[q + 1], s[q + 2]) || 1; for (let k = 0; k < 3; k++) o[i * 3 + k] = s[q + k] / l; } return o; };
-  const n0 = normals(pos), mp = [], mn = []; if (sculpted || /body_(ref|att)/.test(url)) nor.set(n0); for (const m of H.morphs) { const i = H.get('mi_' + m), d = H.get('md_' + m, H.morphScale), a = new Float32Array(n * 3), p = pos.slice(); for (let j = 0; j < i.length; j++) for (let k = 0; k < 3; k++) { a[i[j] * 3 + k] = d[j * 3 + k]; p[i[j] * 3 + k] += d[j * 3 + k]; } const q = normals(p); for (let j = 0; j < q.length; j++) q[j] -= n0[j]; mp.push(new THREE.BufferAttribute(a, 3)); mn.push(new THREE.BufferAttribute(q, 3)); }
+  const n0 = normals(pos), mp = [], mn = []; if (sculpted || /body_(ref|att)/.test(url)) nor.set(n0); for (const m of H.morphs) { const i = H.get('mi_' + m), d = m === 'blink' ? blink : H.get('md_' + m, H.morphScale), a = new Float32Array(n * 3), p = pos.slice(); for (let j = 0; j < i.length; j++) for (let k = 0; k < 3; k++) { a[i[j] * 3 + k] = d[j * 3 + k]; p[i[j] * 3 + k] += d[j * 3 + k]; } const q = normals(p); for (let j = 0; j < q.length; j++) q[j] -= n0[j]; mp.push(new THREE.BufferAttribute(a, 3)); mn.push(new THREE.BufferAttribute(q, 3)); }
   g.morphAttributes.position = mp; g.morphAttributes.normal = mn; g.morphTargetsRelative = true; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); // he is never left out by it, only sorted
   const mo = new THREE.BufferGeometry(), pick = (a, k) => { const o = new a.array.constructor(like.length * k); like.forEach((v, i) => { for (let j = 0; j < k; j++) o[i * k + j] = a.array[v * k + j]; }); return new THREE.BufferAttribute(o, k); }; mo.setAttribute('position', new THREE.BufferAttribute(lining, 3)); mo.setAttribute('skinIndex', pick(g.attributes.skinIndex, 4)); mo.setAttribute('skinWeight', pick(g.attributes.skinWeight, 4)); mo.setIndex(new THREE.BufferAttribute(mouthSeam(H,pos,idx,one,like,lining), 1)); mo.computeVertexNormals(); mo.morphAttributes.position = mp.map((a) => pick(a, 3)); mo.morphTargetsRelative = true;
-  // Append after copying the facial shapes. Neither the mouth nor lashes
-  // needs a duplicate morph, and a tunic covers the chest of the staff.
+  // The chest shape is only for fighters. Keep its slot immediately
+  // after the face so that inhale() can drive it independently.
   if (sculpted) {
     const d = inhaleShape(H,pos), raised = pos.map((v,i) => v+d[i]), normal = normals(raised);
     for (let i=0;i<normal.length;i++) normal[i]-=n0[i];
@@ -176,8 +210,14 @@ export function loadShape(url) { if (!bodies.has(url)) bodies.set(url, unpack(ur
     mn.push(new THREE.BufferAttribute(normal,3));
   }
   const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(H.get('eye_pos', 0.02), 3)); e.setIndex(new THREE.BufferAttribute(H.get('eye_index'), 1)); e.computeVertexNormals();
-  const l = new THREE.BufferGeometry(), hd = H.joint[H.bones.indexOf('head')], lp = H.get('lash_pos', H.scale); for (let i = 0; i < lp.length; i++) lp[i] -= hd[i % 3]; l.setAttribute('position', new THREE.BufferAttribute(lp, 3)); l.setIndex(new THREE.BufferAttribute(H.get('lash_index'), 1)); l.computeVertexNormals(); l.morphAttributes.position = [new THREE.BufferAttribute(H.get('lash_blink', H.morphScale), 3)]; l.morphTargetsRelative = true;
-  return { H, skin: g, far: coarse(g, n0), mouth: mo, eye: e, lash: l, hair: scalp(H, pos, nor, t, idx) };
+  const lift = normals(pos.map((v,i)=>v+arc[i]));
+  for (let i=0; i<lift.length; i++) lift[i]-=n0[i];
+  const arcIndex = mp.length;
+  mp.push(new THREE.BufferAttribute(arc,3));
+  mn.push(new THREE.BufferAttribute(lift,3));
+  const byName = name => mp[H.morphs.indexOf(name)].array;
+  const l = lashes(H,pos,byName('blink'),arc,byName('squint'));
+  return { H, arcIndex, skin: g, far: coarse(g, n0), mouth: mo, eye: e, lash: l, hair: scalp(H, pos, nor, t, idx) };
 })); return bodies.get(url); }
 
 // A weight on a spring that follows a point: off is how far it is behind.
@@ -252,9 +292,9 @@ const LIFT = 0.03; // S  metres the strap gives
 export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes, tone } = {}) {
   const S = await loadShape(`${base}body_${name}.bin.z`), { H } = S, root = new THREE.Group(), calm = /^(ref|att)/.test(name), bones = H.bones.map((n) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b])), J = H.joint.map((p) => new THREE.Vector3(...p));
   bones.forEach((b, i) => { const p = H.parent[i]; if (p < 0) root.add(b); else { bones[p].add(b); b.position.copy(J[i]).sub(J[p]); } }); root.updateMatrixWorld(true);
-  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name === 'att3'}`, () => skinMaterial(base, skin, tone, calm, name === 'att3')), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= new THREE.MeshBasicNodeMaterial({color:'#200907',side:THREE.DoubleSide})), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ color: '#0c0705', roughness: 0.55, side: THREE.DoubleSide }), vec3(0.004, 0.002, 0.0015)));
+  const sk = new THREE.Skeleton(bones), mat = await one(skins, `${skin} ${tone} ${calm} ${name === 'att3'}`, () => skinMaterial(base, skin, tone, calm, name === 'att3')), body = new THREE.SkinnedMesh(S.skin, mat), mouth = new THREE.SkinnedMesh(S.mouth, eyesOf.mouth ??= new THREE.MeshBasicNodeMaterial({color:'#200907',side:THREE.DoubleSide})), eyeM = one(eyesOf, `${eyes}`, () => eyeMaterial(eyes)), lash = new THREE.Mesh(S.lash, eyesOf.lash ??= inPlace(new THREE.MeshStandardNodeMaterial({ roughness: .88, side: THREE.DoubleSide, colorNode: attribute('tarsus','vec3') }), attribute('tarsus','vec3'), { rough: float(.83), shine:.04 }));
   for (const m of [body, mouth]) { root.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; m.updateMorphTargets(); } body.castShadow = true; body.name = 'skin'; lash.updateMorphTargets(); B.head.add(lash); lash.receiveShadow = true; const long = mat.userData.locks && H.arrays.hair, hair = new THREE.Mesh(long ? (S.locks ??= locks(S.skin.attributes.rest.array, S.skin.attributes.normal.array, H.get('index'), H.get('hair'), H.joint[H.bones.indexOf('head')], H.eye.l, name)) : S.hair, long ? mat.userData.locks : mat.userData.hair); /* cropped wool and men in helmets keep the shells */ hair.receiveShadow = true; hair.name = 'hair'; B.head.add(hair);
-  const eye = ['l', 'r'].map((q) => { const m = new THREE.Mesh(S.eye, eyeM); m.scale.setScalar(H.eyeScale ?? 1); m.receiveShadow = true; B[`eye_${q}`].add(m); return m; });
+  const eye = ['l', 'r'].map((q) => { const m = new THREE.Mesh(S.eye, eyeM); m.userData.socket = new THREE.Vector3(); m.scale.setScalar(H.eyeScale ?? 1); m.receiveShadow = true; B[`eye_${q}`].add(m); return m; });
   // twist bones: near the hip they take the roll of the limb away, along the shin they share the roll of the foot. The arms: ArmTwist
   const shins = new Shins(B), arms = ['l', 'r'].map((q) => new ArmTwist(B, q)), tw = []; for (const q of ['l', 'r']) for (const [seg, end, n] of [['thigh', 'calf', 5], ['calf', 'foot', 4]]) { const ax = B[`${end}_${q}`].position.clone().normalize(), away = n === 5; for (let k = away ? 0 : 1; k <= 4; k++) tw.push({ b: B[`${seg}_twist_${k}_${q}`], from: B[`${away ? seg : end}_${q}`], ax, f: away ? 1 - k / 4 : k / 5, away }); }
   // where hips and thighs are, for the skirt of a tunic
@@ -311,9 +351,33 @@ export async function makeBody(name, { base = 'assets/hero/', skin = name, eyes,
           skirt(u);
           trailHem(u,dt,pace,cut);
         } } else { const p = h.m.parent; p.updateWorldMatrix(true, false); o.applyQuaternion(p.getWorldQuaternion(Q).invert()).divide(p.scale); } u.swayClock = clock; } }, bones, B, body, eye, lash, mouth, hair, joints: J, H, skeleton: sk, kit: null, set: mat.userData.set, rest: J.map((p) => ({ p: p.toArray(), q: [0, 0, 0, 1] })),
-    face(q) { const o = q.blink === undefined ? q : { ...q, blink: (q.blink - LID - (name === 'att3' ? .065*(1-q.blink) : 0)) / (1 - LID) }; /* 1 is shut, LID at rest */ for (const k in o) { face[k] = o[k]; const i = H.morphs.indexOf(k); if (i >= 0) body.morphTargetInfluences[i] = mouth.morphTargetInfluences[i] = o[k]; if (k === 'blink') lash.morphTargetInfluences[0] = o[k]; } },
+    face(q) {
+      for (const k in q) {
+        const amount = k === 'blink' ? (q.blink-LID)/(1-LID) : q[k];
+        face[k] = amount;
+        const i = H.morphs.indexOf(k);
+        if (i>=0) body.morphTargetInfluences[i] = mouth.morphTargetInfluences[i] = amount;
+        if (k === 'squint') lash.morphTargetInfluences[2] = amount;
+        if (k === 'blink') {
+          lash.morphTargetInfluences[0] = amount;
+          body.morphTargetInfluences[S.arcIndex] = lash.morphTargetInfluences[1] = 4*amount*(1-amount);
+          // As he closes his eyes, take the crown of the cornea under
+          // the upper lid. The iris is already covered at full closure.
+          for (const m of eye) {
+            m.userData.socket.z = amount;
+            m.scale.setScalar((H.eyeScale ?? 1)*(1-.046*amount*amount));
+          }
+        }
+      }
+    },
     look(yaw, pitch, convergence = .014) {
-      for (const q of ['l', 'r']) B[`eye_${q}`].rotation.set(pitch, yaw + (q === 'l' ? -convergence : convergence), 0, 'YXZ');
+      // Centre the visual axis just above the physical axis of the globe.
+      pitch -= .041;
+      for (const m of eye) {
+        const a = yaw + (m === eye[0] ? -convergence : convergence);
+        m.parent.rotation.set(pitch,a,0,'YXZ');
+        m.userData.socket.set(pitch,a,face.blink ?? 0);
+      }
     },
     twist(held = NOTHING) { if (g.legs) shins.part(g.legs); if (!g.isFar) g.clear?.part(held); for (const t of tw) { twistOf(t.from.quaternion, t.ax, Q); if (t.away) Q.conjugate(); t.b.quaternion.copy(NONE).slerp(Q, t.f); } for (const a of arms) a.turn(); g.galerus?.sit(); }, arms, shins, legs: 0, // legs: how near the middles of his shins may come, metres
     show(v) { for (const m of [body, mouth, lash, hair, ...eye]) m.visible = v; },
