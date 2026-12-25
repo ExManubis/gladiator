@@ -714,7 +714,7 @@ export class HeroMan extends Man {
     if (this.modeL === 1 && !this.now.shield && this.kit) { const c = this.M.get(`${this.kind}/${this.gait ? 'carry' : 'lower'}`); this.M.sample(c, this.gait ? (this.ct / this.now.time) * c.time : this.ct, SOON); for (let i = C.clavicle_l * 4; i < (C.hand_l + 1) * 4; i++) f.q[i] = SOON.q[i]; for (let i = 0; i < 4; i++) f.q[QS * 4 + i] = SOON.q[QS * 4 + i]; f.curl[0] = 1; } if (this.modeR && !this.now.weapon) { qa(f.q, QW * 4, 1, 0, 0, 0.5); f.curl[1] = 1; } if (this.modeL === 0 && this.now.shield) f.curl[0] = 0.4; if (!this.modeR && this.now.weapon) f.curl[1] = 0.4; }
   // Legs and hips out of recorded walking (src/gait) for as long as he is on his feet and does nothing with his whole body; what his arms hold comes from the clip that runs.
   mayPace() {
-    const c = this.now, D = this.M.gait; if (!D || this.intro || c.raw || this.firstPerson || this.shoved > 0) return false; if (this.act) return this.fighter && !!this.preparing;
+    const c = this.now, D = this.M.gait; if (!D || this.intro || c.raw || this.shoved > 0) return false; if (this.act) return this.fighter && !!this.preparing;
     if (this.inGuard()) return true; return !(this.base[CODE] > 0 && !FROM.has(this.base)) && (c.upright ??= middle(this.M, c, frame).hip[1] > 1.01 * this.M.leg);
   }
   inGuard() { return this.fighter && (this.act ? !!this.preparing : this.base === this.kit.guard && !this.walks); }
